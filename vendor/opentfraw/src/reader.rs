@@ -426,6 +426,9 @@ pub struct RawFileReader {
     pub srm_ce_by_event: HashMap<u16, f64>,
     /// The filter text of each SRM event with a Q1 and Q3 windows, formatted once at open (it only depends on the event, not on the scan).
     srm_filters: HashMap<u16, String>,
+    /// The `MS2 Isolation Width:` of the instrument method of a file older than version 66, whose MS2 scans carry no width of their own (msconvert's
+    /// isolation window of such a scan is half of it on each side). `None` for newer files and for methods that do not name it.
+    pub(crate) method_ms2_width: Option<f64>,
 }
 
 // -- Multi-controller metadata --
@@ -855,7 +858,14 @@ impl RawFileReader {
             srm_q3_windows,
             srm_ce_by_event,
             srm_filters,
+            method_ms2_width: None,
         };
+        if reader.version < 66 {
+            reader.method_ms2_width = reader
+                .instrument_method_text(&mut source)
+                .as_deref()
+                .and_then(method_ms2_width);
+        }
         reader.check_guessed_layout(&mut source)?;
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
@@ -2951,4 +2961,29 @@ fn srm_event_filters(
         out.insert(event, s);
     }
     out
+}
+
+/// The value of the first `MS2 Isolation Width:` line of an instrument method text, when it is a positive number.
+fn method_ms2_width(text: &str) -> Option<f64> {
+    text.lines()
+        .find_map(|l| l.trim().strip_prefix("MS2 Isolation Width:"))
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|w| w.is_finite() && *w > 0.0)
+}
+
+#[cfg(test)]
+mod method_width_tests {
+    use super::method_ms2_width;
+
+    #[test]
+    fn the_ms2_line_of_the_method_gives_the_width() {
+        let t = "  Scan Event 1:
+       Min. Signal Required:        5000
+       MS2 Isolation Width:         3.00
+       MS3 Isolation Width:         2.00
+";
+        assert_eq!(method_ms2_width(t), Some(3.0));
+        assert_eq!(method_ms2_width("MS3 Isolation Width: 2.00"), None);
+        assert_eq!(method_ms2_width("MS2 Isolation Width: none"), None);
+    }
 }

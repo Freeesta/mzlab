@@ -349,66 +349,11 @@ fn dda_windows(
         .collect()
 }
 
-/// A reader that gives no precursor intensity: the page and the app and CLI give the same bytes, the intensities filled from the parent survey scans.
+/// A `.raw` reader gives the precursor intensity of every MS2 (`MS:1000042`, the parent survey scan summed within 1.5 m/z), so the page (the index and
+/// source of the mzML the reader writes) and the app and CLI (the reader's own) give the same bytes with nothing left to fill: no null, no cut, at any
+/// size of the run, for the window and for one precursor. The filling past a number of parents (`pintCut`) is tested on `filled` itself.
 #[test]
-fn the_dda_window_of_a_raw_fills_its_precursor_intensities_alike() {
-    let args = [
-        "--scans", "60", "--peaks", "200", "--ms2", "5", "--seed", "7", "--dda",
-    ];
-    let qs = |hi: f64, _: &[mzlab_core::idxread::Scan]| {
-        vec![
-            format!("r0=0&r1={hi}"),
-            format!("r0={}&r1={}", hi / 3.0, hi / 2.0),
-            format!("r0=0&r1={hi}&hr=0"),
-        ]
-    };
-    for (a, c, plain) in dda_windows("ddaw", &args, qs) {
-        assert_eq!(a, c);
-        assert!(!a.contains("null"), "a precursor without intensity: {a}");
-        assert!(!a.contains("pintCut"), "{a}");
-        assert!(
-            plain.contains("null"),
-            "the reader gives intensities: {plain}"
-        );
-    }
-}
-
-/// Past 400 parent survey scans the rest stay null and the answer says so (`pintCut`, the notice of the «N MS²» list), alike on every surface;
-/// a narrower window is filled whole and the index alone never claims the cut. `parents=0` (the «Identify all the MS2» table) reads them all,
-/// `parents=N` stops at N.
-#[test]
-fn the_dda_window_of_a_raw_says_where_it_stops_filling() {
-    let args = [
-        "--scans", "830", "--peaks", "20", "--ms2", "1", "--seed", "11", "--dda",
-    ];
-    let qs = |hi: f64, _: &[mzlab_core::idxread::Scan]| {
-        vec![
-            format!("r0=0&r1={hi}"),
-            format!("r0=0&r1={}", hi / 4.0),
-            format!("r0=0&r1={hi}&parents=0"),
-            format!("r0=0&r1={hi}&parents=10"),
-        ]
-    };
-    let r = dda_windows("ddacut", &args, qs);
-    let (a, c, plain) = &r[0];
-    assert_eq!(a, c);
-    assert!(a.contains(r#""pintCut":400"#) && a.contains("null"), "{a}");
-    assert!(!plain.contains("pintCut"), "{plain}");
-    let (a, c, _) = &r[1];
-    assert_eq!(a, c);
-    assert!(!a.contains("pintCut") && !a.contains("null"), "{a}");
-    let (a, c, _) = &r[2];
-    assert_eq!(a, c);
-    assert!(!a.contains("pintCut") && !a.contains("null"), "{a}");
-    let (a, c, _) = &r[3];
-    assert_eq!(a, c);
-    assert!(a.contains(r#""pintCut":10"#) && a.contains("null"), "{a}");
-}
-
-/// One precursor over the whole run (`mz`, «Segui questo ione» and the precursor list of dda.js): only its parents are read, so the run that
-/// stops filling at 400 survey scans gives every intensity of that precursor, alike on every surface, and only its MS2.
-#[test]
-fn the_dda_window_of_one_precursor_reads_only_its_parents() {
+fn the_dda_window_of_a_raw_has_its_precursor_intensities_from_the_reader() {
     let args = [
         "--scans", "830", "--peaks", "20", "--ms2", "1", "--seed", "11", "--dda",
     ];
@@ -418,18 +363,22 @@ fn the_dda_window_of_one_precursor_reads_only_its_parents() {
             .find_map(|s| s.precursor.filter(|_| s.level > 1))
             .unwrap();
         vec![
+            format!("r0=0&r1={hi}"),
+            format!("r0=0&r1={}", hi / 4.0),
+            format!("r0=0&r1={hi}&parents=10"),
             format!("r0=0&r1={hi}&mz={m}"),
-            format!("r0=0&r1={hi}&mz={m}&tol=0.001"),
             format!("r0=0&r1={hi}&mz=1e9"),
         ]
     };
-    let r = dda_windows("ddamz", &args, qs);
-    for (a, c, plain) in &r[..2] {
+    let r = dda_windows("ddaw", &args, qs);
+    for (a, c, plain) in &r[..4] {
         assert_eq!(a, c);
-        assert!(a.contains(r#""groups":[{"prec":"#), "{a}");
         assert!(!a.contains("pintCut") && !a.contains("null"), "{a}");
-        assert!(plain.contains("null"), "{plain}");
-        assert_eq!(a.matches("\"prec\"").count(), 1, "{a}");
+        assert!(
+            !plain.contains("pintCut") && !plain.contains("null"),
+            "{plain}"
+        );
     }
-    assert!(r[2].0.ends_with(r#""groups":[]}"#), "{}", r[2].0);
+    assert_eq!(r[3].0.matches("\"prec\"").count(), 1, "{}", r[3].0);
+    assert!(r[4].0.ends_with(r#""groups":[]}"#), "{}", r[4].0);
 }

@@ -273,13 +273,18 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // the Disegno tab can be opened before any data file is loaded: the notebook (with the drawing) must be read first, otherwise the first save
 // would overwrite the saved drawing with an empty one
 window.nbEnsure = async () => { if (!nbEverLoaded) await nbLoad(); };
+// Keep unresolved batch windows in the notebook for a later retry. Never
+// expose them to drawing, manual export, history or integration tools.
+const offlineBatch = new WeakMap(), readingBatch = new WeakSet();
+const batchTarget = (/** @type {Bag} */ it) => it && Object.prototype.hasOwnProperty.call(it, "batch");
 /** One panel as the notebook stores it (uiSave); the links are indices into E.panels. @param {any} p */
 function panelRec(p, notebook = false) {
+  const ints = window.INTCMP?.committed(p) ?? p.ints;
   return {
     type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
     traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
-    k: E.files[p.k]?.file ?? null, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: window.INTCMP?.committed(p) ?? p.ints, noise: p.noise || undefined, tr: p.tr,
+    k: E.files[p.k]?.file ?? null, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, tr: p.tr,
     link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : -1,
     dda: p.dda != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dda) : undefined, dock: p.dock != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dock) : undefined, duo: p.duo != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.duo) : undefined, extra: p.extra || undefined, sid: p.sid ?? undefined, ion: p.ion ?? undefined, avg: p.avg || undefined, imode: p.imode || null, intf: p.intf || "",
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
@@ -293,7 +298,7 @@ let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
   clearTimeout(/** @type {number} */ (uiTimer));
   const run = () => {
-    if (!E.files.length) return;
+    if (!E.files.length || readingBatch.has(E.files)) return;
     if (typeof AVVIO !== "undefined" && AVVIO.segnaSessione) AVVIO.segnaSessione(true);
     NB.session = SAMPLES_DOC.session(E.files.filter((/** @type {FileAperto} */ f) => !f.gone));
     NB.ui = {
@@ -469,7 +474,23 @@ async function bootSession0() {
   const pre = /** @type {any[]} */ ((/** @type {any} */ (window).TICPROV?.panels()) || []); STATO.pannelli(pre, "clear"); [...Q("#dpanels").children].forEach(c => { if (!pre.some(p => c === p.el)) c.remove(); }); syncWorkEmpty();      // the provisional TIC's panel (and an XIC asked meanwhile) stays: the first layout of its file takes it over (tic-provvisorio.js)
   await nbLoad();
   SAMPLES.restore(NB.session);
-  if (!restoreUi()) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
+  const u = NB.ui, files = E.files;
+  const batch = u?.panels?.flatMap((/** @type {Bag} */ sp) => Array.isArray(sp.ints) ? sp.ints.filter(batchTarget) : []);
+  let resolved = new Map();
+  if (batch?.length) {
+    readingBatch.add(files);
+    try {
+      const { restoreBatchRecords } = await import("./integra-batch-restore.js");
+      if (E.files !== files || NB.ui !== u) return;
+      resolved = await restoreBatchRecords(batch, files, k => {
+        if (E.files !== files || NB.ui !== u) throw new Error("Stale session");
+        return getMrm(k);
+      });
+    } catch { /* Keep batch targets offline if the module is unavailable. */ }
+    finally { readingBatch.delete(files); }
+    if (E.files !== files || NB.ui !== u) return;
+  }
+  if (!restoreUi(resolved)) STATO.scheda(pickTab(E.tab), "reload"); else /** @type {any} */ (window).TICPROV?.drop();      // a saved layout of these files wins over the provisional TIC
   ensureLayout();
   // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
   toolbar(); uiSave();
@@ -509,7 +530,7 @@ function reopenPanel(sp) {
     ...sp, ks: sp.ks ? sp.ks.map(kof) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref) : "", bk: sp.bk ? kof(sp.bk) : "", bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg) : "", traces: (sp.traces || []).map((/** @type {any} */ t) => ({ id: E.seq++, ...t })), link: null, ints: sp.ints || [], anns: sp.anns || []
   });
 }
-function restoreUi() {
+function restoreUi(resolved = new Map()) {
   const u = NB.ui; if (u) { E.ugBy = u.ugBy; E.ugOrder = u.ugOrder; E.ugNone = u.ugNone; if (u.rowOrder) { ST.order = u.rowOrder; sortFiles(); renderFiles(); } }
   // the contaminant exclusions travel with the session
   if (u && u.contEx && window.LISTE) LISTE.exclImport(u.contEx);
@@ -525,7 +546,19 @@ function restoreUi() {
   STATO.file(Math.min(u.cur || 0, E.files.length - 1), "notebook"); migrateBrowse(u); STATO.scheda(pickTab(u.tab), "notebook");
   const kof = (/** @type {string} */ n) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? 0 : i; };
   if (u.ref) { const r = u.ref, i = r.k === "auto" ? -1 : E.files.findIndex((/** @type {FileAperto} */ f) => f.file === r.k); S.ref = { ...S.ref, ...r, k: i < 0 ? "auto" : i, on: { ...(r.on || {}) } }; }
-  const made = u.panels.map((/** @type {Bag} */ sp) => reopenPanel(NBP.restoreSpectrum(sp)));
+  const made = u.panels.map((/** @type {Bag} */ sp) => {
+    if (!sp.ints?.some(batchTarget)) return reopenPanel(NBP.restoreSpectrum(sp));
+    const offline = /** @type {Bag[]} */ ([]), ints = /** @type {Bag[]} */ ([]);
+    for (const it of sp.ints) {
+      if (!batchTarget(it)) { ints.push(it); continue; }
+      const next = resolved.get(it), file = next && E.files[next.k];
+      if (!file || file.gone || file.excluded) offline.push(it);
+      else ints.push(next);
+    }
+    const panel = reopenPanel(NBP.restoreSpectrum({ ...sp, ints }));
+    if (offline.length) offlineBatch.set(panel, offline);
+    return panel;
+  });
   u.panels.forEach((/** @type {Bag} */ sp, /** @type {number} */ i) => { if (sp.link >= 0 && made[sp.link]) made[i].link = made[sp.link].id; if (sp.src >= 0 && made[sp.src]) made[i].src = made[sp.src].id; });
   // DDA trio: Full Scan / MS2 side by side (dda.js)
   u.panels.forEach((/** @type {Bag} */ sp, /** @type {number} */ i) => { for (const k of ["dda", "dock", "duo"]) if (sp[k] != null) made[i][k] = sp[k] >= 0 && made[sp[k]] ? made[sp[k]].id : null; });
