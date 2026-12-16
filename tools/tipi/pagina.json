@@ -110,6 +110,7 @@
     "../../mzlab/web/scala-valore.js",
     "../../mzlab/web/smooth-punti.js",
     "../../mzlab/web/panel-kind.js",
+    "../../mzlab/web/esempi-tip.js",
     "../../mzlab/web/picchi.js",
     "../../mzlab/web/commands.js",
     "../../mzlab/web/history.js",

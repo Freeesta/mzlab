@@ -83,11 +83,6 @@ function syncWork(/** @type {boolean} */ force = false) {
     if (workQ("#demobtn").getAttribute("aria-expanded") === "true") workQ("#demobtn").click();
     NOMI.set("opening.imported", "1");
   }
-  const demo = workQ("#demobtn");
-  if (!demo.dataset.initialized && w === "landing" && !tab && demo.onclick) {
-    demo.dataset.initialized = "1";
-    if (window.innerWidth >= 820 && !openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
-  }
   if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   // the add buttons scroll sideways in a narrow window: with every button disabled the strip has no stop of its own, so the keyboard reaches it directly (axe scrollable-region-focusable)
   const ga = workQ("#g-add"); if (none) ga.tabIndex = 0; else ga.removeAttribute("tabindex");
