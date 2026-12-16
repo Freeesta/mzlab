@@ -57,7 +57,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   const engine = { info: () => call1("engine"), async crash() { try { await call1("crash"); } catch (e_) { const e = /** @type {Lanciato} */ (e_); if (e && e.fatal) restart(); else throw e; } } };
   const EHt = (/** @type {unknown} */ t) => (typeof EH === "function" ? EH(t) : String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c] || c));
   const fmtN = (/** @type {number | string} */ n) => I18N.num(+n);
-  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(820px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}#libdlg .lib-web{list-style:none;margin:4px 0;padding:0}#libdlg .lib-web-it{padding:4px 0;border-bottom:1px solid var(--line)}#libdlg .lib-web-it a{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
+  const dlgCss = `<style>#libdlg,#libres{max-width:min(1100px,96vw);width:min(1100px,96vw)}#libdlg{width:min(1080px,96vw)}#libdlg .lib-sum{font-size:calc(15px*var(--tz,1));font-weight:600;margin:0 0 4px}#libdlg .lib-sum+p{margin:0}#libdlg p.lib-sum.muted{font-weight:600}#libdlg .lib-now{margin-bottom:10px}#libdlg .lib-row{margin:6px 0}#libdlg .lib-row:empty{display:none}#libdlg .lib-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;padding:6px;border-radius:6px}#libdlg .drop.over{outline:2px dashed var(--accent);background:var(--sel)}#libdlg .lib-more{border-top:1px solid var(--line);padding:6px 0}#libdlg .lib-more>summary{cursor:pointer;font-weight:600;min-height:24px;display:list-item}#libdlg .lib-more>summary span{font-weight:400}#libdlg .lib-more fieldset{border:0;margin:0;padding:0}#libdlg #lib-reg>legend,#libdlg #lib-cont>legend{display:none}#libdlg #lib-cont input[data-cont]{min-width:24px;min-height:24px}#libdlg .lib-web{list-style:none;margin:4px 0;padding:0}#libdlg .lib-web-it{padding:4px 0;border-bottom:1px solid var(--line)}#libdlg .lib-web-it a{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
     #libdlg table,#libres table{border-collapse:collapse;width:100%}#libdlg td,#libdlg th,#libres td,#libres th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:calc(12px*var(--tz,1))}#libres td.num,#libres th.num,#libdlg td.num,#libdlg th.num{text-align:right;font-variant-numeric:tabular-nums}
     #libres tr.row{cursor:pointer}#libres tr.row.sel{background:var(--sel)}#libres tr.row:hover{background:var(--sel)}#libres .qbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:6px 0}#libres .qbar input{width:90px}#libres canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px;margin-top:8px}
     #libres .tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}#libdlg .err{color:var(--bad)}#libdlg progress{width:100%}#libdlg .sbadge{border:1px solid currentColor;border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--tz,1));white-space:nowrap}#libdlg .st-ok{color:var(--ok)}#libdlg .st-warn{color:var(--warn)}#libdlg .st-bad{color:var(--bad)}#libdlg fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0}
@@ -72,10 +72,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list td.num{white-space:nowrap}
     #libdlg #lib-avail-list td:last-child{text-align:right}
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
-    #libdlg #lib-avail-list input{width:18px;height:18px;accent-color:var(--accent)}
     #libdlg .lib-folder{margin-top:14px;color:var(--muted);font-size:calc(13px*var(--tz,1))}
     @media(pointer:coarse){#libdlg #lib-avail-list button{min-height:44px}}
     #libdlg :is(#lib-cont,#lib-reg){min-width:0;margin:0;padding:0;border:0;overflow:auto}
+    #libdlg :is(#lib-cont,#lib-reg) :is(td,th){white-space:nowrap}      /* names, dates and statuses stay on one line; a narrow screen scrolls the panel sideways */
 #libdlg .lib-list-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 #libdlg .lib-list-controls :is(select,button){min-height:36px;max-width:100%}
 #libdlg #lib-cont .lib-list-controls button,#libdlg #lib-reg .lib-list-controls .sm{margin-inline-start:auto}
@@ -174,7 +174,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     <div class="lib-add drop" id="lib-drop" title="${I18N.t("lib.drop")} ${I18N.t("lib.add.nist")}"><button id="lib-pick" class="go">${I18N.t("lib.pick")}</button> <button id="lib-pickdir">${I18N.t("lib.pickDir")}</button>
       <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
-    <div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-go" hidden>${I18N.t("lib.avail.go")}</button> <button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div>
+    <div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div>
     </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
@@ -196,7 +196,6 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.querySelector("#lib-fbrowser").onclick = async () => { await useBrowserFolder(); refresh(); };
       d.querySelector("#lib-fscan").onclick = () => refresh();
       d.querySelector("#lib-fall").onclick = () => indexAll();
-      d.querySelector("#lib-avail-go").onclick = () => downloadTicked();
       d.querySelector("#lib-avail-cancel").onclick = () => { if (T()) T().invoke("lib_cancel"); else call("cancel"); };
       input.onchange = () => { addFiles([...input.files]); input.value = ""; };
       dirin.onchange = () => { addFiles([...dirin.files].filter(f => /\.(msp|mgf|json|jsonl|ndjson|mzlib)$/i.test(f.name))); dirin.value = ""; };
@@ -276,12 +275,12 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       avail = { ...cat, cfg: T() ? await T().invoke("lib_get_config") : null };      // set in one step: a refresh in between must not copy a missing cfg
       renderAvail();
     } catch (e_) {
-      const e = /** @type {Lanciato} */ (e_); d.querySelector("#lib-avail-go").hidden = true;
+      const e = /** @type {Lanciato} */ (e_); 
       await loadLinks([]); const links = webLinks.map(linkRow);
       box.innerHTML = h`<p class="err">${e.message}</p>` + (links.length ? `<table>${links.join("")}</table>` : "");      // the links need no catalogue
     }
   }
-  const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td></td><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a></td><td></td><td></td></tr>`;
+  const linkRow = (/** @type {Bag} */ l) => `<tr title="${EHt(l.tip)}"><td><a href="${EHt(l.url)}" target="_blank" rel="noopener noreferrer">${EHt(l.name)} ${l.out}</a></td><td></td><td></td></tr>`;
   async function loadLinks(/** @type {string[]} */ ids) { try { webLinks = await (await import("./libreria-link.js")).rows(ids); } catch (_) { webLinks = []; } }
   // no automatic catalogue (development server): the web links still show, they need no catalogue
   async function showLinksOnly() {
@@ -290,27 +289,23 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   }
   async function renderAvail() {
     await loadLinks(avail.cat.libraries.map((/** @type {Bag} */ p) => p.id));
-    const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, ticked = new Set([...d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked")].map((/** @type {HTMLInputElement} */ c) => c.dataset.dl || c.dataset.dlx)), st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
+    const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
     const tip = (/** @type {Bag} */ p) => [I18N.t("lib.avail.tip", { n: fmtN(p.spectra), mb: mb(p.size), v: p.version }), p.license, p.attribution, p.source_url].filter(Boolean).join("\n");
     // each library once: what is already loaded is in the list above, so only what can still be downloaded is here; the badge says why a row is not plain «new»
     const rows = A.cat.libraries.filter((/** @type {Bag} */ p) => (st.get(p.id) || "new") !== "installed").map((/** @type {Bag} */ p) => { const s = st.get(p.id) || "new";
-      return `<tr title="${EHt(tip(p))}"><td><input type="checkbox" data-dl="${EHt(p.id)}" aria-label="${EHt(p.name)}"></td><td>${EHt(p.name)}</td><td class="num">${mb(p.size)} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
+      return `<tr title="${EHt(tip(p))}"><td>${EHt(p.name)}</td><td class="num">${mb(p.size)} MB</td><td>${s === "new" ? "" : `<span class="sbadge st-${s === "damaged" ? "bad" : "warn"}">${avLabel(s)}</span>`}</td><td><button data-one="${EHt(p.id)}" aria-label="${EHt(I18N.t("lib.one", { name: p.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`; });
     const links = webLinks.map(linkRow);
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
-    const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td><input type="checkbox" data-dlx="${EHt(e.id)}" aria-label="${EHt(e.name)}"></td><td>${EHt(e.name)}</td><td colspan="2" class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td colspan="2" title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || "")}</td></tr>`);
+    const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
         box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
       + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
-    d.querySelector("#lib-avail-go").hidden = !(rows.length || xrows.length);
-    d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { c.checked = ticked.has(c.dataset.dl || c.dataset.dlx); });      // a refresh keeps what the user ticked
-    { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); }
-    d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => c.onchange = () => { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); });
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
       else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
-      b.onclick = () => downloadTicked(id);
+      b.onclick = () => downloadTicked([id]);
     });
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
@@ -318,23 +313,19 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       renderAvail();
     };
   }
-  async function downloadTicked(/** @type {string} */ one = "") {
-    const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-avail-st"), go = d.querySelector("#lib-avail-go"), cn = d.querySelector("#lib-avail-cancel");
+  async function downloadTicked(/** @type {string[]} */ sel) {
+    const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-avail-st"), cn = d.querySelector("#lib-avail-cancel");
     const isExt = (/** @type {string} */ id) => !!avail.cat.external.find((/** @type {Bag} */ e) => e.id === id);
-    let ids, xids;
-    if (one) { ids = isExt(one) ? [] : [one]; xids = isExt(one) ? [one] : []; }
-    else { ids = [...d.querySelectorAll("[data-dl]:checked")].map(c => c.dataset.dl); xids = [...d.querySelectorAll("[data-dlx]:checked")].map(c => c.dataset.dlx); }
+    const ids = sel.filter(id => !isExt(id)), xids = sel.filter(isExt);
     if (busy) {   // a run is going: the new rows wait their turn; only the running ones are locked
       const add = [...ids, ...xids].filter(id => !active.has(id) && !pending.has(id));
       add.forEach(id => pending.add(id));
-      d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { if (add.includes(c.dataset.dl || c.dataset.dlx)) c.checked = false; });
       if (add.length) renderAvail();
       return;
     }
     if (!ids.length && !xids.length) return;
     [...ids, ...xids].forEach(id => active.add(id));
-    const lockRows = (/** @type {boolean} */ lock) => { if (!lock) active.clear(); d.querySelectorAll("[data-one],[data-dl],[data-dlx]").forEach((/** @type {HTMLButtonElement} */ b) => { const id = b.dataset.one || b.dataset.dl || b.dataset.dlx; b.disabled = lock && active.has(id); }); };
-    d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { if (active.has(c.dataset.dl || c.dataset.dlx)) c.checked = false; });   // the running ones leave the selection
+    const lockRows = (/** @type {boolean} */ lock) => { if (!lock) active.clear(); d.querySelectorAll("[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => { const id = b.dataset.one; b.disabled = lock && active.has(id); }); };
     lockRows(true); busy = true; cn.hidden = false;
     renderAvail();
     const name = (/** @type {string} */ id) => (avail.cat.libraries.find((/** @type {Bag} */ p) => p.id === id) || avail.cat.external.find((/** @type {Bag} */ e) => e.id === id) || { name: id }).name;
@@ -354,11 +345,11 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(`${name(id)}: ${e.message}`); }
       }
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); fails.push(e.message); }
-    finally { if (off) off(); lockRows(false); busy = false; go.disabled = !d.querySelector("[data-dl]:checked,[data-dlx]:checked"); cn.hidden = true; }
+    finally { if (off) off(); lockRows(false); busy = false; cn.hidden = true; }
     fails.forEach(f => A.fail("", f)); for (let i = 0; i < done; i++) A.ok();
     A.end(done ? { head: I18N.t("lib.avail.done", { n: done }) } : undefined);
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
-    if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) { run.forEach(id => { const c = d.querySelector(`[data-dl="${CSS.escape(id)}"],[data-dlx="${CSS.escape(id)}"]`); if (c) c.checked = true; }); downloadTicked(); } }
+    if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) downloadTicked(run); }
     await refresh();
   }
   /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
