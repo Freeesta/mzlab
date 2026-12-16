@@ -230,6 +230,11 @@ fn ms_sec(method: Option<&crate::methodinfo::Method>, st: Option<&str>) -> Optio
 
 /// The document of sample `n` of the `.wiff` in `ole`; never an error: what is missing is absent, what cannot be read is in `warnings`.
 pub fn from_wiff(ole: &Ole, n: u32, src: &Source) -> String {
+    from_wiff_noted(ole, n, src, 0)
+}
+
+/// As `from_wiff`, with `guessed` the scan block version (0: none) read with the nearest known layout, told as `meta.versionGuessed`.
+pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> String {
     let method = method_of_sample(ole, crate::wiff::method_no(ole, n))
         .or_else(|| or_fallback(method_of_sample(ole, n), ole, n));
     let sample = format!("SampleSubtree/Sample{n}/");
@@ -270,7 +275,13 @@ pub fn from_wiff(ole: &Ole, n: u32, src: &Source) -> String {
 
     let registry = run_records(&ms_rec);
     let raw = raw_log(&log);
-    let warn = warnings(ole, &sample, log.is_empty());
+    let mut warn = warnings(ole, &sample, log.is_empty());
+    if guessed > 0 {
+        warn.push(obj(vec![
+            ("key", Some(V::s("meta.versionGuessed"))),
+            ("place", Some(V::s(format!("scan block version {guessed}, read with the layout of versions 1 to 3 (one range of four values per version); ranges and point counts checked against the bytes of every block")))),
+        ]));
+    }
 
     let doc = obj(vec![
         ("schema", Some(V::s(crate::method::SCHEMA))),

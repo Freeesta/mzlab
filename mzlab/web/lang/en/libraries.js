@@ -43,6 +43,7 @@ I18N.add("en", {
   "lib.avail.st.installed": "Downloaded",
   "lib.avail.st.damaged": "Damaged: download again",
   "lib.avail.progress": "{name}: piece {piece} of {pieces} ({mb} MB of {total} MB)",
+  "lib.avail.index": "{name}: building the search index…",
   "lib.avail.done": "Downloaded and verified: {n}",
   "lib.avail.job": "Library packages",
   "lib.avail.ext.on": "Also list libraries from external sources",
@@ -252,6 +253,7 @@ I18N.add("en", {
   "lib.err.io": "Reading or writing the library file failed.",
   "err.lib.match.request": "The library search request is not valid: {field}.",
   "lib.err.needWasm": "The library engine does not start here ({detail}): try again or reload the page.",
+  "lib.err.noIndex": "This library has no search index yet: download it again.",
   "lib.err.restarted": "The library reader restarted.",
   "lib.err.engineStopped": "The library engine stopped again ({detail}): try the action again or reload the page.",
   "lib.st.notConverted": "old archive not converted: {detail}"

@@ -1191,7 +1191,12 @@ fn run_analyzers(raw: &RawFileReader) -> Vec<msc::Analyzer> {
 /// The run-level `opentfraw.*` values (file version, sequence row, injection, labels) that go into the `<run>` of the mzML.
 fn run_extra(raw: &RawFileReader) -> ::std::collections::BTreeMap<String, String> {
     let mut extra = ::std::collections::BTreeMap::new();
-    extra.insert("opentfraw.raw_version".into(), raw.version.to_string());
+    // the version the file writes, and apart from it the layout it is read with (the two differ for a verified alias such as 50 read as 57)
+    extra.insert(
+        "opentfraw.raw_version".into(),
+        raw.header.found_version.to_string(),
+    );
+    extra.insert("opentfraw.raw_layout".into(), raw.version.to_string());
     extra.insert(
         "opentfraw.scan_format".into(),
         format!("{:?}", raw.scan_format),

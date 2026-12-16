@@ -1,0 +1,169 @@
+//! The module `aperti` reads an mzData 1.05 file and an mzML draft named `.xml` (docs/agenti/readers-open.md). The files are built here; the official PSI samples are
+//! checked by `tests/test_mzml_official_wasm.py`.
+#![cfg(feature = "aperti")]
+
+mod common;
+
+use base64::Engine;
+use common::{file_set, written_mzml};
+use mzlab_core::readers::Limits;
+
+fn b64(v: &[f64], big: bool, wide: bool) -> String {
+    let bytes: Vec<u8> = v
+        .iter()
+        .flat_map(|&x| match (big, wide) {
+            (true, true) => x.to_be_bytes().to_vec(),
+            (false, true) => x.to_le_bytes().to_vec(),
+            (true, false) => (x as f32).to_be_bytes().to_vec(),
+            (false, false) => (x as f32).to_le_bytes().to_vec(),
+        })
+        .collect();
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+fn arrays(mz: &[f64], it: &[f64], big: bool, wide: bool) -> String {
+    let (p, e) = (
+        if wide { 64 } else { 32 },
+        if big { "big" } else { "little" },
+    );
+    format!(
+        r#"<mzArrayBinary><data precision="{p}" endian="{e}" length="{}">{}</data></mzArrayBinary><intenArrayBinary><data precision="{p}" endian="{e}" length="{}">{}</data></intenArrayBinary>"#,
+        mz.len(),
+        b64(mz, big, wide),
+        it.len(),
+        b64(it, big, wide)
+    )
+}
+
+const PREC: &str = r#"<precursorList count="1"><precursor msLevel="1" spectrumRef="1"><ionSelection><cvParam cvLabel="psi" accession="PSI:1000040" name="MassToChargeRatio" value="250.5"/><cvParam cvLabel="psi" accession="PSI:1000041" name="ChargeState" value="2"/></ionSelection><activation><cvParam cvLabel="psi" accession="PSI:1000044" name="Method" value="CID"/><cvParam cvLabel="psi" accession="PSI:1000045" name="CollisionEnergy" value="25"/></activation></precursor></precursorList>"#;
+
+fn spectrum(id: u32, level: u8, minutes: f64, prec: &str, data: &str) -> String {
+    format!(
+        r#"<spectrum id="{id}"><spectrumDesc><spectrumSettings><acqSpecification spectrumType="discrete" methodOfCombination="sum" count="1"><acquisition acqNumber="{id}"/></acqSpecification><spectrumInstrument msLevel="{level}" mzRangeStart="50" mzRangeStop="500"><cvParam cvLabel="psi" accession="PSI:1000038" name="TimeInMinutes" value="{minutes}"/><cvParam cvLabel="psi" accession="PSI:1000037" name="Polarity" value="Positive"/></spectrumInstrument></spectrumSettings>{prec}</spectrumDesc>{data}</spectrum>"#
+    )
+}
+
+const MZ: [f64; 3] = [100.25, 200.5, 300.75];
+const IT: [f64; 3] = [10.0, 20.0, 30.0];
+
+fn file(big: bool, wide: bool) -> Vec<u8> {
+    let s = [
+        spectrum(1, 1, 0.1, "", &arrays(&MZ, &IT, big, wide)),
+        spectrum(2, 2, 0.2, PREC, &arrays(&MZ[..2], &IT[..2], big, wide)),
+    ]
+    .concat();
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><mzData version="1.05"><description><admin><sampleName>S &amp; one</sampleName></admin><instrument><instrumentName>Synth Q</instrumentName></instrument><dataProcessing><software><name>synth</name><version>1.0</version></software></dataProcessing></description><spectrumList count="2">{s}</spectrumList></mzData>"#
+    )
+    .into_bytes()
+}
+
+fn open(name: &str, b: Vec<u8>) -> mzlab_core::error::Result<Box<dyn mzlab_core::readers::Reader>> {
+    mzlab_lettori::open(file_set(name, b), &Limits::sito())
+}
+
+#[test]
+fn every_precision_and_byte_order_reads_the_same_values() {
+    for big in [false, true] {
+        for wide in [false, true] {
+            let mut l = open("tiny.mzData1.05.xml", file(big, wide)).unwrap();
+            assert_eq!(l.samples()[0].scansioni, 2);
+            let s = l.scan(0, 0).unwrap();
+            assert_eq!(s.mz, MZ, "big={big} wide={wide}");
+            assert_eq!(s.intensity, [10.0f32, 20.0, 30.0]);
+            assert_eq!((s.level, s.polarity, s.id.as_str()), (1, 1, "scan=1"));
+            assert!((s.rt - 0.1).abs() < 1e-12);
+            let t = l.scan(0, 1).unwrap();
+            assert_eq!((t.level, t.precursor), (2, Some(250.5)));
+        }
+    }
+}
+
+#[test]
+fn the_name_does_not_matter_the_content_does() {
+    for name in ["a.xml", "a.mzData", "a.mzdata"] {
+        assert!(open(name, file(true, false)).is_ok(), "{name}");
+    }
+    let mut fs = file_set(
+        "plain.xml",
+        b"<?xml version=\"1.0\"?><note>hello</note>".to_vec(),
+    );
+    assert_eq!(mzlab_lettori::riconosci(&mut fs).map(|e| e.id), None);
+    let err = open("plain.xml", b"<?xml version=\"1.0\"?><note/>".to_vec())
+        .err()
+        .unwrap();
+    assert_eq!(err.key, "err.file.notAccepted");
+}
+
+#[test]
+fn the_mzml_written_has_the_precursor_and_the_sums() {
+    let mut l = open("tiny.xml", file(true, true)).unwrap();
+    let out = String::from_utf8(written_mzml(&mut l)).unwrap();
+    assert!(out.contains(r#"name="charge state" value="2""#));
+    assert!(out.contains(r#"name="collision energy" value="25""#));
+    assert!(out.contains("Synth Q"));
+    let tic = l.chromatogram(0, "TIC").unwrap();
+    assert_eq!(tic.intensity, [60.0]);
+    let bpc = l.chromatogram(0, "BPC").unwrap();
+    assert_eq!(bpc.intensity, [30.0]);
+}
+
+#[test]
+fn a_cut_copy_keeps_whole_spectra_and_counts_the_rest() {
+    let b = file(true, true);
+    let cut = &b[..b.len() - 200];
+    let mut l = open("cut.xml", cut.to_vec()).unwrap();
+    assert_eq!(l.samples()[0].scansioni, 1);
+    assert_eq!(l.missing(0), 1);
+}
+
+#[test]
+fn damaged_arrays_are_errors_with_a_key() {
+    let bad_len =
+        String::from_utf8(file(true, true))
+            .unwrap()
+            .replacen(r#"length="3""#, r#"length="4""#, 1);
+    let mut l = open("x.xml", bad_len.into_bytes()).unwrap();
+    assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.xml");
+    let bad_b64 = String::from_utf8(file(true, true)).unwrap().replacen(
+        "<data precision=\"64\" endian=\"big\" length=\"3\">",
+        "<data precision=\"64\" endian=\"big\" length=\"3\">!!",
+        1,
+    );
+    let mut l = open("x.xml", bad_b64.into_bytes()).unwrap();
+    assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.base64");
+}
+
+#[test]
+fn an_mzml_draft_named_xml_reads_like_the_same_file_named_mzml() {
+    let (big, it) = (true, IT);
+    let arr = |acc: &str, v: &[f64]| {
+        format!(
+            r#"<binaryDataArray><cvParam accession="MS:1000523"/><cvParam accession="{acc}"/><binary>{}</binary></binaryDataArray>"#,
+            b64(v, big, true)
+        )
+    };
+    let x = format!(
+        r#"<?xml version="1.0"?><mzML version="0.99.0"><run id="r"><spectrumList count="1"><spectrum index="0" id="scan=1" defaultArrayLength="3"><cvParam accession="MS:1000511" name="ms level" value="1"/><binaryDataArrayList>{}{}</binaryDataArrayList></spectrum></spectrumList></run></mzML>"#,
+        arr("MS:1000514", &MZ),
+        arr("MS:1000515", &it)
+    )
+    .into_bytes();
+    let mut a = open("tiny.mzML0.93.xml", x.clone()).unwrap();
+    // a plain `.mzML` is read by the engine, not by the registry of this module
+    let run = mzlab_core::mzml::read(&x[..]).unwrap();
+    let s = a.scan(0, 0).unwrap();
+    assert_eq!(s.mz, MZ);
+    assert_eq!(
+        (s.mz, s.intensity),
+        (run.spectra[0].mz.clone(), run.spectra[0].intensity.clone())
+    );
+}
+
+#[test]
+fn arrays_that_cannot_be_read_are_an_error_not_an_empty_spectrum() {
+    // the 0.93 draft names the number type in an attribute the reader does not know: the spectrum must not come out with no points
+    let x = br#"<?xml version="1.0"?><mzML version="0.93"><run id="r"><spectrumList count="1"><spectrum index="0" id="S1" defaultArrayLength="1"><binaryDataArrayList><binaryDataArray dataType="32-bit float"><cvParam accession="MS:1000514"/><binary>AAAAwA==</binary></binaryDataArray><binaryDataArray dataType="32-bit float"><cvParam accession="MS:1000515"/><binary>AAAAwA==</binary></binaryDataArray></binaryDataArrayList></spectrum></spectrumList></run></mzML>"#;
+    let mut l = open("tiny.mzML0.93.xml", x.to_vec()).unwrap();
+    assert_eq!(l.scan(0, 0).err().unwrap().key, "err.file.xml");
+}

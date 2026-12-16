@@ -24,3 +24,5 @@ mzlab-cli lib default [FILE...] --catalog PATH|URL
 Output: JSON, schema `lib-default/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).

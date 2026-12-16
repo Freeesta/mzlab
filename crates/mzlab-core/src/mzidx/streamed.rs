@@ -63,7 +63,9 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
             },
             c,
         );
-        let damaged = parsed.as_ref().map_or((0, 0), |l| (l.damaged(), l.traces));
+        let damaged = parsed
+            .as_ref()
+            .map_or((0, 0, 0), |l| (l.damaged(), l.traces, l.rewidth));
         (parsed.is_ok() && failure.is_none()).then_some((before, damaged))
     };
     let t = table()?;
@@ -96,11 +98,12 @@ pub fn build_mzml_streamed<R: Read, S: Read + Seek>(
     }
 }
 
-/// The statistics with the damaged spectra and traces that pass 1 counted (`Losses::damaged`, `Losses::traces`).
-fn counted(st: Stats, (damaged, damaged_traces): (usize, usize)) -> Stats {
+/// The statistics with the damaged spectra and traces and the re-read arrays that pass 1 counted (`Losses::damaged`, `traces`, `rewidth`).
+fn counted(st: Stats, (damaged, damaged_traces, rewidth): (usize, usize, usize)) -> Stats {
     Stats {
         damaged,
         damaged_traces,
+        rewidth,
         ..st
     }
 }

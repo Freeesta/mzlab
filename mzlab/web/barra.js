@@ -131,12 +131,12 @@ const BARRA = (() => {
     // commands that live elsewhere on the page: found by the palette, never in the bar (group: where they are)
     { id: "method", bar: false, group: "graphs", ic: () => IC('<rect x="3" y="2.5" width="10" height="11.5" rx="1.6"/><path d="M6 6h4M6 9h4M6 12h2"/>'), visible: () => inData(), run: () => clickEl("#np-method") },
     { id: "subref", bar: false, group: "graphs", ic: () => IC('<path d="M2 11c2 0 2-6 4-6s2 6 4 6 2-3 4-3"/><path d="M2 13.5h12" stroke-dasharray="2 2"/>'), visible: () => inData() && window.SUBREF && tabFiles().length > 1, run: () => window.SUBREF && SUBREF.toggle() },
-    { id: "gradient", bar: false, group: "graphs", ic: () => ICONS.qaqc, needs: "grad", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
-    { id: "pressure", bar: false, group: "graphs", ic: () => ICONS.qaqc, needs: "press", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
-    { id: "marker", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.markN != null), run: () => { const p = specHere((/** @type {Bag} */ a) => a.markN != null); if (p) { COMMANDS.run("spec.display", p, () => { p.mk = !markOn(p); }); draw(p); uiSave(); } } },
-    { id: "nocont", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.hrp), run: () => { const p = specHere((/** @type {Bag} */ a) => a.hrp); if (p) { COMMANDS.run("spec.display", p, () => { p.noCont = !p.noCont; }); draw(p); uiSave(); } } },
-    { id: "openms2", bar: false, group: "graphs", ic: () => ICONS.qaqc, visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
-    { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => ICONS.qaqc, visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
+    { id: "gradient", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ramp"), needs: "grad", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.have(q)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "grad" ? null : "grad"; }); draw(p); uiSave(); } } },
+    { id: "pressure", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("gauge"), needs: "press", visible: () => inData(), run: () => { const p = lineHere((/** @type {Bag} */ q) => window.GRADIENTE && GRADIENTE.pressHave(q) && !isAnalog(q.kind)); if (p) { COMMANDS.run("spec.display", p, () => { p.overlay = p.overlay === "press" ? null : "press"; }); draw(p); uiSave(); } } },
+    { id: "marker", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("flag"), visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.markN != null), run: () => { const p = specHere((/** @type {Bag} */ a) => a.markN != null); if (p) { COMMANDS.run("spec.display", p, () => { p.mk = !markOn(p); }); draw(p); uiSave(); } } },
+    { id: "nocont", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("filter"), visible: () => inData() && isHrMode() && !!specHere((/** @type {Bag} */ a) => a.hrp), run: () => { const p = specHere((/** @type {Bag} */ a) => a.hrp); if (p) { COMMANDS.run("spec.display", p, () => { p.noCont = !p.noCont; }); draw(p); uiSave(); } } },
+    { id: "openms2", bar: false, group: "graphs", ic: () => AZIONI_ICONE.svg("ms2"), visible: () => inData() && isHrMode() && !!lastMs2(), run: () => { const q = lastMs2(); if (q) DDA.openMs2(q.p, q.j); } },
+    { id: "report", azione: "app.esporta", bar: false, group: "app", ic: () => AZIONI_ICONE.svg("save"), visible: () => inData(), run: () => window.RAPPORTO && RAPPORTO.export("html") },
     { id: "settings", bar: false, group: "app", ic: () => IC('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'), run: () => clickEl("#np-set") },
     { id: "chrom", bar: false, group: "graphs", ic: () => IC('<path d="M2 12l3-6 2.5 3 2-5 2.5 8"/>'), needs: "scans", visible: () => inData() && shown("#np-chrom"), run: () => clickEl("#np-chrom") },
     { id: "spec", bar: false, group: "graphs", ic: () => IC('<path d="M3 13V8M6 13V4M9 13V9M12 13V6"/>'), needs: "scans", visible: () => inData() && shown("#np-spec"), run: () => clickEl("#np-spec") },
@@ -1054,7 +1054,8 @@ const BARRA = (() => {
   // Draw the landing before engine startup. init() later rebuilds the same bar.
   function primo() {
     const choices = Q1("#demochoice"), demo = Q1("#demobtn");
-    if (demo && choices && !NOMI.get("opening.imported")) {
+    // Only a docked Files panel has room to expand examples without moving the drop target.
+    if (demo && choices && !sheet() && !NOMI.get("opening.imported")) {
       choices.hidden = false;
       choices.style.display = "flex";
       demo.setAttribute("aria-expanded", "true");
@@ -1131,7 +1132,7 @@ function placeOpeningOptions() {
   const options = workQ("#opening-options"), links = document.getElementById("dlrow");
   const side = workQ("#sb-panel-file"), start = workQ("#start");
   const dock = workQ("#v-workspace").dataset.work === "landing" && !start.hidden
-    && workQ("#samptab").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
+    && workQ("#samptab").hidden && workQ("#wtable").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
   if (dock === (options.parentElement === side)) return;
   if (dock) side.append(options);
   else workQ("#avvio-drop-info").after(options);

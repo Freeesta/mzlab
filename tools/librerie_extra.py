@@ -18,6 +18,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+import librerie_ei as ei
+
 MSNLIB_RECORD = "21105617"
 MSNLIB_VERSION = "v8"
 MSNLIB_API = f"https://zenodo.org/api/records/{MSNLIB_RECORD}"
@@ -33,6 +35,12 @@ MSNLIB_ATTRIBUTION = (f"Spectra from MSnLib (Brungs C. et al., Nature Methods 20
 GNPS_ATTRIBUTION = ("Spectra deposited in the GNPS libraries " + ", ".join(GNPS_LIBRARIES) + " (https://external.gnps2.org/gnpslibrary), "
                     "CC0 1.0. Changed by mzLab: MS2 with library quality 1-3, converted to .mzlib, repeats merged. Please cite GNPS "
                     "(Wang M. et al., Nature Biotechnology 2016) and the contributor of each spectrum.")
+
+MSDIAL_ATTRIBUTION = ("GC-EI spectra from the MS-DIAL public GC-MS library VS3 (Zenodo doi:10.5281/zenodo.10951913), only the records that carry their own "
+                      "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged. "
+                      "Please cite MS-DIAL (Tsugawa H. et al., Nature Methods 2015).")
+MONA_ATTRIBUTION = ("GC-EI spectra from MassBank of North America (https://mona.fiehnlab.ucdavis.edu), only the records that carry their own CC0, CC BY or "
+                    "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged.")
 
 LICENSE_TEXT = """{name}
 
@@ -320,7 +328,7 @@ CACHE_SCHEMA = "fields-v2"                         # bump when the saved summary
 
 
 def pin() -> str:
-    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, CACHE_SCHEMA]).encode()).hexdigest()[:20]
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, CACHE_SCHEMA, ei.pin()]).encode()).hexdigest()[:20]
 
 
 PACKAGES = (
@@ -328,6 +336,8 @@ PACKAGES = (
     ("msnlib-neg", "MSnLib · ESI− · MS2 (all energies)", -1, "msnlib", MSNLIB_VERSION, "MSnLib", f"https://doi.org/{MSNLIB_DOI}", "CC-BY-4.0", MSNLIB_ATTRIBUTION),
     ("gnps-pos", "GNPS · ESI+ · MS2 (CC0)", 1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
     ("gnps-neg", "GNPS · ESI− · MS2 (CC0)", -1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
+    ("msdial-ei", "MS-DIAL · GC-EI (Kovats RI)", 1, "msdial", "VS3", "MS-DIAL public GC-MS library", "https://doi.org/10.5281/zenodo.10951913", "CC-BY-SA-4.0", MSDIAL_ATTRIBUTION),
+    ("mona-ei", "MoNA · GC-MS (EI)", 1, "mona", "", "MoNA", "https://mona.fiehnlab.ucdavis.edu/downloads", "CC-BY-SA-4.0", MONA_ATTRIBUTION),
 )
 
 

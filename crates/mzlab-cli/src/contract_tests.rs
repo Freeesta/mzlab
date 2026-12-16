@@ -14,13 +14,8 @@ use crate::{
 pub(crate) const MISSING: &[&[&str]] = &[
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["estimate", "/nonexistent/x.mzML"],
-    &[
-        "lib",
-        "default",
-        "/nonexistent/x.mzML",
-        "--catalog",
-        "/nonexistent/c.json",
-    ],
+    &["file", "sequence", "/nonexistent/x.sld"],
+    &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
     &[

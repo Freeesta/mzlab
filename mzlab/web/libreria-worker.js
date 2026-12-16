@@ -76,7 +76,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @type {any} */ let W = null; // the wasm-bindgen module: generated, not in the tree
   let wasmTried = false, allowWasm = false, migrated = false, engineError = "";
   // keys the engine can answer with (the page translates them)
-  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "error.memoryBudget"];
+  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
   // null where WebAssembly or the file is not there (old browser, local development server): the commands then answer `lib.err.needWasm` (see needWasm)
   const needWasm = () => Object.assign(new Error("the library engine is not available"), { key: "lib.err.needWasm", params: { detail: engineError || "not started" } });
   async function wasm() {
@@ -250,7 +250,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
@@ -261,11 +261,11 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
           failed.push({ id, key: e.key || "lib.dl.err.io", params: e.params || { detail: String(e && e.message || e) } });
-          if (e.key === "lib.dl.err.cancelled") break;
+          if (e.key === "lib.dl.err.cancelled" || e.key === "lib.err.needWasm") { stop = e; break; }
         }
       }
     } finally { DL.abort = null; }
-    const s = await foldRefresh();
+    if (stop && stop.key === "lib.err.needWasm") throw stop; const s = await foldRefresh();     // engine down: the page restart handler runs
     return { done, failed, avail: FOLD.cat.libraries.map((/** @type {LibPkg} */ p) => ({ id: p.id, stato: SCARICA.stateOf(p, s.voci) })) };
   }
   // a source stays in the folder (only its index goes); a package or an imported index is removed
