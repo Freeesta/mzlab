@@ -39,6 +39,21 @@
     ],
     "seen": 1797451542
   },
+  "INT-EDIT-TAIL": {
+    "branch": "claude/int-edit",
+    "created": 1797457228,
+    "expires": 1797486028,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/area-etichette.js",
+      "mzlab/web/integrazioni-manuali.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_integra_tablet.py"
+    ],
+    "seen": 1797457228
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
