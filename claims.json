@@ -160,21 +160,6 @@
     ],
     "seen": 1797413238
   },
-  "REVIEW-4732-CASCADE": {
-    "branch": "claude/review-4732-cascade",
-    "checkout": "f653673750794435b5ba45c859f0820f",
-    "created": 1797413171,
-    "expires": 1797427571,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/mapview.rs",
-      "mzlab/web/lang/en/m3d.js",
-      "mzlab/web/mappa-cascade.js",
-      "tests_e2e/e2e_mappa_cascade.py"
-    ],
-    "seen": 1797413171
-  },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
     "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
