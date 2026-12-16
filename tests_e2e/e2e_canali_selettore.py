@@ -1,6 +1,6 @@
 """One picker for what a chromatogram plots (canali.js): groups, column names, «TIC + 1», detectors and logs as rows, the pump pressure is drawn when picked,
 the keyboard, the targets, and no separate «Channels» button."""
-import sys, os
+import sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 import numpy as np
@@ -60,6 +60,21 @@ try:
             pg.click(".can-pop:not([hidden]) [data-group='tic']"); ready(pg); frames(pg, 6)
             k = pg.evaluate(f"{CH}.kind"); assert k == "tic", k
         step("going back to a channel of scans", back)
+        def detector_once():
+            # The tree stays open for multi-select. Its rows are separate choices, not header labels.
+            tree = pg.locator(".can-pop:not([hidden])")
+            for kind, previous, label in (("bpc", "tic", "Base Peak"), ("tic", "bpc", "TIC")):
+                tree.locator(f"[data-group={kind}]").click()
+                tree.locator(f"[data-group={previous}]").click()
+                ready(pg); frames(pg, 6)
+                assert pg.evaluate(f"{CH}.kind") == kind
+                assert pg.locator(".pnl.chrom [data-o=kind] .can-bt").inner_text() == label
+                header = pg.evaluate(f"""() => {{
+                    const h = {CH}.el.querySelector('.hd');
+                    return h.innerText.replace(h.querySelector('.can-pop')?.innerText || '', '');
+                }}""")
+                assert re.findall(r"TIC|BPC|Base Peak", header) == [label], header
+        step("one detector name per panel header and picker for TIC and BPC", detector_once)
         def keys():
             pg.mouse.move(2, 2); wait_for_js(pg, "document.querySelector('#qtip').hidden")       # the pointer rested on the row it clicked: its tooltip would take this Esc (tooltip.js), not the list
             pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('.can-pop').hidden")
