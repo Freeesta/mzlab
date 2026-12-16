@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import librerie_pacchetti as lp  # noqa: E402
+from librerie_stand_in import stand_in  # noqa: E402
 
 
 def record(acc, lic, mode="POSITIVE", ms="MS2", ion="ESI", peaks=True):
@@ -18,6 +20,21 @@ def record(acc, lic, mode="POSITIVE", ms="MS2", ion="ESI", peaks=True):
             f"AC$MASS_SPECTROMETRY: MS_TYPE {ms}\nAC$MASS_SPECTROMETRY: ION_MODE {mode}\nAC$MASS_SPECTROMETRY: IONIZATION {ion}\n"
             f"MS$FOCUSED_ION: PRECURSOR_M/Z 200.1\nPK$NUM_PEAK: 2\n{body}")
 
+
+def ei_record(acc, lic, mode="POSITIVE", ri=None):
+    chrom = f"AC$CHROMATOGRAPHY: KOVATS_RI {ri}\n" if ri else ""
+    return (f"ACCESSION: {acc}\nRECORD_TITLE: x; GC-EI-TOF; MS\nAUTHORS: A B\nLICENSE: {lic}\nCH$NAME: n{acc}\n"
+            f"AC$MASS_SPECTROMETRY: MS_TYPE MS\nAC$MASS_SPECTROMETRY: ION_MODE {mode}\nAC$MASS_SPECTROMETRY: IONIZATION EI\n{chrom}"
+            "PK$NUM_PEAK: 2\nPK$PEAK: m/z int. rel.int.\n  91.05 100 999\n  65.04 30 300\n//\n")
+
+
+EI_RECORDS = {
+    "GCEI/MSBNK-GCEI-20.txt": ei_record("20", "CC BY"),
+    "GCEI/MSBNK-GCEI-21.txt": ei_record("21", "CC0", ri=1234),
+    "GCEI/MSBNK-GCEI-22.txt": ei_record("22", "CC BY-NC"),                  # NC: never
+    "GCEI/MSBNK-GCEI-23.txt": ei_record("23", "CC BY", mode="NEGATIVE"),    # EI is positive
+    "GCEI/MSBNK-GCEI-24.txt": ei_record("24", "dl-de/by-2-0"),
+}
 
 RECORDS = {
     "Eawag/MSBNK-Eawag-1.txt": record("1", "CC BY"),
@@ -44,54 +61,91 @@ def zip_path(tmp_path):
     return p
 
 
-def stand_in(tmp_path, size=0):
-    """A «builder» that writes a .mzlib-like file: the header of the format and as many bytes as asked (to force several pieces)."""
-    s = tmp_path / "fake_builder.py"
-    s.write_text(
-        "import sys, struct\n"
-        "src, out = sys.argv[1], sys.argv[2]\n"
-        "n = open(src, encoding='utf-8').read().count('\\n//')\n"
-        f"h = b'MZLB' + struct.pack('<HHIIQII', 1, 1, n, 5, 2 * n, 0, 0) + struct.pack('<I', 0)\n"
-        f"open(out, 'wb').write(h + b'x' * ({size} + n))\n")
-    return [sys.executable, str(s)]
+@pytest.fixture
+def ei_zip_path(tmp_path):
+    p = tmp_path / "mb-ei.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        for k, v in {**RECORDS, **EI_RECORDS}.items():
+            z.writestr("MassBank-MassBank-data-abc/" + k, v)
+    return p
 
 
-def test_only_esi_ms2_with_open_licences_are_kept(tmp_path, zip_path):
+def go(tmp_path, zip_path, size=0, **kw):
+    """lp.run with the stand-ins of the builder and the completer; returns the catalog and the output folder."""
+    builder, completer = stand_in(tmp_path, size)
     out = tmp_path / "out"
-    cat = lp.run(out, zip_path, stand_in(tmp_path))
+    return lp.run(out, zip_path, builder, completer=completer, **kw), out
+
+
+def n_lab(pol):
+    return sum(1 for f in lp.MERGED_DIR.glob("MSBNK-UniTO-*.txt") if (("NEGATIVE" in f.read_text(encoding="utf-8")) == (pol == "neg")))
+
+
+def test_one_package_per_polarity_holds_the_lab_standards_and_the_open_licensed_esi_ms2_records(tmp_path, zip_path):
+    cat, _ = go(tmp_path, zip_path)
     by = {x["id"]: x for x in cat["libraries"]}
-    assert by["massbank-pos"]["spectra"] == 3 and by["massbank-neg"]["spectra"] == 3
-    assert by["massbank-pos"]["licenses"] == {"CC BY": 1, "CC0": 1, "DL-DE-BY-2.0": 1}
-    assert by["massbank-neg"]["licenses"] == {"CC BY": 2, "CC BY-SA": 1}
-    assert by["massbank-pos"]["contributors"] == {"Eawag": 1, "RIKEN": 1, "BAFG": 1}
-    for lib in cat["libraries"][:2]:
-        assert "NC" not in json.dumps(lib["licenses"])
+    assert list(by) == ["mzlab-pos", "mzlab-neg"] == list(lp.PACKAGE_IDS)
+    # MassBank: 3 positive (CC BY, CC0, DL-DE-BY-2.0) and 3 negative (CC BY twice, CC BY-SA); NC, MS3, EI and records without peaks stay out
+    assert by["mzlab-pos"]["contributors"] == {"Lab standards": n_lab("pos"), "MassBank Europe": 3}
+    assert by["mzlab-neg"]["contributors"] == {"Lab standards": n_lab("neg"), "MassBank Europe": 3}
+    assert by["mzlab-pos"]["spectra"] == n_lab("pos") + 3
+    assert "NC" not in json.dumps([x["licenses"] for x in cat["libraries"]])
+
+
+def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
+    cat, out = go(tmp_path, ei_zip_path)
+    by = {x["id"]: x for x in cat["libraries"]}
+    assert list(by) == ["mzlab-pos", "mzlab-neg", "mzlab-ei"]
+    ei = by["mzlab-ei"]
+    assert ei["spectra"] == 3 and ei["polarity"] == 1 and ei["name"] == "mzLab \u00b7 GC-EI" and ei["source"] == "MassBank Europe"
+    assert ei["contributors"] == {"MassBank Europe": 3} and ei["index"] == "rebuild"
+    assert ei["optional"] is True and "optional" not in by["mzlab-pos"] and "optional" not in by["mzlab-neg"]     # the default pick never takes it
+    assert by["mzlab-pos"]["contributors"]["MassBank Europe"] == 3 and by["mzlab-neg"]["contributors"]["MassBank Europe"] == 3     # no EI record leaks into the ESI packages
+    text = (out / "mzlab-ei" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "GNPS spectra were cut" not in text and "BfG" in text
+    assert lp.keep(ei_record("1", "CC BY")) == ("ei", "CC BY") and lp.keep(ei_record("1", "CC BY-NC")) is None
+    src = {f["id"]: f for f in cat["sources"]}["mzlab-ei"]
+    assert src["tech"] == "gc_ei" and src["mode"] == "site" and src["size"] == ei["size"]
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[-1] == "ei.txt | --dedup --near --slim"
+
+
+def test_no_gc_ei_record_means_no_gc_ei_package(tmp_path, zip_path):
+    cat, _ = go(tmp_path, zip_path)
+    assert "mzlab-ei" not in {x["id"] for x in cat["libraries"]}
+    assert "mzlab-ei" not in {f["id"] for f in cat["sources"]}
+
+
+def test_the_builder_gets_the_inputs_in_order_of_trust_and_the_flags_of_a_slim_package(tmp_path, zip_path):
+    go(tmp_path, zip_path)
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[0] == "unito-pos.txt pos.txt | --dedup --near --slim" and calls[1] == "unito-neg.txt neg.txt | --dedup --near --slim"
 
 
 def test_the_german_data_licence_is_named_with_provider_licence_link_record_link_and_the_change(tmp_path, zip_path):
-    out = tmp_path / "out"
-    cat = lp.run(out, zip_path, stand_in(tmp_path))
+    cat, out = go(tmp_path, zip_path)
     by = {x["id"]: x for x in cat["libraries"]}
     for lic in ("dl-de/by-2-0", "DL-DE-BY-2.0", "Data licence Germany - attribution - Version 2.0"):
         assert lp.licence_of(record("1", lic)) == lp.DLDE and lp.keep(record("1", lic)) == ("pos", lp.DLDE)
-    text = (out / "massbank-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+    text = (out / "mzlab-pos" / "LICENSE.txt").read_text(encoding="utf-8")
     assert "BfG" in text and "MassBank Europe" in text and "Data licence Germany" in text
     assert "https://www.govdata.de/dl-de/by-2-0" in text and "RecordDisplay?id=<accession>" in text and "Changed by mzLab" in text
-    assert "DL-DE-BY-2.0" in by["massbank-pos"]["license"]
+    assert "DL-DE-BY-2.0" in by["mzlab-pos"]["license"]
     # a package without BfG records does not carry the German licence text
-    assert "govdata" not in (out / "massbank-neg" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "govdata" not in (out / "mzlab-neg" / "LICENSE.txt").read_text(encoding="utf-8")
 
 
-def test_the_unito_standards_are_a_package_of_their_own(tmp_path, zip_path):
-    cat = lp.run(tmp_path / "out", zip_path, stand_in(tmp_path))
-    u = {x["id"]: x for x in cat["libraries"]}["unito-standard"]
-    assert u["spectra"] == 61 and u["licenses"] == {"CC BY": 61} and "Cristaudo" in u["attribution"]
+def test_the_lab_standards_are_named_in_the_package_and_its_licence_file(tmp_path, zip_path):
+    cat, out = go(tmp_path, zip_path)
+    p = {x["id"]: x for x in cat["libraries"]}["mzlab-pos"]
+    assert "Cristaudo" in p["attribution"] and "CC BY 4.0" in p["attribution"]
+    text = (out / "mzlab-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "Lab standards" in text and "MSBNK-" in text and "CC BY-SA 4.0" in text
 
 
-def test_pieces_are_checked_and_rebuild_the_package(tmp_path, zip_path):
-    out = tmp_path / "out"
-    cat = lp.run(out, zip_path, stand_in(tmp_path, size=lp.PIECE * 2 + 1000))
-    lib = {x["id"]: x for x in cat["libraries"]}["massbank-pos"]
+def test_pieces_are_checked_and_rebuild_the_slim_package_and_the_catalog_names_the_complete_file(tmp_path, zip_path):
+    cat, out = go(tmp_path, zip_path, size=lp.PIECE * 2 + 1000)
+    lib = {x["id"]: x for x in cat["libraries"]}["mzlab-pos"]
     assert len(lib["pieces"]) == 3 and lib["pieces"][0]["size"] == lp.PIECE
     whole = hashlib.sha256()
     for p in lib["pieces"]:
@@ -99,18 +153,19 @@ def test_pieces_are_checked_and_rebuild_the_package(tmp_path, zip_path):
         assert len(b) == p["size"] and hashlib.sha256(b).hexdigest() == p["sha256"]
         whole.update(b)
     assert whole.hexdigest() == lib["sha256"] and sum(p["size"] for p in lib["pieces"]) == lib["size"]
-    assert lib["reader_min"] == 1 and lib["peaks"] == 2 * lib["spectra"]
+    # the download is the slim file (format 3, minimum reader 3: an old reader refuses it); `full` is the file after the index (here: 100 bytes more)
+    assert lib["reader_min"] == 3 and lib["peaks"] == 2 * lib["spectra"]
+    assert lib["index"] == "rebuild" and lib["full"]["size"] == lib["size"] + 100 and len(lib["full"]["sha256"]) == 64 and lib["full"]["sha256"] != lib["sha256"]
 
 
 def test_the_catalog_file_and_the_external_sources(tmp_path, zip_path):
-    out = tmp_path / "out"
-    lp.run(out, zip_path, stand_in(tmp_path))
+    _, out = go(tmp_path, zip_path)
     cat = json.loads((out / "catalogo.json").read_text(encoding="utf-8"))
     assert cat["format"] == "libraries/2" and cat["piece"] == lp.PIECE
     assert {"gnps-cc0", "massbank-msp"} <= {e["id"] for e in cat["external"]}
     assert all(e["url"].startswith("https://") for e in cat["external"])
     modes = {f["id"]: f["mode"] for f in cat["sources"]}
-    assert modes["massbank-pos"] == "site" and modes["massbank-msp"] == "external" and modes["mona-gcms"] == "link"
+    assert modes["mzlab-pos"] == "site" and modes["massbank-msp"] == "external" and modes["mona-gcms"] == "link"
     site = [f for f in cat["sources"] if f["mode"] == "site"]
     assert {f["id"] for f in site} <= {p["id"] for p in cat["libraries"]} and all(f["sha256"] and f["size"] for f in site)
     assert len(lp.ZIP_SHA256) == 64 and lp.VERSION in lp.ZIP_URL
@@ -123,14 +178,14 @@ def test_a_wrong_download_hash_stops_the_build(tmp_path, monkeypatch):
         raise SystemExit(f"{dest.name}: SHA-256 {got} is not the expected {want}")
     monkeypatch.setattr(lp, "download", fake)
     with pytest.raises(SystemExit):
-        lp.run(tmp_path / "out", None, stand_in(tmp_path))
+        lp.run(tmp_path / "out", None, stand_in(tmp_path)[0], completer=stand_in(tmp_path)[1])
 
 
 def test_an_unreachable_source_publishes_nothing_and_does_not_fail(tmp_path, monkeypatch, capsys):
     def offline(url, dest, want):
         raise ConnectionError("offline")
     monkeypatch.setattr(lp, "download", offline)
-    assert lp.run(tmp_path / "out", None, stand_in(tmp_path)) is None
+    assert lp.run(tmp_path / "out", None, stand_in(tmp_path)[0]) is None
     assert "::warning::" in capsys.readouterr().out
     assert not (tmp_path / "out").exists()
 

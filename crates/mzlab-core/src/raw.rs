@@ -82,6 +82,15 @@ pub fn thermo_error(e: &opentfraw::Error) -> Error {
         opentfraw::Error::UnsupportedVersion(v) => {
             Error::new("err.file.rawVersion").with("version", v)
         }
+        // a version nobody verified, read with the nearest layout, that the file does not bear out: the number and the check that failed
+        opentfraw::Error::VersionGuess {
+            found,
+            read_as,
+            check,
+        } => Error::new("err.file.rawVersion")
+            .with("version", found)
+            .with("read_as", read_as)
+            .with("check", check),
         opentfraw::Error::Truncated {
             stage,
             file_len,

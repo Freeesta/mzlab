@@ -94,7 +94,7 @@ try:
         def tour_from_draw():
             pg.click("#nav button[data-v=draw]"); pg.wait_for_timeout(800)
             assert pg.evaluate("S.view") == "draw"
-            pg.click("#np-set"); pg.wait_for_selector("#uipset"); assert pg.is_enabled("#uip-tour")
+            pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop"); assert pg.is_enabled("#uip-tour")
             pg.click("#uip-tour")
             wait_for_js(pg, "!!(window.TOUR && TOUR.active)")
             assert pg.evaluate("S.view") == "draw", "the tour of Drawing starts in Drawing"

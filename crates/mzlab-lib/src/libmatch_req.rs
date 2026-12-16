@@ -2,13 +2,13 @@
 //! so the three give the same bytes. The libraries are already open (`LibSet`); the request holds the query spectrum and the tolerances.
 //!
 //! Request: `{"prec": 301.1, "pol": 1, "mz": [...], "it": [...], "tol": 10, "tol_unit": "ppm"|"da", "frag_da": 0.01, "frag_ppm": 0, "top": 15,
-//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; the defaults are listed in the schema notes of `libraries.md`.
+//! "analogs": false, "min_shared": 1, "mask": 3, "names": ["a", "b"], "rt": 5.2, "chrom": "C18 / water-MeOH / 18 min"}`. `rt` (minutes) and `chrom` give a retention hint (`drt`) only for the libraries that state the same chromatography. Only `prec`, `mz` and `it` are required; with `"ei": true` (electron ionisation) `prec` is not read and `ri`, `ri_window` can be given (`matchres/ei.rs`); the defaults are listed in the schema notes of `libraries.md`.
 
 use crate::error::{Error, Result};
 use crate::frag_tol::FragTol;
 use crate::io::Source;
 use crate::libset::LibSet;
-use crate::matchres::{match_query, MatchParams};
+use crate::matchres::{match_ei, match_query, EiParams, MatchParams, MatchResult};
 use crate::search::{Query, Tol};
 use mzlab_picchi::sortc::SortC;
 use serde_json::Value;
@@ -40,11 +40,41 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     }
 }
 
+/// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
+fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
+    Ok(EiParams {
+        frag,
+        mask,
+        top_compounds: num(v, "top", 15.0)?.clamp(1.0, 100.0) as usize,
+        ri: match v.get("ri") {
+            None | Some(Value::Null) => None,
+            Some(_) => Some(num(v, "ri", 0.0)?),
+        },
+        ri_window: num(v, "ri_window", 0.0)?.max(0.0),
+        pol,
+        lib_names: lib_names(v),
+    })
+}
+
+/// The `names` of a request: the library names the result echoes back.
+fn lib_names(v: &Value) -> Vec<String> {
+    v.get("names")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|n| n.as_str().unwrap_or("").to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
-    let prec = num(&v, "prec", f64::NAN)?;
-    if prec.is_nan() || prec <= 0.0 {
+    let ei = v.get("ei").and_then(Value::as_bool).unwrap_or(false);
+    // electron ionisation has no precursor: the entries with none are searched by fragments and retention index
+    let prec = if ei { 0.0 } else { num(&v, "prec", f64::NAN)? };
+    if !ei && (prec.is_nan() || prec <= 0.0) {
         return Err(bad("prec"));
     }
     let (mz, it) = (nums(&v, "mz")?, nums(&v, "it")?);
@@ -62,7 +92,10 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         "da" => Tol::Da(tol),
         _ => return Err(bad("tol_unit")),
     };
-    let frag = FragTol::from_params(num(&v, "frag_da", 0.01)?, num(&v, "frag_ppm", 0.0)?);
+    let frag = FragTol::from_params(
+        num(&v, "frag_da", if ei { 0.3 } else { 0.01 })?,
+        num(&v, "frag_ppm", 0.0)?,
+    );
     let mask = match v.get("mask") {
         None | Some(Value::Null) => set.all(),
         Some(m) => {
@@ -72,6 +105,15 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
                 & set.all()
         }
     };
+    if ei {
+        let p = ei_params(&v, frag, mask, pol)?;
+        let Some(q) = Query::new(0.0, pol, &mz, &it) else {
+            let mut m = MatchParams::new(exact, frag, mask);
+            m.top_compounds = p.top_compounds;
+            return Ok(MatchResult::empty(&m).to_json());
+        };
+        return Ok(match_ei(set, &q, &p)?.to_json());
+    }
     let mut p = MatchParams::new(exact, frag, mask);
     p.pol = pol;
     p.top_compounds = num(&v, "top", 15.0)?.clamp(1.0, 100.0) as usize;
@@ -83,15 +125,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
-    p.lib_names = v
-        .get("names")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .map(|n| n.as_str().unwrap_or("").to_string())
-                .collect()
-        })
-        .unwrap_or_default();
+    p.lib_names = lib_names(&v);
     let Some(q) = Query::new(prec, pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
@@ -132,15 +166,79 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     if files.is_empty() {
         return Err(bad("lib"));
     }
+    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
+    // declared before `libs`, so the libraries are closed before their files are removed
+    let mut copies = Copies(Vec::new());
     let mut libs = Vec::with_capacity(files.len());
-    for f in &files {
-        let file = std::fs::File::open(f)
-            .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
-        libs.push(Library::open(
-            ReadSeekSource::new(file)?,
-            CACHE_BYTES / files.len(),
-        )?);
+    for (n, f) in files.iter().enumerate() {
+        let open = |p: &std::path::Path| -> Result<Library<ReadSeekSource<std::fs::File>>> {
+            let file = std::fs::File::open(p)
+                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
+            Library::open(ReadSeekSource::new(file)?, CACHE_BYTES / files.len())
+        };
+        let lib = open(f)?;
+        if lib.is_indexed() {
+            libs.push(lib);
+            continue;
+        }
+        drop(lib);
+        static COPIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let serial = COPIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let copy = std::env::temp_dir().join(format!(
+            "mzlab-slim-{}-{serial}-{n}.mzlib",
+            std::process::id()
+        ));
+        copies.0.push(copy.clone());
+        complete_copy(f, &copy)?;
+        libs.push(open(&copy)?);
     }
+    match_set(libs, &files, request)
+}
+
+/// The temporary files of `match_files` (each copy and its scratch file), removed when dropped.
+#[cfg(not(target_arch = "wasm32"))]
+struct Copies(Vec<std::path::PathBuf>);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for Copies {
+    fn drop(&mut self) {
+        for c in &self.0 {
+            let _ = std::fs::remove_file(c);
+            let _ = std::fs::remove_file(c.with_extension("scratch"));
+        }
+    }
+}
+
+/// A new file that only its owner can use (it holds data of a private library) and that never replaces an existing one or follows a link.
+#[cfg(not(target_arch = "wasm32"))]
+fn private_new(p: &std::path::Path) -> std::io::Result<std::fs::File> {
+    let mut o = std::fs::File::options();
+    o.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    o.open(p)
+}
+
+/// Copies the slim file `from` to the new file `copy` and adds the Flash index there; `from` is never written.
+#[cfg(not(target_arch = "wasm32"))]
+fn complete_copy(from: &std::path::Path, copy: &std::path::Path) -> Result<()> {
+    use crate::io::FileIo;
+    let io_err = || Error::new("lib.err.io").with("path", from.display());
+    let mut dst = private_new(copy).map_err(|_| io_err())?;
+    let mut src = std::fs::File::open(from).map_err(|_| io_err())?;
+    std::io::copy(&mut src, &mut dst).map_err(|_| io_err())?;
+    let io = FileIo::new(dst);
+    let scratch = private_new(&copy.with_extension("scratch")).map_err(|_| io_err())?;
+    let slim = crate::read::Library::open(io.clone(), crate::read::CACHE_BYTES / 4)?;
+    crate::build::complete_index(&slim, &mut io.clone(), FileIo::new(scratch)).map(|_| ())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn match_set<S: crate::io::Source>(
+    libs: Vec<crate::read::Library<S>>,
+    files: &[std::path::PathBuf],
+    request: &str,
+) -> Result<String> {
     let set = LibSet::new(libs)?;
     let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
     if let Some(o) = v.as_object_mut().filter(|o| !o.contains_key("names")) {

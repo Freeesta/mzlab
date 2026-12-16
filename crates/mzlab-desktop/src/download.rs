@@ -17,8 +17,11 @@ use crate::download_sources::CatalogSource;
 use crate::libraries::{Folder, META};
 use crate::update::{sha256_hex, Source};
 
+mod index;
+pub use index::Full;
+
 /// The highest `.mzlib` version this app reads (`mzlab_lib::format::VERSION`; a test keeps them equal).
-pub const READER: u16 = 2;
+pub const READER: u16 = 3;
 pub const CATALOG: &str = "static/librerie/catalogo.json";
 const LIBS_DIR: &str = "static/librerie/";
 /// Hosts the external downloads may use (and follow redirects to): the sources named in the catalog and where they keep their files.
@@ -78,6 +81,11 @@ pub struct Package {
     pub peaks: u64,
     #[serde(default)]
     pub polarity: i32,
+    /// `"rebuild"`: the download has no Flash index, `download_package` adds it (`mzlab_lib::build::complete_index`) and checks the result against `full`.
+    #[serde(default)]
+    pub index: Option<String>,
+    #[serde(default)]
+    pub full: Option<Full>,
     pub pieces: Vec<Piece>,
 }
 
@@ -147,6 +155,12 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, DlError> {
                 return Err(DlError::new("lib.dl.err.catalog", pc.file.clone()));
             }
         }
+        if !index::valid(p) {
+            return Err(DlError::new(
+                "lib.dl.err.catalog",
+                format!("index of {}", p.id),
+            ));
+        }
         if p.pieces.iter().map(|x| x.size).sum::<u64>() != p.size {
             return Err(DlError::new(
                 "lib.dl.err.catalog",
@@ -187,6 +201,9 @@ pub struct Progress {
     pub pieces: usize,
     pub bytes: u64,
     pub total: u64,
+    /// `"index"` while the Flash index of a slim package is being built, after the last piece.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phase: Option<&'static str>,
 }
 
 fn piece_rel(id: &str, i: usize) -> String {
@@ -264,6 +281,7 @@ pub fn download_package(
             pieces: n,
             bytes: done,
             total: pkg.size,
+            phase: None,
         });
     }
     check_cancel(cancel)?;
@@ -312,6 +330,7 @@ pub fn download_package(
         let _ = fs::remove_file(&new_path);
         return Err(DlError::new("lib.dl.err.version", pkg.id.clone()));
     }
+    let installed = index::add(folder, pkg, &new_path, cancel, progress)?;
     // swap: the old file stays until here
     let file = format!("{}.mzlib", pkg.id);
     folder
@@ -324,7 +343,7 @@ pub fn download_package(
         _ => (0, 0),
     };
     let side = serde_json::json!({
-        "id": pkg.id, "version": pkg.version, "sha256": pkg.sha256, "size": st.size, "mtime": st.mtime,
+        "id": pkg.id, "version": pkg.version, "sha256": installed, "size": st.size, "mtime": st.mtime,
         "info": {"n": pkg.spectra, "pos": pos, "neg": neg, "dropped": 0, "peaks": pkg.peaks, "date": st.mtime}
     })
     .to_string();
@@ -464,6 +483,7 @@ pub fn download_external(
                 pieces: 0,
                 bytes: got,
                 total,
+                phase: None,
             });
         }
     }
@@ -483,6 +503,7 @@ pub fn download_external(
         pieces: 0,
         bytes: got,
         total: got,
+        phase: None,
     });
     folder
         .rename(&part_rel, &name)

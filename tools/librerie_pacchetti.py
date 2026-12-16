@@ -8,8 +8,12 @@
 2. Only the ESI-MS2 records whose licence is CC0, CC BY, CC BY-SA or the German "Data licence Germany - attribution - Version 2.0" (BfG records; it asks for the
    provider, the licence name and link, the record link and a note that the data were changed) are kept (never NC, never GNPS / MoNA / HMDB / NIST:
    those only come from the user). The 61 records of the lab standards (tests/golden/librerie/massbank_unito, CC BY) are a package of their own.
-3. The records of each polarity are built into a `.mzlib` by the Rust builder (crates/mzlab-lib, example `build`), cut into pieces of 4 MiB with a SHA-256
-   each (resumable download without Range, checked piece by piece, no change to the CSP) and described in `catalogo.json` (format `libraries/2`: the packages plus `sources`, the hand-written list of tools/librerie_catalogo.json with the mode `site`|`external`|`link` of each source;
+3. One package per polarity ("mzLab ESI+", "mzLab ESI−", ids `mzlab-pos` and `mzlab-neg`) holds the lab standards, MassBank, MSnLib and GNPS (GNPS cut to its
+   30 highest peaks per spectrum). The Rust builder (crates/mzlab-lib, example `build`) leaves out repeats (same compound and spectrum, then near-repeats of one
+   compound and precursor) and writes a SLIM file: no Flash index (two thirds of the old bytes). The reader adds the index after the download
+   (`complete_index`, example `complete`); the catalog gives the size and SHA-256 of that complete file in `full`, so the result is checked.
+   The slim file is cut into pieces of 4 MiB with a SHA-256 each (resumable download without Range, checked piece by piece, no change to the CSP) and described in
+   `catalogo.json` (format `libraries/2`: the packages plus `sources`, the hand-written list of tools/librerie_catalogo.json with the mode `site`|`external`|`link` of each source;
    `external` stays for the readers of `libraries/1`).
 
 Where the download is not possible (network, Zenodo down) the script writes nothing and exits with 0 and a warning: the site is still published,
@@ -47,6 +51,9 @@ DLDE_URL = "https://www.govdata.de/dl-de/by-2-0"
 RECORD_URL = "https://massbank.eu/MassBank/RecordDisplay?id="
 KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA", DLDE)
 PIECE = 4 * 1024 * 1024
+PACKAGE_IDS = ("mzlab-pos", "mzlab-neg")
+OPTIONAL_IDS = ("mzlab-ei",)                         # GC-EI: built only when the sources hold free records
+GNPS_TOP_PEAKS = 30                                  # GNPS spectra carry many noise peaks (median 26 against 9 in MassBank): the 30 highest keep the best match and the top-1
 CATALOG_FORMAT = "libraries/2"
 CATALOG_SOURCES = ROOT / "tools" / "librerie_catalogo.json"
 FREE_LICENSES = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")      # the only ones a `site` source may have (redistribution with attribution)
@@ -110,22 +117,26 @@ def licence_of(text: str) -> str | None:
 
 
 def keep(text: str):
-    """(polarity, licence) of a MassBank record that goes into the packages, else None."""
+    """(class, licence) of a MassBank record that goes into the packages, else None; the class is `pos` or `neg` (ESI MS2) or `ei` (GC-EI: positive, no precursor)."""
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return None
-    if _ms(text, "MS_TYPE") != "MS2" or not (_ms(text, "IONIZATION") or "").startswith("ESI"):
-        return None
+    ion = (_ms(text, "IONIZATION") or "").strip().upper()
     mode = (_ms(text, "ION_MODE") or "").upper()
     if mode not in ("POSITIVE", "NEGATIVE") or "PK$PEAK:" not in text:
+        return None
+    if re.fullmatch(r"EI(-\w+)?", ion) and mode == "POSITIVE" and _ms(text, "MS_TYPE") in (None, "MS", "MS1"):
+        return "ei", lic
+    if _ms(text, "MS_TYPE") != "MS2" or not ion.startswith("ESI"):
         return None
     return ("pos" if mode == "POSITIVE" else "neg"), lic
 
 
 def filter_zip(zpath: Path, work: Path):
-    """Writes pos.txt and neg.txt (the kept records one after the other) and returns the counts per polarity, licence and contributor."""
-    out = {"pos": open(work / "pos.txt", "w", encoding="utf-8", newline="\n"), "neg": open(work / "neg.txt", "w", encoding="utf-8", newline="\n")}
-    stats = {"pos": {"n": 0, "licenses": {}, "contributors": {}}, "neg": {"n": 0, "licenses": {}, "contributors": {}}}
+    """Writes pos.txt, neg.txt and ei.txt (the kept records one after the other) and returns the counts per class, licence and contributor."""
+    classes = ("pos", "neg", "ei")
+    out = {c: open(work / f"{c}.txt", "w", encoding="utf-8", newline="\n") for c in classes}
+    stats = {c: {"n": 0, "licenses": {}, "contributors": {}} for c in classes}
     try:
         with zipfile.ZipFile(zpath) as z:
             for info in z.infolist():
@@ -186,12 +197,51 @@ def split(p: Path, out_dir: Path, lib_id: str) -> list[dict]:
 
 def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str,
           spdx: str = "CC-BY-SA-4.0") -> dict:
+    """Catalog entry of a complete `.mzlib` served as it is (no index to rebuild); the merged packages use `merged_entry`."""
     h = header(mzlib)
     pieces = split(mzlib, out_dir, lib_id)
     extra.license_file(out_dir / lib_id / "LICENSE.txt", name, f"{source} ({link})", version, spdx, h["spectra"], attribution)
     return {"id": lib_id, "name": name, "version": version, "source": source, "source_url": link, "license": lic_text, "licenses": lics, "contributors": contrib,
             "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"], "size": mzlib.stat().st_size, "sha256": sha256_file(mzlib),
             "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+
+
+def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str) -> tuple[Path, Path, dict]:
+    """Builds the slim file from `inputs` (path, peak cap) in this order, adds the index to a copy and returns (slim, full, report of the builder).
+    The first input stays when two repeat each other, so the order is the order of trust."""
+    slim, full, rep = work / f"{lib_id}.slim.mzlib", work / f"{lib_id}.mzlib", work / f"{lib_id}.report.json"
+    first, *more = inputs
+    arg = lambda f: f"{f[0]}@{f[1]}" if f[1] else str(f[0])      # noqa: E731
+    cmd = [*builder, arg(first), str(slim), "--dedup", "--near", "--slim", "--report", str(rep)]
+    for f in more:
+        cmd += ["--also", arg(f)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0 or not slim.is_file():
+        raise SystemExit(f"the .mzlib builder failed on {lib_id}: {r.stderr[-400:]}")
+    print("  " + r.stdout.strip().splitlines()[-1] if r.stdout.strip() else f"  {slim.name} built")
+    shutil.copyfile(slim, full)
+    r = subprocess.run([*completer, str(full)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"the index of {lib_id} could not be built: {r.stderr[-400:]}")
+    print("  " + r.stdout.strip().splitlines()[-1] if r.stdout.strip() else f"  {full.name} completed")
+    return slim, full, json.loads(rep.read_text(encoding="utf-8"))
+
+
+def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dict], slim: Path, full: Path, rep: dict, out_dir: Path) -> dict:
+    """Catalog entry of a merged package: the slim file is what is downloaded (pieces, size, SHA-256), `full` the complete file the reader builds from it."""
+    h = header(slim)
+    pieces = split(slim, out_dir, lib_id)
+    attribution = " ".join(p["attribution"] for p in parts)
+    sources = ", ".join(f"{p['source']} ({p['kept']})" for p in parts)
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, "CC-BY-SA-4.0", h["spectra"],
+                       attribution + " The package as a whole is used under CC BY-SA 4.0. A spectrum keeps its accession (MassBank: MSBNK-…; GNPS: CCMSLIB…; "
+                       "MSnLib and the lab standards: their own ids) and its own licence; repeats of one compound and spectrum were left out"
+                       + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else "."))
+    return {"id": lib_id, "name": name, "version": version, "source": ", ".join(p["source"] for p in parts), "source_url": "https://github.com/mzCommons/mzlab",
+            "license": "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
+            "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
+            "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
+            "repeats_left_out": rep["merged"], **({"optional": True} if lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -242,47 +292,40 @@ def sources_with_packages(sources: list[dict], libs: list[dict]) -> list[dict]:
     return out
 
 
-def default_builder() -> list[str]:
-    exe = ROOT / "target" / "release" / "examples" / ("build.exe" if os.name == "nt" else "build")
+def example(name: str) -> list[str]:
+    """The release binary of an example of crates/mzlab-lib (built on first use)."""
+    exe = ROOT / "target" / "release" / "examples" / (name + (".exe" if os.name == "nt" else ""))
     if not exe.is_file():
-        subprocess.run(["cargo", "build", "--locked", "--release", "-p", "mzlab-lib", "--example", "build"], cwd=ROOT, check=True)
+        subprocess.run(["cargo", "build", "--locked", "--release", "-p", "mzlab-lib", "--example", name], cwd=ROOT, check=True)
     return [str(exe)]
 
 
-def merged_records(dest: Path) -> tuple[int, dict]:
-    """The lab standards as one MassBank text; returns the count and the licences."""
-    files = sorted(MERGED_DIR.glob("MSBNK-UniTO-*.txt"))
-    lics: dict = {}
-    with open(dest, "w", encoding="utf-8", newline="\n") as o:
-        for f in files:
+def default_builder() -> list[str]:
+    return example("build")
+
+
+def default_completer() -> list[str]:
+    return example("complete")
+
+
+def merged_records(work: Path) -> dict[str, int]:
+    """The lab standards as one MassBank text per polarity (`unito-pos.txt`, `unito-neg.txt`); returns the count per polarity."""
+    out = {"pos": open(work / "unito-pos.txt", "w", encoding="utf-8", newline="\n"), "neg": open(work / "unito-neg.txt", "w", encoding="utf-8", newline="\n")}
+    n = {"pos": 0, "neg": 0}
+    try:
+        for f in sorted(MERGED_DIR.glob("MSBNK-UniTO-*.txt")):
             t = f.read_text(encoding="utf-8")
-            lic = _field(t, "LICENSE:") or "?"
-            lics[lic] = lics.get(lic, 0) + 1
-            o.write(t if t.endswith("\n") else t + "\n")
-    return len(files), lics
-
-
-def extra_packages(cache: Path, sources: dict | None, builder: list[str], work: Path, out_dir: Path) -> list[dict]:
-    """MSnLib and GNPS (tools/librerie_extra.py): filtered once into `cache`, built with repeats merged."""
-    prov = extra.prepare(cache, sources)
-    libs = []
-    for lib_id, name, sign, kind, version, source, link, spdx, attribution in extra.PACKAGES:
-        p = prov["packages"].get(lib_id)
-        if not p or not p["records"]:
-            continue
-        files = p["sources"]
-        if not version:
-            version = "snapshot " + hashlib.sha256(" ".join(f["sha256"] for f in files).encode()).hexdigest()[:12]
-        print(f"{name}: {p['records']} records")
-        mz = work / f"{lib_id}.mzlib"
-        build_mzlib([*builder, "--dedup"], cache / p["file"], mz)
-        libs.append(entry(lib_id, name, sign, version, source, link, extra.LICENCE_NAMES[spdx],
-                          {spdx: p["records"]}, {f["file"]: f["kept"] for f in files}, mz, out_dir, attribution, spdx))
-    return libs
+            pol = "neg" if (_ms(t, "ION_MODE") or "").upper() == "NEGATIVE" else "pos"
+            out[pol].write(t if t.endswith("\n") else t + "\n")
+            n[pol] += 1
+    finally:
+        for o in out.values():
+            o.close()
+    return n
 
 
 def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version: str = VERSION, extra_cache: Path | None = None,
-        extra_sources: dict | None = None) -> dict | None:
+        extra_sources: dict | None = None, completer: list[str] | None = None) -> dict | None:
     with tempfile.TemporaryDirectory(prefix="mzlab-lib-") as tmp:
         work = Path(tmp)
         if zip_path is None:
@@ -295,29 +338,39 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
                 return None
         stats = filter_zip(zip_path, work)
         builder = builder or default_builder()
+        completer = completer or default_completer()
+        prov = extra.prepare(extra_cache, extra_sources) if extra_cache is not None else {"packages": {}}
+        n_lab = merged_records(work)
         if out_dir.exists():
             shutil.rmtree(out_dir)
         out_dir.mkdir(parents=True)
         libs = []
-        for pol, sign, label in (("pos", 1, "ESI+"), ("neg", -1, "ESI−")):
-            s = stats[pol]
-            if not s["n"]:
+        for pol, sign, label in (("pos", 1, "ESI+"), ("neg", -1, "ESI−"), ("ei", 1, "GC-EI")):
+            # in this order: the first spectrum of a repeat stays
+            inputs: list[tuple[Path, int | None]] = []
+            parts: list[dict] = []
+            if n_lab.get(pol):
+                inputs.append((work / f"unito-{pol}.txt", None))
+                parts.append({"source": "Lab standards", "records": n_lab[pol], "attribution": MERGED_ATTRIBUTION})
+            if stats[pol]["n"]:
+                inputs.append((work / f"{pol}.txt", None))
+                parts.append({"source": "MassBank Europe", "records": stats[pol]["n"], "attribution": ATTRIBUTION + (" " + DLDE_ATTRIBUTION if stats[pol]["licenses"].get(DLDE) else "")})
+            for lib_id, _name, _sign, _kind, _ver, src, _link, _spdx, attribution in extra.PACKAGES:
+                p = prov["packages"].get(lib_id)
+                if lib_id.endswith("-" + pol) and p and p["records"]:
+                    inputs.append((extra_cache / p["file"], GNPS_TOP_PEAKS if src == "GNPS" else None))
+                    parts.append({"source": src, "records": p["records"], "attribution": attribution})
+            if not inputs:
                 continue
-            print(f"MassBank {label}: {s['n']} records")
-            mz = work / f"massbank-{pol}.mzlib"
-            build_mzlib(builder, work / f"{pol}.txt", mz)
-            libs.append(entry(f"massbank-{pol}", f"MassBank Europe · {label} · MS2", sign, version, "MassBank Europe", "https://massbank.eu",
-                              "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", s["licenses"], s["contributors"], mz, out_dir,
-                              ATTRIBUTION + (" " + DLDE_ATTRIBUTION if s["licenses"].get(DLDE) else "") + " Converted by mzLab to .mzlib."))
-        n_merged, lic_merged = merged_records(work / "unito.txt")
-        if n_merged:
-            print(f"Lab standards: {n_merged} records")
-            mz = work / "unito.mzlib"
-            build_mzlib(builder, work / "unito.txt", mz)
-            libs.append(entry("unito-standard", "Lab standards (HR example)", 0, "1", "Lab standards", "https://github.com/mzCommons/mzlab",
-                              "CC BY 4.0", lic_merged, {"Lab standards": n_merged}, mz, out_dir, MERGED_ATTRIBUTION, "CC-BY-4.0"))
-        if extra_cache is not None:
-            libs += extra_packages(extra_cache, extra_sources, builder, work, out_dir)
+            lib_id = f"mzlab-{pol}"
+            print(f"mzLab {label}: " + ", ".join(f"{q['source']} {q['records']}" for q in parts))
+            slim, full, rep = build_package(builder, completer, inputs, work, lib_id)
+            for q, got in zip(parts, rep["inputs"]):
+                q["kept"] = got["kept"]
+            digest = hashlib.sha256(" ".join([ZIP_SHA256, extra.pin(), *(sha256_file(f) for f, _ in inputs)]).encode()).hexdigest()[:8]
+            libs.append(merged_entry(lib_id, f"mzLab · {label}" + ("" if pol == "ei" else " · MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
+            for f in (slim, full):
+                f.unlink()
         sources = load_sources()
         bad = check_sources(sources)
         if bad:
@@ -325,7 +378,8 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         cat = {"format": CATALOG_FORMAT, "piece": PIECE, "libraries": libs, "external": external_entries(sources), "sources": sources_with_packages(sources, libs)}
         (out_dir / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         total = sum(sum(p["size"] for p in lib["pieces"]) for lib in libs)
-        print(f"catalogo.json: {len(libs)} packages, {total / 1e6:.1f} MB in {sum(len(lib['pieces']) for lib in libs)} pieces")
+        done = sum(lib["full"]["size"] for lib in libs)
+        print(f"catalogo.json: {len(libs)} packages, {total / 1e6:.1f} MB to download ({done / 1e6:.1f} MB on disk) in {sum(len(lib['pieces']) for lib in libs)} pieces")
         return cat
 
 
@@ -335,7 +389,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, help="folder that becomes static/librerie/ of the site")
     ap.add_argument("--zip", type=Path, help="an already downloaded MassBank-data zip (not checked against the pinned SHA-256)")
     ap.add_argument("--extra", type=Path, help="cache folder of the MSnLib and GNPS downloads (filtered); without it only MassBank and the lab standards are built")
-    ap.add_argument("--builder", nargs="+", help="command that builds IN.txt OUT.mzlib (default: the `build` example of crates/mzlab-lib)")
+    ap.add_argument("--builder", nargs="+", help="command that builds IN OUT.mzlib [options] (default: the `build` example of crates/mzlab-lib)")
+    ap.add_argument("--completer", nargs="+", help="command that adds the index to FILE.mzlib in place (default: the `complete` example of crates/mzlab-lib)")
     a = ap.parse_args()
     if a.check_catalog:
         bad = check_sources(load_sources())
@@ -343,7 +398,7 @@ def main() -> None:
         sys.exit(1 if bad else 0)
     if not a.out:
         ap.error("--out is required")
-    run(a.out, a.zip, a.builder, extra_cache=a.extra)
+    run(a.out, a.zip, a.builder, extra_cache=a.extra, completer=a.completer)
 
 
 if __name__ == "__main__":

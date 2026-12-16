@@ -4,6 +4,7 @@ e2e9 | needs a .dam method file (MZLAB_DAM), private data
 e2e10 | needs a .dam method file (MZLAB_DAM), private data
 e2e15 | needs a .dam method file (MZLAB_DAM), private data
 e2e_dam_incoerente | needs a .dam method file (MZLAB_DAM), private data
+e2e_load_method | needs a .dam method file (MZLAB_DAM), private data
 e2e_studenti | asserts depend on the real lab series (private data)
 e2e_hr_msntree | infusion MSn file is private data
 e2e_thermo_modulo | real .raw files are private data (MZLAB_DATI); the BAF step also needs the big private .raw

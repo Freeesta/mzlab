@@ -36,7 +36,26 @@ impl PickedFile {
 pub(crate) fn register(state: &State, paths: Vec<PathBuf>) -> Vec<PickedFile> {
     let mut out = Vec::new();
     for p in paths {
-        if opening::is_zip(&p) {
+        if p.is_dir() {
+            // a dataset folder of the last session (an Agilent or Bruker `.D`): its files, named from the folder's parent
+            match state.pick_folder(&p) {
+                Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile {
+                    id,
+                    name,
+                    size,
+                    err: None,
+                })),
+                Err(e) => out.push(PickedFile {
+                    id: 0,
+                    name: p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
+                    size: 0,
+                    err: Some(e.to_json()),
+                }),
+            }
+        } else if opening::is_zip(&p) {
             match state.pick_zip(&p) {
                 Ok(v) => out.extend(v.into_iter().map(|(id, name, size)| PickedFile {
                     id,

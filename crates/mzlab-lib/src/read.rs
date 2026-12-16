@@ -82,6 +82,7 @@ struct Chunked {
     entries: Vec<ChunkEntry>,
 }
 
+#[derive(Default)]
 struct IndexDir {
     off: u64,
     data_off: u64,
@@ -113,6 +114,10 @@ pub struct Library<S: Source> {
     meta: Chunked,
     frag: IndexDir,
     nl: IndexDir,
+    /// False for a slim file (no Flash index sections): every record can be read, nothing can be searched until `build::complete_index`.
+    indexed: bool,
+    /// The section table as read (what `complete_index` extends).
+    secs: Vec<SectionEntry>,
     /// Record length of the spectra table (32 in v1 files, 36 in v2).
     rec_len: usize,
     info: LibInfo,
@@ -133,10 +138,12 @@ pub struct Library<S: Source> {
     pub block_reads: std::cell::Cell<u64>,
 }
 
+fn find_section(secs: &[SectionEntry], kind: u32) -> Option<&SectionEntry> {
+    secs.iter().find(|s| s.kind == kind)
+}
+
 fn section(secs: &[SectionEntry], kind: u32) -> Result<&SectionEntry> {
-    secs.iter()
-        .find(|s| s.kind == kind)
-        .ok_or_else(|| Error::corrupt("section"))
+    find_section(secs, kind).ok_or_else(|| Error::corrupt("section"))
 }
 
 fn read_vec<S: Source + ?Sized>(src: &S, off: u64, len: u64) -> Result<Vec<u8>> {
@@ -219,8 +226,13 @@ impl<S: Source> Library<S> {
             n.div_ceil(RECORDS_PER_META_CHUNK),
             MAX_META_RAW,
         )?;
-        let frag = read_index_dir(&src, section(&secs, SEC_FRAG)?)?;
-        let nl = read_index_dir(&src, section(&secs, SEC_NL)?)?;
+        // both Flash sections or neither (a slim file)
+        let (frag, nl, indexed) = match (find_section(&secs, SEC_FRAG), find_section(&secs, SEC_NL))
+        {
+            (Some(f), Some(n)) => (read_index_dir(&src, f)?, read_index_dir(&src, n)?, true),
+            (None, None) => (IndexDir::default(), IndexDir::default(), false),
+            _ => return Err(Error::corrupt("section")),
+        };
         for (c, per) in [
             (&table, RECORDS_PER_TABLE_CHUNK),
             (&peaks, SPECTRA_PER_PEAK_CHUNK),
@@ -246,6 +258,8 @@ impl<S: Source> Library<S> {
             meta,
             frag,
             nl,
+            indexed,
+            secs,
             rec_len,
             info,
             inchi_at,
@@ -323,6 +337,16 @@ impl<S: Source> Library<S> {
         }
         let _ = self.light.set(Light { recs });
         Ok(self.light.get().expect("just set"))
+    }
+
+    /// False for a slim file: it opens and every record reads, but a search needs `build::complete_index` first.
+    pub fn is_indexed(&self) -> bool {
+        self.indexed
+    }
+
+    /// The section table of the file (the type, offset and length of each section).
+    pub fn sections(&self) -> &[SectionEntry] {
+        &self.secs
     }
 
     /// What the library says about itself; empty for a v1 file.
