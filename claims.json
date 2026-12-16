@@ -139,6 +139,7 @@
   },
   "UI-SAMPLE-NOTE": {
     "branch": "codex/sample-note",
+    "checkout": "9790e782323d40189b0f9efed28ef5b3",
     "created": 1797398790,
     "expires": 1797427590,
     "lease": 28800,
