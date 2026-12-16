@@ -1,7 +1,7 @@
 // Snapshot the selected plot before opening the dialog. Never redraw the live panel.
 // Supply only identifier-free pixels and scientific labels. Pass identifiers separately.
 // Axis units, zoom, negative signals and peak label rules stay as rendered on the plot.
-import { captureSpectrum, svgScene } from "./figure-scene.js";
+import { captureSpectrum, checkDesktopFormats, desktopFigure, svgScene } from "./figure-scene.js";
 import { pngWithMeta, softwareFields } from "./png-meta.js";
 
 /** @param {string} key
@@ -69,7 +69,7 @@ function captionLines(g, text, width) {
 
 // One worker per open vector preview. Reuse its verified Rust module across edits.
 // An in-flight job must be cancelled before the next request can own its reply.
-function vectorRenderer() {
+function vectorRenderer(desktop = false) {
   /** @type {Worker | null} */ let worker = null;
   /** @type {(() => void) | null} */ let cancel = null;
   function dispose() {
@@ -77,7 +77,19 @@ function vectorRenderer() {
     cancel?.(); cancel = null;
   }
   /** @param {ReturnType<typeof svgScene>} scene @param {number} pdfDpi @returns {Promise<{blob:Blob, pdf:Blob|null}>} */
-  function render(scene, pdfDpi) {
+  async function render(scene, pdfDpi) {
+    const input = JSON.stringify({dpi:pdfDpi || 96, scene});
+    if (desktop) {
+      const controller = new AbortController(), stop = () => controller.abort();
+      cancel = stop;
+      try {
+        const blob = await desktopFigure(input, false, controller.signal);
+        const pdf = pdfDpi ? await desktopFigure(input, true, controller.signal) : null;
+        return {blob, pdf};
+      } finally {
+        if (cancel === stop) cancel = null;
+      }
+    }
     return new Promise((resolve, reject) => {
       const w = worker ||= new Worker(new URL("./figure-scene.js", import.meta.url), {type:"module"});
       cancel = () => reject(new Error());
@@ -89,7 +101,7 @@ function vectorRenderer() {
         cancel = null;
         resolve(data);
       };
-      w.postMessage({pdf: !!pdfDpi, input: JSON.stringify({dpi:pdfDpi || 96, scene})});
+      w.postMessage({pdf: !!pdfDpi, input});
     });
   }
   return {render, dispose, interrupt() { if (cancel) dispose(); }};
@@ -307,7 +319,8 @@ export function openSpectrumFigure(p, saveBlob, step) {
 export function openFigure(panel, labels, saveBlob, source = null) {
   const snap = snapshotPanel(panel, labels);
   const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source);
-  const encoder = vectorRenderer();
+  const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
+  if (format && window.MZLAB_DESKTOP) checkDesktopFormats(format, d);
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
   function invalidate() {

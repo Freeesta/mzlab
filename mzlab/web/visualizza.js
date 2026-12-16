@@ -4,11 +4,11 @@
 // kind of chart, instead of buttons and fields scattered in the bars. EXTENDABLE: another work package adds its options with DISP.register(type, item), one list per
 // kind of chart ("spec" for spectra, "chrom" for chromatograms and XIC):
 //   { id, label: i18n key (may have a {input}, {select} or {check} slot that receives the control), title?: i18n key,
-//     kind: "number" | "select" | "check" | "button", min, max, step, opts: p => [[value, text]], get: p => value, set: (p, value) => …, when?: p => bool }
+//     kind: "number" | "select" | "check" | "radio" | "button", min, max, step, opts: p => [[value, text]], get: p => value, set: (p, value) => …, when?: p => bool }
 // Unit-resolution spectra reuse the toolbar popover from the context menu. BODY.disp of banco.js calls DISP.panel for the high-resolution drawer.
 const DISP = (() => {
   const css0 = document.createElement("style");
-  css0.textContent = `.dsp{display:flex;flex-direction:column;gap:8px}.dsp .row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.dsp label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.dsp input[type=number]{width:56px;padding:2px 5px}.dsp select{padding:2px 4px;max-width:100%}.dsp button{padding:2px 8px}`;
+  css0.textContent = `.dsp{display:flex;flex-direction:column;gap:8px}.dsp fieldset{border:0;margin:0;padding:0;min-width:0}.dsp fieldset legend{padding:0;margin-bottom:2px}.dsp .rdg{flex-direction:column;align-items:flex-start;gap:2px}.dsp .row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.dsp label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.dsp input[type=number]{width:56px;padding:2px 5px}.dsp select{padding:2px 4px;max-width:100%}.dsp button{padding:2px 8px}`;
   document.head.appendChild(css0);
   const t = (k, p) => I18N.t(k, p);
   /** @type {{ spec: any[], chrom: any[] }} */ const items = { spec: [], chrom: [] };
@@ -17,7 +17,7 @@ const DISP = (() => {
   const redraw = p => { draw(p); if (typeof uiSave === "function") uiSave(); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // the display options of a graph are one undoable action (commands.js)
-  const DISPLAY = ["thr", "nlab", "dec", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr"];
+  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
     apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); AZIONI.refresh({ view: p.type, p }); },
@@ -39,6 +39,9 @@ const DISP = (() => {
   register("spec", { id: "nocont", label: "disp.noCont", title: "disp.noCont.title", kind: "check", when: p => !!p._a && !!p._a.hrp, get: p => !!p.noCont, set: (p, v) => { p.noCont = !!v; redraw(p); } });
   register("spec", { id: "contlists", label: "ctx.spec.contLists", kind: "button", get: () => null, when: p => !!p._a && !!p._a.hrp && !!window.LISTE && FEATURES.lists, set: p => LISTE.open({ hr: true }) });
   register("spec", { id: "rel", label: "disp.rel", kind: "check", get: p => !!specRel(p), set: (p, v) => { p.rel = !!v; redraw(p); } });
+  // what 100 % is: radio choice, greyed out (with the reason) while the axis is in absolute intensity
+  register("spec", { id: "nrm", label: "spec.nrm.label", kind: "radio", off: p => (specRel(p) ? "" : t("spec.nrm.why")), opts: () => Object.keys(NRM_KEYS).map(k => [k, t(NRM_KEYS[k])]), get: p => p.nrm || "auto",
+    set: (p, v) => { p.nrm = v === "auto" ? null : v; redraw(p); } });
   // ---- chromatogram and XIC
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
 
@@ -90,6 +93,7 @@ const DISP = (() => {
     if (it.kind === "number") return `<input id="${id}" data-k="${k}" type="number" min="${it.min}" max="${it.max}" step="${it.step || 1}" value="${EH(v)}">`;
     if (it.kind === "select") return `<select id="${id}" data-k="${k}">${it.opts(p).map(([o, l]) => `<option value="${EH(o)}"${String(o) === String(v) ? " selected" : ""}>${EH(l)}</option>`).join("")}</select>`;
     if (it.kind === "check") return `<input id="${id}" data-k="${k}" type="checkbox"${v && !(it.off && it.off(p)) ? " checked" : ""}${it.off && it.off(p) ? ` disabled aria-describedby="${id}-why"` : ""}>`;
+    if (it.kind === "radio") { const off = it.off && it.off(p); return it.opts(p).map(([o, l]) => `<label class="rd"><input type="radio" name="${id}" data-k="${k}" value="${EH(o)}"${String(o) === String(v) ? " checked" : ""}${off ? ` disabled aria-describedby="${id}-why"` : ""}> ${EH(l)}</label>`).join(""); }
     return `<button id="${id}" data-k="${k}" type="button">${t(it.label)}</button>`;
   }
   // the body of the drawer panel for the cell p
@@ -103,6 +107,7 @@ const DISP = (() => {
         const note = it.note ? `<div class="sm muted">${EH(it.note(p))}</div>` : "";
         const why = it.off ? it.off(p) : "";
         if (it.kind === "check") return `<div class="row"><label${title}>${c} ${t(it.label)}</label></div>${why ? `<div class="sm muted" id="dsp-${k}-why">${EH(why)}</div>` : ""}${note}`;
+        if (it.kind === "radio") return `<fieldset class="row rdg"${title}><legend>${t(it.label)}</legend>${c}</fieldset>${why ? `<div class="sm muted" id="dsp-${k}-why">${EH(why)}</div>` : ""}`;
         return `<div class="row"><label${title}>${t(it.label, { input: c, select: c })}</label></div>${note}`;
       }).join("")}</div>`;
     b.querySelectorAll("[data-k]").forEach(el => {

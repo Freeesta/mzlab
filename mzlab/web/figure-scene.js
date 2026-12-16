@@ -75,8 +75,6 @@ export function captureCentroidLayer(p) {
 // The Rust scene has horizontal labels, so move the y title above the plot.
 /** @param {Bag} p */
 export function captureSpectrum(p) {
-  // Desktop ships no rotte encoder. Keep the PNG dialog without offering a broken SVG option.
-  if (window.MZLAB_DESKTOP) return null;
   try {
     const layer = captureCentroidLayer(p);
     if (!layer) return null;
@@ -135,6 +133,38 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
     if (text.trim()) primitives.push({Label:{at:[pad*scale, (pad+step*(i+0.5)+font*0.35)*scale], size:font*scale, color:title.color, text}});
   });
   return {width, height, background, primitives};
+}
+
+// The app's RPC returns the core encoder's bytes directly. Only frozen scene JSON
+// goes to this local protocol, with no reference to files or to a live panel.
+/** @param {string} body @param {boolean} pdf @param {AbortSignal} signal */
+export async function desktopFigure(body, pdf, signal) {
+  if (typeof window === "undefined" || !window.MZLAB_DESKTOP) throw new Error();
+  const url = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/rpc" : "mzlab://localhost/rpc";
+  const response = await fetch(url, {method:"POST", signal, redirect:"error",
+    body:JSON.stringify({op:pdf ? "lr_figure_pdf" : "lr_figure_svg", body})});
+  if (!response.ok || response.headers.get("content-type") !== "application/octet-stream") throw new Error();
+  const data = await response.blob();
+  if (data.size > 8388608 || !(await data.slice(0, 8).text()).startsWith(pdf ? "%PDF-" : "<svg ")) throw new Error();
+  return data.slice(0, data.size, pdf ? "application/pdf" : "image/svg+xml");
+}
+
+// Web assets may be newer than the installed app. Probe with an anonymous line,
+// never the user's scene. Leave PNG available even if the probe fails.
+/** @param {HTMLSelectElement | HTMLInputElement} format @param {HTMLDialogElement} dialog */
+export function checkDesktopFormats(format, dialog) {
+  const label = format.parentElement, next = label?.nextElementSibling;
+  if (!label || !next) return;
+  label.remove();
+  const controller = new AbortController();
+  dialog.addEventListener("close", () => controller.abort(), {once:true});
+  const sample = JSON.stringify({dpi:96, scene:{width:16, height:16, background:null,
+    primitives:[{Polyline:{points:[[1,1],[8,8]],width:1,color:[0,0,0]}}]}});
+  desktopFigure(sample, false, controller.signal).then(async () => {
+    const pdf = format.querySelector("option[value=pdf]");
+    if (pdf) await desktopFigure(sample, true, controller.signal).catch(() => pdf.remove());
+    if (dialog.open) next.before(label);
+  }).catch(() => {});
 }
 
 // This module doubles as the dialog's short-lived encoding worker. Never send

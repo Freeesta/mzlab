@@ -35,6 +35,31 @@ type SampleDoc = (
     String,
 );
 
+/// `"acquired":..,"source_path":..,` of the `method/1` the sample carries: ISO 8601 as the file states it and the path it had where it was acquired; `null` when the file has none.
+fn origin_members<R: mzlab_core::idxread::ReadAt>(
+    m: &mut mzlab_core::mzmlhead::Mzml<R>,
+    name: &str,
+) -> String {
+    let doc = m
+        .method(name, mzlab_core::method_fit::DOC_MAX as u64)
+        .ok()
+        .flatten()
+        .and_then(|d| mzlab_core::json::parse(d.as_bytes()).ok());
+    let at = |k: &str| {
+        let o = doc.as_ref().and_then(|d| d.get("origin"));
+        o.and_then(|o| o.get(k))
+            .and_then(|v| v.str())
+            .map(String::from)
+    };
+    let one = |v: Option<String>| v.map_or("null".to_string(), |t| extract::jstr(&t));
+    let acquired = at("acquired").or_else(|| at("file_created"));
+    format!(
+        "\"acquired\":{},\"source_path\":{},",
+        one(acquired),
+        one(at("source_path"))
+    )
+}
+
 /// One sample read in full: its identity and the members `items`, `channels`, `kind`, `read_report` (and `partial` when it was cut).
 fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
     let seen = crate::partial_read::count();
@@ -47,6 +72,7 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
             &LrSample::default(),
         )?;
         let kind = s.routes.canali().experiment.clone();
+        let origin = origin_members(&mut s.mzml, &s.name);
         let first = crate::partial_read::since(seen).into_iter().next();
         let losses = first.as_ref().map_or(
             mzlab_core::readers::Losses::complete(s.routes.idx.scans.len()),
@@ -62,7 +88,7 @@ fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
             format!(",{}", crate::partial_read::json(&p))
         });
         let doc = format!(
-                "\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{report}{lost}",
+                "{origin}\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{report}{lost}",
                 crate::items_cmd::document(&items, false)?,
                 s.routes.canali().json(),
                 extract::jstr(kind.proposed),

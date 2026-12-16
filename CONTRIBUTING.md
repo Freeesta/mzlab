@@ -3,7 +3,7 @@
 mzLab is a professional free LC-MS analysis program (browser site plus desktop and CLI app). The project is maintained on a best-effort basis: reports and proposals are welcome, with no guaranteed response time.
 
 ## Not a developer?
-- **A file mzLab cannot read, or reads wrong.** Offer it with the [«Offer a file» form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). Do not attach it: describe it, and we reply with a private way to send it. What to send and what happens to it: [docs/users/send-files.md](docs/users/send-files.md). In mzLab, the «Donate this file» link next to the error fills the form for you.
+- **A file mzLab cannot read, or reads wrong.** Offer it with the [«Offer a file» form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). Attach the file (zip it) or paste a link to it: the file is required and becomes public under CC0. For a private file, write in the «Offer files» discussion instead and do not attach it. What to send and what happens to it: [docs/users/send-files.md](docs/users/send-files.md). In mzLab, the «Donate this file» link next to the error fills the form for you.
 - **An idea.** Use the [«Suggestion» form](https://github.com/mzCommons/mzlab/issues/new?template=suggestion.yml) or [Discussions](https://github.com/mzCommons/mzlab/discussions).
 - People who shared files are listed on the [thanks page](docs/community/thanks.md).
 

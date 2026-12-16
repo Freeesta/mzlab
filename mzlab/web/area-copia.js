@@ -56,6 +56,18 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.copyArea", group: 
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.baseline", group: "tools", order: 0, views: ["chrom", "xic", "mrm"], shortcut: { key: "b", where: "chart", label: "scorc.base" },
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.base.menu"),
   run: (/** @type {Bag} */ c) => { const l = target(c.p, c.x, c.px, c.py); if (l) loadScript("integra-base.js").then(() => INTBASE.open(c.p, l.int)); } });
+// «Automatic integration in all panels»: one command for every chromatogram, XIC and MRM panel (palette; the per-panel tool is the I button). One undo step.
+const tracePanels = () => tabPanels().filter((/** @type {Bag} */ q) => ["chrom", "xic", "mrm"].includes(q.type) && q._mode);
+const allAuto = () => { const l = tracePanels(); return l.length > 0 && l.every((/** @type {Bag} */ q) => q.imode === "auto"); };
+// the tool of a panel through its own switch (cursor, buttons, overlay), which toggles: leave the current tool first
+const setMode = (/** @type {Bag} */ q, /** @type {string | null} */ m) => { if ((q.imode || null) === m) return; if (m) { q.imode = null; q._mode(m); } else q._mode(q.imode); };
+if (typeof COMMANDS !== "undefined") COMMANDS.handler("peaks.modeAll", {
+  read: () => JSON.stringify(tracePanels().map((/** @type {Bag} */ q) => [q.id, q.imode || null])),
+  apply: (_p, snap) => { const was = new Map(JSON.parse(snap)); tracePanels().forEach((/** @type {Bag} */ q) => { if (was.has(q.id)) setMode(q, /** @type {string | null} */ (was.get(q.id))); }); },
+});
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "peaks.modeAll", group: "disp", order: 7, menu: false, views: ["chrom", "xic", "mrm"], iconKey: "area",
+  name: () => I18N.t(allAuto() ? "int.all.off" : "int.all.on"), available: () => tracePanels().length > 0,
+  run: () => { const off = allAuto(); COMMANDS.run("peaks.modeAll", COMMANDS.GLOBAL, () => tracePanels().forEach((/** @type {Bag} */ q) => setMode(q, off ? null : "auto"))); } });
 // «Copy peak list»: the integrated peaks as tab-separated text, like the button of the table; grey with the reason when the chart has none (pulsanti-grigi)
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.copyList", group: "copy", order: 0, views: ["chrom", "xic", "mrm"],
   name: () => I18N.t("int.copyList.menu"), tip: () => I18N.t("int.copyList.tip"), needs: (/** @type {Bag} */ c) => (c.p.ints && c.p.ints.length ? "" : "peaksNone"),
