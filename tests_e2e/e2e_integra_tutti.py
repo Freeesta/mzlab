@@ -136,6 +136,42 @@ try:
             finally:
                 pg.evaluate("HISTORY.undo()")
         step("Restore auto clears a per-file noise pick and keeps shared noise through undo and redo", restore_noise)
+        def restore_keyboard():
+            wait_for_js(pg, f"{M}._a.lbls.some(b => b.copy != null && b.int?.peakHistory && {M}.ints.includes(b.int))")
+            before = pg.evaluate("HISTORY.stack.v.length")
+            try:
+                peak, other = pg.evaluate(f"""() => {{
+                    const p = {M}, labels = p._a.lbls;
+                    const it = labels.find(b => b.copy != null && b.int?.peakHistory && p.ints.includes(b.int)).int;
+                    const neighbor = p.ints.find(i => i !== it && i.peakHistory);
+                    pushIh(p);
+                    it.nz = {{z:[0.3,0.4], scope:'file'}};
+                    p.cur = (it.a + it.b) / 2;
+                    const px = p._a.X(p.cur), py = p.cv.getBoundingClientRect().height / 2;
+                    // Place the neighbor's label exactly at the keyboard menu anchor, independent of font and viewport.
+                    labels.unshift({{int:neighbor, copy:'1', x:px-5, y:py-5, w:10, h:10}});
+                    try {{
+                        const shown = e => AZIONI.shown(AZIONI.get('int.restore'), {{view:p.type,p,x:p.cur,px,py,e}});
+                        if (!shown({{kbd:true}}) || shown({{type:'contextmenu'}}))
+                            throw Error('Shift+F10 must use the cursor and a right click must use the label');
+                        neighbor.nz = {{z:[0.5,0.6], scope:'file'}};
+                        p.cv.dispatchEvent(new KeyboardEvent('keydown', {{key:'R', shiftKey:true, bubbles:true, cancelable:true}}));
+                    }} finally {{ labels.shift(); }}
+                    return [it.id, neighbor.id];
+                }}""")
+                target = f"{M}.ints.find(i => i.id === {peak})"
+                neighbor = f"{M}.ints.find(i => i.id === {other})"
+                wait_for_js(pg, f"!{target}.nz && {target}.peakHistory.revisions.at(-1).action === 'restore'")
+                assert pg.evaluate(f"{neighbor}.nz.z") == [0.5, 0.6]
+                assert pg.evaluate(f"{neighbor}.peakHistory.revisions.at(-1).action") == "auto"
+                pg.evaluate("HISTORY.undo()")
+                assert pg.evaluate(f"{target}.nz.z") == [0.3, 0.4]
+                pg.evaluate("HISTORY.redo()")
+                assert pg.evaluate(f"!{target}.nz") and pg.evaluate(f"{neighbor}.nz.z") == [0.5, 0.6]
+            finally:
+                for _ in range(pg.evaluate("HISTORY.stack.v.length") - before):
+                    pg.evaluate("HISTORY.undo()")
+        step("Shift+R and the keyboard menu restore the cursor peak under a neighboring label", restore_keyboard)
         def split_history():
             target = f"{M}.ints[0]"
             history = f"{target}.peakHistory.revisions"
