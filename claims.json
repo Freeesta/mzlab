@@ -135,20 +135,6 @@
     ],
     "seen": 1797397770
   },
-  "UI-SAMPLE-COMPACT": {
-    "branch": "codex/sample-compact",
-    "checkout": "0dc9727fb824490296c333241ece893d",
-    "created": 1797404788,
-    "expires": 1797433588,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-landing.css",
-      "mzlab/web/samples-table.js",
-      "tests_e2e/e2e_sample_compact.py"
-    ],
-    "seen": 1797404788
-  },
   "UI-SAMPLE-NOTE": {
     "branch": "codex/sample-note",
     "checkout": "9790e782323d40189b0f9efed28ef5b3",
