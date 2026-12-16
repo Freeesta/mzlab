@@ -124,6 +124,8 @@ I18N.add("en", {
   "int.autoOff": "The peak engine is not available: integrate the peaks one at a time from the menu or by hand",
   "int.copy.done": "Copied!",
   "int.copy.menu": "Copy value",
+  "int.all.on": "Automatic integration: on in all panels",
+  "int.all.off": "Automatic integration: off in all panels",
   "int.copyList.menu": "Copy peak list",
   "int.copyList.tip": "Copy the peak list as tab-separated text (same as the Peak table)",
   "int.menu.del": "Delete integration",
