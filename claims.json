@@ -28,21 +28,6 @@
     ],
     "seen": 1797435639
   },
-  "INT-ORIGINAL-EXPORT": {
-    "branch": "codex/int-original-export",
-    "checkout": "b5e9df78b3c84f60bf8d461641ecb89e",
-    "created": 1797435952,
-    "expires": 1797464752,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/area-copia.js",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "tests_e2e/e2e_integra_tablet.py"
-    ],
-    "seen": 1797435952
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
