@@ -32,6 +32,7 @@
   },
   "FIGURE-TIFF-REVISION": {
     "branch": "codex/figure-tiff-revision",
+    "checkout": "a6ba1193e04b46c2901c63c28ca6b796",
     "created": 1797444188,
     "expires": 1797472988,
     "lease": 28800,
