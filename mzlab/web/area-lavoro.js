@@ -26,8 +26,9 @@ let closedAll = false;
 /** @returns {"opening" | "add" | "panels" | "landing"} */
 function workState() {
   if (S.opening) return "opening";
-  if (S.sess && S.adding) return "add";
   const fs = typeof E !== "undefined" ? E.files : [];
+  // Keep the add request through Undo, but hide the empty table while every file is pending removal.
+  if (S.sess && S.adding) return fs.some((/** @type {FileAperto} */ f) => !f.gone) || workRows(fs) ? "add" : "landing";
   const built = E.panels.some((/** @type {Pannello} */ p) => p.el);
   if (built) closedAll = false;
   if (built && E.panels.some((/** @type {Pannello} */ p) => p._pre)) return "panels";      // the provisional TIC of a first loading, before the session (tic-provvisorio.js)
