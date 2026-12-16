@@ -7,7 +7,7 @@ use mzlab_core::readers::{Fiducia, FileSet, Limits, Reader, ReaderEntry, CONTRAT
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzml-xml",
     contratto: CONTRATTO,
-    estensioni: &[".xml"],
+    estensioni: &[],
     riconosci: recognize,
     open,
 };

@@ -27,7 +27,8 @@ const UNITS: &str = "number of detector counts";
 pub const ENTRY: ReaderEntry = ReaderEntry {
     id: "mzdata",
     contratto: CONTRATTO,
-    estensioni: &[".mzdata", ".xml"],
+    // `.xml` is not listed: it is any XML (the folders of the makers hold many), so the content decides and no picker, folder or association takes it by name
+    estensioni: &[".mzdata"],
     riconosci: recognize,
     open,
 };
