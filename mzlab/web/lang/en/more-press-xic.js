@@ -128,7 +128,7 @@ I18N.add("en", {
   "spec.par.nlab.title": "Maximum number of m/z labels",
   "spec.par.nlab": "at most {input}",
   "spec.par.dec": "Decimals of <i>m/z</i> {select}",
-  "spec.par.sticks.title": "How the peaks are drawn. Automatic: a line for profile data, sticks for centroids. Labels and table use the peak tops.",
+  "spec.par.sticks.title": "How the peaks are drawn. Automatic: line for profile data, sticks for centroids.",
   "spec.par.sticks": "Style {select}",
   "spec.par.sty.auto": "Automatic",
   "spec.par.sty.stick": "Sticks",
