@@ -190,6 +190,7 @@
   },
   "UI-SAMPLE-SW": {
     "branch": "codex/sample-sw",
+    "checkout": "25162a808e74494f9b517562db1e9e51",
     "created": 1797411290,
     "expires": 1797440090,
     "lease": 28800,
