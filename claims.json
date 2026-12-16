@@ -26,5 +26,22 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
+  },
+  "SITE-READ-SHIMADZU": {
+    "branch": "claude/site-read-shimadzu",
+    "created": 1797448632,
+    "expires": 1797477432,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/external_parity_shimadzu.rs",
+      "docs/agenti/native-reading.md",
+      "docs/agenti/parity.md",
+      "docs/agenti/shimadzu.md",
+      "mzlab/web/lettore-esterno.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_shimadzu.py"
+    ],
+    "seen": 1797448632
   }
 }
