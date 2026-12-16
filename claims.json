@@ -73,20 +73,6 @@
     ],
     "seen": 1797402058
   },
-  "MS2-ANNOT-REVIEW": {
-    "branch": "claude/review-ms2-annot-minors",
-    "checkout": "a73b74b2b26c4f3db8eff23f572f092c",
-    "created": 1797401809,
-    "expires": 1797416209,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/doc.rs",
-      "crates/mzlab-cli/src/catalog_tests.rs",
-      "docs/manual/cli/ref-ms2.md"
-    ],
-    "seen": 1797401809
-  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
