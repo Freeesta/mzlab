@@ -45,3 +45,104 @@ def test_quick_tests_run_before_a_push_in_every_round():
 def test_fast_does_not_exit_2_for_e2e():
     text = (ROOT / "tools" / "pre_pr.py").read_text(encoding="utf-8")
     assert "--full" in text and "return 2" in text and "if veloce and not solo_doc" in text
+
+
+def test_ui_paths_default_to_normal_checks():
+    m = load()
+    for path in ("mzlab/web/toolbar-groups.js", "mzlab/web/spectrum-list.css", "mzlab/web/modal.html",
+                 "mzlab/web/lang/en/channels.js", "mzlab/web/lang/contesto/channels.json", "tests_e2e/e2e_spectrum_list.py"):
+        assert m.ui_path(path), path
+    for path in ("mzlab/web/index.html", "mzlab/web/app.css", "mzlab/web/explore.js", "mzlab/web/commands.js",
+                 "mzlab/web/integra-batch-entry.js", "mzlab/web/rust-worker.js", "mzlab/web/unknown.js",
+                 "tests_e2e/lib.py", "crates/mzlab-core/src/lib.rs", "tests_e2e/../tools/e2e_x.py", "README.md"):
+        assert not m.ui_path(path), path
+
+
+def test_ui_requires_explicit_local_selection(monkeypatch):
+    m = load()
+    for flags in ([], ["--fast"], ["--full"], ["--ui", "--full"], ["--ui", "--no-e2e"], ["--ui", "--fast"]):
+        assert not m.ui_selection(flags)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert not m.ui_selection(["--ui"])
+
+
+def test_ui_branch_and_working_tree(monkeypatch, tmp_path):
+    m = load()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    args = ["--ui"]
+
+    def git(*cmd):
+        subprocess.run(["git", *cmd], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    shared = tmp_path / "tests_e2e/lib.py"
+    shared.parent.mkdir()
+    shared.write_text("")
+    git("add", ".")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "base")
+    assert not m.ui_selection(args)  # missing origin/main
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    assert not m.ui_selection(args)
+    script = shared.with_name("e2e_probe.py")
+    script.write_text("")
+    assert m.ui_selection(args) == ["e2e_probe"]
+    git("add", ".")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "test")
+    assert m.ui_selection(args) == ["e2e_probe"]
+    (tmp_path / "unknown").touch()
+    assert not m.ui_selection(args)
+    (tmp_path / "unknown").unlink()
+    shared.rename(shared.with_name("e2e_shared.py"))
+    assert not m.ui_selection(args)
+    git("add", "-A")
+    assert not m.ui_selection(args)
+
+
+def test_ui_plan_preserves_guards_and_runs_named_chromium(monkeypatch):
+    m = load()
+    monkeypatch.setattr(m, "changed", lambda *paths: True)
+    plan = dict(m.steps(True, ui=["e2e_spectrum_list"]))
+    assert all(k in plan for k in ("size limits", "languages (i18n)", "JS syntax (javascript job)", "type globals", "tsc", "hash CSP"))
+    assert "tests/test_comandi.py" in plan["UI guards"] and "tests/test_app_wasm_guard.py" in plan["UI guards"]
+    assert plan["UI Chromium"][2:] == ["--browser", "chromium", "--only", "e2e_spectrum_list", "--show-ok"]
+    assert not any("ci_quick_tests.py" in " ".join(cmd) for cmd in plan.values())
+
+
+def test_ui_worktree_revert_does_not_hide_core(monkeypatch, tmp_path):
+    m = load()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    script = tmp_path / "tests_e2e/e2e_probe.py"
+    script.parent.mkdir()
+    script.touch()
+    for core in (1, 2):
+        outputs = iter(["base", "tests_e2e/e2e_probe.py\0" + ("core.rs\0" if core == 1 else ""),
+                        "core.rs\0" if core == 2 else "", "", ""])
+        monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: next(outputs))
+        assert not m.ui_selection(["--ui"])
+
+
+def test_ui_chromium_requires_all_results():
+    m = load()
+    scripts = ["e2e3", "e2e_demo"]
+    assert m.chromium_complete(scripts, "- OK   e2e3 (1 s)\n- OK   e2e_demo (3 s)")
+    for missing in ("", "- SKIP e2e_demo", "- NOTO e2e_demo", "- OK   e2e_demo_extra"):
+        assert not m.chromium_complete(scripts, "- OK   e2e3 (1 s)\n" + missing)
+
+
+def test_ui_keeps_web_smoke_and_falls_back_without_coverage(monkeypatch, tmp_path):
+    m = load()
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    path = "mzlab/web/tooltip.js"
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).touch()
+    monkeypatch.setattr(subprocess, "check_output", lambda args, **k: path + "\0" if args[1] == "ls-files" else "base" if args[1] == "merge-base" else "")
+    monkeypatch.setattr(m.verifica_aree, "covers", lambda: [])
+    assert not m.ui_selection(["--ui"])
+    monkeypatch.setattr(m.verifica_aree, "covers", lambda: [(path, "e2e_tooltip")])
+    assert m.ui_selection(["--ui"]) == ["e2e3", "e2e_tooltip"]
