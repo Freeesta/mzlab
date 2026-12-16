@@ -143,6 +143,7 @@
   },
   "SCALE-FIX-VALUE": {
     "branch": "claude/scale-fix-value",
+    "checkout": "b3c2d1023d0946a4a96a01c607574c86",
     "created": 1797421968,
     "expires": 1797436368,
     "lease": 14400,
