@@ -1,4 +1,15 @@
 {
+  "DESIGN-RECORDS": {
+    "branch": "codex/design-records",
+    "created": 1797461136,
+    "expires": 1797489936,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/design-records/README.md"
+    ],
+    "seen": 1797461136
+  },
   "DRAW-SUMMARY": {
     "branch": "codex/draw-summary",
     "checkout": "b7d62620a42045afb0c041f18c436ee6",
