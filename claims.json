@@ -242,6 +242,7 @@
   },
   "TUTORIAL-PUBLIC-DATA": {
     "branch": "claude/tutorial-public-data",
+    "checkout": "48b422dd1fdf4eaebde7048e88889a59",
     "created": 1797414158,
     "expires": 1797442958,
     "lease": 28800,
