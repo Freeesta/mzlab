@@ -49,6 +49,8 @@ static ENTRY_MZXML_GZ: ReaderEntry = open::mzml_gz::ENTRY_MZXML;
 static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
 #[cfg(any(feature = "hdf5", feature = "tutte"))]
 static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+static ENTRY_MZ5: ReaderEntry = hdf5::mz5::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -116,6 +118,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZML_WRAPPED),
         #[cfg(any(feature = "hdf5", feature = "tutte"))]
         Some(&ENTRY_MZMLB),
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        Some(&ENTRY_MZ5),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]
