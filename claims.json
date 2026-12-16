@@ -1,6 +1,7 @@
 {
   "AMDIS-EXPORT-UI": {
     "branch": "claude/amdis-export-ui",
+    "checkout": "9a666dd896ef4548b25d2401a18a6ffc",
     "created": 1797441847,
     "expires": 1797456247,
     "lease": 14400,
