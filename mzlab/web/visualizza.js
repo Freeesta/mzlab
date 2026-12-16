@@ -17,7 +17,8 @@ const DISP = (() => {
   const redraw = p => { draw(p); if (typeof uiSave === "function") uiSave(); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // the display options of a graph are one undoable action (commands.js)
-  const DISPLAY = ["thr", "nlab", "dec", "sticks", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff"];
+  const STY_OPTS = ["auto", "stick", "line", "fill"];
+  const DISPLAY = ["thr", "nlab", "dec", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
     apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); AZIONI.refresh({ view: p.type, p }); },
@@ -28,8 +29,8 @@ const DISP = (() => {
     set: (p, v) => { UIP.hrDec = clamp(+v || 4, 3, 5); try { uipSave(); } catch (e) { /* no storage */ } redrawAll(); } });
   register("spec", { id: "thr", label: "spec.par.thr", title: "spec.par.thr.title", kind: "number", min: 0, max: 100, step: 1, get: p => p.thr ?? SPEC_DEF.thr, set: (p, v) => { p.thr = clamp(Math.round(+v || 0), 0, 100); redraw(p); } });
   register("spec", { id: "nlab", label: "spec.par.nlab", title: "spec.par.nlab.title", kind: "number", min: 1, max: 60, step: 1, get: p => p.nlab ?? SPEC_DEF.nlab, set: (p, v) => { p.nlab = clamp(Math.round(+v || 1), 1, 60); redraw(p); } });
-  register("spec", { id: "sticks", label: "spec.par.sticks", title: "spec.par.sticks.title", kind: "select", when: p => (p._a && p._a.data || []).some(x => x.d.pmz),
-    opts: () => [["0", t("spec.par.sticks.profile")], ["1", t("spec.par.sticks.sticks")]], get: p => (p.sticks ? "1" : "0"), set: (p, v) => { p.sticks = v === "1"; redraw(p); } });
+  register("spec", { id: "sticks", label: "spec.par.sticks", title: "spec.par.sticks.title", kind: "select", when: p => !!(p._a && p._a.data),
+    opts: () => STY_OPTS.map(k => [k, t("spec.par.sty." + k)]), get: p => specStyle(p) || "auto", set: (p, v) => { p.sty = v === "auto" ? null : v; p.sticks = false; redraw(p); } });
   register("spec", { id: "dots", label: "disp.dots", title: "disp.dots.title", kind: "check", get: p => !!p.dots, set: (p, v) => { p.dots = !!v; redraw(p); } });
   register("spec", { id: "marker", label: "disp.marker", title: "disp.marker.title", kind: "check", when: p => !!(p._a && p._a.markN != null), get: p => markOn(p), set: (p, v) => { p.mk = v ? Math.max(1, markLvl(p)) : 0; redraw(p); } });
   register("spec", { id: "nocont", label: "disp.noCont", title: "disp.noCont.title", kind: "check", when: p => !!p._a && !!p._a.hrp, get: p => !!p.noCont, set: (p, v) => { p.noCont = !!v; redraw(p); } });

@@ -136,7 +136,7 @@ function specParams(p, btn, fromMenu = false) {
   pop.innerHTML = `<label title="${I18N.t("spec.par.thr.title")}">${I18N.t("spec.par.thr", { input: `<input data-s="thr" data-num="0:100" value="${cur.thr}">` })}</label>
     <label title="${I18N.t("spec.par.nlab.title")}">${I18N.t("spec.par.nlab", { input: `<input data-s="nlab" data-num="1:60 i" value="${cur.nlab}">` })}</label>
     <label>${I18N.t("spec.par.dec", { select: `<select data-s="dec">${(p._a && p._a.hrp ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(n => `<option ${cur.dec === n ? "selected" : ""}>${n}</option>`).join("")}</select>` })}</label>
-    ${(p._a && p._a.data || []).some(x => x.d.pmz) ? `<label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sticks"><option value="0" ${p.sticks ? "" : "selected"}>${I18N.t("spec.par.sticks.profile")}</option><option value="1" ${p.sticks ? "selected" : ""}>${I18N.t("spec.par.sticks.sticks")}</option></select>` })}</label>` : ""}
+    <label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sty">${["auto", "stick", "line", "fill"].map(k => `<option value="${k}" ${(specStyle(p) || "auto") === k ? "selected" : ""}>${I18N.t("spec.par.sty." + k)}</option>`).join("")}</select>` })}</label>
     <label title="${I18N.t("disp.dots.title")}"><input data-s="dots" type="checkbox" ${p.dots ? "checked" : ""}> ${I18N.t("disp.dots")}</label>
     <button data-s="reset" title="${I18N.t("spec.par.reset.title")}">${I18N.t("spec.par.reset")}</button>`;
   const pr = p.el.getBoundingClientRect(), br = btn.getBoundingClientRect();
@@ -144,10 +144,10 @@ function specParams(p, btn, fromMenu = false) {
   const apply = () => { draw(p); uiSave(); };
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
-    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
+    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.sty = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
     else x.onchange = () => {
       COMMANDS.run("spec.display", p, () => {
-        if (k === "sticks") p.sticks = x.value === "1";
+        if (k === "sty") { p.sty = x.value === "auto" ? null : x.value; p.sticks = false; }
         else if (k === "dots") p.dots = x.checked;
         else p[k] = Math.max(k === "nlab" ? 1 : 0, Math.min(k === "thr" ? 100 : k === "nlab" ? 60 : 5, Math.round(numIt(x.value) || 0)));
       });
