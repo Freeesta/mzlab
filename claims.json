@@ -183,6 +183,17 @@
     ],
     "seen": 1797426511
   },
+  "SPEC-LIST-TABLET": {
+    "branch": "codex/spec-list-tablet",
+    "created": 1797426583,
+    "expires": 1797455383,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1797426583
+  },
   "SPEC-NORM-MODES": {
     "branch": "claude/spec-norm-modes",
     "checkout": "7f808140c2c54e6e9e4625d1833de295",
