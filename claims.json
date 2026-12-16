@@ -111,5 +111,26 @@
       "tests_e2e/e2e_picchi_tutti.py"
     ],
     "seen": 1797424265
+  },
+  "SPEC-STYLE-PICK": {
+    "branch": "claude/spec-style-pick",
+    "created": 1797424300,
+    "expires": 1797453100,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/high-resolution.md",
+      "mzlab/web/explore.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/lang/contesto/more-press-xic.json",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_spettro_stile.py",
+      "tools/ci_e2e_verdi.json"
+    ],
+    "seen": 1797424300
   }
 }
