@@ -67,7 +67,7 @@ pub fn handle(state: &State, path: &str, q: &str) -> Response {
     handle_body(state, path, q, &[])
 }
 
-/// The same with the body of a POST (only `lib/put` has one).
+/// The same with the body of a POST, including raw pixels for `figure/tiff?width&height&dpi`.
 pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response {
     let q = query(q);
     let u = |k: &str| q.get(k).and_then(|v| v.parse::<u32>().ok());
@@ -176,6 +176,12 @@ pub fn handle_body(state: &State, path: &str, q: &str, body: &[u8]) -> Response 
             }
             None => bad(),
         },
+        "figure/tiff" => raw(figure_tiff(
+            u("width").unwrap_or_default(),
+            u("height").unwrap_or_default(),
+            u("dpi").unwrap_or_default(),
+            body,
+        )),
         "rpc" => rpc_route(state, body).unwrap_or_else(bad),
         "zip" | "unzip" => zip_route(path, body),
         "lr/upload" => upload_route(state, &q, body).unwrap_or_else(bad),
@@ -341,6 +347,26 @@ fn lib_route(state: &State, route: &str, q: &HashMap<&str, &str>, body: &[u8]) -
         },
         _ => json(404, "{}".into()),
     }
+}
+
+/// Frozen preview, straight-alpha RGBA8. Borrow the request instead of copying a second raster.
+fn figure_tiff(width: u32, height: u32, dpi: u32, pixels: &[u8]) -> mzlab_core::Result<Vec<u8>> {
+    use mzlab_core::figure_tiff::{Layout, TiffError};
+
+    let invalid = |reason: &str| Error::new("err.export.invalid").with("reason", reason);
+    let layout = Layout::new(width, height, dpi).map_err(|e| match e {
+        TiffError::Resolution => invalid("resolution"),
+        TiffError::StripLimit => invalid("strip_limit"),
+        _ => invalid("dimensions"),
+    })?;
+    if pixels.len() != layout.pixel_bytes() {
+        return Err(invalid("pixel_length"));
+    }
+    let mut bytes = mzlab_core::budget::try_vec(layout.file_bytes())?;
+    layout
+        .write(pixels, &mut bytes)
+        .map_err(|_| Error::new("error.io"))?;
+    Ok(bytes)
 }
 
 /// `rpc`: one operation of the page's engine (`rpc.rs`); None = the body is not a request.

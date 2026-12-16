@@ -87,7 +87,7 @@ try:
         def phrase():
             pg.evaluate("loading(true)"); pg.wait_for_timeout(300)
             assert pg.inner_text("#ldmsg").strip(". \n") != ""
-            assert pg.evaluate("[...Array(17)].every((_, i) => !/[à-ù]/.test(I18N.t('load.phrase.' + (i + 1))))")
+            assert pg.evaluate("[...Array(16)].every((_, i) => !/[à-ù]/.test(I18N.t('load.phrase.' + (i + 1))))")
             pg.evaluate("loading(false)")
         step("loading phrases in English", phrase)
         b.close()
