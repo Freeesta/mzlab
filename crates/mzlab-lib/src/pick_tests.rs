@@ -152,3 +152,14 @@ fn a_package_with_an_unknown_polarity_is_not_offered() {
         .collect();
     assert_eq!(ids, ["y"]);
 }
+
+#[test]
+fn an_integer_that_does_not_fit_i64_is_not_a_polarity() {
+    let cat = r#"{"format":"libraries/2","libraries":[{"id":"x","polarity":9223372036854775808},{"id":"y","polarity":1}]}"#;
+    let ids: Vec<_> = packages_of(cat)
+        .unwrap()
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    assert_eq!(ids, ["y"]);
+}

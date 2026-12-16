@@ -135,6 +135,12 @@ impl Store {
         Ok(out)
     }
 
+    /// Every registered entry as it is, the ones whose file is gone too (nothing is pruned): the last session names a file that vanished before quit.
+    pub fn entries_kept(&mut self) -> Vec<(String, Entry, bool)> {
+        self.load();
+        self.files.iter().map(|(n, e)| (n.clone(), e.clone(), false)).collect()
+    }
+
     /// Stores `stamp` (size and date taken before an index of `name` was built or dropped) as the one its index belongs to.
     pub fn restamp(&mut self, name: &str, stamp: (u64, u64)) -> Result<()> {
         self.load();

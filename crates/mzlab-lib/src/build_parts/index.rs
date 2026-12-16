@@ -80,6 +80,29 @@ pub(super) fn copy_stream<T: Scratch, K: Sink>(
 }
 
 /// Reads the 128 bucket streams of one index in order, sorts each and lays the entries into 64 KB pages.
+/// The two Flash index sections (fragments, then neutral losses) written after `cursor`; their entries are added to `sections`. Returns the new end of the data.
+/// One place for the full build and for `complete_index`, so that both give the same bytes.
+pub(super) fn write_index_sections<T: Scratch, K: Sink>(
+    st: &ExtentStore<T>,
+    out: &mut K,
+    sections: &mut Vec<SectionEntry>,
+    mut cursor: u64,
+) -> Result<u64> {
+    for (kind, base) in [(SEC_FRAG, S_FRAG), (SEC_NL, S_NL)] {
+        let off = align8(cursor);
+        let (len, dir) = write_index(st, base, out, off)?;
+        sections.push(SectionEntry {
+            kind,
+            offset: off,
+            length: len,
+            dir_len: dir.len() as u32,
+            crc: crc32c(&dir),
+        });
+        cursor = off + len;
+    }
+    Ok(cursor)
+}
+
 /// Page: `count` entries as three arrays (m/z `u32`, spectrum `u32`, intensity `u16`), zero padded to 65536 bytes.
 pub(super) fn write_index<T: Scratch, K: Sink>(
     st: &ExtentStore<T>,

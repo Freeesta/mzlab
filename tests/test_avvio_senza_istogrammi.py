@@ -2,6 +2,8 @@
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 
@@ -11,6 +13,6 @@ def test_loading_has_only_the_ion_canvas():
     assert box, "#loading not found"
     assert 'id="ldion"' in box.group(0) and "<i " not in box.group(0) and 'class="ms"' not in box.group(0), "old bars inside #loading"
     assert 'style="display:none"' not in box.group(0).split("<canvas")[1].split(">")[0], "canvas hidden at start"
-    css = html + (WEB / "app.css").read_text(encoding="utf-8")
+    css = html + app_css(WEB)
     assert not re.search(r"(^|[^\w-])\.ms\s*[{ i]|@keyframes pk\b|animation:\s*pk\b", css), "CSS of the old bars"
     assert "#loading .ms" not in (WEB / "avvio.js").read_text(encoding="utf-8")

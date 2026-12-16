@@ -110,6 +110,49 @@ impl<R: Read + Seek> Source for ReadSeekSource<R> {
     }
 }
 
+/// One open file read and written by offset (the library being completed, a scratch file); clones share the file. Not for the `.wasm`, which has its own bridge.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+pub struct FileIo(std::rc::Rc<RefCell<std::fs::File>>);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl FileIo {
+    pub fn new(f: std::fs::File) -> Self {
+        FileIo(std::rc::Rc::new(RefCell::new(f)))
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Source for FileIo {
+    fn len(&self) -> u64 {
+        self.0.borrow().metadata().map(|m| m.len()).unwrap_or(0)
+    }
+    fn read_at(&self, off: u64, buf: &mut [u8]) -> Result<()> {
+        use std::io::Seek as _;
+        let end = off
+            .checked_add(buf.len() as u64)
+            .ok_or_else(|| Error::corrupt("truncated"))?;
+        if end > self.len() {
+            return Err(Error::corrupt("truncated"));
+        }
+        let mut f = self.0.borrow_mut();
+        f.seek(SeekFrom::Start(off))
+            .and_then(|_| f.read_exact(buf))
+            .map_err(|_| Error::new("lib.err.io"))
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Sink for FileIo {
+    fn write_at(&mut self, off: u64, data: &[u8]) -> Result<()> {
+        use std::io::{Seek as _, Write as _};
+        let mut f = self.0.borrow_mut();
+        f.seek(SeekFrom::Start(off))
+            .and_then(|_| f.write_all(data))
+            .map_err(|_| Error::new("lib.err.io"))
+    }
+}
+
 const FLUSH_AT: usize = 64 << 10;
 
 struct Stream {

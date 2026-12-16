@@ -7,11 +7,54 @@
 // The catalog `static/librerie/catalogo.json` and its pieces `static/librerie/<id>/NNN.bin` come from the site itself (CSP unchanged) and are only requested on a click.
 // Pieces of 4 MiB are checked one by one with their SHA-256, kept in `.mzlab/` while the package is incomplete (resume = the first piece that is missing or wrong),
 // assembled into `.mzlab/<id>.new`, checked as a whole and swapped for the old `<id>.mzlib` in one step: the old package stays until the new one is verified.
+// A slim package (`index: "rebuild"` in the catalog: no Flash index in the download, about a third of the bytes) gets its index from the engine between the check and
+// the swap (`complete`, given by the worker); the result must be the file the catalog names in `full` (size and SHA-256), which is also what the sidecar records.
 
+
+// The step of a slim package between the whole-file check and the swap: the engine adds the Flash index; what it gives must be the file the catalog names in `full`
+// (the rebuild is deterministic, so this also catches a wrong rebuild). Returns the SHA-256 the sidecar records: the one of the file as installed.
+async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ pkg, /** @type {string} */ newRel, /** @type {() => Promise<void>} */ drop,
+  /** @type {((dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>) | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress) {
+  if (pkg.index !== "rebuild" || !pkg.full) return pkg.sha256;
+  const fail = (/** @type {string} */ key, /** @type {object} */ params) => Object.assign(new Error(key), { key, params });
+  if (!complete) { await drop(); throw fail("lib.err.needWasm", {}); }
+  const n = pkg.pieces.length;
+  if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: pkg.size, total: pkg.size, phase: "index" });
+  try { await complete(dir, newRel, pkg); } catch (e) { await drop(); throw e; }
+  const cf = await dir.file(newRel);
+  if (cf.size !== pkg.full.size || (await CARTELLA.sha256Of(cf)) !== pkg.full.sha256) { await drop(); throw fail("lib.dl.err.hash", { what: pkg.id + " index" }); }
+  return pkg.full.sha256;
+}
+
+// The engine side of a slim package (the Flash index of the download is added by the worker's wasm; `mzlab_lib::build::complete_index`, same Rust function as in the app).
+// `make` takes what the worker owns: the engine, its error, the OPFS probe, the two kinds of working file and `root`.
+const SCARICA_ENGINE = {
+  make(/** @type {{ wasm: () => Promise<any>, needWasm: () => Error, probeOpfs: () => Promise<boolean>, openSyncFile: (name: string) => Promise<LibSync>, memFile: () => LibMem, root: () => Promise<FileSystemDirectoryHandle> }} */ c) {
+    // The slim file is copied into a working file (OPFS, or memory), the engine appends the sections and the head, and the folder gets the complete file back in place of the slim one.
+    return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg} */ pkg) {
+      const w = await c.wasm(); if (!w) throw c.needWasm();
+      const blob = await dir.file(rel), CH = 1 << 22, opfs = await c.probeOpfs(), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const main = opfs ? await c.openSyncFile(id + ".idx") : c.memFile(); let scratch;
+      try { scratch = opfs ? await c.openSyncFile(id + ".tmp") : c.memFile(); } catch (e) { await main.close(true); throw e; }
+      let file = null;
+      try {
+        for (let off = 0; off < blob.size; off += CH) main.write(off, new Uint8Array(await blob.slice(off, Math.min(off + CH, blob.size)).arrayBuffer()));
+        const r = JSON.parse(w.complete_index(blob.size, main.read, main.write, scratch.read, scratch.write));
+        if (!r.added) throw Object.assign(new Error("not slim"), { key: "lib.err.corrupt", params: { what: pkg.id } });
+        await scratch.close(true); scratch = null;
+        if (opfs) { await main.close(false); file = await (await (await c.root()).getFileHandle(id + ".idx")).getFile(); } else file = /** @type {LibMem} */ (main).blob();
+        await dir.write(rel, file);
+      } finally {
+        if (scratch) await scratch.close(true);
+        if (opfs) { await main.close(true); } else await main.close(false);
+      }
+    };
+  },
+};
 
 const SCARICA = (() => {
   // the highest .mzlib version this page reads (mzlab_lib::format::VERSION)
-  const READER = 1;
+  const READER = 3;
   const TRIES = 2;
   const err = /** @type {(key: string, params?: Record<string, unknown>) => LibErr} */ ((key, params) => Object.assign(new Error(key), { key, params: params || {} }));
   const hex = (/** @type {ArrayBuffer | Uint8Array} */ u8) => [...new Uint8Array(u8)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -28,6 +71,7 @@ const SCARICA = (() => {
       if (!plain(p.id) || !Array.isArray(p.pieces) || !p.sha256 || !p.version) throw err("lib.dl.err.catalog", { detail: String(p.id) });
       for (const pc of p.pieces) if (!String(pc.file).startsWith(p.id + "/") || pc.file.includes("..") || pc.file.includes("\\") || !pc.sha256) throw err("lib.dl.err.catalog", { detail: String(pc.file) });
       if (p.pieces.reduce((s, x) => s + x.size, 0) !== p.size) throw err("lib.dl.err.catalog", { detail: "size of " + p.id });
+      if (p.index != null && (p.index !== "rebuild" || !p.full || !(p.full.size > 0) || !/^[0-9a-f]{64}$/.test(String(p.full.sha256)))) throw err("lib.dl.err.catalog", { detail: "index of " + p.id });
     }
     for (const e of c.external || []) if (!plain(e.id) || !/^https:\/\//.test(e.url || "")) throw err("lib.dl.err.catalog", { detail: String(e.id) });
     c.external = c.external || []; c.sources = c.sources || [];
@@ -48,8 +92,9 @@ const SCARICA = (() => {
   }
 
   // Downloads and installs one package of the catalog into `dir` (a directory of libreria-cartella.js). `base` = the address the catalog was read from (folder of `catalogo.json`).
-  // `onProgress({id, piece, pieces, bytes, total})`, `beforeReplace()` lets the caller let go of the old file (an open library), `fetchFn` is `fetch` (tests replace it).
-  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number }) => void, beforeReplace?: () => unknown, fetchFn?: LibFetch }} */ { dir, pkg, base, signal, onProgress, beforeReplace, fetchFn }) {
+  // `onProgress({id, piece, pieces, bytes, total})`, `beforeReplace()` lets the caller let go of the old file (an open library), `fetchFn` is `fetch` (tests replace it),
+  // `complete(dir, rel, pkg)` rewrites the slim file `rel` as the complete one (the engine in the worker; without it a slim package cannot be installed).
+  async function downloadPackage(/** @type {{ dir: LibDir, pkg: LibPkg, base: string, signal?: AbortSignal, onProgress?: (p: { id: string, piece: number, pieces: number, bytes: number, total: number }) => void, beforeReplace?: () => unknown, fetchFn?: LibFetch, complete?: (dir: LibDir, rel: string, pkg: LibPkg) => Promise<void> }} */ { dir, pkg, base, signal, onProgress, beforeReplace, fetchFn, complete }) {
     fetchFn = fetchFn || ((u, o) => fetch(u, o));
     if ((pkg.reader_min || 1) > READER) throw err("lib.dl.err.version", { id: pkg.id });
     const have = new Map((await dir.list(META)).map(f => [f.name, f.size])), n = pkg.pieces.length;
@@ -72,11 +117,12 @@ const SCARICA = (() => {
     const head = await CARTELLA.readHead(nf);
     if (!head) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     if (head.minReader > READER) { await dir.remove(newRel); throw err("lib.dl.err.version", { id: pkg.id }); }
+    const installed = await SCARICA_INDICE(dir, pkg, newRel, drop, complete, onProgress);
     if (beforeReplace) await beforeReplace();
     const final = pkg.id + ".mzlib";
     await dir.replace(newRel, final);
     const f = await dir.file(final), pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;
-    await dir.write(`${META}/${final}.pkg.json`, JSON.stringify({ id: pkg.id, version: pkg.version, sha256: pkg.sha256, size: f.size, mtime: f.lastModified,
+    await dir.write(`${META}/${final}.pkg.json`, JSON.stringify({ id: pkg.id, version: pkg.version, sha256: installed, size: f.size, mtime: f.lastModified,
       info: { n: pkg.spectra || head.n, pos, neg, dropped: 0, peaks: pkg.peaks || head.peaks, date: f.lastModified } }));
     for (let i = 0; i < n; i++) await dir.remove(pieceRel(pkg.id, i));
   }
@@ -86,6 +132,6 @@ const SCARICA = (() => {
     if (!v) return "new";
     return v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
-  return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel };
+  return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE };
 })();
 if (typeof module !== "undefined") module.exports = SCARICA;

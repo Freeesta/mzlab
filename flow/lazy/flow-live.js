@@ -29,8 +29,10 @@
   /** @param {any} x @param {string} op @param {any} [body] one call to the scheduler; the calls go one after the other, and a change is followed by a read of the events */
   const call = (x, op, body) => {
     // a retired session never speaks to the scheduler again: the one of the new plan answers on the same address
-    if (x.retired) return Promise.reject(Object.assign(new Error("err.flow.cancelled"), { key: "err.flow.cancelled", params: {} }));
+    const gone = () => Object.assign(new Error("err.flow.cancelled"), { key: "err.flow.cancelled", params: {} });
+    if (x.retired) return Promise.reject(gone());
     const go = x.q.then(async () => {
+      if (x.retired) throw gone();      // retired while this call waited behind another one
       const r = await fetch("api/flow/sched/" + op, { method: "POST", body: JSON.stringify(body || {}) }), t = await r.text(), v = t ? JSON.parse(t) : null;
       if (v && typeof v === "object" && !Array.isArray(v) && v.error_key) throw Object.assign(new Error(v.error_key), { key: v.error_key, params: v.params || {} });
       return v;
