@@ -47,6 +47,7 @@
   },
   "CLAIM-SLOTS-24": {
     "branch": "claude/claim-slots-24",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797417654,
     "expires": 1797424854,
     "lease": 7200,
