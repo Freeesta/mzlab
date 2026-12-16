@@ -218,7 +218,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     if (my !== S.seq) return;
     if (res) { S.res = res; S.res.key = key; S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = res.results.length > 0;
       if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
-    else S.msg = msg;
+    else { S.res = null; S.msg = msg; }                    // a failed latest search leaves no older table on screen
     S.busy = false; S.key = key;
     const next = /** @type {(() => void) | null} */ (S.wait); S.wait = null;
     if (next) return next();                               // a scan was picked while this search ran: its automatic search starts now
@@ -231,6 +231,8 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   if (q && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)
-  if (q && S.auto && key !== S.key) { if (S.busy) S.wait = () => { if (!stale()) run(false); else draw(); }; else run(false); }
+  // the newest render owns the queue: when the busy search ends it searches its scan, or only redraws; an obsolete render does nothing
+  const again = () => { if (!stale()) (key !== S.key ? run(false) : Promise.resolve()).then(() => { if (!stale() && b.querySelector("#idn-res")?.getAttribute("aria-busy") === "true") draw(); }); };
+  if (q && S.auto) { if (S.busy) S.wait = again; else if (key !== S.key) run(false); }
 }
 /** @type {any} */ (window).IDP = { render };
