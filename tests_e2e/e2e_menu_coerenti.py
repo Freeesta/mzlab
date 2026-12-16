@@ -181,6 +181,17 @@ try:
             assert rc and lp == rc, (kind, "a long press opens the menu of the right click", rc, lp)
         for kind, P in (("spectrum", SP), ("chromatogram", "E.panels.find(q=>q.type==='chrom'&&q.tab==='full')"), ("XIC", "E.panels.find(q=>q.type==='xic')"), ("MRM", "E.panels.find(q=>q.type==='mrm')")):
             step(f"{kind}: point actions, separator, panel actions with their key, the bar's commands, at most 12 rows; a long press = right click", lambda P=P, kind=kind: kind_step(P, kind))
+        def more_checks():
+            wait_for_js(pg, "!!window.PANELMENU")
+            assert pg.evaluate("""() => {
+              const rows = Array.from({length: PANELMENU.MAX_ROWS + 2}, (_, i) =>
+                ({id: String(i), label: String(i), scope: "panel", check: null, fn() {}}));
+              rows.at(-2).check = false;
+              rows.at(-1).check = true;
+              const sub = AZIONI.clean(rows).find(x => x.id === "menu.more").sub();
+              return sub.length === 3 && !("check" in sub[0]) && sub[1].check === false && sub[2].check === true;
+            }""")
+        step("More preserves plain commands and both checkbox states", more_checks)
         def map_scope():
             open_kind(pg, "full"); ready(pg); add_map(); ready(pg); wait_for_js(pg, MAP + "&&" + MAP + "._a"); pg.evaluate(f"{MAP}.cv.scrollIntoView({{block:'center'}})")
             r_ = shape(MAP); assert r_["top"] <= 12 and not r_["bad"] and r_["panel"] and r_["sep"] and not r_["keyless"] and not r_["badKey"], r_
