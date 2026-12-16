@@ -247,7 +247,6 @@ I18N.add("en", {
   "chk.pdaSignal": "signal present (TWC)",
   "chk.pdaNone": "signal absent from the file",
   "chk.instrument": "Instrument maker",
-  "chk.notNamed": "the file does not name it",
   "calc.tape.title": "Puts the result back in the field to continue the calculation",
   "calc.toLosses": "Search value in Adducts & losses",
   "calc.interpreted": "interpreted as <b>{formula}</b>",

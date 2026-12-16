@@ -178,7 +178,7 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
         rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
     }
-    if let Some(inst) = data.get("instrument").and_then(Value::str) {
+    if let Some(inst) = data.get("instrument").and_then(Value::str).filter(|i| !i.trim().is_empty()) {
         rows.push(vendor_row(inst));
     }
     rows
@@ -190,12 +190,11 @@ const METHOD_MAKER: &str = "SCIEX";
 /// Words an instrument name of the SCIEX family carries (ProteoWizard writes the model, often with no maker name).
 const SCIEX_WORDS: [&str; 9] = ["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"];
 
-/// The instrument row: the maker of the method against the instrument the file names; empty name: nothing to compare (`na`).
+/// The instrument row: the maker of the method against the (named) instrument of the file.
 fn vendor_row(inst: &str) -> Row {
     let low = inst.trim().to_lowercase();
-    let status = if low.is_empty() { "na" } else if SCIEX_WORDS.iter().any(|w| low.contains(w)) { "ok" } else { "diff" };
-    let data = if low.is_empty() { msg("chk.notNamed") } else { s(inst.trim()) };
-    Row { what: msg("chk.instrument"), method: s(METHOD_MAKER), data, status }
+    let status = if SCIEX_WORDS.iter().any(|w| low.contains(w)) { "ok" } else { "diff" };
+    Row { what: msg("chk.instrument"), method: s(METHOD_MAKER), data: s(inst.trim()), status }
 }
 
 fn word_at(b: &[u8], i: usize, len: usize) -> bool {
@@ -242,7 +241,7 @@ mod tests {
         assert_eq!(status(30.0), "diff");
     }
 
-    /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument is `na`; a file with no `instrument` key has no row.
+    /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument (or no `instrument` key) has no row.
     #[test]
     fn the_instrument_row_compares_the_maker() {
         let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None };
@@ -252,8 +251,9 @@ mod tests {
         };
         assert_eq!(last("3200 QTRAP"), Some("ok"));
         assert_eq!(last("Orbitrap Exploris 480"), Some("diff"));
-        assert_eq!(last(""), Some("na"));
+        let n = |inst: &str| check_against(&crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap(), &lab).len();
+        assert_eq!(n(""), n("3200 QTRAP") - 1);
         let data = crate::json::parse(br#"{"kind":"mrm","transitions":[]}"#).unwrap();
-        assert!(check_against(&data, &lab).iter().all(|r| r.status != "na"));
+        assert_eq!(check_against(&data, &lab).len(), n(""));
     }
 }
