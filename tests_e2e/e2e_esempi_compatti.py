@@ -15,7 +15,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p); reqs = []
         pg.on("request", lambda q: reqs.append(q.url) if "/esempi/" in q.url else None)
-        pg.set_viewport_size({"width": 1280, "height": 720}); pg.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
+        pg.set_viewport_size({"width": 1280, "height": 720}); pg.wait_for_selector("#demobtn"); assert not pg.is_visible("#demochoice"), "closed at start"; pg.click("#demobtn"); pg.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
         rows = lambda: pg.evaluate("[...document.querySelectorAll('#demochoice [data-demo]')].map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.height),Math.round(r.bottom),b.scrollWidth>b.clientWidth+1]})")
         def shot(name):
             if OUT: pg.screenshot(path=f"{OUT}/{name}.png")
@@ -73,7 +73,7 @@ try:
     with sync_playwright() as p:
         for size in ((1180, 820), (820, 1180)):
             pg = r.page(p, touch=True); reqs = []; pg.on("request", lambda q: reqs.append(q.url) if "/esempi/" in q.url else None)
-            pg.set_viewport_size({"width": size[0], "height": size[1]}); pg.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
+            pg.set_viewport_size({"width": size[0], "height": size[1]}); pg.wait_for_selector("#demobtn")
             if not pg.is_visible("#demochoice"): pg.click("#demobtn")
             def touch(size=size, pg=pg, reqs=reqs):
                 i = pg.locator("#demochoice [data-demo=ms2]").locator("xpath=../button[contains(@class,'demo-i')]"); assert i.is_visible()

@@ -13,7 +13,7 @@ try:
         pg.wait_for_timeout(1500); assert not reqs, ("nothing is downloaded before the click", reqs)
         download = "#sb-pane #dlrow a[href$='/releases']"
         assert pg.is_visible(download), "download in the Files footer before any import"
-        assert pg.is_visible("#sb-panel-file #demochoice"), "examples expanded on first visit"
+        assert not pg.is_visible("#demochoice"), "examples closed on first visit"; pg.click("#demobtn"); assert pg.is_visible("#sb-panel-file #demochoice")
         assert pg.locator("#demochoice [data-demo]").count() == 5 and not reqs
         pg.click("#np-addloss"); pg.wait_for_selector("#sb-panel-addloss:not([hidden])")
         assert not pg.is_visible("#start #demobtn") and not pg.is_visible("#start #dlrow") and not pg.is_visible("#start #opening-options"), "another panel is open: no examples or download button under the drop area"
