@@ -100,6 +100,16 @@ fn the_store_listing_gives_the_registration_order_without_the_app_own_files() {
     assert_eq!(got, [p("/d/x.wiff"), p("/d/x.wiff.scan"), p("/d/b.mzML")]);
 }
 
+fn entry(path: &str, seq: u64) -> crate::store::Entry {
+    crate::store::Entry {
+        path: p(path),
+        nat: None,
+        size: 1,
+        mtime: 1,
+        seq,
+    }
+}
+
 fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
     let members: Vec<(String, PathBuf)> =
         members.iter().map(|(n, q)| (n.to_string(), p(q))).collect();
@@ -116,6 +126,46 @@ fn nat_entry(members: &[(&str, &str)], seq: u64) -> crate::store::Entry {
         mtime: 1,
         seq,
     }
+}
+
+#[test]
+fn a_file_unpacked_from_a_zip_is_left_out_of_the_session() {
+    let temp = std::env::temp_dir();
+    let zipped = temp.join("mzlab-zip-123").join("1").join("a.mzML");
+    let other = temp.join("elsewhere").join("b.mzML");
+    let own = std::path::Path::new("/own");
+    let list = vec![
+        (
+            "a".to_string(),
+            crate::store::Entry {
+                path: zipped,
+                ..entry("/x", 1)
+            },
+            false,
+        ),
+        (
+            "b".to_string(),
+            crate::store::Entry {
+                path: other.clone(),
+                ..entry("/x", 2)
+            },
+            false,
+        ),
+    ];
+    assert_eq!(paths_of(list, own), [other]);
+}
+
+#[test]
+fn a_file_gone_before_quit_stays_in_the_snapshot_and_is_named_as_missing() {
+    let list = vec![
+        ("a".to_string(), entry("/d/gone.mzML", 1), false),
+        ("b".to_string(), entry("/d/b.mzML", 2), false),
+    ];
+    let l = Last {
+        paths: paths_of(list, Path::new("/own")),
+    };
+    let v = l.view(&|q: &Path| !q.ends_with("gone.mzML"));
+    assert_eq!((v.n, v.missing), (1, vec!["gone.mzML".to_string()]));
 }
 
 #[test]

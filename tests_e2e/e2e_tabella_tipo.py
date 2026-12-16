@@ -20,6 +20,10 @@ try:
         step("standard shows the concentration column (Full Scan file)", standard)
         def blank():
             pg.select_option('#flist select[data-k="type"] >> nth=1', "blank"); pg.wait_for_timeout(300)
+            # no file carries a time now, so the Time column hides itself (SAMPLE-TIME-AUTO): ask for it in Columns, as a user would
+            if not pg.locator("#flist input[data-k=time]").count():
+                pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]"); pg.check("#colsdlg [data-ctime]"); pg.click("#colsclose")
+                pg.wait_for_selector("#flist input[data-k=time]", timeout=5000)
             row = pg.locator("#flist tr", has=pg.locator('input[data-k="time"]')).nth(0)   # blank sorts first
             for k in ("time", "conc"):
                 i = row.locator(f'input[data-k="{k}"]'); assert i.count() == 1 and i.is_disabled() and i.input_value() == "", k

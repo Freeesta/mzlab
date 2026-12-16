@@ -101,6 +101,14 @@ function openXicOf(/** @type {Vista} */ V, /** @type {Gruppo} */ g) {
   if (x && k1) apexSpectrum(x, newSpec(x, null, null, k1.k));
 }
 
+/** The numeric columns fit their content (the free width goes to Activation): an MS3 scan shows «precursor → precursor», and the Scan and RT columns hold the longest text of their column.
+ *  @param {HTMLElement} L @param {Vista} V */
+function fitColumns(L, V) {
+  if (V.levels.some(l => l > 2)) L.style.setProperty("--pw", "24ch");
+  const w = V.G.reduce((a, g) => ({ n: Math.max(a.n, String(g.idx.length).length), r: Math.max(a.r, `${g.rt0.toFixed(2)}–${g.rt1.toFixed(2)}`.length) }), { n: 1, r: 8 });
+  L.style.setProperty("--nw", `${Math.max(8, w.n + 4)}ch`); L.style.setProperty("--rw", `${Math.max(13, w.r)}ch`);
+}
+
 /** Mounts the view in `host` for the file `f` (an item of a DDA file). @param {HTMLElement} host @param {FileAperto} f */
 export async function mount(host, f) {
   host.innerHTML = h`<div class="muted sm">${T("comp.calculating")}</div>`;
@@ -109,8 +117,7 @@ export async function mount(host, f) {
   /** @type {Set<Gruppo>} */ const open = new Set();
   host.innerHTML = headHtml(V, st.all);
   const L = /** @type {HTMLElement} */ (host.querySelector(".msnl")), R = /** @type {HTMLElement} */ (host.querySelector(".msnl-b")), nEl = /** @type {HTMLElement} */ (host.querySelector("[data-n]"));
-  // the numeric columns fit their content (the free space goes to Activation); an MS3 scan shows «precursor → precursor», which needs a wider one
-  if (V.levels.some(l => l > 2)) L.style.setProperty("--pw", "24ch");
+  fitColumns(L, V);
   /** @type {{ g: Gruppo, i?: number }[]} */ let flat = [];
   const pass = (/** @type {number} */ i) => D.rt[i] >= st.rt0 && D.rt[i] <= st.rt1 && (!st.lv || lev[i] === st.lv);
   function build() {
@@ -174,8 +181,8 @@ export async function mount(host, f) {
 
 const css = document.createElement("style");
 css.textContent = `.msnl{position:relative;overflow:auto;height:min(60vh,560px);border:1px solid var(--line);font-variant-numeric:tabular-nums}.msnl:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.msnl{--pw:16ch}
-.msnl-r{display:grid;grid-template-columns:calc(8ch + 10px) calc(13ch + 10px) calc(4ch + 10px) calc(var(--pw) + 10px) calc(3ch + 10px) minmax(calc(12ch + 10px),1fr) calc(11ch + 10px) 104px;align-items:center;height:${H}px;line-height:${H}px;white-space:nowrap;cursor:pointer;position:absolute;left:0;right:0;min-width:calc(51ch + var(--pw) + 174px)}
+.msnl{--pw:16ch;--nw:8ch;--rw:13ch}
+.msnl-r{display:grid;grid-template-columns:calc(var(--nw) + 10px) calc(var(--rw) + 10px) calc(4ch + 10px) calc(var(--pw) + 10px) calc(3ch + 10px) minmax(calc(12ch + 10px),1fr) calc(11ch + 10px) 104px;align-items:center;height:${H}px;line-height:${H}px;white-space:nowrap;cursor:pointer;position:absolute;left:0;right:0;min-width:calc(30ch + var(--nw) + var(--rw) + var(--pw) + 174px)}
 .msnl-r>span{overflow:hidden;text-overflow:ellipsis;padding:0 4px;text-align:right}.msnl-r>span:nth-child(6){text-align:left}.msnl-r:hover,.msnl-r.cur{background:var(--sel)}.msnl-r.cur{box-shadow:inset 2px 0 var(--accent)}
 .msnl-g{font-weight:500;border-top:1px solid var(--line)}.msnl-g>span:first-child{text-align:left}.msnl-r button{min-height:24px;min-width:40px;padding:0 6px;margin-left:4px;font-size:.85em;line-height:22px}
 .msnl-h{position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line);cursor:default}.msnl-h button{background:none;border:0;font-weight:600;padding:0;color:inherit;cursor:pointer;margin:0;min-width:24px;min-height:24px}

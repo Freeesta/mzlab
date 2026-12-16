@@ -16,6 +16,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
        mzlab-cli sample group NAME...
        mzlab-cli sample table [--names FILE|- | FILE...] [--role ROLE=W1,W2]... [--text] [--out PATH] [--json]
        mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates] [--json]
+       mzlab-cli sample preview (NAME... | --names FILE|-) [--json]
        mzlab-cli sample import META.csv (FILE|DIR)... [--dry-run] [--json]   (sample import --help)
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table TABLE.mzfeat] [--role ROLE=W1,W2]... [--json]   (sample pair --help)
        mzlab-cli sample list FILE... [--json] [--probe]   (sample list --help)
@@ -26,6 +27,7 @@ usage: mzlab-cli sample vars [NAME... | --names FILE|-] [--pos N [--sep CHARS]] 
   --pos N         also the manual variable of the N-th token (1 = first, -1 = last), cut at --sep (default \"_-. \")
   --has a,b       also the manual variable of terms: a file goes to the first term equal to one of its tokens
   --substring     with --has: the term may be inside a token (O2 then catches H2O2)
+  preview         the fields (role, time, concentration, series, replicate) the parsers read from each NAME, with the span, the rule and a status; nothing is written
   roles           a blank, QC or wash suggested by a word of a file name in many languages, with the phrase, its place and `decision` (suggest, ambiguous, review, none); never written into the table; `--candidates` adds the phrases not validated yet
   group           the name of a group made of NAMEs: their common tokens in order, empty when none
   FILE...         with table: real files, named by their file name and hashed (SHA-256), so `flow record` can match the roles
@@ -474,6 +476,10 @@ pub fn run(args: Vec<String>) -> Outcome {
         Some("roles") => (
             "role_suggest",
             crate::samples_table::roles_args(it.collect()),
+        ),
+        Some("preview") => (
+            "name_preview",
+            crate::samples_table::preview_args(it.collect()),
         ),
         Some("group") => {
             let n: Vec<String> = it.filter(|a| a != "--json").collect();
