@@ -11,6 +11,21 @@
     ],
     "seen": 1797393202
   },
+  "FEAT-META-RANGE-READ": {
+    "branch": "claude/feat-meta-range-read",
+    "created": 1797399719,
+    "expires": 1797414119,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/slab_route.rs",
+      "crates/mzlab-feat/src/slabs.rs",
+      "crates/mzlab-feat/src/store_read.rs",
+      "crates/mzlab-feat/tests/slabs.rs",
+      "crates/mzlab-ops/src/run/feat/run.rs"
+    ],
+    "seen": 1797399719
+  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
