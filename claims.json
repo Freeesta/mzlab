@@ -1,18 +1,4 @@
 {
-  "APP-RESUME-DATASETS": {
-    "branch": "claude/app-resume-datasets",
-    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
-    "created": 1797378997,
-    "expires": 1797393397,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/pick.rs",
-      "crates/mzlab-desktop/src/session_last.rs",
-      "crates/mzlab-desktop/src/session_last_tests.rs"
-    ],
-    "seen": 1797378997
-  },
   "DETECTOR-SYNC": {
     "branch": "codex/detector-sync",
     "checkout": "db22f50bada345119dc3b5a7bdc4387c",
