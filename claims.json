@@ -13,6 +13,18 @@
     ],
     "seen": 1797374214
   },
+  "DRAW-MENU-INPUT": {
+    "branch": "codex/draw-menu-input",
+    "created": 1797393202,
+    "expires": 1797422002,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/disegno-menu.js",
+      "tests_e2e/e2e_disegno_menu.py"
+    ],
+    "seen": 1797393202
+  },
   "FIGURE-TIFF": {
     "branch": "codex/figure-tiff-transport",
     "checkout": "dd74b4c4dc50400b8ca51806c3b056ef",
