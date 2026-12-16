@@ -168,6 +168,7 @@
   },
   "UI-PALETTE-GLYPHS": {
     "branch": "codex/palette-glyphs",
+    "checkout": "4637a2ca8b5b44babe6544ff3876397d",
     "created": 1797392666,
     "expires": 1797421466,
     "lease": 28800,
