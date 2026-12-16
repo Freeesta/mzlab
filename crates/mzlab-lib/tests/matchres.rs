@@ -403,7 +403,7 @@ fn the_retention_hint_needs_the_same_chromatography_and_never_filters() {
     use mzlab_lib::build::Builder;
     let mk = |chrom: &str, rt: Option<f64>| {
         let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
-        b.set_chrom(chrom);
+        b.set_chrom(chrom).unwrap();
         let mut s = sp("Alpha", KA, 200.1, &MZ_A, &IT_A);
         s.rt = rt;
         b.add(&s).unwrap();
@@ -484,4 +484,14 @@ fn a_compound_at_three_energies_has_an_envelope_and_one_energy_has_none() {
     );
     let one = doc(vec![at("10", 1.0, false)]);
     assert!(one["compounds"][0].get("envelope").is_none());
+}
+
+/// An overlong chromatography name is refused, not cut; the limit itself is allowed.
+#[test]
+fn an_overlong_chromatography_name_is_refused() {
+    use mzlab_lib::build::{Builder, MAX_CHROM_CHARS};
+    let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+    assert!(b.set_chrom(&"c".repeat(MAX_CHROM_CHARS)).is_ok());
+    let e = b.set_chrom(&"c".repeat(MAX_CHROM_CHARS + 1)).unwrap_err();
+    assert_eq!(e.key, "lib.err.tooLarge");
 }
