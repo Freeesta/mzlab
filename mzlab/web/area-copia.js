@@ -56,4 +56,8 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.copyArea", group: 
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.baseline", group: "tools", order: 0, views: ["chrom", "xic", "mrm"], shortcut: { key: "b", where: "chart", label: "scorc.base" },
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.base.menu"),
   run: (/** @type {Bag} */ c) => { const l = target(c.p, c.x, c.px, c.py); if (l) loadScript("integra-base.js").then(() => INTBASE.open(c.p, l.int)); } });
+// «Copy peak list»: the integrated peaks as tab-separated text, like the button of the table; grey with the reason when the chart has none (pulsanti-grigi)
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.copyList", group: "copy", order: 0, views: ["chrom", "xic", "mrm"],
+  name: () => I18N.t("int.copyList.menu"), tip: () => I18N.t("int.copyList.tip"), needs: (/** @type {Bag} */ c) => (c.p.ints && c.p.ints.length ? "" : "peaksNone"),
+  run: async (/** @type {Bag} */ c) => { const W = /** @type {any} */ (window); if (!W.MANINT) await loadScript("m:integrazioni-manuali.js"); const e = c.e; W.MANINT.copyList(e ? e.clientX : innerWidth / 2, e ? e.clientY : innerHeight / 2); } });
 window.AREACOPY = { target, copy, put, say: notice };
