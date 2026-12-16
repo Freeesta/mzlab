@@ -2,6 +2,7 @@
 """Checks to run before opening a PR, in the order of the CI, stopping at the first failure (about 3 minutes, plus clippy when `crates/` changed).
 
     python3 tools/pre_pr.py            # locally: all the steps; in the cloud (no browser, CLAUDE_CODE_REMOTE or no Playwright): same as --fast
+    python3 tools/pre_pr.py --ui     # local presentation edits only: guards and targeted Chromium, otherwise the usual round
     python3 tools/pre_pr.py --full   # all the steps even in the cloud
     python3 tools/pre_pr.py --no-e2e  # skip `verifica.py --changed` (the e2e of the changed files)
     python3 tools/pre_pr.py --fast     # only the cheap checks (about 2 minutes, never clippy or e2e): adds the CSP hash and prints which e2e would run
@@ -27,6 +28,7 @@ PY = sys.executable
 sys.path.insert(0, str(ROOT / "tools"))
 import agent_checkpoint  # noqa: E402
 import ci_solo_doc  # noqa: E402
+import verifica_aree  # noqa: E402
 
 
 # the paths that switch on the Rust jobs in .github/workflows/rust.yml
@@ -65,7 +67,50 @@ def doc_only_steps() -> list[tuple[str, list[str]]]:
 SELECTION_E2E = [PY, "-c", "import sys; sys.path.insert(0, 'tools'); import verifica as v; sel, why = v.changed_tests(); print(why)"]
 
 
-def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
+# Most web JS is also scientific or shared runtime code. Add presentation
+# modules deliberately. A new JS module does not qualify just by location.
+UI_JS = {"panel-menu.js", "panel-reveal.js", "toolbar-groups.js", "tooltip.js",
+         "menu-sotto.js", "lista-file-menu.js", "spectrum-list.js", "icons-modi.js"}
+UI_GUARDS = ["tests/test_" + name + ".py" for name in (
+    "comandi", "app_wasm_guard", "css_areas", "i18n", "import_e2e", "csp_hash", "controlla_tsc", "tipi_noany")]
+
+
+def ui_path(name: str) -> bool:
+    path = Path(name)
+    if ".." in path.parts or path.as_posix() != name:
+        return False
+    if path.parent == Path("tests_e2e"):
+        return path.stem.startswith("e2e") and path.suffix == ".py"
+    if path.parent == Path("mzlab/web"):
+        return path.name in UI_JS or (path.suffix in {".css", ".html"} and path.name not in {"index.html", "app.css"})
+    return name.startswith("mzlab/web/lang/") and path.suffix in {".js", ".json"}
+
+
+def ui_selection(args: list[str]) -> list[str]:
+    """Compare the branch plus local edits, including both sides of renames.
+    A moving main must neither widen the selection nor mask a mixed change."""
+    if args != ["--ui"] or os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
+        return []
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True)
+
+    try:
+        base = git("merge-base", "origin/main", "HEAD").strip()
+        # A local revert must not hide a committed or staged core change.
+        tracked = "".join(git("diff", "--name-only", "--no-renames", "-z", *refs, "--")
+                          for refs in ((base, "HEAD"), ("--cached", "HEAD"), ()))
+        other = git("ls-files", "--others", "--exclude-standard", "-z")
+    except (subprocess.CalledProcessError, UnicodeError):
+        return []
+    files = set((tracked + other).split("\0")) - {""}
+    if not files or not all(ui_path(f) and (ROOT / f).is_file() for f in files):
+        return []
+    tests, _ = verifica_aree.changed_tests(files)
+    return sorted(tests) if tests and "-" not in tests else []
+
+
+def steps(con_e2e: bool, veloce: bool = False, ui: list[str] | None = None) -> list[tuple[str, list[str]]]:
     p = [
         ("code map", [PY, "tools/indice.py", "--verify"]),
         ("size limits", [PY, "tools/controlla.py"]),
@@ -73,7 +118,7 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
         ("languages (i18n)", [PY, "tools/controlla_i18n.py"]),
         ("caps of the .wasm modules against the base", [PY, "tools/moduli.py", "--verify", "--base", "origin/main"]),
     ]
-    if shutil.which("node") and changed("mzlab/web/"):
+    if ui or (shutil.which("node") and changed("mzlab/web/")):
         p.append(("JS syntax (javascript job)", JS_SYNTAX))
     p += [
         ("type globals", [PY, "tools/tipi/genera_globali.py", "--verify"]),
@@ -81,6 +126,11 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
     ]
     if (ROOT / "tools" / "check_import.py").exists():
         p.append(("e2e imports", [PY, "tools/check_import.py"]))
+    if ui:
+        p += [("UI guards", [PY, "-m", "pytest", "-q", "-rs", *UI_GUARDS]),
+              ("hash CSP", [PY, "tools/csp_hash.py", "--check"]),
+              ("UI Chromium", [PY, "tools/verifica.py", "--browser", "chromium", "--only", ",".join(ui), "--show-ok"])]
+        return p
     p.append(("quick tests (pytest, no Rust build)", [PY, "tools/ci_quick_tests.py", "--run"]))
     if shutil.which("cargo") and changed("vendor/opentfraw/"):  # the crate is out of the workspace: no CI job runs its own tests
         p.append(("opentfraw lib tests", ["cargo", "test", "-q", "--manifest-path", "vendor/opentfraw/Cargo.toml", "--lib"]))
@@ -99,16 +149,26 @@ def steps(con_e2e: bool, veloce: bool = False) -> list[tuple[str, list[str]]]:
     return p
 
 
+def chromium_complete(expected: list[str], output: str) -> bool:
+    """Require a positive --show-ok result per script, even when the runner exits zero."""
+    passed = {parts[2] for line in output.splitlines()
+              if len(parts := line.split()) >= 3 and parts[:2] == ["-", "OK"]}
+    return bool(expected) and passed.issuperset(expected)
+
+
 def main() -> int:
     print('Verify branch, head and ownership against [HANDOFF]. Coordinator triage: python3 tools/pr_digest.py', flush=True)
     info = agent_checkpoint.snapshot()
     agent_checkpoint.record(info, "started")
     skipped = False
     veloce = "--fast" in sys.argv or (in_cloud() and "--full" not in sys.argv)
-    solo_doc = ci_solo_doc.solo(files_cambiati())
+    ui = ui_selection(sys.argv[1:])
+    if "--ui" in sys.argv:
+        print("UI Chromium: " + ", ".join(ui) if ui else "UI shortcut unavailable, using normal checks")
+    solo_doc = not ui and ci_solo_doc.solo(files_cambiati())
     if solo_doc:
         print("solo documenti: only the checks the documents need")
-    listing = doc_only_steps() if solo_doc else steps("--no-e2e" not in sys.argv and not veloce, veloce)
+    listing = doc_only_steps() if solo_doc else steps("--no-e2e" not in sys.argv and not veloce, veloce, ui)
     for i, (name, cmd) in enumerate(listing, 1):
         print(f"...  [{i}/{len(listing)}] {name}", flush=True)
         t0 = time.time()
@@ -119,7 +179,14 @@ def main() -> int:
             print((r.stdout + r.stderr)[-3000:])
             agent_checkpoint.record(info, "failed " + name)
             return 1
-        if "verifica.py" in " ".join(cmd) and "SKIP e2e" in r.stdout:
+        if name == "UI guards" and any(line.startswith("SKIPPED") for line in r.stdout.splitlines()):
+            print(r.stdout[-1500:])
+            agent_checkpoint.record(info, "skipped UI guards")
+            return 2
+        if name == "UI Chromium" and not chromium_complete(ui, r.stdout):
+            print(r.stdout[-1500:])
+            skipped = True
+        elif "verifica.py" in " ".join(cmd) and "SKIP e2e" in r.stdout:
             skipped = True
             print(f"SKIP {name} ({dt:.0f} s)")
         else:
@@ -132,6 +199,10 @@ def main() -> int:
         agent_checkpoint.record(info, "skipped e2e")
         print("E2E SKIPPED: no browser, or a script did not run its checks (see the SKIP lines; in CI a SKIP outside tools/skip_ammessi.txt fails) (the other steps are green, but this is NOT \"all green\").")
         return 2
+    if ui:
+        print("UI guards and selected Chromium tests passed. Full quick tests remain in CI.")
+        agent_checkpoint.record(info, "passed selected checks")
+        return 0
     if veloce and not solo_doc:
         print("All green (fast round): clippy and e2e were not run, the CI runs them.")
     agent_checkpoint.record(info, "passed fast" if veloce else "passed selected checks")
