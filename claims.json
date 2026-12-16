@@ -97,6 +97,7 @@
   },
   "INT-TRACE-STALE": {
     "branch": "codex/int-trace-stale",
+    "checkout": "d24350295cda470293585b1c2f99c46e",
     "created": 1797407170,
     "expires": 1797435970,
     "lease": 28800,
