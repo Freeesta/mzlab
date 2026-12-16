@@ -49,6 +49,7 @@ function tellTic(/** @type {Float64Array} */ v) { const n = v.length / 2; postMe
 /** the bytes of `early_first`: n, rt[n], tic[n] (doubles), then the scan (`early_scan/1`) or nothing; null when empty (the head cannot say the TIC) */
 /** An mzML whose spectra or traces do not decode one by one: they stay as rows without points, counted (a cut file keeps its own cause). */
 function noteDamaged(/** @type {any} */ st) {
+  if (!st.missing && !st.damaged && !st.damaged_traces && st.rewidth) { st.cause = "warn.file.arrayWidth"; return; }      // arrays read at the width their bytes prove (0.99 drafts): a calm notice, nothing is lost, `missing` stays 0
   if (st.missing || !(st.damaged || st.damaged_traces)) return;
   st.missing = st.damaged || st.damaged_traces;
   st.cause = st.damaged ? "warn.file.damaged" : "warn.file.damagedTrace";
