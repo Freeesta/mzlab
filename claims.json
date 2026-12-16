@@ -87,6 +87,27 @@
     ],
     "seen": 1797378560
   },
+  "LIB-EI-MATCH": {
+    "branch": "claude/lib-ei-match",
+    "created": 1797382847,
+    "expires": 1797411647,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-desktop/tests/parity_libmatch.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/tests/ei_match.rs",
+      "docs/agenti/libraries.md",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/schemi/libmatch-1.json",
+      "tests/test_libmatch_wasm.py",
+      "tools/moduli/librerie.toml"
+    ],
+    "seen": 1797382847
+  },
   "LIB-HUB": {
     "branch": "codex/lib-hub",
     "checkout": "f778f58e3a9d4554a3dce89315382e2b",
