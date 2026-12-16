@@ -48,6 +48,9 @@ try:
             if not pg.is_visible("#demochoice"): pg.click("#demobtn")
             t = pg.inner_text("#demochoice"); assert "5 files · 28 MB" in t and "2 files · 10 MB" in t, t
             assert "5 full scan files" in pg.get_attribute("[data-demo=full]", "title")
+            groups = pg.evaluate("[...document.querySelectorAll('#demochoice [role=group]')].map(g => [document.getElementById(g.getAttribute('aria-labelledby')).innerText.trim(), [...g.querySelectorAll('[data-demo]')].map(b => b.dataset.demo)])")
+            assert groups == [["LC · low resolution", ["full", "ms2", "mrm"]], ["LC · high resolution", ["hrms"]], ["GC", ["gc"]]], groups
+            assert "1 file · 3 MB" in t, t
             pg.click("#demobtn")
         step("example choice", demo)
         def upload():
