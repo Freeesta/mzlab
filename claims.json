@@ -45,6 +45,19 @@
     ],
     "seen": 1797417404
   },
+  "CLAIM-SLOTS-24": {
+    "branch": "claude/claim-slots-24",
+    "created": 1797417654,
+    "expires": 1797424854,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/pr-queue.md",
+      "tests/test_cloud_claims.py",
+      "tools/cloud_claims.py"
+    ],
+    "seen": 1797417654
+  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "checkout": "b088ac8db36f4fbf924481b3eee192c4",
