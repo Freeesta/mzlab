@@ -250,6 +250,12 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   const top0 = topAbs(d0.y), thr = (p.thr ?? 5) / 100 * top0, NL = p.nlab ?? 10;       // labels: only the peaks above the threshold, at most NL
   { const lab = (/** @type {number} */ j) => { const m = d0.mz[j]; if (m >= x0 && m <= x1 && Math.abs(d0.y[j]) >= thr && d0.y[j] <= ymax && d0.y[j] >= ymin && !(hid0 && hid0(j))) pk.push([m, d0.y[j]]); };
     if (data[0].tall && !p.zoomY && !lk) data[0].tall.forEach(lab); else { const [a0, a1] = spanOf(d0.mz, x0, x1); for (let j = a0; j < a1; j++) lab(j); } }      // too many peaks: the tallest of each column hold every label (a shorter one shares its pixel)
+  // optional second-line fields (display options «charge», «resolution»): the engine's answer for this spectrum, asked once; the panel is drawn again when it arrives
+  /** @type {{ z: Map<string, number>, r: Map<string, number> } | null} */ let lf = null;
+  if ((p.lblz || p.lblr) && p._a.hrp && !p.uv) {
+    if (window.SPECDC) lf = SPECDC.fields(p);
+    else if (!p._lfLoad) { p._lfLoad = true; loadScript("spec-deconv.js").then(() => draw(p), () => { p._lfLoad = false; }); }
+  }
   const pinned = window.PEAKINFO ? PEAKINFO.pinned(p, pk, d0, x0, x1, ymin, ymax) : []; pk.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   /** @type {{ x: number, w: number }[]} */ const used = [];
   g.fillStyle = ecss("--ink"); g.textAlign = "center"; g.font = fpx(12);
@@ -257,7 +263,8 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
     const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
-    const fo = subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), up = fo ? 13 * fz() : 0;
+    const key = m.toFixed(5), zz = lf && p.lblz ? lf.z.get(key) : undefined, rr = lf && p.lblr ? lf.r.get(key) : undefined;
+    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
     if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;

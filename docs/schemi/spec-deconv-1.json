@@ -55,6 +55,20 @@
         }
       }
     },
+    "resolution": {
+      "description": "Only when the request carries the profile line (`pmz`, `py`): the resolving power of each kept peak, FWHM read from the line at half the apex. A peak whose half height is not reached inside the line is left out.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["mz", "fwhm", "r"],
+        "additionalProperties": false,
+        "properties": {
+          "mz": {"type": "number"},
+          "fwhm": {"description": "Width at half height, in m/z.", "type": "number"},
+          "r": {"description": "m / fwhm, rounded to a whole number.", "type": "number"}
+        }
+      }
+    },
     "averagine": {"type": "string"}
   }
 }
