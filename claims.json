@@ -1,4 +1,16 @@
 {
+  "FIGURE-TIFF-STARTUP": {
+    "branch": "codex/figure-tiff-startup",
+    "created": 1797433638,
+    "expires": 1797462438,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-tiff-browser.md",
+      "tests_e2e/e2e_rotte_lazy.py"
+    ],
+    "seen": 1797433638
+  },
   "INT-BATCH-TRANSITION": {
     "branch": "codex/int-batch-transition",
     "created": 1797433613,
