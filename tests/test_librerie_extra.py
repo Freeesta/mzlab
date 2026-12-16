@@ -135,3 +135,43 @@ def test_a_cr_only_file_is_split_into_lines(tmp_path):
     for o in outs.values():
         o.close()
     assert n == 1
+
+
+def terms_sources(tmp_path, extra_lines, kind):
+    """One approved record and one carrying `extra_lines` (raw lines) for the source `kind`."""
+    ok = "NAME=Ok\nPEPMASS=180.1019\nMSLEVEL=2\n" + ("SPECTYPE=ALL_ENERGIES\n" if kind == "msnlib" else "IONMODE=Positive\nLIBRARYQUALITY=1\n")
+    name = "20250101_x_pos_ms2.mgf" if kind == "msnlib" else "GNPS-LIBRARY.mgf"
+    p = tmp_path / name
+    rec = lambda head: f"BEGIN IONS\n{head}{PEAKS}END IONS\n\n"
+    p.write_text(rec(ok) + rec(ok.replace("Ok", "Bad") + extra_lines), encoding="utf-8")
+    return {kind: [p]}
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("kind,good", [("msnlib", "CC BY 4.0"), ("gnps", "cc0-1.0")])
+@pytest.mark.parametrize("key", ["LICENSE", "LICENCE", "licence ", "License"])
+@pytest.mark.parametrize("bad", ["CC-BY-NC-4.0", "", "N/A", "all rights reserved", "CC-BY-SA-4.0"])
+def test_a_record_with_other_or_unknown_terms_is_refused_in_either_spelling(tmp_path, kind, good, key, bad):
+    base = ex.prepare(tmp_path / "ok", terms_sources(tmp_path, f"{key}={good}\n", kind))
+    assert sum(v["records"] for v in base["packages"].values()) == 2          # approved terms (any spelling of the name) stay
+    prov = ex.prepare(tmp_path / "c", terms_sources(tmp_path, f"{key}={bad}\n", kind))["packages"]
+    assert sum(v["records"] for v in prov.values()) == 1
+    assert max(v["refused_terms"] for v in prov.values()) == 1 and max(v["skipped"] for v in prov.values()) == 0
+    assert bad not in (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8") or bad == ""
+
+
+@pytest.mark.parametrize("kind", ["msnlib", "gnps"])
+def test_conflicting_terms_in_one_record_fail_closed_and_missing_terms_take_the_package_default(tmp_path, kind):
+    mixed = "LICENSE=CC0\nLICENCE=CC-BY-NC-4.0\n" if kind == "gnps" else "LICENSE=CC-BY-4.0\nLICENCE=CC-BY-NC-4.0\n"
+    prov = ex.prepare(tmp_path / "c", terms_sources(tmp_path, mixed, kind))["packages"]
+    assert sum(v["records"] for v in prov.values()) == 1 and max(v["refused_terms"] for v in prov.values()) == 1
+    text = (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8")
+    assert text.count("LICENSE=") == 1 and "NC" not in text                  # the kept record got the default line
+
+
+def test_the_licence_rule_is_part_of_the_cache_pin(monkeypatch):
+    before = ex.pin()
+    monkeypatch.setattr(ex, "LICENCE_RULE", "other")
+    assert ex.pin() != before
