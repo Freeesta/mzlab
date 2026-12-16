@@ -1,18 +1,4 @@
 {
-  "FIGURE-VECTOR-MEMORY": {
-    "branch": "codex/figure-vector-memory",
-    "checkout": "08b5320012874a16a8ecef3c8674a423",
-    "created": 1797439031,
-    "expires": 1797467831,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-vector-browser.md",
-      "tests/test_figure_vector_probe.py",
-      "tools/figure_vector_browser_probe.py"
-    ],
-    "seen": 1797439031
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
