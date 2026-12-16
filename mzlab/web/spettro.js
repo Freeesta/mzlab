@@ -138,10 +138,14 @@ function specParams(p, btn, fromMenu = false) {
     <label>${I18N.t("spec.par.dec", { select: `<select data-s="dec">${(p._a && p._a.hrp ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(n => `<option ${cur.dec === n ? "selected" : ""}>${n}</option>`).join("")}</select>` })}</label>
     ${(p._a && p._a.data || []).some(x => x.d.pmz) ? `<label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sticks"><option value="0" ${p.sticks ? "" : "selected"}>${I18N.t("spec.par.sticks.profile")}</option><option value="1" ${p.sticks ? "selected" : ""}>${I18N.t("spec.par.sticks.sticks")}</option></select>` })}</label>` : ""}
     <label title="${I18N.t("disp.dots.title")}"><input data-s="dots" type="checkbox" ${p.dots ? "checked" : ""}> ${I18N.t("disp.dots")}</label>
+    <output class="sp-count" aria-live="polite"></output>
     <button data-s="reset" title="${I18N.t("spec.par.reset.title")}">${I18N.t("spec.par.reset")}</button>`;
   const pr = p.el.getBoundingClientRect(), br = btn.getBoundingClientRect();
   p.el.appendChild(pop); pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
-  const apply = () => { draw(p); uiSave(); };
+  const count = pop.querySelector(".sp-count");
+  const showCount = () => { const n = p._a && p._a.lblN; if (count) count.textContent = n ? I18N.t("spec.par.count", { shown: n[0], total: n[1] }) : ""; };
+  const apply = () => { Promise.resolve(draw(p)).then(showCount); uiSave(); };     // draw is async: the count is read once the labels exist
+  showCount();
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
     if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
@@ -275,6 +279,7 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
     if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, px, yb - 4); g.fillText(fo, px, yb - 4); g.restore(); }
     lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
+  p._a.lblN = [lbls.length, pk.length + pinned.length];                    // shown of candidates: the parameters popup reports it
   return figurePaint;
 }
 

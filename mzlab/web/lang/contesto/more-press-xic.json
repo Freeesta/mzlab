@@ -42,6 +42,7 @@
   "spec.par.nlab": "{input} = numeric field (HTML).",
   "spec.par.dec": "{select} = drop-down menu (HTML).",
   "spec.par.sticks": "{select} = Profile/Sticks drop-down menu (HTML).",
+  "spec.par.count": "Status line of the spectrum parameters popover; {shown} = labels drawn, {total} = candidate peaks (numbers).",
   "spec.scanLine.one": "{of} = \"/N\" (total number) or empty.",
   "spec.scanLine.avg": "Line above the spectrum when the average of several scans is shown; {n} = number of scans.",
   "spec.scanLine.ce": "Line above the spectrum: collision energy; {ce} = value in eV.",
