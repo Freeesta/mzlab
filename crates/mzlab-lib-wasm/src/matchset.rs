@@ -1,4 +1,5 @@
 //! `MatchSet`: the libraries a search runs over, opened together; see `mzlab_lib::libmatch_req`.
+mod completa;
 use super::{js_err, JsIo};
 use js_sys::Function;
 use mzlab_lib::error::Error;

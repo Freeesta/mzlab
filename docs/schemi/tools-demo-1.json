@@ -44,6 +44,7 @@
           "quant.calibrate",
           "quant.curve",
           "quant.kinetics",
+          "quant.semi_estimate",
           "quant.targets",
           "report.methods",
           "rt.predict",
@@ -125,6 +126,7 @@
               "quant.calibrate@1",
               "quant.curve@1",
               "quant.kinetics@1",
+              "quant.semi_estimate@1",
               "quant.targets@1",
               "report.methods@1",
               "rt.predict@1",
@@ -1958,6 +1960,18 @@
                   },
                   {"type":"integer","minimum":0,"default":0,"description":"Bootstrap seed"}
                 ]
+              }
+            },
+            "required":["step","name","value"]
+          },
+          {
+            "properties":{
+              "step":{"const":"quant.semi_estimate@1"},
+              "name":{"enum":["unit"]},
+              "value":{
+                "type":"string",
+                "default":"ng/mL",
+                "description":"Label written in every row: 1 to 16 characters, no comma, quote or line break."
               }
             },
             "required":["step","name","value"]
@@ -4118,6 +4132,7 @@
                 "quant.calibrate@1",
                 "quant.curve@1",
                 "quant.kinetics@1",
+                "quant.semi_estimate@1",
                 "quant.targets@1",
                 "report.methods@1",
                 "rt.predict@1",

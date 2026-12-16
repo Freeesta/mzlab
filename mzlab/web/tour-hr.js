@@ -30,7 +30,7 @@ const TOURHR = (() => {
     { id: "hr_ms2", target: bar(".pnl.ms2c") },
     { id: "hr_formulas", target: bar("[data-cmd-main=form]") },
     { id: "hr_idn", target: bar("[data-cmd=idn]") },
-    { id: "hr_gear", target: bar("#np-set") }
+    { id: "info", target: bar("button.hq[data-help=header]") }
   ];
   return { steps };
 })();

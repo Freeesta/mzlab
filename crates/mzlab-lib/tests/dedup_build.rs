@@ -116,3 +116,82 @@ fn without_the_option_nothing_is_merged_and_the_bytes_do_not_change() {
     );
     assert_eq!(accessions(&plain).len(), 9);
 }
+
+/// `near_dup`: the same compound and precursor with a similar spectrum (a repeated energy) is left out, a different spectrum stays,
+/// and the peak cap of `set_max_peaks` applies to what is added after it.
+#[test]
+fn near_repeats_are_left_out_and_the_peak_cap_applies_after_it_is_set() {
+    let noisy: Vec<(f64, f64)> = PEAKS
+        .iter()
+        .copied()
+        .chain([(100.2, 3.0), (110.3, 2.5), (120.4, 2.0)])
+        .collect();
+    let set = vec![
+        spec("Alpha", IK_A, 1, 180.1019, PEAKS, "A1"),
+        // another energy of the same record: the same ions, other proportions (entropy similarity well above 0.9)
+        spec(
+            "Alpha",
+            IK_A,
+            1,
+            180.1019,
+            &[
+                (91.054, 80.0),
+                (119.049, 100.0),
+                (137.06, 28.0),
+                (65.039, 10.0),
+                (66.1, 3.0),
+            ],
+            "A2",
+        ),
+        // a different spectrum of the same precursor: kept
+        spec(
+            "Alpha",
+            IK_A,
+            1,
+            180.1019,
+            &[(77.039, 100.0), (105.07, 60.0), (151.1, 20.0)],
+            "A3",
+        ),
+        // the same compound at another precursor (another adduct): kept
+        spec("Alpha", IK_A, 1, 202.0838, PEAKS, "A4"),
+    ];
+    let build = |near: bool| {
+        let mut b = Builder::new(
+            Vec::<u8>::new(),
+            BuildOpts {
+                dedup: true,
+                near_dup: near,
+                ..BuildOpts::default()
+            },
+        );
+        for s in &set {
+            b.add(s).unwrap();
+        }
+        let m = b.merged();
+        let mut out = Vec::new();
+        b.finish(&mut out).unwrap();
+        (m, accessions(&out))
+    };
+    let want = |m: u64, v: &[&str]| (m, v.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+    // exact rule: A2 has other ions than A1, so it stays; the near rule drops it
+    assert_eq!(build(false), want(0, &["A1", "A2", "A3", "A4"]));
+    assert_eq!(build(true), want(1, &["A1", "A3", "A4"]));
+
+    let mut b = Builder::new(Vec::<u8>::new(), BuildOpts::default());
+    b.add(&spec("Whole", IK_A, 1, 180.1019, &noisy, "W1"))
+        .unwrap();
+    b.set_max_peaks(4);
+    b.add(&spec("Cut", IK_B, 1, 181.1, &noisy, "C1")).unwrap();
+    let mut out = Vec::new();
+    b.finish(&mut out).unwrap();
+    let lib = Library::open(out.as_slice(), CACHE_BYTES).unwrap();
+    let n: Vec<(String, usize)> = (0..lib.n_spectra())
+        .map(|i| {
+            (
+                lib.meta(i).unwrap().accession,
+                lib.rec(i).unwrap().n_peaks as usize,
+            )
+        })
+        .collect();
+    assert_eq!(n, [("W1".to_string(), 7), ("C1".to_string(), 4)]);
+}

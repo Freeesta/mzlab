@@ -6,7 +6,14 @@ pub(crate) mod quant_carryover_cmd;
 
 use super::Entry;
 
-pub(crate) static TABLE: &[Entry] = &[Entry::new(
+pub(crate) static TABLE: &[Entry] = &[
+    Entry::new(
+        "quant semi",
+        "mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate",
+        crate::quant_semi_cmd::run,
+    )
+    .exits(&[0, 2, 3, 4, 6]),
+    Entry::new(
     "quant carryover",
     "mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over",
     quant_carryover_cmd::run,

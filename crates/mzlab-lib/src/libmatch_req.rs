@@ -133,14 +133,69 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
         return Err(bad("lib"));
     }
     let mut libs = Vec::with_capacity(files.len());
-    for f in &files {
-        let file = std::fs::File::open(f)
-            .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
-        libs.push(Library::open(
-            ReadSeekSource::new(file)?,
-            CACHE_BYTES / files.len(),
-        )?);
+    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done
+    let mut copies: Vec<std::path::PathBuf> = Vec::new();
+    for (n, f) in files.iter().enumerate() {
+        let open = |p: &std::path::Path| -> Result<Library<ReadSeekSource<std::fs::File>>> {
+            let file = std::fs::File::open(p)
+                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
+            Library::open(ReadSeekSource::new(file)?, CACHE_BYTES / files.len())
+        };
+        let lib = open(f)?;
+        if lib.is_indexed() {
+            libs.push(lib);
+            continue;
+        }
+        drop(lib);
+        static COPIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let serial = COPIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let copy = std::env::temp_dir().join(format!(
+            "mzlab-slim-{}-{serial}-{n}.mzlib",
+            std::process::id()
+        ));
+        let done = (|| -> Result<()> {
+            std::fs::copy(f, &copy)
+                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
+            let io = crate::io::FileIo::new(
+                std::fs::File::options()
+                    .read(true)
+                    .write(true)
+                    .open(&copy)
+                    .map_err(|_| Error::new("lib.err.io"))?,
+            );
+            let scratch = std::fs::File::options()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(copy.with_extension("scratch"))
+                .map_err(|_| Error::new("lib.err.io"))?;
+            let slim = Library::open(io.clone(), CACHE_BYTES / 4)?;
+            let r = crate::build::complete_index(
+                &slim,
+                &mut io.clone(),
+                crate::io::FileIo::new(scratch),
+            );
+            let _ = std::fs::remove_file(copy.with_extension("scratch"));
+            r.map(|_| ())
+        })();
+        copies.push(copy.clone());
+        done?;
+        libs.push(open(&copy)?);
     }
+    let result = match_set(libs, &files, request);
+    for c in &copies {
+        let _ = std::fs::remove_file(c);
+    }
+    result
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn match_set<S: crate::io::Source>(
+    libs: Vec<crate::read::Library<S>>,
+    files: &[std::path::PathBuf],
+    request: &str,
+) -> Result<String> {
     let set = LibSet::new(libs)?;
     let mut v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
     if let Some(o) = v.as_object_mut().filter(|o| !o.contains_key("names")) {

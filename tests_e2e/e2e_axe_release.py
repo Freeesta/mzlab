@@ -65,7 +65,7 @@ try:
                 stage(q, [TMP])
                 q.click("text=Load data"); wait_for_js(q, "typeof E !== 'undefined' && E.files.length >= 1")
                 q.wait_for_selector("#tour-invito", timeout=5000); axe(q, "'#tour-invito'")
-                q.click("#tour-inv-no"); q.click("#np-set"); q.wait_for_selector("#uipset"); q.click("#uip-tour")
+                q.click("#tour-inv-no"); q.click("button.hq[data-help=header]"); q.wait_for_selector("#helppop"); q.click("#uip-tour")
                 q.wait_for_selector("#tour-dialog", timeout=3000)
                 for i in range(15):
                     axe(q, "'#tour-dialog'")

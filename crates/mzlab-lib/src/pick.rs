@@ -76,10 +76,14 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
         .iter()
         .filter_map(|p| {
             // only -1, 0 and 1 are polarities of the schema
-            let polarity = p.get("polarity").and_then(Value::as_i64).unwrap_or(0);
-            if !(-1..=1).contains(&polarity) {
-                return None;
-            }
+            let polarity = match p.get("polarity") {
+                None | Some(Value::Null) => 0,
+                // an integer outside -1..=1 (or one that does not fit i64) is no polarity of the schema; a value that is no integer counts as 0
+                Some(v) if v.is_u64() || v.is_i64() => {
+                    v.as_i64().filter(|n| (-1..=1).contains(n))?
+                }
+                Some(_) => 0,
+            };
             Some(Pkg {
                 id: p.get("id")?.as_str()?.to_string(),
                 name: p
