@@ -54,7 +54,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         open_kind(pg, "ms2"); pg.wait_for_selector("select[data-o=tr]", timeout=30000)
         MS = "E.panels.find(q => q.type === 'chrom' && q.tab === 'ms2')"
-        ROWS = "(() => { const p = %s, n = %s; return [...p.el.querySelectorAll('.trkey .trk')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: getComputedStyle(s).color, d: s.dataset.td, off: s.classList.contains('off') }; })" % (MS, NORM) + ".map(x => ({ ...x, c: n(x.c) })); })()"
+        ROWS = "(() => { const p = %s, n = %s; return [...p.el.querySelectorAll('.trkey .trk')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: getComputedStyle(s).color, d: s.dataset.tw, off: s.classList.contains('off') }; })" % (MS, NORM) + ".map(x => ({ ...x, c: n(x.c) })); })()"
         TRS = "(() => { const p = %s, n = %s; return p._a.sr.map(s => ({ k: s.tk, c: n(s.color), d: String(s.w || 1) })); })()" % (MS, NORM)
 
         def all_rows():
