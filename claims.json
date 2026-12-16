@@ -28,18 +28,6 @@
     ],
     "seen": 1797435639
   },
-  "INT-BATCH-LARGE": {
-    "branch": "codex/int-batch-large",
-    "checkout": "e5e8b00d3f864de393fa8566ab64c9cf",
-    "created": 1797435603,
-    "expires": 1797464403,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_integra_batch_measure.py"
-    ],
-    "seen": 1797435603
-  },
   "INT-ORIGINAL-EXCLUSION-GUARD": {
     "branch": "codex/int-original-exclusion-guard",
     "checkout": "a1215d70bdca41338b28c3ce280ae5df",
