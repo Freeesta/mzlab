@@ -292,3 +292,14 @@ def test_shared_bar_hides_what_is_unavailable():
     assert " hidden" in tag(h, "log") and "disabled" not in tag(h, "log")
     h = bar("chrom", fn=PB)["html"]
     assert " hidden" not in tag(h, "log")
+
+
+def test_distinct_spectral_actions_have_distinct_drawings():
+    js = (f"const i=require({str(WEB / 'azioni-icone.js')!r});"
+          "console.log(JSON.stringify(Object.fromEntries(Object.entries(i.POR_ID).map(([id,k])=>[id,i.svg(k)]))))")
+    icons = json.loads(subprocess.run(["node", "-e", js], check=True, capture_output=True, encoding="utf-8").stdout)
+    actions = ["spec.iso", "spec.deconv", "spec.amplify", "chrom.press", "chrom.masscal",
+               "chrom.uvPurity", "chrom.specMinusBg", "int.baseline"]
+    assert all(icons[key] for key in actions)
+    assert len({icons[key] for key in actions}) == len(actions)
+    assert icons["spec.copy"] == icons["int.copyArea"]
