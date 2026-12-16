@@ -113,20 +113,6 @@
     ],
     "seen": 1797416708
   },
-  "LIB-LISTS-IDLE": {
-    "branch": "codex/lib-lists-idle",
-    "checkout": "73b5289c03924e9eb59343a236f956c9",
-    "created": 1797408871,
-    "expires": 1797437671,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/libreria.js",
-      "tests_e2e/e2e_libreria_contaminanti.py",
-      "tests_e2e/e2e_normative_panel.py"
-    ],
-    "seen": 1797408871
-  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
