@@ -1,12 +1,12 @@
 // @ts-check
-import { measureBatch } from "./integra-batch-measure.js";
+import { prepareBatchPlan } from "./integra-batch-plan.js";
 import { previewLiveBatch } from "./integra-batch-live.js";
 
 const t = (/** @type {string} */ key, /** @type {Record<string,string>} */ args = {}) => I18N.t(key, args);
-// A revision is valid only for one verified, read-only preview.
+// A revision is valid only for one verified preview.
 let revision = 0;
 
-/** @typedef {{ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
+/** @typedef {{panel:any, ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
  * window:{file:number,tr:number,a:number,b:number,baseline:string}, editing:(key:string)=>boolean, protectedKey:(key:string)=>boolean}} Context */
 
 /** @param {{p:any, it:any, k:number, tr:number}} rec
@@ -28,7 +28,7 @@ export async function openBatch({p, it, k, tr}, followKey, baseOf, label) {
     return E.panels.includes(p) && p.ints?.includes(it) && !it.splits?.length && followKey(it) === sig && windows() === original &&
       current.size === ks.length && files.every((f, i) => f && !f.gone && f.sha256 === hashes[i] && E.files[ks[i]] === f && current.has(ks[i]));
   };
-  if (view()) await showPreview({ks, files, view, tr, key:it.key, label,
+  if (view()) await showPreview({panel:p, ks, files, view, tr, key:it.key, label,
     window:{file:0, tr, a:Math.min(it.a,it.b), b:Math.max(it.a,it.b), ...baseOf(it)},
     editing:key => E.panels.some(panel => panel._cmp?.ref?.key === key),
     protectedKey:key => E.panels.some(panel => panel?.ints?.some(i => i.key === key && i !== it))});
@@ -95,17 +95,20 @@ async function preview(ctx, signal) {
   });
   const windows = new Map(selected.map(({i,preview}) => [i,preview]));
   const values = new Map();
+  let apply;
   if (selected.length && (baseline === "edges" || baseline === "zero")) {
     // Use the raw samples of the worker-verified transition, never the
     // plotted series, source area or values embedded in the follow reply.
-    const result = await measureBatch(() => {
+    const result = await prepareBatchPlan(() => {
       const current = read();
       return {source:files[0], revision:current[0].revision, baseline, targets:selected.map(({preview,i}) => {
         const item = current[i], trace = lists[i][item.tr];
         return {...item, preview, rt:trace.rt, y:trace.y, q1:trace.q1, q3:trace.q3 ?? null};
       })};
     }, signal);
-    for (const {target,display} of result.rows) values.set(target.fileId,display);
+    for (const {target,display} of result.measured.rows) values.set(target.fileId,display);
+    const ids = lists.map((list,i) => list[indices[i]]?.id);
+    apply = () => commitBatch(ctx, result, selected.map(row => row.i), ids, [...values.keys()]);
   }
   const latest = read();
   if (latest.some((row,i) => row.manual !== live[i].manual)) throw new Error("Stale preview");
@@ -121,7 +124,31 @@ async function preview(ctx, signal) {
     return [files[i].label || files[i].file, row.channel ? row.channel + " " + row.polarity : "–", row.unit || "–",
       ...bounds, ...cells, row.status === "ready" && !display ? t("canali.batch.bounds") : labels[status] || t("canali.batch.invalid")];
   });
-  return {data, measured:values.size > 0};
+  return {data, count:values.size, apply};
+}
+
+/** @param {Context} ctx @param {Awaited<ReturnType<typeof prepareBatchPlan>>} result
+ * @param {number[]} positions @param {string[]} ids @param {string[]} fileIds */
+function commitBatch(ctx, result, positions, ids, fileIds) {
+  const {ks, files} = ctx;
+  const plan = result.stage({approved:true, fileIds});
+  const p = ctx.panel;
+  // Resolve every destination before recording history. Never propagate
+  // to qualifier panels or inherit the current baseline preferences.
+  const records = plan.windows.map((w,j) => {
+    const i = positions[j], k = ks[i], f = files[i];
+    const key = `m|${k}|${ids[i]}`;
+    const series = p._a.sr.filter(s => s.k === k && s.key === key);
+    if (series.length !== 1 || f.sha256 !== w.fileId || ctx.protectedKey(key))
+      throw new Error("Stale destination");
+    const s = series[0], {a,b,...identity} = w;
+    return {id:E.seq + j, k, key, a, b, name:s.name, ion:s.ion || s.name, file:f.label || "",
+      time:f.time, panel:p.title, bm:plan.baseline, batch:{version:1, sourceId:plan.sourceId, ...identity}};
+  });
+  const next = [...p.ints, ...records];
+  pushIh(p);
+  E.seq += records.length;
+  p.ints = next;
 }
 
 const reasons = () => /** @type {Record<string,string>} */ ({
@@ -147,17 +174,32 @@ async function showPreview(ctx) {
   d.oncancel = () => abort.abort();
   d.showModal();
   try {
-    const {data:rows, measured} = await preview(ctx, abort.signal);
+    const {data:rows, count, apply} = await preview(ctx, abort.signal);
     if (!d.open || abort.signal.aborted) return;
     const table = document.createElement("table"), head = table.createTHead().insertRow(), body = table.createTBody();
     for (const label of [t("canali.manint.h.sample"),t("canali.manint.h.channel"),t("canali.batch.unit"),
       t("canali.manint.h.start"),t("canali.manint.h.end"),
-      ...(measured ? [t("canali.batch.area"), t("canali.manint.h.snr")] : []),t("canali.batch.status")]) {
+      ...(count ? [t("canali.batch.area"), t("canali.manint.h.snr")] : []),t("canali.batch.status")]) {
       const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th);
     }
     for (const fields of rows) {
       const row = body.insertRow();
       for (const field of fields) row.insertCell().textContent = field;
+    }
+    if (apply && count) {
+      const confirm = document.createElement("button");
+      confirm.type = "button"; confirm.dataset.batchApply = "";
+      confirm.textContent = t("canali.batch.apply", {n:String(count)});
+      confirm.onclick = () => {
+        if (confirm.disabled || !d.open || abort.signal.aborted) return;
+        confirm.disabled = true;
+        try { apply(); } catch {
+          confirm.remove(); content.textContent = t("canali.batch.stale"); close.focus(); return;
+        }
+        d.close();
+        draw(ctx.panel); uiSave();
+      };
+      close.before(confirm);
     }
     content.className = "td-sc"; content.tabIndex = 0; content.replaceChildren(table);
   } catch {

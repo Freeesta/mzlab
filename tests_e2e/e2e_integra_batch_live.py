@@ -99,7 +99,7 @@ def check_worker(page):
 
 def check_results(page):
     # check_live has installed the two identity modules on this isolated origin.
-    for name in ["integra-batch-entry.js", "integra-batch-measure.js"]:
+    for name in ["integra-batch-entry.js", "integra-batch-plan.js", "integra-batch-measure.js"]:
         page.route("http://localhost/" + name, lambda r: r.fulfill(
             path=str(ROOT / "mzlab/web" / r.request.url.split("/")[-1]), content_type="text/javascript"))
     page.evaluate("""async () => {
