@@ -66,6 +66,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [lib](cli/ref-lib.md)
 - [licenses](cli/ref-licenses.md)
 - [mcp](cli/ref-mcp.md)
+- [method](cli/ref-method.md)
 - [mol](cli/ref-mol.md)
 - [msn](cli/ref-msn.md)
 - [peak](cli/ref-peak.md)
