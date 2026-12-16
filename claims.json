@@ -111,6 +111,7 @@
   },
   "SCAN-HEADER-WRAP": {
     "branch": "claude/scan-header-wrap",
+    "checkout": "a132610b4a5a4ddda8d558dcb5bad1cf",
     "created": 1797392867,
     "expires": 1797407267,
     "lease": 14400,
