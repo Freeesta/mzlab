@@ -1,4 +1,26 @@
 {
+  "DASH-FREE-TRACES": {
+    "branch": "claude/no-dashed-traces",
+    "created": 1797440874,
+    "expires": 1797469674,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/transitions.md",
+      "mzlab/web/canali.js",
+      "mzlab/web/dad-mrm.js",
+      "mzlab/web/gradiente.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/origine.js",
+      "mzlab/web/sim-ui.js",
+      "mzlab/web/uv-spettro.js",
+      "tests_e2e/e2e_sim_ui.py",
+      "tests_e2e/e2e_trace_key.py",
+      "tests_e2e/e2e_trace_key_panels.py",
+      "tests_e2e/e2e_zoom_y_denso.py"
+    ],
+    "seen": 1797440874
+  },
   "INT-EXCLUSION-STATE": {
     "branch": "codex/int-exclusion-state",
     "created": 1797440819,
