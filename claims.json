@@ -100,6 +100,22 @@
     ],
     "seen": 1797441012
   },
+  "INT-EXCLUSION-ACTION": {
+    "branch": "codex/int-exclusion-action",
+    "created": 1797441870,
+    "expires": 1797470670,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/actions.md",
+      "mzlab/web/area-copia.js",
+      "mzlab/web/commands.js",
+      "mzlab/web/lang/contesto/channels.json",
+      "mzlab/web/lang/en/channels.js",
+      "tests_e2e/e2e_integra_exclusions.py"
+    ],
+    "seen": 1797441870
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
