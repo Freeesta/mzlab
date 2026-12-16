@@ -6,6 +6,10 @@ from lib import *
 # control key -> why it is not remembered (the user's work or the state of this run, not a setting; tests/settings_kept.json)
 WORK_STATE = {
     "#pt-ion": "the adduct of the formula and mass calculator of the periodic table: an input of that tool, like its formula field, not a setting",
+    "#blank-s": "field of the blank-subtraction form: kept when the calculation runs (bianco.js save), like the other fields of that form",
+    "#ref-s": "field of the reference-subtraction form: kept when the calculation runs (riferimento-corpo.js), like the other fields of that form",
+    "#kmd-unit": "field of the Kendrick form: kept when the calculation runs (kmd.js save)",
+    "#pfas-ion": "field of the PFAS form: kept when the calculation runs (pfas.js save)",
     " · Type": "the role of one file (sample, blank, standard): the work of this session on that file, kept with the session list",
     " · Concentration unit": "the unit of one file's concentration: the work of this session on that file",
 }
@@ -24,11 +28,13 @@ bad = []; report = {}
 r = Run(port=8872, wd="/tmp/wd_settings_probe")
 try:
     with sync_playwright() as p:
-        pg = r.page(p)
-        pg.set_viewport_size({"width": 1500, "height": 1000})
         for label, src, tab in CASES:
+            pg = r.page(p)           # a new browser for each case: the session of the first one must not wait for a file of the second
+            pg.set_viewport_size({"width": 1500, "height": 1000})
             def opened(again=False):
-                if again and pg.evaluate("typeof ST !== 'undefined' && ST.files.some(f => f.name === '%s.mzML')" % src):      # the session kept the file: no second upload
+                if again:
+                    wait_for_js(pg, "typeof UPBUSY !== 'undefined' && typeof ST !== 'undefined'")
+                if again and pg.evaluate("ST.files.some(f => f.name === '%s.mzML')" % src):
                     loaded(pg); open_first(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg); return
                 pg.set_input_files("#pick", [blob(src)]); wait_for_js(pg, "document.querySelector('#flst .fl')"); pg.click("text=Load data"); ready(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg)
             opened()
@@ -44,7 +50,7 @@ try:
                 after = pg.evaluate(SCAN, False)
                 for k, v in after.items(): changed[f"{label}:{sname}:{k}"] = v
                 if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#uipset')")
-            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000); loaded(pg); opened(True)
+            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000); opened(True)
             now = {}
             for sname, opener in surfaces:
                 pg.evaluate(CLOSE)
@@ -55,6 +61,7 @@ try:
                 if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#uipset')")
             for k, v in changed.items():
                 if k in now and now[k] != v and not any(w in k.split(":", 2)[2] for w in WORK_STATE): bad.append(f"{k}: set {v!r}, back to {now[k]!r}")
+            r.b.close()
             report[label] = {"changed": len(changed), "reset": [b for b in bad if b.startswith(label)]}
 finally:
     r.close()
