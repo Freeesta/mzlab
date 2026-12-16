@@ -1,6 +1,7 @@
 {
   "INT-MIXED-ORIGINAL": {
     "branch": "codex/int-mixed-original",
+    "checkout": "3bb0807efcd8494d9d09da2c7ad5b539",
     "created": 1797447305,
     "expires": 1797476105,
     "lease": 28800,
