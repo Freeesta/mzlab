@@ -1,10 +1,12 @@
 """Recalculate a single MRM peak through its menu without overwriting manual or uncertain results."""
 # covers: mzlab/web/integra-tutti.js, mzlab/web/area-copia.js, mzlab/web/integra-originale.js
+import json
 import math
 import sys
 
 from lib import HERE, ROOT, Run, free_port, open_kind, ready, sync_playwright, wait_for_js
 from lib_hr import load
+from lib_saved import saved
 
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
@@ -77,6 +79,52 @@ def check_revision(page, sn):
     ready(page)
 
 
+def check_export_after_reload(page):
+    expected = histories(page)
+    h = expected[1]
+    original = h["original"]
+    saved(page)
+    wait_for_js(page, """fetch('api/notebook').then(r => r.json()).then(n =>
+        n.ui?.panels?.some(p => p.ints?.some(i => i.peakHistory?.revisions?.length === 3)))""")
+    page.reload()
+    wait_for_js(page, f"typeof E !== 'undefined' && {PANEL}?._a?.sr?.length && {PANEL}.ints.length === 3")
+    ready(page)
+    assert histories(page) == expected
+
+    # Use the keyboard cursor, independent of where labels fall after reopening.
+    page.evaluate("""([p, rt]) => { setActive(p); p.cur = rt; p.cv.focus({preventScroll:true}); }""",
+                  [page.evaluate_handle(PANEL), original["rt"]])
+    page.keyboard.press("Shift+F10")
+    menu = page.locator("#ctx")
+    menu.wait_for(state="visible")
+    item = menu.locator('[data-azione="int.exportHistory"]:visible')
+    if not item.count() and menu.locator('[data-azione="menu.more"]').count():
+        menu.locator('[data-azione="menu.more"]').press("Enter")
+    with page.expect_download() as download:
+        item.press("Enter", timeout=5000)
+    assert download.value.suggested_filename == "peak-history.json"
+    text = download.value.path().read_text(encoding="utf-8")
+    doc = json.loads(text)
+    assert doc["format"] == "peak-history/1" and doc["source"] == h["source"]
+    assert doc["id"] == original["id"] and doc["key"] == original["key"]
+    assert doc["route"] == "lr" and "J_MRM-jagged" not in text
+    assert len(doc["revisions"]) == len(h["revisions"]) == 3
+    for row, ref in zip(doc["revisions"], h["revisions"]):
+        assert (row["action"], row["at"]) == (ref["action"], ref["at"])
+        if ref["action"] == "auto":
+            measurement, metadata = doc["original"], doc["metadata"]
+            result, method = original, h["metadata"]
+        else:
+            assert ref["action"] == "recalculate"
+            measurement, metadata = row["result"], row["details"]["metadata"]
+            result, method = ref["result"], ref["details"]["metadata"]
+        for key in ("a", "b", "rt", "area", "below", "auto", "my"):
+            assert measurement[key] == result[key], key
+        for key in ("engine", "method", "indices", "signal", "noise", "unit", "search", "checks"):
+            assert metadata[key] == method[key], key
+        assert "file" not in metadata and not {"x", "y"} & measurement.keys()
+
+
 def check_refusals(page):
     page.evaluate("""async p => {
         const it = [...p.ints].sort((a,b) => a.a-b.a)[1], index = p.ints.indexOf(it);
@@ -133,6 +181,8 @@ try:
         check_revision(page, initial)
         check_revision(page, 4 if initial != 4 else 5)
         check_refusals(page)
+        check_export_after_reload(page)
+        print("OK original and both recalculations in the downloaded history after reload")
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK MRM recalculation, engine parity, undo/redo and protected, ambiguous or stale inputs")
 finally:
