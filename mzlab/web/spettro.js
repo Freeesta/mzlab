@@ -144,7 +144,7 @@ function specParams(p, btn, fromMenu = false) {
   p.el.appendChild(pop); pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
   const count = pop.querySelector(".sp-count");
   const showCount = () => { const n = p._a && p._a.lblN; if (count) count.textContent = n ? I18N.t("spec.par.count", { shown: n[0], total: n[1] }) : ""; };
-  const apply = () => { draw(p); uiSave(); showCount(); };
+  const apply = () => { Promise.resolve(draw(p)).then(showCount); uiSave(); };     // draw is async: the count is read once the labels exist
   showCount();
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
