@@ -21,7 +21,7 @@ avviso.close bn.bar.addcell bn.idn.search bn.idn.site bn.sub.add calc.back canal
 conv.q.save disp.menu.aria draw.anal.copy draw.check.run draw.props.neutral.label feat.clear feat.mzf files.up.close header.newRun.title help.header.app
 hint.chiudi ibk.leg.off inf.toMean inf.toSum lib.all.max lib.all.restore lib.avail.go lib.copy lib.folder.browser
 lib.folder.choose lib.folder.scan lib.pick lib.pickDir load.demo.button load.quota.first load.quota.retry load.space.restGo lst.add.importValid lst.userDelete masscal.csv
-method.loadDam methwarn.hide msngrafo.file.close msngrafo.file.open m3d.sync normative.lib.download normative.lib.import panel.dl.title
+method.load methwarn.hide msngrafo.file.close msngrafo.file.open m3d.sync normative.lib.download normative.lib.import panel.dl.title
 settings.close side.close sub.off.aria tour.invite.yes tour.settings.example unopen.names xic.remove.title
 """.split())
 # accessible names of menu entries (ctx.*.aria): as short as the visible label they stand for
