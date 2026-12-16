@@ -41,18 +41,5 @@
       "tools/moduli/lettori-thermo.toml"
     ],
     "seen": 1797447006
-  },
-  "SITE-READ-AGILENT-LCMS": {
-    "branch": "claude/site-read-agilent",
-    "checkout": "2e81bb400e984b4a8395e4bf70471f46",
-    "created": 1797446352,
-    "expires": 1797460752,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/external_parity_agilent.rs",
-      "docs/agenti/parity.md"
-    ],
-    "seen": 1797446352
   }
 }
