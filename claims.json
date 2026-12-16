@@ -84,19 +84,6 @@
     ],
     "seen": 1797415244
   },
-  "INT-SPLIT-HISTORY": {
-    "branch": "codex/int-split-history",
-    "checkout": "731be6f39fc846bf9374f79bc716a91c",
-    "created": 1797406606,
-    "expires": 1797435406,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-valli.js",
-      "tests_e2e/e2e_integra_tutti.py"
-    ],
-    "seen": 1797406606
-  },
   "LIB-LICENCE-AUDIT": {
     "branch": "claude/lib-licence-audit",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
