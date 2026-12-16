@@ -214,9 +214,6 @@ const CARTELLA = (() => {
   const blobPath = (/** @type {LibVoce} */ voce) => (voce.tipo === "pacchetto" ? voce.nome : META + "/" + voce.nome + ".mzlib");
   const metaOf = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ mtime, /** @type {string} */ sha, /** @type {LibInfo | null | undefined} */ info, /** @type {number} */ bytes) => ({ v: 1, origin: { name, size, mtime, sha256: sha }, info, bytes, date: Date.now() });
 
-  /** The sidecar text of an imported index. One the inventory reader would refuse (over MAX_SIDE) is an error here, before anything is written: the entry would show as damaged. */
-  const sideText = (/** @type {Parameters<typeof metaOf>} */ ...a) => { const t = JSON.stringify(metaOf(...a)); if (t.length > MAX_SIDE) throw Object.assign(new Error("sidecar too large"), { key: "lib.err.tooLarge", params: { what: "sidecar" } }); return t; };
-
-  return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, sideText, MAX_SIDE, META, SRC, STATI };
+  return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, MAX_SIDE, META, SRC, STATI };
 })();
 if (typeof module !== "undefined") module.exports = CARTELLA;

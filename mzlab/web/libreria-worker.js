@@ -220,7 +220,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { r, id, out, opfs } = await runImport(w, file, reqId, meta);
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
-      const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = CARTELLA.sideText(key, file.size, file.lastModified || 0, r.sha256, info, blob.size);   // refused before the index is written
+      const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)); if (side.length > CARTELLA.MAX_SIDE) throw Object.assign(new Error("sidecar too large"), { key: "lib.err.tooLarge", params: { what: "sidecar" } });   // the reader would call the entry damaged: refuse before writing
       await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await FOLD.dir.replace(M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib");
       await FOLD.dir.write(M + "/" + key + ".idx.json", side);
       await foldRefresh();

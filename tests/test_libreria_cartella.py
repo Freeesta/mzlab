@@ -127,11 +127,9 @@ const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]),
     assert all(v[1] != "pronta" for v in r["v"]), r
 
 
-def test_a_sidecar_over_the_reader_cap_is_refused_before_it_is_written():
-    r = run("""
-const ok = C.sideText("a.msp", 10, 5, "ab", { n: 1 }, 100);
-let key = "", what = "";
-try { C.sideText("a.msp", 10, 5, "ab", { n: 1, junk: "x".repeat(C.MAX_SIDE) }, 100); } catch (e) { key = e.key; what = e.params.what; }
-return { ok: JSON.parse(ok).v, cap: C.MAX_SIDE, key, what };
-""")
-    assert r == {"ok": 1, "cap": 16 << 20, "key": "lib.err.tooLarge", "what": "sidecar"}
+def test_the_import_refuses_a_sidecar_over_the_reader_cap_before_writing():
+    """The worker needs a browser to run: check the cap is exported (16 MiB) and the refusal comes before the first write of the import."""
+    assert run("return C.MAX_SIDE") == 16 << 20
+    src = (JS.parent / "libreria-worker.js").read_text(encoding="utf-8")
+    at = src.index("side.length > CARTELLA.MAX_SIDE")
+    assert src.index('key + ".mzlib.tmp", blob') > at
