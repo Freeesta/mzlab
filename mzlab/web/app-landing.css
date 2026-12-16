@@ -124,3 +124,5 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* On narrow touch screens the pinned actions can intercept a tap on the Role arrow. */
 @media(pointer:coarse) and (max-width:900px){.ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:static}}
 @media(pointer:coarse){#sb-toggle{min-height:40px}}
+#sb-panel-file #demochoice .demo-grp{display:flex;flex-direction:column;gap:2px;min-width:0}#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:6px}
+#sb-panel-file #demochoice .demo-gt{padding:6px 6px 2px;font-size:calc(11px * var(--tz,1));font-weight:600;color:var(--muted)}

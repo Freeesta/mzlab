@@ -14,8 +14,6 @@
 #sb-panel-file #demochoice button{display:flex;align-items:center;padding-inline:6px;gap:7px;font-size:calc(15px * var(--tz,1));flex-wrap:wrap}
 #demochoice svg{display:none}#sb-panel-file #demochoice svg{display:block;color:var(--accent)}
 #sb-panel-file #demochoice button .muted{margin-inline-start:auto;font-size:calc(12px * var(--tz,1))}
-#sb-panel-file #demochoice .demo-grp{display:flex;flex-direction:column;gap:2px;min-width:0}#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:6px}
-#sb-panel-file #demochoice .demo-gt{padding:6px 6px 2px;font-size:calc(11px * var(--tz,1));font-weight:600;color:var(--muted)}
 #sb-pane #dlrow{flex:none;justify-content:flex-start;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
 #sb-pane #dlrow svg{flex:none}
 #sb-panel-file #recent:not([hidden]){margin:0 0 12px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
