@@ -205,3 +205,12 @@ def test_skip_partial_in_favour_of_older_complete_run(monkeypatch):
 
     monkeypatch.setattr(ci.subprocess, "run", api)
     assert ci.previous(REPO, "match") == 17
+
+
+def test_release_saves_only_a_verified_bundle():
+    """release.yml validates the restored bundle and saves a new one only after `check` says it is complete."""
+    text = (Path(__file__).resolve().parent.parent / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    assert "python tools/ci_pages_lib.py cache" in text and "python tools/ci_pages_lib.py check" in text
+    save = text[text.index("- name: Save the packages in the cache"):]
+    assert "steps.verified.outputs.complete == 'true'" in save[:400]
+    assert "steps.libcache.outputs.cache-hit" not in text
