@@ -16,27 +16,6 @@
     ],
     "seen": 1797441084
   },
-  "DASH-FREE-FILES": {
-    "branch": "claude/no-dashed-files",
-    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
-    "created": 1797444634,
-    "expires": 1797473434,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco.js",
-      "mzlab/web/canali.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/registro-serie.js",
-      "mzlab/web/sim-ui.js",
-      "mzlab/web/tic-fondo-ui.js",
-      "mzlab/web/xwc.js",
-      "tests_e2e/e2e25.py",
-      "tests_e2e/e2e_colori_default.py"
-    ],
-    "seen": 1797444634
-  },
   "FUKUI-REFERENCE": {
     "branch": "claude/fukui-xtb-reference",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
