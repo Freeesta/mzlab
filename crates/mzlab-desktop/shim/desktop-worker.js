@@ -113,6 +113,10 @@ async function handle(m) {
         else if (m.blob) p.fid = await fileId(m.blob, m.op === "lr_put" || m.op === "lr_warm" || m.op === "lr_warm_claim" ? m.name : undefined);
         if (m.op === "natsamples" || m.op === "natsame") p.members = await members(m.members);
         if (m.op === "idxopen") tileName.set(m.slot, m.name);
+        if (m.op === "lr_metodo_m") {                                                 // the files of a *.m folder: one buffer as base64, the lengths as a list
+          let bin = ""; for (let i = 0; i < m.data.length; i += 0x8000) bin += String.fromCharCode(...m.data.subarray(i, i + 0x8000));
+          p.data = btoa(bin); p.lens = Array.from(m.lens);
+        }
         if (m.op === "pfas") { p.table = new TextDecoder().decode(m.table); p.names = m.slots.map(k => tileName.get(k) || ""); }       // the CSV of the features as text; the file of each slot, by the name it was opened under
         if (m.op === "msngrafo") p.name = tileName.get(m.slot) || "";
         const seen = m.op === "lr_index" ? indexWatch(id, m.name) : null;

@@ -1,0 +1,214 @@
+//! The ops `lr_metodo`, `lr_metodo_wiff` and `lr_metodo_m` of `rpc`: the native twin of `rust-metodo.js`, so the Method window of the app shows the method recorded in the file.
+//! Same documents as the site (`mzlab-wasm/src/method.rs`, `mzlab-lettori-wasm/src/wiff_method.rs`): a reader's own method, the one an mzML carries, a `.wiff` matched by SHA-1, a `.dam`.
+
+use std::collections::HashMap;
+
+use mzlab_core::labmethods;
+use mzlab_core::method::{self, Source, SrcFile};
+use mzlab_core::method_fit::DOC_MAX;
+use mzlab_core::mzmlhead::Mzml;
+use mzlab_core::ole::Ole;
+use mzlab_core::readers::Limits;
+use mzlab_core::{Error, Result};
+use serde_json::Value;
+
+use crate::engine::State;
+use crate::rpc::{text, Answer, Eng};
+
+/// A `.wiff` is read whole to open its container; as on the site, more than this is refused.
+const WIFF_MAX: u64 = 192 << 20;
+/// How much of the start of an mzML is searched for the source files and the first `sample=N`.
+const HEAD: usize = 1 << 20;
+
+fn base(name: &str) -> &str {
+    name.split('#').next().unwrap_or(name)
+}
+
+impl State {
+    pub(crate) fn op_metodo(&self, eng: &mut Eng, op: &str, p: &Value) -> Result<Answer> {
+        let s = |k: &str| p[k].as_str().unwrap_or("");
+        match op {
+            "lr_metodo" => self.metodo_of(eng, s("name")),
+            "lr_metodo_wiff" => self.metodo_wiff(eng, p["fid"].as_u64().unwrap_or(0) as u32),
+            "lr_metodo_m" => {
+                let b64 = |v: &Value| v.as_str().map(|t| t.to_string()).unwrap_or_default();
+                let data = base64_decode(&b64(&p["data"]))?;
+                let lens: Vec<usize> = p["lens"]
+                    .as_array()
+                    .map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as usize).collect())
+                    .unwrap_or_default();
+                let mut files = Vec::new();
+                let mut at = 0usize;
+                for (n, len) in s("names").split('\n').zip(lens) {
+                    let end = (at + len).min(data.len());
+                    files.push((n, &data[at..end]));
+                    at = end;
+                }
+                text(mzlab_core::agilent::quant::metodo_m(s("name"), &files))
+            }
+            _ => Err(Error::new("rpc.unknown")),
+        }
+    }
+
+    /// `{"source": "mzml" | "wiff" | "dam" | "none", "method": {...}}` of the item `item` (`lr_metodo` of `rust-metodo.js`).
+    fn metodo_of(&self, eng: &mut Eng, item: &str) -> Result<Answer> {
+        self.lab_sync(eng)?;
+        let file = base(item);
+        let slot = self.open_lr(eng, file)?;
+        // a sample of a maker's file: from its reader; else the document an mzML carries in its run
+        let emb = {
+            let (mut rd, size) = self.src_named(&mut eng.nat, slot, file)?;
+            if let Some((l, c)) = mzlab_core::idxread::ReadAt::reader(&mut rd) {
+                l.method(c)?
+            } else {
+                let head = Mzml::new(rd, size).run_head(DOC_MAX as u64)?;
+                method::from_userparam(&head).unwrap_or_default()
+            }
+        };
+        let mut doc = emb.clone();
+        let mut source = if emb.is_empty() { "none" } else { "mzml" };
+        if doc.is_empty()
+            && let Some(w) = eng.wiff_docs.get(file)
+        {
+            doc = w.clone();
+            source = "wiff";
+        }
+        if doc.is_empty() {
+            doc = self.dam_metodo(eng, slot, file, item)?;
+            if !doc.is_empty() {
+                source = "dam";
+            }
+        }
+        // an mzML written by another program: its header (a part of a DDA file, «name#MS1», reads the header of its file)
+        if doc.is_empty() && file.to_ascii_lowercase().ends_with(".mzml") {
+            let (rd, size) = self.src_named(&mut eng.nat, slot, file)?;
+            doc = Mzml::new(rd, size)
+                .method(file, DOC_MAX as u64)?
+                .unwrap_or_default();
+            if !doc.is_empty() {
+                source = "mzml";
+            }
+        }
+        text(format!(
+            "{{\"source\":\"{source}\",\"method\":{}}}",
+            if doc.is_empty() { "null" } else { &doc }
+        ))
+    }
+
+    /// `method/1` of the `.dam` preselected for the item (`""` when no method is loaded).
+    fn dam_metodo(&self, eng: &mut Eng, slot: u32, file: &str, item: &str) -> Result<String> {
+        let (rd, size) = self.src_named(&mut eng.nat, slot, file)?;
+        let mut m = Mzml::new(rd, size);
+        let data = mzlab_core::itemroutes::item_method(&eng.idx[&slot].idx, &mut m, item)?;
+        let labs = Self::labs_of(eng);
+        let Some(i) = labmethods::pick(&data, &labs, item)? else {
+            return Ok(String::new());
+        };
+        let Some(Ok(lab)) = labs.get(i).map(|l| &l.res) else {
+            return Ok(String::new());
+        };
+        let src = Source {
+            format: "sciex-dam",
+            files: vec![SrcFile {
+                name: labs[i].name.clone(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        Ok(method::from_dam(lab, &src))
+    }
+
+    /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}]}`.
+    fn metodo_wiff(&self, eng: &mut Eng, fid: u32) -> Result<Answer> {
+        let picked = self.picked(fid)?;
+        Limits {
+            byte: WIFF_MAX,
+            ..Limits::sito()
+        }
+        .fits(picked.size)?;
+        let sha = {
+            let (mut r, n) = self.mzml_of(fid)?;
+            method::sha1_hex(&mut r, n)?
+        };
+        let mut data = None;
+        let mut found: Vec<(String, u32)> = Vec::new();
+        let files: Vec<String> = self
+            .store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .list()?
+            .into_iter()
+            .map(|x| x.0)
+            .filter(|n| n.to_ascii_lowercase().ends_with(".mzml") && !n.ends_with(".part"))
+            .collect();
+        let mut docs: HashMap<String, String> = HashMap::new();
+        for name in files {
+            let Ok((mut r, size)) = self.mzml_named(&name) else {
+                continue;
+            };
+            let mut head = vec![0u8; (size as usize).min(HEAD)];
+            if mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).is_err() {
+                continue;
+            }
+            let t = String::from_utf8_lossy(&head);
+            if !method::source_sha1s(&t).iter().any(|(_, h)| *h == sha) {
+                continue;
+            }
+            let Some(sample) = t
+                .find("sample=")
+                .and_then(|q| method::sample_of_id(&t[q..]))
+            else {
+                continue;
+            };
+            if data.is_none() {
+                let (mut w, n) = self.mzml_of(fid)?;
+                let mut b = vec![0u8; n as usize];
+                mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
+                data = Some(b);
+            }
+            let ole = Ole::open(
+                data.clone().unwrap_or_default(),
+                &picked.name,
+                &Limits::held(),
+            )?;
+            let src = Source {
+                format: "sciex-wiff",
+                files: vec![SrcFile {
+                    name: picked.name.clone(),
+                    sha1: Some(sha.clone()),
+                    bytes: picked.size,
+                }],
+                sample: Some(sample),
+            };
+            docs.insert(
+                name.clone(),
+                mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+            );
+            found.push((name, sample));
+        }
+        eng.wiff_docs.extend(docs);
+        let mut o = mzlab_core::json::Out::default();
+        o.raw("{\"sha1\":").str(&sha).raw(",\"matched\":[");
+        for (i, (n, s)) in found.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"name\":")
+                .str(n)
+                .raw(",\"sample\":")
+                .int(*s as i64)
+                .raw("}");
+        }
+        o.raw("]}");
+        text(o.0)
+    }
+}
+
+fn base64_decode(t: &str) -> Result<Vec<u8>> {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD
+        .decode(t)
+        .map_err(|_| Error::new("err.file.notWiff").with("name", "method folder"))
+}
+
+#[cfg(test)]
+#[path = "rpc_metodo_tests.rs"]
+mod tests;
