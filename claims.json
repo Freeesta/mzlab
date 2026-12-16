@@ -99,6 +99,25 @@
     ],
     "seen": 1797428888
   },
+  "ORIGIN-UI": {
+    "branch": "claude/origin-ui",
+    "created": 1797442778,
+    "expires": 1797457178,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco-file.js",
+      "mzlab/web/banco.js",
+      "mzlab/web/lang/contesto/method.json",
+      "mzlab/web/lang/en/method.js",
+      "mzlab/web/metodo-doc.js",
+      "mzlab/web/metodo-origine.js",
+      "tests_e2e/e2e_origine_ui.py",
+      "tools/i18n_eccezioni.txt",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797442778
+  },
   "SEARCH-CMD-ARGS": {
     "branch": "claude/search-export-cmd",
     "checkout": "b032ad5b58a14f7ba2b79e8dbc4c37e1",
