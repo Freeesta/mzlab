@@ -261,19 +261,6 @@
     ],
     "seen": 1797410159
   },
-  "UI-SHORT-Y-TICKS": {
-    "branch": "codex/short-y-ticks",
-    "checkout": "b5b8a48c1d764d5eab9b193b3f996131",
-    "created": 1797410666,
-    "expires": 1797439466,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "tests_e2e/e2e_assi.py"
-    ],
-    "seen": 1797410666
-  },
   "VIEW-LAYOUT-UI": {
     "branch": "claude/view-layout-ui",
     "checkout": "233a780c894f403eb3151e8cb85c528b",
