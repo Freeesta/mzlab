@@ -233,13 +233,14 @@ pub(crate) fn decode_array(
     };
     // the label says one width and the bytes hold exactly the declared count at the other (the 0.99 drafts): the bytes win, and the read says so
     let mut reread = false;
-    if inf.allow_rewidth && expected > 0 && bytes.len() != expected.saturating_mul(num.width()) {
-        if let Some(other) = num.other_width() {
-            if bytes.len() == expected.saturating_mul(other.width()) {
-                num = other;
-                reread = true;
-            }
-        }
+    if inf.allow_rewidth
+        && expected > 0
+        && bytes.len() != expected.saturating_mul(num.width())
+        && let Some(other) = num.other_width()
+        && bytes.len() == expected.saturating_mul(other.width())
+    {
+        num = other;
+        reread = true;
     }
     let n = bytes.len() / num.width();
     let mut f64s: Vec<f64> = Vec::new();

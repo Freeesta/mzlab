@@ -1,6 +1,10 @@
 //! An array whose label says 32 or 64 bit but whose bytes hold the declared count at the other width (the 0.99 drafts) is read at the width the
 //! bytes prove and counted in `Losses::rewidth`; a consistent file is not. All numbers are invented.
-#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::cast_possible_truncation
+)]
 use super::Item;
 use base64::Engine;
 use std::io::{Cursor, Write};

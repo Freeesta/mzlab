@@ -41,12 +41,12 @@ fn old(
     };
     // a label that disagrees with bytes that hold exactly the declared count at the other width: the bytes win
     let mut num = num;
-    if expected > 0 && bytes.len() != expected * num.width() {
-        if let Some(o) = num.other_width() {
-            if bytes.len() == expected * o.width() {
-                num = o;
-            }
-        }
+    if expected > 0
+        && bytes.len() != expected * num.width()
+        && let Some(o) = num.other_width()
+        && bytes.len() == expected * o.width()
+    {
+        num = o;
     }
     let chunks = bytes.chunks_exact(num.width());
     let (mut f64s, mut f32s) = (Vec::new(), Vec::new());

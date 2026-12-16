@@ -52,13 +52,13 @@ pub(crate) fn decode_peaks<'a>(
     inf: &mut Inflate,
 ) -> Result<Peaks> {
     inf.take_rewidth();
-    let mut p = decode_all(arrays.clone(), len, inf)?;
+    let mut p = decode_all(&mut arrays.clone(), len, inf)?;
     let (seen, again) = inf.take_rewidth();
     // a label that disagrees with the bytes is believed only when every array of the spectrum disagrees the same way (the 0.99 drafts): one array
     // alone that is half or double its declared size is a damaged array, never another width
     if again > 0 && again < seen {
         inf.allow_rewidth = false;
-        let r = decode_all(arrays, len, inf);
+        let r = decode_all(&mut { arrays }, len, inf);
         inf.allow_rewidth = true;
         inf.take_rewidth();
         return r;
@@ -67,8 +67,9 @@ pub(crate) fn decode_peaks<'a>(
     Ok(p)
 }
 
+// not generic: one copy in the binary for every caller
 fn decode_all<'a>(
-    arrays: impl Iterator<Item = Arr<'a>>,
+    arrays: &mut dyn Iterator<Item = Arr<'a>>,
     len: usize,
     inf: &mut Inflate,
 ) -> Result<Peaks> {
