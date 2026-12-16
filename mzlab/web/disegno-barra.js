@@ -67,11 +67,11 @@ function cutButton(/** @type {Document} */ d, /** @type {(key: string) => string
 }
 
 /** the visible way to the right-click menu, for touch and mouse users who do not know it */
-function moreButton(/** @type {Document} */ d, /** @type {(key: string) => string} */ t, /** @type {() => void} */ closeAll, /** @type {(at: DOMRect) => void} */ onMore) {
+function moreButton(/** @type {Document} */ d, /** @type {(key: string) => string} */ t, /** @type {() => void} */ closeAll, /** @type {(at: DOMRect, back?: HTMLElement) => void} */ onMore) {
   const more = d.createElement("button"); more.type = "button"; more.dataset.tp = "more"; more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-label", t("draw.bar.more")); more.title = t("draw.bar.more");
   more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
-  more.onclick = () => { closeAll(); onMore(more.getBoundingClientRect()); };
+  more.onclick = ev => { closeAll(); onMore(more.getBoundingClientRect(), ev.detail === 0 ? more : undefined); };   // detail 0 = Enter / Space: the menu takes the focus and Esc gives it back to this button
   return more;
 }
 
@@ -79,7 +79,7 @@ function moreButton(/** @type {Document} */ d, /** @type {(key: string) => strin
  * @param {Document} d
  * @param {(key: string) => string} t translator
  * @param {Own} [own] the mzLab tools of the items with `icon`
- * @param {(at: DOMRect) => void} [onMore] opens the canvas menu next to the «more actions» button (the visible way to the right-click menu)
+ * @param {(at: DOMRect, back?: HTMLElement) => void} [onMore] opens the canvas menu next to the «more actions» button (the visible way to the right-click menu)
  * @returns {{ update: (choice: Record<string, boolean>) => void, destroy: () => void, sync: () => void, state: string } | null} null when nothing could be replaced */
 export function mountBar(d, t, own = {}, onMore = undefined) {
   const root = d.querySelector('[class*="LeftToolbar-module_root"]');
