@@ -6,6 +6,10 @@ authors:
   - family-names: Cristaudo
     given-names: Federico
     orcid: "https://orcid.org/0009-0008-0718-6561"
+  - family-names: Calza
+    given-names: Paola
+  - family-names: Fabbri
+    given-names: Debora
 repository-code: "https://github.com/mzCommons/mzlab"
 url: "https://mzcommons.github.io/mzlab/"
 license: MIT
