@@ -53,21 +53,6 @@
     ],
     "seen": 1797403302
   },
-  "INT-BATCH-REOPEN": {
-    "branch": "codex/int-batch-reopen",
-    "checkout": "19303dd35ec4401dbb8a17215ad0c85e",
-    "created": 1797404109,
-    "expires": 1797432909,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/integra-batch-restore.js",
-      "tests_e2e/e2e_integra_batch_reopen.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797404109
-  },
   "INT-SPLIT-HISTORY": {
     "branch": "codex/int-split-history",
     "checkout": "731be6f39fc846bf9374f79bc716a91c",
