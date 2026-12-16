@@ -12,6 +12,7 @@ mod file;
 mod file_zip;
 mod flow;
 mod ion;
+mod layout;
 mod licenses;
 mod mapview;
 pub(crate) mod mcp;
@@ -81,6 +82,7 @@ const JSON_DEFAULT: &[&str] = &[
     "file method",
     "file sequence",
     "method check",
+    "layout check",
     "table polpair",
     "table diff",
     "campaign decide",
@@ -224,6 +226,7 @@ static FAMILIES: &[&[Entry]] = &[
     file::TABLE,
     figure::TABLE,
     mapview::TABLE,
+    layout::TABLE,
     method::TABLE,
     file_zip::TABLE,
     peak::TABLE,

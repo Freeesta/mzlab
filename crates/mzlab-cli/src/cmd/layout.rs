@@ -1,0 +1,9 @@
+//! The `layout check` command: a saved panel layout (`layout/1`) checked on its own.
+
+use super::Entry;
+
+pub(crate) static TABLE: &[Entry] = &[Entry::new(
+    "layout check",
+    "mzlab-cli layout check FILE [--out PATH]",
+    crate::layout_cmd::run,
+)];

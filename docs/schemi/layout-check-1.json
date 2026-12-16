@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "layout_check/1",
+  "title": "layout_check/1: a saved panel layout checked, `mzlab-cli layout check`",
+  "description": "What `mzlab_core::viewlayout::check` says of a layout/1 file: `unknown` lists the keys this version does not know (never fatal), `problems` the known keys of the wrong type. The command exits 1 when `ok` is false. Code: crates/mzlab-cli/src/layout_cmd.rs, crates/mzlab-core/src/viewlayout.rs.",
+  "type": "object",
+  "required": ["schema", "ok", "name", "panels", "made_on", "unknown", "problems"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "layout_check/1" },
+    "ok": { "type": "boolean" },
+    "name": { "type": "string" },
+    "panels": { "type": "integer", "minimum": 0 },
+    "made_on": { "type": "array", "items": { "type": "string" } },
+    "unknown": { "type": "array", "items": { "type": "string", "description": "JSON place, e.g. /panels/0/colour" } },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "place"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "enum": ["layout.notText", "layout.notPair", "layout.notCount", "layout.notObject", "layout.notBool", "layout.notList", "layout.badType", "layout.missing"] },
+          "place": { "type": "string" }
+        }
+      }
+    }
+  }
+}

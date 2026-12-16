@@ -63,6 +63,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [features](cli/ref-features.md)
 - [file](cli/ref-file.md)
 - [ion](cli/ref-ion.md)
+- [layout](cli/ref-layout.md)
 - [lib](cli/ref-lib.md)
 - [licenses](cli/ref-licenses.md)
 - [mcp](cli/ref-mcp.md)

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "layout/1",
+  "title": "layout/1: the arrangement of the Data panels, saved as a file",
+  "description": "Which panels, traces, m/z values, tolerances, ranges, display options and side-by-side rows a user had. It holds no data and no path; `made_on` is only shown. Every m/z, tolerance and range is the text the user typed. Unknown keys are allowed and reported by `mzlab-cli layout check`. Code: crates/mzlab-core/src/viewlayout.rs.",
+  "type": "object",
+  "required": ["schema", "panels"],
+  "properties": {
+    "schema": { "const": "layout/1" },
+    "name": { "type": "string" },
+    "made_on": { "type": "array", "items": { "type": "string" } },
+    "side_by_side": { "type": "boolean" },
+    "display": { "type": "object" },
+    "panels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "enum": ["chrom", "spec", "xic", "mrm", "map"] },
+          "trace": { "type": "string" },
+          "level": { "type": "integer", "minimum": 0 },
+          "mz": { "type": "string" },
+          "tol": { "type": "string" },
+          "rt_range": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+          "mz_range": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+          "row": { "type": "integer", "minimum": 0 },
+          "title": { "type": "string" },
+          "display": { "type": "object" }
+        }
+      }
+    }
+  }
+}
