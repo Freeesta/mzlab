@@ -59,6 +59,7 @@ I18N.add("en", {
   "conv.row.missing": "partial read: the file declares {declared} scans, {read} found ({n} lacking), the file ends before the rest",
   "conv.row.readpct": "Read {percent} %",
   "conv.row.noEvent": "{n} of {read} scans without their scan event: level and polarity unknown",
+  "conv.row.arrayWidth": "array widths corrected: some arrays hold the other bit width than their label says (old 0.99 draft); read at the width the bytes prove, nothing is lost",
   "conv.row.damagedTrace": "{n} chromatograms damaged: left without their points, the scans are read",
   "conv.row.damaged": "{n} of {read} scans damaged: left without their points, the other scans are read",
   "conv.row.leftOut": "partial read: {read} of {declared} scans, {n} damaged records left out",
