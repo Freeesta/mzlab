@@ -53,21 +53,6 @@
     ],
     "seen": 1797407170
   },
-  "LIB-EI-MASSBANK-GAP": {
-    "branch": "claude/lib-ei-massbank-gap",
-    "checkout": "12954fe4700f4a6ab9143b26ba0a47bb",
-    "created": 1797413089,
-    "expires": 1797427489,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_library_audit.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/library_audit.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1797413089
-  },
   "LIB-LISTS-IDLE": {
     "branch": "codex/lib-lists-idle",
     "checkout": "73b5289c03924e9eb59343a236f956c9",
