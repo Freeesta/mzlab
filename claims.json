@@ -89,6 +89,7 @@
   },
   "SMOOTH-POINTS": {
     "branch": "claude/smooth-points",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797423109,
     "expires": 1797437509,
     "lease": 14400,
