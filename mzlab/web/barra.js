@@ -1054,7 +1054,8 @@ const BARRA = (() => {
   // Draw the landing before engine startup. init() later rebuilds the same bar.
   function primo() {
     const choices = Q1("#demochoice"), demo = Q1("#demobtn");
-    if (demo && choices && !NOMI.get("opening.imported")) {
+    // Only a docked Files panel has room to expand examples without moving the drop target.
+    if (demo && choices && !sheet() && !NOMI.get("opening.imported")) {
       choices.hidden = false;
       choices.style.display = "flex";
       demo.setAttribute("aria-expanded", "true");
