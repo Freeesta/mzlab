@@ -241,7 +241,8 @@ def proof(size, touch):
         q.evaluate("document.querySelector('header').getAnimations().forEach(a => a.finish())")
         bar = q.locator("#pbar").bounding_box()
         hd = q.locator("header").bounding_box()
-        assert abs(bar["y"] - hd["y"] - hd["height"]) <= 1, (size, hd, bar)
+        tl = q.locator("#tools").bounding_box()   # the tools row sticks under the header, the bar under it (4 px gap)
+        assert abs(tl["y"] - hd["y"] - hd["height"]) <= 1 and abs(bar["y"] - tl["y"] - tl["height"] - 4) <= 1.5, (size, hd, tl, bar)
         clip = dict(x=bar["x"], y=bar["y"], width=9, height=9)
         before = q.screenshot(clip=clip)
         q.evaluate("""() => {
