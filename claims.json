@@ -107,36 +107,6 @@
     ],
     "seen": 1797393424
   },
-  "MZ5-READ": {
-    "branch": "claude/hdf5-mz5-b",
-    "checkout": "dce413798be84948a9b6e5c281e98668",
-    "created": 1797405320,
-    "expires": 1797434120,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-lettori/src/hdf5/data.rs",
-      "crates/mzlab-lettori/src/hdf5/mod.rs",
-      "crates/mzlab-lettori/src/hdf5/mz5.rs",
-      "crates/mzlab-lettori/src/hdf5/mz5_run.rs",
-      "crates/mzlab-lettori/src/hdf5/mzmlb.rs",
-      "crates/mzlab-lettori/src/hdf5/value.rs",
-      "crates/mzlab-lettori/src/lib.rs",
-      "crates/mzlab-lettori/tests/data/hdf5/synth.mz5",
-      "crates/mzlab-lettori/tests/data/hdf5/synth_plain.mz5",
-      "crates/mzlab-lettori/tests/hdf5_mz5.rs",
-      "docs/agenti/readers-hdf5.md",
-      "docs/agenti/wasm-caps-log.md",
-      "mzlab/web/bug-report-testo.js",
-      "mzlab/web/formati-noti.js",
-      "mzlab/web/lettori-famiglie.js",
-      "tests/hdf5_fixtures.py",
-      "tests/test_lettori_parita.py",
-      "tools/moduli/lettori-hdf5.toml"
-    ],
-    "seen": 1797405320
-  },
   "SLD-SURFACES": {
     "branch": "claude/sld-app-op",
     "checkout": "fe4f322ead434b789579ab88e87c6309",
