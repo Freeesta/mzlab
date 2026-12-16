@@ -29,7 +29,11 @@ fn is_gc(f: &Path) -> bool {
     let data_ms = |p: &Path| {
         p.file_name()
             .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("data.ms"))
-            && std::fs::read(p).is_ok_and(|b| b.starts_with(&[0x01, 0x32]))
+            && std::fs::File::open(p).is_ok_and(|mut f| {
+                use std::io::Read;
+                let mut head = [0u8; 2];
+                f.read_exact(&mut head).is_ok() && head == [0x01, 0x32]
+            })
     };
     data_ms(f)
         || (f.is_dir()
