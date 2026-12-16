@@ -1,4 +1,15 @@
 {
+  "INT-BATCH-LARGE": {
+    "branch": "codex/int-batch-large",
+    "created": 1797435603,
+    "expires": 1797464403,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_integra_batch_measure.py"
+    ],
+    "seen": 1797435603
+  },
   "INT-ORIGINAL-EXCLUSION-GUARD": {
     "branch": "codex/int-original-exclusion-guard",
     "created": 1797435589,
