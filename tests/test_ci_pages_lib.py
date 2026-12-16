@@ -80,19 +80,23 @@ def test_corrupt_or_unexpected_file(tmp_path, libraries, name, data):
     assert not ci.valid(tmp_path)
 
 
-@pytest.mark.parametrize("change", ["no_gnps", "gnps_empty", "no_contributors", "full_not_a_dict"])
+@pytest.mark.parametrize("change", ["no_gnps", "no_contributors", "full_not_a_dict"])
 def test_bundle_built_without_a_source_is_not_reused(tmp_path, libraries, change):
     lib = libraries[0]
     if change == "no_gnps":
         del lib["contributors"]["GNPS"]
-    elif change == "gnps_empty":
-        lib["contributors"]["GNPS"] = 0
     elif change == "no_contributors":
         del lib["contributors"]
     else:
         lib["full"] = [1]
     save(tmp_path, libraries)
     assert not ci.valid(tmp_path)
+
+
+def test_a_source_that_was_supplied_but_kept_no_record_does_not_block_the_reuse(tmp_path, libraries):
+    libraries[0]["contributors"]["GNPS"] = 0
+    save(tmp_path, libraries)
+    assert ci.valid(tmp_path)
 
 
 @pytest.mark.parametrize("level", ["library", "piece"])

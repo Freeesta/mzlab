@@ -149,3 +149,31 @@ def test_the_catalog_check_refuses_a_slim_entry_without_its_full_file():
 const pk = mk(7, "1"); const bad = (x) => { try { S.parseCatalog(JSON.stringify({ format: "libraries/2", libraries: [{ ...pk.pkg, ...x }] })); return null; } catch (e) { return e.key; } };
 return { noFull: bad({ index: "rebuild" }), badKind: bad({ index: "other", full: { size: 3, sha256: "a".repeat(64) } }), badSha: bad({ index: "rebuild", full: { size: 3, sha256: "zz" } }), ok: bad({ index: "rebuild", full: { size: 3, sha256: "a".repeat(64) } }) };""")
     assert r == {"noFull": "lib.dl.err.catalog", "badKind": "lib.dl.err.catalog", "badSha": "lib.dl.err.catalog", "ok": None}
+
+
+def test_a_package_imported_by_hand_is_completed_and_a_complete_one_is_accepted():
+    r = run(SETUP + """
+const mkWasm = added => ({ complete_index: () => JSON.stringify({ added }) });
+const memFile = () => { let b = new Uint8Array(0); return { write(o, u) { const n = new Uint8Array(Math.max(b.length, o + u.length)); n.set(b); n.set(u, o); b = n; }, read() { return 0; }, blob() { return new Blob([b]); }, async close() {} }; };
+const cfg = w => ({ wasm: async () => w, needWasm: () => new Error("no"), probeOpfs: async () => false, openSyncFile: async () => { throw new Error("no"); }, memFile, root: async () => { throw new Error("no"); } }), make = w => S.engine.make(cfg(w));
+const dir = dirMem(); await dir.write("x.tmp", new Uint8Array([1, 2, 3]));
+let lenient = null, strict = null;
+await S.engine.importer(cfg(mkWasm(false)))(dir, "x", new Blob([new Uint8Array([1, 2, 3])]), w => Object.assign(new Error(w), { key: "lib.err.corrupt" }));
+lenient = dir.files["x"] && dir.files["x"].length === 3 ? "ok" : "no";
+try { await make(mkWasm(false))(dir, "x.tmp", { id: "p" }); strict = "ok"; } catch (e) { strict = e.key; }
+return { lenient, strict, size: dir.files["x.tmp"].length, left: Object.keys(dir.files).filter(k => k.endsWith(".import.tmp")).length };
+""")
+    assert r == {"lenient": "ok", "strict": "lib.err.corrupt", "size": 3, "left": 0}
+
+
+def test_a_cancel_during_the_index_keeps_the_pieces_and_the_installed_library():
+    r = run(SETUP + """
+const pk = mk(7, "2026.12"), dir = dirMem(), sv = server(pk), ac = new AbortController();
+const done = new Uint8Array(3000); done.set(pk.w, 0); done.fill(9, 2500);
+pk.pkg.index = "rebuild"; pk.pkg.reader_min = 3; pk.pkg.full = { size: 3000, sha256: hex(done) };
+await dir.write("massbank-pos.mzlib", new Uint8Array([1, 2, 3]));
+let key = null;
+try { await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", fetchFn: sv.fetchFn, signal: ac.signal, complete: async (d, rel) => { ac.abort(); await d.write(rel, done); } }); } catch (e) { key = e.key; }
+return { key, installed: Array.from(dir.files["massbank-pos.mzlib"]), pieces: Object.keys(dir.files).filter(k => k.endsWith(".piece")).length, assembled: !!dir.files[".mzlab/massbank-pos.new"] };
+""")
+    assert r["key"] == "lib.dl.err.cancelled" and r["installed"] == [1, 2, 3] and r["pieces"] == 3 and r["assembled"] is False, r
