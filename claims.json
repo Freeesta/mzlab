@@ -1,4 +1,15 @@
 {
+  "APP-SETTINGS-PROBE": {
+    "branch": "claude/settings-probe",
+    "created": 1797396076,
+    "expires": 1797424876,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_settings_probe.py"
+    ],
+    "seen": 1797396076
+  },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
     "created": 1797393202,
