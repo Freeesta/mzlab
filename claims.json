@@ -1,41 +1,4 @@
 {
-  "E2E-APERTURA-TIMING": {
-    "branch": "claude/e2e-apertura-fuzz",
-    "checkout": "c30e80194cf74790a003a0fec26a2729",
-    "created": 1797450920,
-    "expires": 1797465320,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_apertura_pipeline.py"
-    ],
-    "seen": 1797450920
-  },
-  "E2E-READERS-MODULES": {
-    "branch": "claude/e2e-readers-modules",
-    "checkout": "c30e80194cf74790a003a0fec26a2729",
-    "created": 1797451542,
-    "expires": 1797465942,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_impronta_opfs.py",
-      "tests_e2e/lib_sito.py"
-    ],
-    "seen": 1797451542
-  },
-  "MS2-X-440": {
-    "branch": "claude/ms2-close-440",
-    "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
-    "created": 1797428888,
-    "expires": 1797443288,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-spectrum.css"
-    ],
-    "seen": 1797428888
-  },
   "WASM-ENGINE-DAD-MODULE": {
     "branch": "claude/engine-dad-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
