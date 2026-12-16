@@ -30,7 +30,7 @@ fn old(
         .decode(bytes_in)
         .map_err(|e| Error::new("err.file.base64").with("detail", e))?;
     let bytes: &[u8] = if zlib {
-        let limit = match expected.saturating_mul(num.width()) {
+        let limit = match expected.saturating_mul(num.width().max(8)) {
             0 => 64 << 20,
             n => n,
         };
@@ -39,6 +39,15 @@ fn old(
     } else {
         &raw
     };
+    // a label that disagrees with bytes that hold exactly the declared count at the other width: the bytes win
+    let mut num = num;
+    if expected > 0 && bytes.len() != expected * num.width() {
+        if let Some(o) = num.other_width() {
+            if bytes.len() == expected * o.width() {
+                num = o;
+            }
+        }
+    }
     let chunks = bytes.chunks_exact(num.width());
     let (mut f64s, mut f32s) = (Vec::new(), Vec::new());
     for c in chunks {

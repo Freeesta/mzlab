@@ -66,7 +66,7 @@ pub(super) fn parse_with<R: Read, D: Decode>(
     out: &mut D,
 ) -> Result<crate::readers::Losses> {
     // the damage markers are counted here and never reach `f`
-    let (mut spectra, mut traces) = (0usize, 0usize);
+    let (mut spectra, mut traces, mut rewidth) = (0usize, 0usize, 0usize);
     let mut g = |it: Item| match it {
         Item::Damaged { chromatogram } => {
             if chromatogram {
@@ -75,10 +75,11 @@ pub(super) fn parse_with<R: Read, D: Decode>(
                 spectra += 1
             }
         }
+        Item::Rewidth => rewidth += 1,
         it => f(it),
     };
     let r = super::parse_loop(reader, &mut g, out);
     // what is in flight goes to `f` before an error is told, as without helpers
     let r = out.finish(&mut g).and(r);
-    r.map(|l| l.with_damaged(spectra, traces))
+    r.map(|l| l.with_damaged(spectra, traces).with_rewidth(rewidth))
 }
