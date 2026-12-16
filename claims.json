@@ -1,4 +1,20 @@
 {
+  "ARRAY-WIDTH-ROW": {
+    "branch": "claude/array-width-row",
+    "created": 1797441084,
+    "expires": 1797469884,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/conversione.js",
+      "mzlab/web/idx-worker.js",
+      "mzlab/web/lang/contesto/conv.json",
+      "mzlab/web/lang/en/conv.js",
+      "mzlab/web/lr.js",
+      "tests_e2e/e2e_mzml_array_width.py"
+    ],
+    "seen": 1797441084
+  },
   "DASH-FREE-TRACES": {
     "branch": "claude/no-dashed-traces",
     "checkout": "3b6f25dc8d20457f8978a78a705269b4",
