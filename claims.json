@@ -13,6 +13,7 @@
   },
   "STB3": {
     "branch": "claude/sticky-tools-bar",
+    "checkout": "a6e1ecee84d44c3faabcceb322782b86",
     "created": 1797433249,
     "expires": 1797447649,
     "lease": 14400,
