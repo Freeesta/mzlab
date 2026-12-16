@@ -121,6 +121,7 @@
   },
   "SPEC-LIST-LEGACY": {
     "branch": "codex/spec-list-legacy",
+    "checkout": "d2764c67e3db419cb940c8aa6cda4dcf",
     "created": 1797428928,
     "expires": 1797457728,
     "lease": 28800,
