@@ -85,6 +85,18 @@
     ],
     "seen": 1797452042
   },
+  "SILENT-DAMAGE-CHECKS": {
+    "branch": "claude/silent-damage-trailer",
+    "created": 1797452873,
+    "expires": 1797467273,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-core/src/rawreader/extra_tests.rs"
+    ],
+    "seen": 1797452873
+  },
   "UI-PANEL-UNITS": {
     "branch": "codex/ui-panel-units",
     "checkout": "de5413d90dd14da99e1928c240ab48e3",
