@@ -1,6 +1,7 @@
 {
   "ARRAY-WIDTH-ROW": {
     "branch": "claude/array-width-row",
+    "checkout": "8ac6e4e6852542a191f6d66816497b08",
     "created": 1797441084,
     "expires": 1797469884,
     "lease": 28800,
