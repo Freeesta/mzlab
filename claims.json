@@ -76,6 +76,22 @@
     ],
     "seen": 1797425843
   },
+  "LIB-HOW-BUILT": {
+    "branch": "claude/lib-how-built",
+    "created": 1797426255,
+    "expires": 1797440655,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/SUMMARY.md",
+      "docs/manual/hr/libraries.md",
+      "docs/manual/hr/library-build.md",
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js"
+    ],
+    "seen": 1797426255
+  },
   "LIB-LOCAL-FIND": {
     "branch": "claude/lib-local-find",
     "checkout": "ec27caeea41d4458824fe13033fbb468",
