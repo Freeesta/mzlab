@@ -87,10 +87,21 @@ export async function runFiles(p, extra = {}) {
   const shown = a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s) && !hrTrace(s));
   const ks = /** @type {number[]} */ ([...new Set(shown.map((/** @type {Bag} */ s) => s.k))]).sort((x, y) => x - y);
   if (ks.length < 2) { nearMsg(T("canali.manint.auto.few")); return; }
+  // manauto addresses a sample by its position in ks. Check the same sources
+  // after both awaits, before resolving a transition or allocating record IDs.
+  const files = E.files, sources = ks.map(k => ({ k, file: files[k], hash: files[k]?.sha256 }));
+  const current = () => files === E.files && E.panels.some((/** @type {Bag} */ panel) => panel === p) &&
+    sources.every(({ k, file, hash }) => file && !file.gone && files[k] === file && file.sha256 === hash);
+  if (!current()) return;
   const pk = engineParams(PK), q = { half: pk.lrHalf, valley: pk.lrValley, sn: pk.lrSn, split: pk.lrSplit ? "valley" : "drop", ...(pk.gates || {}), ...extra };
   let r, bad = ""; try { const res = await fetch(`api/manauto?k=${ks.join(",")}&p=${encodeURIComponent(JSON.stringify(q))}`), txt = await res.text(); if (res.ok) r = JSON.parse(txt); else bad = engErr(txt); } catch (_) { r = null; }
+  if (!current()) return;
   if (!r) { nearMsg(bad || T("int.autoOff")); return; }
-  const lists = await Promise.all(ks.map(k => getMrm(k)));
+  const lists = await Promise.all(ks.map(k => getMrm(k))).catch(error => {
+    if (!current()) return null;
+    throw error;
+  });
+  if (!lists || !current()) return;
   const trace = (/** @type {number} */ file, /** @type {number} */ tr) => { const k = ks[file], id = lists[file][tr] && lists[file][tr].id; return shown.find((/** @type {Bag} */ s) => s.k === k && s.key === `m|${k}|${id}`); };
   /** @type {Bag[]} */ const add = []; let skip = 0;
   for (const w of r.windows) {
@@ -111,8 +122,9 @@ export async function runFiles(p, extra = {}) {
     + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
   draw(p); uiSave();
   if (!G.MANINT) await loadScript("m:integrazioni-manuali.js");
+  if (!current()) return;
   G.MANINT.report(msg, log); await G.MANINT.now();
-  nearMsg(msg);
+  if (current()) nearMsg(msg);
 }
 
 G.INTTUTTI = { run, runFiles, engineParams };

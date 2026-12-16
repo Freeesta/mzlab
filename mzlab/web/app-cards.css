@@ -79,5 +79,3 @@ button.imp{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var
 .newinfo summary.ir::-webkit-details-marker{display:none}
 .newinfo :is(.ir,button,a):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media(pointer:coarse){.newinfo .answers .imp-solo button,.newinfo .hp-row button{min-height:44px}}
-.newinfo .ifoot [data-egg]{display:none}
-html[data-logo-gold] .newinfo .ifoot [data-egg]{display:inline-flex;margin-top:8px}

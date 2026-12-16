@@ -331,7 +331,8 @@ let deck = "";
 export function drawIndex(count, previous) {
   const key = "mzlab.home.deck64";
   if (!deck) {
-    try { deck = localStorage.getItem(key) || ""; } catch {}
+    try { localStorage.removeItem(key); } catch {} // legacy copy: this order lives only for the tab session now
+    try { deck = sessionStorage.getItem(key) || ""; } catch {}
   }
   // One character per index. Retain the last draw across reloads at a cycle boundary.
   const valid = deck.length <= count && [...deck].every(c => c.charCodeAt(0) >= 48 && c.charCodeAt(0) < 48 + count);
@@ -349,7 +350,7 @@ export function drawIndex(count, previous) {
     }
     deck = ids.map(i => String.fromCharCode(i + 48)).join("");
   } else deck = deck.slice(1);
-  try { localStorage.setItem(key, deck); } catch {}
+  try { sessionStorage.setItem(key, deck); } catch {}
   return deck.charCodeAt(0) - 48;
 }
 

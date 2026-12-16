@@ -64,6 +64,7 @@ const run = s => {
     case "flow_defaults": return { s: rotte().flow_defaults(s.body) };
     case "estimate_set": return { s: rotte().estimate_set(s.body) };
     case "union_tables": return { s: rotte().union_tables(s.body) };
+    case "layout_check": return { s: rotte().layout_check(s.body) };
     case "lr_ricerca": return { s: wasm.search_number(s.body) };
     case "lr_cascade_figure": return { s: cascadefig().cascade_figure(s.body) };
     case "lr_cmd_fuzzy": return { s: cmdfuzzy().search_commands(s.body) };

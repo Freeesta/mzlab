@@ -13,6 +13,32 @@
     "panels": { "type": "integer", "minimum": 0 },
     "made_on": { "type": "array", "items": { "type": "string" } },
     "unknown": { "type": "array", "items": { "type": "string", "description": "JSON place, e.g. /panels/0/colour" } },
+    "files": {
+      "type": "array",
+      "description": "Only with `--data`: for each data file, which panels it can show. A panel it cannot show is skipped with a reason, never an error.",
+      "items": {
+        "type": "object",
+        "required": ["file", "panels"],
+        "additionalProperties": false,
+        "properties": {
+          "file": { "type": "string" },
+          "panels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["panel", "type", "skipped", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "panel": { "type": "integer", "minimum": 0 },
+                "type": { "type": "string" },
+                "skipped": { "type": "boolean" },
+                "reason": { "enum": ["", "no_trace", "no_mrm", "no_spectra", "no_full_scan"] }
+              }
+            }
+          }
+        }
+      }
+    },
     "problems": {
       "type": "array",
       "items": {

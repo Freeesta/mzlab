@@ -14,6 +14,8 @@ use crate::natives::Src;
 use crate::rpc::*;
 use crate::store::clean;
 
+mod meth;
+
 impl State {
     pub(crate) fn labs_of(eng: &Eng) -> Vec<Lab> {
         eng.labs.iter().map(|(l, _)| l.clone()).collect()
@@ -27,7 +29,10 @@ impl State {
         if eng.labs_sig.as_deref() == Some(sig.as_str()) {
             return Ok(());
         }
+        // the `.meth` methods of the session (`lr_meth_put`) are not in the store: they stay through a reload of the `.dam` ones
+        let meths: Vec<_> = eng.labs.iter().filter(|(l, _)| l.name.to_ascii_lowercase().ends_with(".meth")).cloned().collect();
         eng.labs = dams.iter().filter_map(|(n, e, _)| std::fs::read(&e.path).ok().map(|b| (Lab::read(n, b.clone()), b.len() as u64))).collect();
+        eng.labs.extend(meths);
         eng.labs_sig = Some(sig);
         Ok(())
     }
@@ -218,7 +223,7 @@ impl State {
             "lr_formula" => text(mzlab_core::elements::formula_mz_ext(s("f"), Some(s("adduct")).filter(|a| !a.is_empty()))?),
             "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),
-            "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
+            "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?), "lr_layout_check" => text(mzlab_core::viewlayout::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
             "lr_read" => text(mzlab_core::textread::route(s("body"))?), "lr_querychk" => text(mzlab_feat::interp::querychk_route::route(s("body"))?), "lr_ms2annot" => text(mzlab_core::composition::annot_route::route(s("body"))?),
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
             "lr_cmd_fuzzy" => text(mzlab_core::cmdfuzzy::route(s("body"))?),
@@ -282,6 +287,7 @@ impl State {
         let f = |k: &str| p[k].as_f64().unwrap_or(0.0);
         let q = || Query::parse(s("query"));
         match op {
+            "lr_meth_put" | "lr_meth_remove" => self.lab_meth(eng, op, p),
             "lr_dam_sync" => {
                 self.lab_sync(eng)?;
                 let mut o = Out::default();

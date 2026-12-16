@@ -150,6 +150,11 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, base: Baseline) -> Optio
         return None;
     }
     let (rt, y) = (&rt[..n], &y[..n]);
+    // A nonfinite time can move the nearest index and hide the bad sample,
+    // leaving a plausible zero even when the requested interval is invalid.
+    if !a.is_finite() || !b.is_finite() || !rt.iter().chain(y).all(|v| v.is_finite()) {
+        return None;
+    }
     let (lo, hi) = (near_idx(rt, a.min(b)), near_idx(rt, a.max(b)));
     let r = integrate(rt, y, lo, hi, |t| base.at(t).unwrap_or(0.0));
     Some([r.area * 60.0, r.below * 60.0, r.height, rt[r.apex]])

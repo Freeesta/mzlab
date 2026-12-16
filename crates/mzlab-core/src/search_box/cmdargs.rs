@@ -1,5 +1,5 @@
 //! Commands that take their arguments in the search box (SEARCH-CMD-ARGS, parts 2 and 3): «spectrum 4.2», «spectrum 4.1-4.3»,
-//! «map 250-400», «zoom rt 3-5», «zoom mz 300-310». The row shows the reading before Enter; the page maps its verb to the panel call.
+//! «map 250-400», «zoom rt 3-5», «zoom mz 300-310», «3d». The row shows the reading before Enter; the page maps its verb to the panel call.
 //! A fixed grammar, offline: a text that matches no form is left to the other readers. Needs scan files (a spectrum, a map).
 
 use super::calc::{tokens, Tok};
@@ -33,6 +33,9 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> bool {
     let t = tokens(&q.text);
     use Tok::{Num, Word};
     match t.as_slice() {
+        [Num(n, _), Word(d)] if *n == 3.0 && is(d, "d") => {
+            jump(out, "pal.go.map3d", &[], "cmd_3d", "{}".to_string())
+        }
         [Word(c), Num(rt, _)] if is(c, "spectrum") => jump(
             out,
             "pal.go.spec",
@@ -92,6 +95,7 @@ pub(super) fn answer(q: &Req, out: &mut Answer) -> bool {
 pub(super) fn looks_like(t: &[Tok]) -> bool {
     use Tok::{Num, Word};
     match t {
+        [Num(n, _), Word(d)] => *n == 3.0 && is(d, "d"),
         [Word(c), Num(..)] => is(c, "spectrum"),
         [Word(c), Num(..), Word(_), Num(..)] => is(c, "spectrum") || is(c, "map"),
         [Word(c), Word(_), Num(..), Word(_), Num(..)] => is(c, "zoom"),

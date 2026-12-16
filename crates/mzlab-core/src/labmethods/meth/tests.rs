@@ -1,5 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 use super::*;
+use crate::json;
 use crate::labmethods::Lab;
 use crate::methodcheck::check_against;
 
@@ -60,4 +61,13 @@ fn a_document_gives_scan_ranges_energies_and_run_time_and_a_bad_file_says_why() 
     assert_eq!(*range, None); // one number is no range
     assert_eq!(m.lc.unwrap().run_time, Some(12.5));
     assert!(Lab::read("bad.meth", b"nope".to_vec()).res.is_err());
+}
+
+#[test]
+fn a_document_handed_over_by_the_site_loads_like_the_bytes() {
+    let doc = r#"{"ms":{"periods":[{"experiments":[{"mz":[150,900]}]}]}}"#;
+    let m = Lab::read_doc("s.meth", doc.as_bytes()).res.unwrap();
+    assert_eq!(m.name, "s.meth");
+    assert_eq!(m.experiments.len(), 1);
+    assert!(Lab::read_doc("s.meth", b"{").res.is_err());
 }

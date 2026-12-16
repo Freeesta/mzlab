@@ -69,7 +69,6 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
             <div id="uip-bug" hidden></div>
             ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
             <div id="uip-sug" hidden></div>
-            ${link("mail", I18N.t("help.header.email"), "mailto:federico.cristaudo@unito.it?subject=mzLab%20research", I18N.t("help.header.research"))}
           </div>
         </details>
         <details class="hp-cite"><summary class="ir">${ico("quote")}${I18N.t("help.header.references")}${ico("down")}</summary>
@@ -142,7 +141,6 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
         if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
       });
     }
-    if (key === "header") loadScript("m:eggs.js").then(() => { if (cur === b) EGGS.about(pop); }).catch(() => {});      // EGGS: «Don't panic»
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);

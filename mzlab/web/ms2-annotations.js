@@ -50,6 +50,22 @@ function labels(s) {
   return out;
 }
 
+/** The lines of the box that opens on a peak: theoretical m/z, RDB and the delta of every candidate formula (unit of the tolerance), or the reason
+ * there is none. Nothing before the formulas are in. @param {Pannello} p @param {number} m observed m/z @returns {string} */
+export function peakInfo(p, m) {
+  const s = p._a?.ms2; if (!s?.result || s.pending || !current(p, s)) return "";
+  const q = s.result.peaks.find((/** @type {Bag} */ x) => Math.abs(x.mz - m) < 1e-4);
+  if (!q) return "";
+  if (!q.cands.length) return `<div class="sm muted">${T("pk.ms2.none")}</div>`;
+  const mda = s.settings?.unit === "mda", sg = (/** @type {number} */ v, /** @type {number} */ n) => (v < 0 ? "−" : "+") + I18N.num(Math.abs(v), n);
+  return q.cands.map((/** @type {Bag} */ c) => {
+    const parts = [T("pk.ms2.theo", { mz: I18N.num(c.mz, s.dec ?? 4) })];
+    if (c.dbe != null) parts.push(T("pk.ms2.rdb", { n: I18N.num(c.dbe, 1) }));
+    parts.push(T("pk.ms2.delta", { d: sg(mda ? c.err_mda : c.err_ppm, mda ? 2 : 1), u: mda ? "mDa" : "ppm" }));
+    return `<div class="sm">${q.cands.length > 1 ? `<i>${EH(c.formula)}</i> · ` : ""}${parts.join(" · ")}</div>`;
+  }).join("");
+}
+
 /** @param {Bag} s */
 function reference(s) {
   return T("ctx.ms2.ref", { mz: s.result.ref.mz.toFixed(s.dec) });
@@ -177,7 +193,7 @@ function table(s) {
 }
 
 /** @param {Pannello} p @param {Bag} s */
-function edit(p, s, losses = false) {
+function edit(p, s, fromPrecursor = false) {
   const dlg = document.createElement("dialog");
   dlg.id = "ms2-setup";
   dlg.setAttribute("aria-labelledby", "ms2-title");
@@ -217,7 +233,8 @@ function edit(p, s, losses = false) {
     e.preventDefault();
     dlg.close();
     run(p, s, { formula: field("formula").value.trim(), adduct: field("adduct").value.trim(),
-      tol: field("tol").valueAsNumber, unit: field("unit").value, minrel: field("minrel").valueAsNumber }, losses);
+      tol: field("tol").valueAsNumber, unit: field("unit").value, minrel: field("minrel").valueAsNumber },
+      fromPrecursor || !!s.losses, !fromPrecursor && s.losses ? s.reference : undefined);
   };
   dlg.onclose = () => { dlg.remove(); if (p.el.isConnected) p.cv.focus({ preventScroll: true }); };
   document.body.append(dlg); dlg.showModal(); field("formula").focus();

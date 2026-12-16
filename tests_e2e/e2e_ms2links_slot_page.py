@@ -99,7 +99,7 @@ try:
 
         c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent=IPHONE); q = c.new_page()
         q.on("pageerror", lambda e: errs.append(str(e)))
-        q.goto(URL); q.wait_for_selector("#phone:not([hidden])", timeout=15000)
+        q.goto(URL + "?telefono=1"); q.wait_for_selector("#phone:not([hidden])", timeout=15000)
         q.click("#phtables"); wait_for_js(q, "document.querySelector('#phview input[type=file]')", timeout=60000)
         def phone(files, ok):
             q.set_input_files("#phview input[type=file]", [str(DATA / "table.mzfeat"), *map(str, files)])

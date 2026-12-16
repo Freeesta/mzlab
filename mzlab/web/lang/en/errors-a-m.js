@@ -113,7 +113,7 @@ I18N.add("en", {
   "err.cli.indexThreads": "--threads needs a whole number of at least 1",
   "note.cli.indexDecoders": "RAW indexing: up to {count} decoding threads, subject to the memory budget.",
   "err.cli.usage": "{message}",
-  "err.carryover.table": "The area table cannot be used for carry-over: {detail}. It needs an area column, a file or sample column and an id (or channel and label) column.",
+  "err.carryover.table": "The area table cannot be used for carry-over: {detail}. It needs an area column, a file or sample column and an ion identity: an id column, or a channel or a label column (a panel column is optional).",
   "err.carryover.param": "The value of {name} cannot be used: give a percent from 0 to 1000, or off.",
   "err.manint.autoIons": "The automatic-integration columns (auto) cannot be combined with the ion scale: ask for them without --ions.",
   "err.cli.answer": "The engine answer of {route} has a shape this command does not read.",

@@ -44,3 +44,56 @@ fn not_a_layout_is_exit_3_and_a_missing_file_is_exit_4() {
     assert_eq!(run(&["layout", "check", "/nonexistent/x.json"]).code, 4);
     assert_eq!(run(&["layout", "check"]).code, 2);
 }
+
+#[test]
+fn data_files_say_which_panels_they_can_show() {
+    let Some(d) = crate::extract::tests::synthetic() else {
+        return;
+    };
+    let l = file(
+        "apply.json",
+        r#"{"schema":"layout/1","panels":[{"type":"chrom","trace":"tic"},{"type":"mrm"},{"type":"spec"}]}"#,
+    );
+    let (ms2, mrm) = (d.join("B_MS2.mzML"), d.join("B_MRM.mzML"));
+    let o = run(&[
+        "layout",
+        "check",
+        l.to_str().unwrap(),
+        "--data",
+        ms2.to_str().unwrap(),
+        "--data",
+        mrm.to_str().unwrap(),
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    let why = |f: usize, p: usize| {
+        v["files"][f]["panels"][p]["reason"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(v["files"][0]["file"], "B_MS2.mzML");
+    assert_eq!(
+        (why(0, 0).as_str(), why(0, 1).as_str(), why(0, 2).as_str()),
+        ("", "no_mrm", "")
+    );
+    assert_eq!(why(1, 1), "", "an MRM file shows the MRM panel");
+    assert_eq!(
+        why(1, 2),
+        "no_spectra",
+        "an MRM trace has no spectra to open"
+    );
+}
+
+#[test]
+fn a_missing_data_file_is_exit_4() {
+    let l = file("apply2.json", r#"{"schema":"layout/1","panels":[]}"#);
+    let o = run(&[
+        "layout",
+        "check",
+        l.to_str().unwrap(),
+        "--data",
+        "/nonexistent/x.mzML",
+    ]);
+    assert_eq!(o.code, 4);
+}

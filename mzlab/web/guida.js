@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Label of the dashed hover guide of a chromatogram: «Pointer · t min» at the top of the line, also its accessible name. Classic script, lazy (loadScript) from putHover in grafici.js.
+// Label of the dashed hover guide of a chromatogram: «t min» at the top of the line, also its accessible name. Classic script, lazy (loadScript) from putHover in grafici.js.
 var GUIDA = {
   // every visible guide gets the label, except the hovered panel while its tooltip (headed by the same time) is shown: the time is written once; it flips to the left of the line near the right edge. The line and the label stay click-through (CSS).
   put(rt, hov) {

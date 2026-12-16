@@ -6,7 +6,7 @@
 /** @typedef {Record<string, any>} Bag */
 /** @typedef {(panel: Bag, key: string, a: number, b: number, skip?: Bag) => unknown} Clash */
 
-const controls = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits"];
+const controls = ["a", "b", "base", "bl", "bm", "snap", "my", "zero", "lvl", "st", "splits", "nz"];
 const traceKeys = new Set(["x", "y", "ys", "yraw"]);
 /** @param {Bag} it */
 const valid = it => !!it && Number.isSafeInteger(it.id) && Number.isSafeInteger(it.k) &&
@@ -120,7 +120,7 @@ export function commitEdit(before, draft, source, details = {}) {
   return attach(record, { ...history, revisions: [...history.revisions, revision] });
 }
 
-/** Protect explicit edits and older gestures that moved handles in place.
+/** Protect explicit edits and in-place changes to handles or per-file noise regions.
  * @param {Bag} it @param {string} source */
 export function protectedPeak(it, source) {
   const h = historyOf(it, source);
