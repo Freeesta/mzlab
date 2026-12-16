@@ -87,7 +87,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
   cb: {
     seq: CIVIDIS, seqDark: CIVIDIS_DARK, a: 0, b: 0.75, aDark: 0, bDark: 1.0,
     cat: OKABE, catDark: OKABE_DARK,
-    blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
+    dash: true, blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
   },
   // Monochrome black & white with dashes for distinct traces
   bw: {
@@ -96,7 +96,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     a: 0, b: 1.0, aDark: 0, bDark: 1.0,
     cat: ["#000000", "#222222", "#444444", "#666666", "#111111", "#333333", "#555555", "#777777"],
     catDark: ["#ffffff", "#e0e0e0", "#b8b8b8", "#909090", "#f0f0f0", "#d0d0d0", "#a8a8a8", "#808080"],
-    blank: "#777777", blankDark: "#aaaaaa", std: "#333333", stdDark: "#dddddd"
+    dash: true, blank: "#777777", blankDark: "#aaaaaa", std: "#333333", stdDark: "#dddddd"
   },
 });
 // default: one colour per file, no time scale, continuous lines; colours checked by tests/test_palette_file.py
@@ -120,15 +120,17 @@ function seqColor(/** @type {number} */ u) {
   const c = (/** @type {string} */ h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-// line-width factors that tell series apart when colour is not enough (no dashes: they read badly): the first four are the sample ranks (canali.js), all six the rounds of an MRM panel of more ions than the palette (sim-ui.js)
-const WIDTHS = [1, 1.7, 2.4, 0.65, 3.1, 1.35];
+const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10.5 3l-5 5 5 5" : "M5.5 3l5 5-5 5"}"/></svg>`;
-// line style of a file: always solid; blanks and standards are told apart by their neutral grey, never by a dash
+// line style of a file: solid, so that blanks and standards read as plain traces (neutral grey carries the distinction); with the colour-blind /
+// high-contrast palettes the files of the time scale are also told apart by line style (second code besides the colour)
 // true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
 let PLAIN = false;
-// data traces are never dashed: the line of a file is solid in the colour of the file (kept as a function so the callers stay as they are)
-function fdash(/** @type {FileAperto} */ _f) { return []; }
+function fdash(/** @type {FileAperto} */ f) {
+  if (PLAIN) return [];
+  return PALS[UIP.pal].dash && f.rank != null ? DASHES[f.rank % 4] : [];
+}
 /** @type {(s: string) => any} */
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);

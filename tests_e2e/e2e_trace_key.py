@@ -201,7 +201,7 @@ try:
         step("moving a file in the list does not recolour an ion and keeps the ion list and its menu entry", reorder)
 
         def palette():
-            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, String(st.w)]); } } return { r, pal: PAL.slice(), dashes: WIDTHS.length }; })()")
+            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, String(st.w)]); } } return { r, pal: PAL.slice(), dashes: SIMUI.WIDTHS.length }; })()")
             pal, m = o["pal"], len(o["pal"])
             need(m >= 8, "palette of %d colours" % m)
             for n in (2, 3, 4, 7): need(len({c for c, _ in o["r"][str(n)]}) == n, "%d ions need %d colours: %s" % (n, n, o["r"][str(n)]))
