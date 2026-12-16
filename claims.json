@@ -36,6 +36,7 @@
   },
   "INT-EXCLUSION-STATE": {
     "branch": "codex/int-exclusion-state",
+    "checkout": "cae187f95a6f415eb2c2c8a2ae5d6a8f",
     "created": 1797441000,
     "expires": 1797469800,
     "lease": 28800,
