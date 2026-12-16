@@ -124,6 +124,20 @@
     ],
     "seen": 1797418493
   },
+  "INT-INVALID-WASM": {
+    "branch": "codex/int-invalid-wasm",
+    "created": 1797418955,
+    "expires": 1797447755,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-core/src/baseline.rs",
+      "crates/mzlab-core/src/baseline_test.rs",
+      "crates/mzlab-wasm/src/peak_area_tests.rs",
+      "tests_e2e/e2e_integra_modi.py"
+    ],
+    "seen": 1797418955
+  },
   "LIB-LICENCE-AUDIT": {
     "branch": "claude/lib-licence-audit",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
