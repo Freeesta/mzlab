@@ -219,6 +219,21 @@
     ],
     "seen": 1797378603
   },
+  "UI-ABOUT-LAYOUT-FIX": {
+    "branch": "codex/about-layout-fix",
+    "created": 1797382665,
+    "expires": 1797411465,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-shim.js",
+      "crates/mzlab-desktop/tests/e2e_shim_a11y.py",
+      "mzlab/web/app-cards.css",
+      "mzlab/web/app.css",
+      "mzlab/web/bug-report.js"
+    ],
+    "seen": 1797382665
+  },
   "UI-LANDING-GREEN": {
     "branch": "codex/landing-green",
     "checkout": "d3610dd92f9e4fb1b532c3fb5141f36f",
