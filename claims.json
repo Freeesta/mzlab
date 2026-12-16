@@ -109,6 +109,7 @@
   },
   "LIB-QUEUE-ROWS": {
     "branch": "claude/lib-others-clickable",
+    "checkout": "648be3a0b5a54496bef44c636666cffb",
     "created": 1797413345,
     "expires": 1797427745,
     "lease": 14400,
