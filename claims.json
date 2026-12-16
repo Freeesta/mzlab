@@ -24,23 +24,6 @@
     ],
     "seen": 1797393202
   },
-  "FIGURE-TIFF": {
-    "branch": "codex/figure-tiff-transport",
-    "checkout": "dd74b4c4dc50400b8ca51806c3b056ef",
-    "created": 1797390140,
-    "expires": 1797418940,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/figure.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-rotte-wasm/src/lib.rs",
-      "docs/schemi/figure-export-1.json",
-      "tests/test_figure_tiff_wasm.py"
-    ],
-    "seen": 1797390140
-  },
   "INT-NOISE-HARDEN": {
     "branch": "claude/int-noise-hardening",
     "checkout": "3c66bd5fddcc4fe8b876beffc82e6afa",
