@@ -92,7 +92,7 @@ try:
         e1 = publish(MSP1, "1"); assert len(e1["pieces"]) >= 3, len(e1["pieces"])
         boot()
         def no_network():
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000); pg.wait_for_selector("#libdlg #lib-list p.muted", timeout=20000)
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']", timeout=20000); pg.wait_for_selector("#libdlg #lib-list p.muted", timeout=20000)
             assert not any(u.endswith(".bin") for u in reqs), reqs
             assert "None yet" in pg.inner_text("#libdlg #lib-list")
         step("opening the window loads the list of the site and no package", no_network)
@@ -117,12 +117,12 @@ try:
             assert "prova-pos.mzlib" not in names and pg.evaluate("T.states()") == []
         step("a corrupt piece is fetched again; an interruption keeps the verified pieces and installs nothing", interrupted)
         def resumed():
-            pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s
-            assert pg.locator("#lib-avail-list [data-dl]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
+            assert pg.locator("#lib-avail-list [data-one]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
             r = pg.evaluate("T.search", [[[m + 3, v] for m, v in PEAKS], 321.1]); assert "Voce3" in r, r
         step("the download resumes from the first missing piece and the package is ready and searchable", resumed)
         # a second version, published while the first one is installed
@@ -138,17 +138,17 @@ try:
               await w("prova-pos.mzlib", a); await w(".mzlab/prova-pos.mzlib.pkg.json", b); await w(".mzlab/catalogo.json", c); }""", [keep, side, cat])
             boot()
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s              # the cached catalog is the old one: nothing to update yet
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']", timeout=20000)
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']", timeout=20000)
             assert "Update available" in pg.text_content("#lib-avail-list"), pg.text_content("#lib-avail-list")
             assert pg.evaluate("T.states()")[0][2] == "aggiornamento"
-            pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Invalid piece or file')", timeout=30000)
             s = pg.evaluate("T.states()"); assert s[0][0] == "prova-pos.mzlib" and s[0][3] == "1", s                      # the old package is untouched
             names = pg.evaluate("T.names()"); assert not any(n.endswith((".piece", ".new")) for n in names), names
             assert pg.evaluate("T.b64", "prova-pos.mzlib") == keep
             # the right total: the update replaces it
             e2["sha256"] = hashlib_sha(OUT, e2); (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e2], "external": []}), encoding="utf-8")
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "2"]], s
             assert "SoloNellaV2" in pg.evaluate("T.search", [QPEAKS, 300.1])
@@ -167,7 +167,7 @@ try:
         def cancel():
             pg.evaluate("T.wipe()"); boot(); plan.clear(); hits.clear()
             plan["prova-pos/001.bin"] = lambda n: "hold"
-            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-dl='prova-pos']"); pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_selector("#lib-avail-cancel:not([hidden])"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
             pg.click("#lib-avail-cancel")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('cancelled')", timeout=30000)
@@ -188,7 +188,7 @@ try:
             boot(); plan["prova-pos/001.bin"] = lambda n: "hold"
             pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-due']")
             pg.click("#libdlg [data-one='prova-pos']"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
-            assert pg.is_disabled("#libdlg [data-one='prova-pos']") and pg.is_enabled("#libdlg [data-one='prova-due']") and pg.is_enabled("#libdlg [data-dl='prova-due']")
+            assert pg.is_disabled("#libdlg [data-one='prova-pos']") and pg.is_enabled("#libdlg [data-one='prova-due']") and pg.is_enabled("#libdlg [data-one='prova-due']")
             pg.click("#libdlg [data-one='prova-due']")
             pg.wait_for_function("document.querySelector(\"#libdlg [data-one='prova-due']\").innerText.includes('Queued')", timeout=5000)
             for r in held:

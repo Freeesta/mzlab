@@ -40,3 +40,4 @@ html.touch #inf-tree tbody tr,html.touch #mincl tr[data-i],html.touch #flst .fgh
 html.kb dialog:modal{top:var(--vv-top,0px)!important;bottom:var(--vv-bottom,0px)!important;max-height:calc(100% - var(--vv-top,0px) - var(--vv-bottom,0px) - 16px)!important;overflow:auto}
 @media (pointer:coarse),(max-width:1100px){body.hrw #flst .fl{padding:3px 4px}body.hrw #flst .fgh{margin:4px 0 1px}body.hrw #flst .fgh[data-gg]:focus-visible{outline:2px solid var(--accent)}}
 
+.ibkp input,.ibkp button,.ibkp label{min-height:24px;display:inline-flex;align-items:center;gap:4px;box-sizing:border-box}@media(pointer:coarse){.ibkp input[type=number],.ibkp button,.ibkp label{min-height:40px}}
