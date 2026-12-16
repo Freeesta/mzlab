@@ -1,4 +1,16 @@
 {
+  "MS2-KEEP-REFERENCE": {
+    "branch": "codex/ms2-keep-reference",
+    "created": 1797421487,
+    "expires": 1797450287,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/ms2-annotations.js",
+      "tests_e2e/e2e_ms2_annotations.py"
+    ],
+    "seen": 1797421487
+  },
   "PEAKS-COPY-LIST": {
     "branch": "claude/peaks-copy-list",
     "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
