@@ -16,18 +16,6 @@
     ],
     "seen": 1797413670
   },
-  "FIGURE-SVG-REOPEN": {
-    "branch": "codex/figure-svg-reopen",
-    "checkout": "61dae7a4a4c644cf8e505cfed2c3ad0b",
-    "created": 1797403883,
-    "expires": 1797432683,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1797403883
-  },
   "FIGURE-TIFF-BROWSER-PROBE": {
     "branch": "codex/figure-tiff-browser-probe",
     "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
