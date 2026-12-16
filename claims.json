@@ -167,6 +167,7 @@
   },
   "REVIEW-4732-CASCADE": {
     "branch": "claude/review-4732-cascade",
+    "checkout": "f653673750794435b5ba45c859f0820f",
     "created": 1797413171,
     "expires": 1797427571,
     "lease": 14400,
