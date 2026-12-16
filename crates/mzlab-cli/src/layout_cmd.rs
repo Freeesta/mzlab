@@ -18,7 +18,8 @@ problems[] rows are {key, place}: a known key of the wrong type or a panel with 
 exit codes: 0 ok, 1 the layout has problems (the document is written), 2 usage, 3 not a layout/1 document, 4 file unreadable, 6 --out not writable";
 
 fn document(path: &std::path::Path) -> Result<(String, bool)> {
-    let bytes = std::fs::read(path).map_err(|_| Error::new("err.cli.file").with("path", path.display()))?;
+    let bytes =
+        std::fs::read(path).map_err(|_| Error::new("err.cli.file").with("path", path.display()))?;
     mzlab_core::viewlayout::check(&bytes)
 }
 

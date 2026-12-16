@@ -9,8 +9,17 @@ use crate::jsonb::{int, text, write, Obj};
 
 /// The kinds of panel a layout can hold.
 const PANEL_TYPES: [&str; 5] = ["chrom", "spec", "xic", "mrm", "map"];
-const TOP: [&str; 6] = ["schema", "name", "made_on", "panels", "display", "side_by_side"];
-const PANEL: [&str; 10] = ["type", "trace", "level", "mz", "tol", "rt_range", "mz_range", "row", "title", "display"];
+const TOP: [&str; 6] = [
+    "schema",
+    "name",
+    "made_on",
+    "panels",
+    "display",
+    "side_by_side",
+];
+const PANEL: [&str; 10] = [
+    "type", "trace", "level", "mz", "tol", "rt_range", "mz_range", "row", "title", "display",
+];
 /// A panel member that is typed text (m/z, tolerance, trace, title).
 const TEXT: [&str; 4] = ["trace", "mz", "tol", "title"];
 
@@ -86,7 +95,8 @@ fn panel(v: &Value, at: &str, n: &mut Notes) {
 
 /// The `layout_check/1` document of the bytes of a layout file. `err.layout.notLayout` when they are not JSON or do not say `layout/1`.
 pub fn check(bytes: &[u8]) -> Result<(String, bool)> {
-    let v = json::parse(bytes).map_err(|_| Error::new("err.layout.notLayout").with("detail", "not JSON"))?;
+    let v = json::parse(bytes)
+        .map_err(|_| Error::new("err.layout.notLayout").with("detail", "not JSON"))?;
     if v.get("schema").and_then(Value::str) != Some("layout/1") {
         return Err(Error::new("err.layout.notLayout").with("detail", "schema is not layout/1"));
     }
@@ -118,14 +128,33 @@ pub fn check(bytes: &[u8]) -> Result<(String, bool)> {
         panel(p, &format!("/panels/{i}"), &mut n);
     }
     let ok = n.problems.is_empty();
-    let problems = n.problems.iter().map(|(k, p)| Obj::new().put("key", text(k)).put("place", text(p)).done());
+    let problems = n
+        .problems
+        .iter()
+        .map(|(k, p)| Obj::new().put("key", text(k)).put("place", text(p)).done());
     let doc = Obj::new()
         .put("schema", text("layout_check/1"))
         .put("ok", Value::Bool(ok))
-        .put("name", text(v.get("name").and_then(Value::str).unwrap_or("")))
+        .put(
+            "name",
+            text(v.get("name").and_then(Value::str).unwrap_or("")),
+        )
         .put("panels", int(i64::try_from(panels.len()).unwrap_or(0)))
-        .put("made_on", Value::Arr(v.get("made_on").map_or(&[][..], Value::arr).iter().filter_map(|e| e.str()).map(text).collect()))
-        .put("unknown", Value::Arr(n.unknown.iter().map(|u| text(u)).collect()))
+        .put(
+            "made_on",
+            Value::Arr(
+                v.get("made_on")
+                    .map_or(&[][..], Value::arr)
+                    .iter()
+                    .filter_map(|e| e.str())
+                    .map(text)
+                    .collect(),
+            ),
+        )
+        .put(
+            "unknown",
+            Value::Arr(n.unknown.iter().map(|u| text(u)).collect()),
+        )
         .put("problems", Value::Arr(problems.collect()))
         .done();
     Ok((write(&doc), ok))

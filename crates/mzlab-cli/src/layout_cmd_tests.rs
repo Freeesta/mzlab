@@ -26,10 +26,15 @@ fn a_good_layout_gives_the_bytes_of_the_engine() {
 
 #[test]
 fn a_problem_is_exit_1_with_the_document_written() {
-    let p = file("bad.json", r#"{"schema":"layout/1","panels":[{"type":"pie"}]}"#);
+    let p = file(
+        "bad.json",
+        r#"{"schema":"layout/1","panels":[{"type":"pie"}]}"#,
+    );
     let o = run(&["layout", "check", p.to_str().unwrap()]);
     assert_eq!(o.code, 1);
-    assert!(String::from_utf8(o.stdout).unwrap().contains("layout.badType"));
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("layout.badType"));
 }
 
 #[test]
