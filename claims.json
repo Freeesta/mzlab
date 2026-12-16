@@ -107,22 +107,6 @@
     ],
     "seen": 1797393424
   },
-  "SLD-SURFACES": {
-    "branch": "claude/sld-app-op",
-    "checkout": "fe4f322ead434b789579ab88e87c6309",
-    "created": 1797405416,
-    "expires": 1797419816,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/lib.rs",
-      "crates/mzlab-desktop/src/rpc_lr.rs",
-      "crates/mzlab-desktop/src/rpc_sequence.rs",
-      "crates/mzlab-desktop/tests/parity_sequence.rs",
-      "docs/agenti/sequence.md"
-    ],
-    "seen": 1797405416
-  },
   "THERMO-METHOD-ISOLATION": {
     "branch": "claude/method-iso-width",
     "checkout": "ac05807e5f2c4da49e626a71c4801327",
