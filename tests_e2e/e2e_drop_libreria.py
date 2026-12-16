@@ -76,6 +76,15 @@ try:
             pg.evaluate(DROP, [[["Packed.mzlib", None, b64]]])
             wait_for_js(pg, "window.__toasts.some(m => /Library loaded/.test(m))", 60000)
             assert any("Packed" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
+            # a broken package with the name of the loaded one (junk, or one flipped byte inside the blocks) replaces nothing: the library stays and a notice says so
+            raw = bytearray(base64.b64decode(b64)); raw[len(raw) // 2] ^= 0xFF
+            for junk in (("Packed.mzlib", "this is not a library at all", None), ("Packed.mzlib", None, base64.b64encode(bytes(raw)).decode())):
+                pg.evaluate(DROP, [[list(junk)]])
+                wait_for_js(pg, "window.__toasts.some(m => /Packed\\.mzlib/.test(m))", 60000)
+                t = pg.evaluate("window.__toasts"); assert any("damaged" in m.lower() for m in t) and not any("Library loaded" in m for m in t), t
+                assert any("Packed" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
+                # one loaded (searchable) entry with its spectra: a damaged one is left out of `libs`, so an empty list must fail
+                assert pg.evaluate("LIB.call('list').then(r => { const a = r.libs.filter(l => /Packed/.test(l.file || l.name)); return a.length === 1 && a[0].n > 0; })"), "the loaded library was replaced"
         step("a .mzlib dropped on the page: a broken one fails with a notice, a good one is loaded", mzlib_page_drop)
         step("an msn-graph JSON is not taken for a library, a peaks_json library is", graph_stays)
 finally:
