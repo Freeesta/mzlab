@@ -28,19 +28,6 @@
     ],
     "seen": 1797435639
   },
-  "INT-ORIGINAL-EXCLUSION-GUARD": {
-    "branch": "codex/int-original-exclusion-guard",
-    "checkout": "a1215d70bdca41338b28c3ce280ae5df",
-    "created": 1797435589,
-    "expires": 1797464389,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-tutti.js",
-      "tests/test_integra_originale.py"
-    ],
-    "seen": 1797435589
-  },
   "INT-ORIGINAL-EXPORT": {
     "branch": "codex/int-original-export",
     "checkout": "b5e9df78b3c84f60bf8d461641ecb89e",
