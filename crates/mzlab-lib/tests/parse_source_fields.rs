@@ -70,3 +70,31 @@ fn a_word_that_only_looks_like_an_adduct_is_not_one() {
         assert_eq!(out[0].meta.adduct, adduct, "{name}");
     }
 }
+
+#[test]
+fn an_adduct_in_the_name_sets_the_polarity_and_a_placeholder_key_gives_way_to_the_inchi() {
+    let mgf = "BEGIN IONS
+PEPMASS=195.0877
+NAME=Caffeine [M-H]-
+INCHIKEY=N/A
+INCHI=InChI=1S/C8H10N4O2/c1-10-4-9-6-5(10)7(13)12(3)8(14)11(6)2/h4H,1-3H3
+110.07 12
+END IONS
+BEGIN IONS
+PEPMASS=195.0877
+NAME=Caffeine [M-H]-
+ADDUCT=[M+H]+
+IONMODE=Negative
+INCHIKEY=NA
+110.07 12
+END IONS
+";
+    let (out, st) = parse_all(Format::Mgf, mgf.as_bytes());
+    assert_eq!(st.read, 2);
+    // no mode or charge field: the adduct at the end of the name decides, like an explicit ADDUCT line would
+    assert_eq!((out[0].pol, out[0].meta.adduct.as_str()), (-1, "[M-H]-"));
+    assert_eq!(out[0].meta.inchikey, "RYYVLZVUVIJVGH");
+    // an explicit mode wins over the adduct; a placeholder key with no InChI stays empty
+    assert_eq!(out[1].pol, -1);
+    assert_eq!(out[1].meta.inchikey, "");
+}
