@@ -30,6 +30,7 @@
   },
   "NIGHT-RED-15DEC": {
     "branch": "claude/project-thread-6j44kh",
+    "checkout": "0fe956b7aba3455f8da0f20e233ba725",
     "created": 1797449754,
     "expires": 1797478554,
     "lease": 28800,
