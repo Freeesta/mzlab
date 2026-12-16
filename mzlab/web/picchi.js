@@ -362,8 +362,9 @@ async function drawSpec(p, snapped) {
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let ymax = relY ? 100 : inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // in %: exactly 0-100, the base peak touches the top (its label overflows into the card margin above the plot)
   const yfull = ymax;                                     // automatic top of the intensity axis (y zoom is relative to it)
-  const lk = p.zoomY || relY ? null : lockSync(p, files[0].k, x0, x1, ymax, inRange, one);   // the lock freezes ONLY the intensity axis while walking over the scans
+  const lk = p.zoomY || relY || p.ymaxFix > 0 ? null : lockSync(p, files[0].k, x0, x1, ymax, inRange, one);   // the lock freezes ONLY the intensity axis while walking over the scans
   if (lk) ymax = lk.ymax;
+  else if (p.ymaxFix > 0 && !relY) ymax = p.ymaxFix;                       // typed top of the axis (Parameters): it survives zoom of m/z and reload
   let ymin = 0, negMax = 0;
   if (isDiff) { data.forEach(x => x.d.y.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (v < negMax && x.d.mz[i] >= x0 && x.d.mz[i] <= x1) negMax = v; })); if (negMax < 0) { ymin = negMax * 1.12; ymax = Math.max(ymax, -negMax * 0.3); } }
   if (isoFit && !isDiff && p.iso.view === "mirror") ymin = -ymax;      // mirror view: the theoretical sticks point down under the axis
