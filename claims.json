@@ -64,6 +64,18 @@
     ],
     "seen": 1797409021
   },
+  "INT-INVALID-WASM": {
+    "branch": "codex/int-invalid-wasm",
+    "created": 1797418478,
+    "expires": 1797447278,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-wasm/src/peak_area_tests.rs",
+      "tests_e2e/e2e_integra_modi.py"
+    ],
+    "seen": 1797418478
+  },
   "LIB-LICENCE-AUDIT": {
     "branch": "claude/lib-licence-audit",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
