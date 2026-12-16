@@ -68,5 +68,25 @@ def measure(path):
     }
 
 
+def verify(row):
+    """Check live measurements against the documented coverage before reporting sizes."""
+    atkinson = row["font"].startswith("Atkinson")
+    expected = COMMON if atkinson else COMMON + " " + CHEM
+    if not 0 < row["subset"] < row["sfnt"] or row["pdf"] <= 0:
+        raise ValueError("Invalid embedded subset size")
+    if row["fsType"] != (0 if atkinson else 8) or row["extracted"] != expected:
+        raise ValueError("Review embedding flags and extracted labels")
+    gaps = row["missing"]
+    if not set("₊₋⁺⁻") <= set(gaps) or (atkinson and not set("µ₂→") <= set(gaps)) or (
+        not atkinson and gaps != "₊₋⁺⁻"
+    ):
+        raise ValueError("Update the documented scientific glyph coverage")
+
+
 if __name__ == "__main__":
-    print(json.dumps([measure(p) for p in sorted(FONTS.glob("*.woff2"))], ensure_ascii=False, indent=2))
+    rows = [measure(p) for p in sorted(FONTS.glob("*.woff2"))]
+    if len(rows) != 4:
+        raise ValueError("Expected four bundled fonts")
+    for row in rows:
+        verify(row)
+    print(json.dumps(rows, ensure_ascii=False, indent=2))

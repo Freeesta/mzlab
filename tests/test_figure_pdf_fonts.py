@@ -1,6 +1,6 @@
 """The shipped web fonts cannot yet cover all scientific PDF labels."""
 import importlib.util
-import shutil
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -34,21 +34,16 @@ def test_shipped_font_inventory():
     assert {p.name for p in probe.FONTS.glob("*.woff2")} == expected
 
 
-def test_optional_embedded_subset_and_poppler_round_trip():
-    pytest.importorskip("fontTools")
-    pytest.importorskip("pymupdf")
-    if not (importlib.util.find_spec("brotli") or importlib.util.find_spec("brotlicffi")):
-        pytest.skip("Optional Brotli decoder unavailable")
-    if not shutil.which("pdftotext"):
-        pytest.skip("Optional Poppler extractor unavailable")
-    for path in sorted(probe.FONTS.glob("*.woff2")):
-        row = probe.measure(path)
-        assert 0 < row["subset"] < row["sfnt"]
-        assert row["pdf"] > 0
-        assert set("₊₋⁺⁻") <= set(row["missing"])
-        if path.name.startswith("Atkinson"):
-            assert row["fsType"] == 0 and row["extracted"] == probe.COMMON
-            assert set("µ₂→") <= set(row["missing"])
-        else:
-            assert row["fsType"] == 8 and row["extracted"] == probe.COMMON + " " + probe.CHEM
-            assert row["missing"] == "₊₋⁺⁻"
+def test_font_inputs_match_the_measured_versions():
+    # Rerun the offline probe before accepting changed font files.
+    measured = {
+        "AtkinsonHyperlegibleNext-Bold.woff2": "dda449f0f556a595cffd0a9ce479bb1210beba286cb4c2f5aeca6975f9c85a3b",
+        "AtkinsonHyperlegibleNext-Regular.woff2": "378aea0f5c1d179f4e0b5382c06bfc87571b98cfcc4fd1352bc979e2e2259c54",
+        "OpenDyslexic-Bold.woff2": "b534a0b84ef3cca941ebdb506ce3f4e0010aa4ef881271bac8b6959dbf694fbf",
+        "OpenDyslexic-Regular.woff2": "0441bc21071e42db57c217f93fbc48d3b55a2987c02814c94dc93621c42e8695",
+    }
+    for name, digest in measured.items():
+        path = probe.FONTS / name
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+        notice = path.with_name("OFL-" + path.stem.split("-")[0] + ".txt")
+        assert "SIL Open Font License, Version 1.1" in notice.read_text(encoding="utf-8")
