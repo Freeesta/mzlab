@@ -3,6 +3,7 @@ lock, reset, preset views, copy), the bar, the sheet of the gestures, keyboard a
 # covers: mzlab/web/mappa.js, mzlab/web/mappa3d.js, mzlab/web/azioni.js
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_add import click_add
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
 def step(name, fn):
@@ -28,7 +29,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"])
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg)
+        click_add(pg, "#np-map", "map"); ready(pg)
         npan = lambda t: pg.evaluate(f"E.panels.filter(q=>q.type==='{t}').length")
         def open3d():
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
