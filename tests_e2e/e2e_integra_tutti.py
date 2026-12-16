@@ -155,6 +155,20 @@ try:
             pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},[{hi},{lo}]).then(()=>1)")
             assert pg.evaluate(f"{M}.ints.length") == 0                                      # a backwards range is nothing
         step("a selected range integrates only the peaks inside it and records that stretch", selection)
+        def scopes():
+            # a zoom on the first peak: «view» sees what the stretch holds, «run» and «method» see the whole run, the hidden trace too
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")
+            whole = pg.evaluate(f"{M}.ints.length"); first = pg.evaluate(f"{M}.ints.map(i=>[Math.min(i.a,i.b),Math.max(i.a,i.b)]).sort((u,v)=>u[0]-v[0])[0]")
+            pg.evaluate(f"{M}.ints=[]; {M}.zoom=[{first[0]}-0.05,{first[1]}+0.05]"); pg.evaluate(f"draw({M}).then(()=>1)")
+            pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)"); view = pg.evaluate(f"{M}.ints.length")
+            note = pg.evaluate("document.querySelector('#qnote').textContent")
+            assert 0 < view < whole, (view, whole)
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},undefined,'run').then(()=>1)")
+            assert pg.evaluate(f"{M}.ints.length") == whole                                    # the zoom does not narrow the run
+            pg.evaluate(f"{M}.ints=[]"); pg.evaluate(f"INTTUTTI.run({M},undefined,'method').then(()=>1)")
+            assert pg.evaluate(f"{M}.ints.length") >= whole
+            pg.evaluate(f"{M}.zoom=null; {M}.ints=[]"); pg.evaluate(f"draw({M}).then(()=>1)")
+        step("«whole run» and «method» scopes reach past the zoomed stretch", scopes)
         def one_step():
             pg.evaluate(f"{M}.ints=[]")
             pg.evaluate(f"""HISTORY.group(async()=>{{const p={M};pushIh(p);p.ints.push({{id:9001,key:'x',a:1,b:2}});await new Promise(r=>setTimeout(r,50));pushIh(p);p.ints.push({{id:9002,key:'x',a:3,b:4}})}}).then(()=>1)""")

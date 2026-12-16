@@ -242,7 +242,11 @@ pub fn read_file_from<R: ReadAt>(
 }
 
 /// The body of `read_file_from`, once for every reader (its columns are many: one copy of them keeps the `.wasm` small).
-fn read_file_dyn(r: &mut dyn ReadAt, size: u64, want: Want) -> Result<(FileFeatures, Value)> {
+pub(crate) fn read_file_dyn(
+    r: &mut dyn ReadAt,
+    size: u64,
+    want: Want,
+) -> Result<(FileFeatures, Value)> {
     let o = open(r, size, "file")?;
     let rows = match want.mz {
         None => None,
@@ -268,10 +272,27 @@ fn read_file_dyn(r: &mut dyn ReadAt, size: u64, want: Want) -> Result<(FileFeatu
 
 /// The meta of a `.mzfeatf` (name and SHA-256 of the inputs, recipe) and its m/z column, without anything else.
 pub fn read_meta_mz(bytes: &[u8]) -> Result<(Value, Vec<f64>)> {
-    let (mut r, size) = (Slice(bytes), bytes.len() as u64);
-    let o = open(&mut r, size, "file")?;
-    let mz = o.col(&mut r, size, "mz", "f64", None, f64::from_le_bytes)?;
+    read_meta_mz_from(&mut Slice(bytes), bytes.len() as u64, |_| Ok(()))
+}
+
+/// `read_meta_mz` by offsets: 8 bytes a row and the header, never the other columns. `guard(rows)` runs once the count is known and before the
+/// column is allocated, so a caller can refuse a column that does not fit.
+pub fn read_meta_mz_from<R: ReadAt + ?Sized>(
+    r: &mut R,
+    size: u64,
+    guard: impl FnOnce(usize) -> Result<()>,
+) -> Result<(Value, Vec<f64>)> {
+    let o = open(r, size, "file")?;
+    guard(o.entry("mz", "f64")?.0)?;
+    let mz = o.col(r, size, "mz", "f64", None, f64::from_le_bytes)?;
     Ok((o.meta, mz))
+}
+
+/// The meta of a `.mzfeatf` and its number of rows, from the header alone (the columns are checked to lie inside the file, none is read).
+pub fn read_meta_rows_from<R: ReadAt + ?Sized>(r: &mut R, size: u64) -> Result<(Value, usize)> {
+    let o = open(r, size, "file")?;
+    let rows = o.entry("mz", "f64")?.0;
+    Ok((o.meta, rows))
 }
 
 /// The meta of a `.mzfeat` with its m/z and RT columns, without the rest of the table.

@@ -125,7 +125,42 @@ def shot_scans(pg) -> None:
     side(pg, "lst", "scan-list.png")
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans}
+def shot_integration(pg) -> None:
+    """The XIC of the main peak of the first Full Scan file with its integration drawn; then the same with the table of areas."""
+    load(pg, FULL[:1])
+    click_at_rt(pg, apex(pg))
+    top = pg.evaluate("()=>{const p=E.panels.find(q=>q.type==='spec'),d=p._a.data[0].d;let m=0;d.y.forEach((v,i)=>{if(v>d.y[m])m=i});"
+                      "const r=p.cv.getBoundingClientRect();return {x:r.left+p._a.X(d.mz[m]),y:r.top+r.height/2}}")
+    pg.mouse.click(top["x"], top["y"], button="right")
+    wait_for_js(pg, "document.querySelectorAll('#ctx div').length>0")
+    pg.locator("#ctx div", has_text="Extract XIC").first.click()
+    wait_for_js(pg, "E.panels.some(p=>p.type==='xic' && p._a)")
+    ready(pg)
+    pg.locator(".pnl.xic").first.scroll_into_view_if_needed()
+    c = pg.evaluate("()=>{const p=E.panels.find(q=>q.type==='xic'),s=p._a.sr[0];let m=0;s.ys.forEach((v,i)=>{if(v>s.ys[m])m=i});"
+                    "const r=p.cv.getBoundingClientRect();return {x:r.left+p._a.X(s.x[m]),y:r.top+r.height/2}}")
+    pg.mouse.click(c["x"], c["y"], button="right")
+    wait_for_js(pg, "document.querySelectorAll('#ctx div').length>0")
+    pg.locator("#ctx div", has_text="Integrate peak").first.click()
+    wait_for_js(pg, "E.panels.find(q=>q.type==='xic').ints.length>=1")
+    ready(pg)
+    pg.mouse.move(2, 2)
+    pg.locator(".pnl.xic").first.scroll_into_view_if_needed()
+    panel(pg, "xic", "integration.png")
+
+
+def shot_isotopes(pg) -> None:
+    """The theoretical isotope pattern of a formula over the Full Scan spectrum of the 364 cluster."""
+    load(pg, FULL[:1])
+    click_at_rt(pg, 14.3)
+    pg.evaluate("(async()=>{const p=E.panels.find(q=>q.type==='spec'&&q._a);await loadScript('iso-overlay.js');"
+                "await ISOOVER.set(p,{formula:'C20H13NO6',ad:'[M+H]+'})})()")
+    ready(pg)
+    pg.mouse.move(2, 2)
+    panel(pg, "spec", "isotope-pattern.png")
+
+
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes}
 
 
 def main(names: list[str]) -> int:

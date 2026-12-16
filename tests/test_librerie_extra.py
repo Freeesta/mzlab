@@ -184,3 +184,29 @@ def test_an_accepted_value_under_a_key_the_rust_reader_misses_gets_the_default_l
     assert sum(v["records"] for v in p.values()) == 2 and text.count("LICENSE=") == 2        # both records, each with a plain line
     hid = ex.prepare(tmp_path / "d", terms_sources(tmp_path, "LICEN-CE=CC-BY-NC-4.0\n", kind))["packages"]
     assert sum(v["records"] for v in hid.values()) == 1 and max(v["refused_terms"] for v in hid.values()) == 1
+
+
+def test_a_key_is_taken_from_any_accepted_spelling_and_a_placeholder_does_not_hide_the_next(tmp_path, capsys):
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_text(
+        mgf(NAME="A", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHIKEY="N/A", INCHI_KEY="XLYOFNOQVPJJNP-UHFFFAOYSA-N")
+        + mgf(NAME="B", PEPMASS="260.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHIKEYSMILES="XLYOFNOQVPJJNP-UHFFFAOYSA-N", ISOMERICSMILES="O")
+        + mgf(NAME="C", PEPMASS="270.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHIKEY="unknown"), encoding="utf-8")
+    f = ex.prepare(tmp_path / "cache", {"msnlib": [], "gnps": [p]})["fields"]["gnps"]
+    assert (f["with_key"], f["with_smiles"]) == (2, 1)
+
+
+def test_a_cache_hit_prints_the_saved_field_summary(tmp_path, capsys):
+    cache = tmp_path / "cache"
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_text(mgf(NAME="A", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1", INCHI="InChI=1S/H2O/h1H2"), encoding="utf-8")
+    ex.prepare(cache, {"msnlib": [], "gnps": [p]})
+    capsys.readouterr()
+    ex.prepare(cache)
+    assert "gnps (cached): 1 records kept; with an InChIKey 0, an InChI 1" in capsys.readouterr().out
+
+
+def test_the_cache_schema_is_part_of_the_pin(monkeypatch):
+    before = ex.pin()
+    monkeypatch.setattr(ex, "CACHE_SCHEMA", "other")
+    assert ex.pin() != before

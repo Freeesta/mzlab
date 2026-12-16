@@ -6,6 +6,8 @@ You integrate on an XIC or an MRM trace. The TIC, the BPC and PDA traces cannot 
 
 Click the automatic integration icon in the panel bar, or right click and choose «Integrate: automatic». First choose the file in the menu next to the icons: the trace you clicked, all files, or one file. mzLab proposes the edges of the peak; drag the bars to move them.
 
+![An XIC peak integrated: the two edge bars and the area above the peak](../img/integration.png)
+
 ## Manual
 
 Choose the manual integration icon and drag over the interval. In MRM panels a drag integrates every visible file in the same window.

@@ -95,3 +95,15 @@ fn text_that_is_not_an_inchi_gives_nothing() {
         Some("XLYOFNOQVPJJNP")
     );
 }
+
+#[test]
+fn a_repeated_component_formula_gets_a_key_and_a_malformed_one_does_not() {
+    // «2H2O» is two water molecules: the count is part of the formula layer, so the key exists and differs from the one of a single water
+    let two = skeleton_from_inchi("InChI=1S/2H2O/h2*1H2")
+        .expect("a count before the first element is valid");
+    assert_eq!(two.len(), 14);
+    assert_ne!(Some(two), skeleton_from_inchi("InChI=1S/H2O/h1H2"));
+    // digits only, or a lowercase start, stay refused
+    assert_eq!(skeleton_from_inchi("InChI=1S/22/h1H2"), None);
+    assert_eq!(skeleton_from_inchi("InChI=1S/h2o/h1H2"), None);
+}

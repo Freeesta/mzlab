@@ -13,6 +13,7 @@ use crate::{
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
     &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
+    &["ms2", "checks", "1", "--ms1", "/nonexistent/m"],
     &["estimate", "/nonexistent/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
@@ -344,7 +345,6 @@ fn paths() -> Vec<Vec<String>> {
 }
 /// One error/1 document on stdout, with the code, and nothing else there (kept beside the verdict tests).
 pub(crate) use crate::contract_verdict_tests::one_error;
-
 #[test]
 fn help_and_h_print_the_help_and_nothing_runs() {
     let dir = std::env::temp_dir().join(format!("mzlab_cli_contract_help_{}", std::process::id()));
@@ -384,7 +384,6 @@ fn help_and_h_print_the_help_and_nothing_runs() {
     assert!(!text(&run(&["features", "--help"])).contains("Start here:"));
     let _ = std::fs::remove_dir_all(dir);
 }
-
 #[test]
 fn an_unknown_option_is_exit_2_and_under_json_one_error_document_for_every_command() {
     for e in entries() {

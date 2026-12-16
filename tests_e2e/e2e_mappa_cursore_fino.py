@@ -4,6 +4,7 @@ on the panel, light and dark theme), the end tick is small, the label is not bol
 # covers: mzlab/web/mappa.js, mzlab/web/mappa-cursore.js, mzlab/web/mappa-dad-ms.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_add import click_add
 EX = ROOT / "mzlab" / "web" / "esempi"
 M = "E.panels.find(q=>q.type==='map')"
 steps = []
@@ -29,7 +30,7 @@ try:
             pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
             pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
             pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
-            pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, f"!!{M}._mz")
+            pg.click("#opbtn"); ready(pg); click_add(pg, "#np-map", "map"); ready(pg); wait_for_js(pg, f"!!{M}._mz")
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
             pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); ready(pg)
             if wide: wait_for_js(pg, f"!{M}._mz.sp.hidden && !{M}._mz.xc.hidden")

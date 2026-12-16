@@ -58,6 +58,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--table", "feature table"),
     ("--spectrum", "peaks file"),
     ("--request", "request JSON file"),
+    ("--ms1", "MS1"),
     ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
