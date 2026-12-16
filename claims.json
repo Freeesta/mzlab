@@ -16,6 +16,7 @@
   },
   "FIGURE-TIFF-TABLET": {
     "branch": "codex/figure-tiff-tablet",
+    "checkout": "867e42526176488888cef08927a21643",
     "created": 1797435639,
     "expires": 1797464439,
     "lease": 28800,
