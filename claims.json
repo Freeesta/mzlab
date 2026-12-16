@@ -160,5 +160,26 @@
       "tools/tipi/pagina.json"
     ],
     "seen": 1797435783
+  },
+  "ZENODO-AUTHORS": {
+    "branch": "claude/zenodo-authors",
+    "created": 1797436036,
+    "expires": 1797450436,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".zenodo.json",
+      "CHANGELOG.md",
+      "CITATION.cff",
+      "README.md",
+      "codemeta.json",
+      "docs/biotools.json",
+      "docs/manual/about/cite.md",
+      "mzlab/web/lang/en/help-header.js",
+      "tests/test_citazione.py",
+      "tests_e2e/e2e_header.py",
+      "tools/metadati_software.py"
+    ],
+    "seen": 1797436036
   }
 }
