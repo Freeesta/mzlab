@@ -14,13 +14,14 @@
 // The step of a slim package between the whole-file check and the swap: the engine adds the Flash index; what it gives must be the file the catalog names in `full`
 // (the rebuild is deterministic, so this also catches a wrong rebuild). Returns the SHA-256 the sidecar records: the one of the file as installed.
 async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ pkg, /** @type {string} */ newRel, /** @type {() => Promise<void>} */ drop,
-  /** @type {((dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>) | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress) {
+  /** @type {((dir: LibDir, rel: string, pkg: LibPkg) => Promise<void>) | undefined} */ complete, /** @type {((p: any) => void) | undefined} */ onProgress, /** @type {AbortSignal | undefined} */ signal) {
   if (pkg.index !== "rebuild" || !pkg.full) return pkg.sha256;
   const fail = (/** @type {string} */ key, /** @type {object} */ params) => Object.assign(new Error(key), { key, params });
   if (!complete) { await drop(); throw fail("lib.err.needWasm", {}); }
   const n = pkg.pieces.length;
   if (onProgress) onProgress({ id: pkg.id, piece: n, pieces: n, bytes: pkg.size, total: pkg.size, phase: "index" });
   try { await complete(dir, newRel, pkg); } catch (e) { await drop(); throw e; }
+  if (signal && signal.aborted) { await dir.remove(newRel); throw fail("lib.dl.err.cancelled", {}); }   // the verified pieces stay for a retry
   const cf = await dir.file(newRel);
   if (cf.size !== pkg.full.size || (await CARTELLA.sha256Of(cf)) !== pkg.full.sha256) { await drop(); throw fail("lib.dl.err.hash", { what: pkg.id + " index" }); }
   return pkg.full.sha256;
@@ -117,7 +118,7 @@ const SCARICA = (() => {
     const head = await CARTELLA.readHead(nf);
     if (!head) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     if (head.minReader > READER) { await dir.remove(newRel); throw err("lib.dl.err.version", { id: pkg.id }); }
-    const installed = await SCARICA_INDICE(dir, pkg, newRel, drop, complete, onProgress);
+    const installed = await SCARICA_INDICE(dir, pkg, newRel, drop, complete, onProgress, signal);
     if (beforeReplace) await beforeReplace();
     const final = pkg.id + ".mzlib";
     await dir.replace(newRel, final);
