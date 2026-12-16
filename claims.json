@@ -140,6 +140,7 @@
   },
   "MZLIB-SAFE-ADD": {
     "branch": "claude/project-thread-4egud2",
+    "checkout": "7baf9b7b234e4a5c99c8210e87f79c0b",
     "created": 1797383230,
     "expires": 1797394030,
     "lease": 10800,
