@@ -15,6 +15,7 @@
   },
   "DRAW-COPY-WASM": {
     "branch": "codex/draw-copy-wasm",
+    "checkout": "f293321843f44e20af179b64a9878836",
     "created": 1797383779,
     "expires": 1797412579,
     "lease": 28800,
