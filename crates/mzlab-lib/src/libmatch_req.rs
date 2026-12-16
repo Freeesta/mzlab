@@ -106,10 +106,12 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         }
     };
     if ei {
-        let Some(q) = Query::new(0.0, pol, &mz, &it) else {
-            return Ok(MatchResult::empty(&MatchParams::new(exact, frag, mask)).to_json());
-        };
         let p = ei_params(&v, frag, mask, pol)?;
+        let Some(q) = Query::new(0.0, pol, &mz, &it) else {
+            let mut m = MatchParams::new(exact, frag, mask);
+            m.top_compounds = p.top_compounds;
+            return Ok(MatchResult::empty(&m).to_json());
+        };
         return Ok(match_ei(set, &q, &p)?.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);

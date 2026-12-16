@@ -133,3 +133,12 @@ fn nothing_is_found_without_ei_entries_and_a_precursor_is_still_required_otherwi
     let no_prec = format!("{{\"mz\":{:?},\"it\":{:?}}}", A.0, A.1);
     assert!(match_text(&s, &no_prec).is_err());
 }
+
+#[test]
+fn an_ei_request_with_no_usable_peak_keeps_its_top_and_still_refuses_a_bad_setting() {
+    let s = set(&[ei("alpha", "AAAAAAAAAAAAAA", &A, None)]);
+    let ok = match_text(&s, r#"{"ei":true,"mz":[],"it":[],"top":3}"#).unwrap();
+    let v: Value = serde_json::from_str(&ok).unwrap();
+    assert_eq!(v["top_compounds"], 3, "{ok}");
+    assert!(match_text(&s, r#"{"ei":true,"mz":[],"it":[],"ri":"x"}"#).is_err());
+}
