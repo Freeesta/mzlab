@@ -2,7 +2,7 @@
 "use strict";
 // Light mode (docs/agenti/light-mode.md): while it is on, mzLab does no work the user did not ask for: no warm-up of the pointed folder (riscalda.js), no background
 // fill of the service-worker cache (sw.js), no modules or map tiles fetched ahead. Everything still runs when the user asks for it. There is no setting: it follows
-// fixed rules (low battery, data saving, 2 GB of memory or less, 2 cores or fewer); a browser with none of these signals keeps it off.
+// fixed rules (phone workspace, low battery, data saving, 2 GB of memory or less, 2 cores or fewer); a browser with none of these signals keeps it off.
 // Each switch goes to the operation log (state, signal; the entry carries the time). Classic script loaded by shell.js once the engine is ready (and by riscalda.js),
 // the same file in the site and the desktop app.
 (() => {
@@ -14,6 +14,7 @@
   try { localStorage.removeItem(typeof NOMI !== "undefined" ? NOMI.KEY("light") : "mzlab.light"); } catch (_) { /* storage blocked */ }
   /** the first rule that holds, in the order of the table in light-mode.md; "battery" (off) on a battery with charge left, "mains" when the browser gives signals and none holds, "none" when it gives no signal at all */
   function read() {
+    if (document.documentElement.classList.contains("phone-device")) return "phone";
     const c = nav.connection;
     if (c && c.saveData) return "save-data";
     const away = battery && !battery.charging;

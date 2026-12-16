@@ -122,7 +122,7 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
 }
 
 /// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file.
-fn static_cause(c: &str) -> &'static str {
+pub(crate) fn static_cause(c: &str) -> &'static str {
     use mzlab_core::readers as r;
     [
         r::TRUNCATED,

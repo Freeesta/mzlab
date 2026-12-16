@@ -1,6 +1,7 @@
 """«Integrate every peak shown» (the ▾ next to the automatic tool, integra-tutti.js) on a jagged 3200 QTRAP-like MRM file (tools/synthetic_data_jagged.py):
 every peak of the transition shown (three touching peaks, two valleys) in one undoable step, split at the valleys, the page area equal to the engine's, the JSON of the page
 engine (QUALITA.lrAuto, the .wasm) byte for byte the one of `mzlab-cli peak auto-lr` on the same trace, the settings of the dialog reach the engine, and the shape gates of the dialog keep a peak that misses one as forced, with its failed check."""
+# covers: mzlab/web/integra-tutti.js, mzlab/web/integra-valli.js, mzlab/web/integra-originale.js
 import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
@@ -96,6 +97,98 @@ try:
             pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")                        # run() is async: evaluate waits until it has drawn
             assert pg.evaluate(f"{M}.ints.length") == n                                     # a second run adds nothing over the peaks already there
         step("undo removes all peaks, redo preserves originals and another run adds no overlaps", undo_again)
+        def split_history():
+            target = f"{M}.ints[0]"
+            history = f"{target}.peakHistory.revisions"
+            wait_for_js(pg, f"Number.isFinite({target}.area)")
+            pg.evaluate("loadScript('m:integra-valli.js')")
+            pg.evaluate(f"INTVALLI.startManual({M}, {target})")
+            wait_for_js(pg, f"!!{M}.el.querySelector('.ivl-bar')")
+            pg.evaluate(f"""() => {{
+                const p = {M}, it = p.ints[0], x = p.cv.getBoundingClientRect().left;
+                p.cv.dispatchEvent(new MouseEvent('mousedown', {{bubbles:true,clientX:x+p._a.X((it.a+it.b)/2)}}));
+            }}""")
+            wait_for_js(pg, f"!!{M}.el.querySelector('.ivl-mk')")
+            initial = pg.evaluate(history)
+            assert len(initial) == 2 and initial[-1]["details"] == {"gesture": "split", "mode": "manual"}
+            assert initial[-1]["result"]["splits"] == pg.evaluate(f"{target}.splits")
+            def drag(end):
+                pg.evaluate(f"""() => {{
+                    const p = {M}, it = p.ints[0], m = p.el.querySelector('.ivl-mk');
+                    const send = (type, t) => m.dispatchEvent(new PointerEvent(type,
+                        {{pointerId:77,button:0,clientX:p.cv.getBoundingClientRect().left+p._a.X(it.a+(it.b-it.a)*t)}}));
+                    send('pointerdown',0.5); send('pointermove',0.4); send('pointermove',0.3); send('{end}',0.3);
+                }}""")
+            drag("pointercancel")
+            assert pg.evaluate(history) == initial
+            drag("pointerup")
+            moved = pg.evaluate(history)
+            assert len(moved) == 3 and moved[-1]["result"]["splits"] != initial[-1]["result"]["splits"]
+            assert pg.evaluate(f"!!{target}.auto && INTORIGINAL.protectedPeak({target},E.files[0].sha256)")
+            pg.evaluate(f"INTVALLI.cancel({M})")
+            pg.evaluate("HISTORY.undo()")
+            assert pg.evaluate(history) == initial
+            pg.evaluate("HISTORY.redo()")
+            assert pg.evaluate(history) == moved
+            wait_for_js(pg, f"Number.isFinite({target}.area)")
+            pg.evaluate("""async () => {
+                const p = E.panels.find(p => p.type === 'mrm');
+                const key = NOMI.KEY("int.split.depth"), old = localStorage.getItem(key);
+                const original = MANINT.valleys, it = p.ints[0], answers = [];
+                const prior = JSON.stringify([it.splits, it.peakHistory]);
+                MANINT.valleys = () => new Promise(resolve => answers.push(resolve));
+                try {
+                    // draw() paints the proposal asynchronously after each change.
+                    const painted = async ready => {
+                        for (let frame = 0; frame < 120; ++frame) {
+                            if (ready()) return;
+                            await new Promise(requestAnimationFrame);
+                        }
+                        throw Error("Split controls did not update");
+                    };
+                    await INTVALLI.start(p, it);
+                    await painted(() => p.el.querySelector(".ivl-bar [data-depth]"));
+                    const input = p.el.querySelector(".ivl-bar [data-depth]");
+                    const ok = p.el.querySelector(".ivl-bar [data-ok]");
+                    const change = depth => {
+                        input.value = String(depth);
+                        input.dispatchEvent(new Event("change"));
+                    };
+                    const blocked = () => {
+                        INTVALLI.confirm(p);
+                        if (!p._split || !ok.disabled || JSON.stringify([it.splits, it.peakHistory]) !== prior)
+                            throw Error("Unconfirmed valley result committed");
+                    };
+                    change(30); await painted(() => ok.disabled); blocked();
+                    change(40);
+                    answers[1](null); await painted(() => p._split.failed && p.el.querySelector(".ivl-none").textContent !== "…"); blocked();
+                    answers[0]([]); await Promise.resolve(); blocked();
+                    if (p.el.querySelector(".ivl-none").textContent !== I18N.t("canali.batch.error"))
+                        throw Error("Failure presented as no valley");
+                    change(50);
+                    answers[2]([]); await painted(() => !ok.disabled);
+                    if (ok.disabled || p.el.querySelector(".ivl-none").textContent !== I18N.t("int.split.none"))
+                        throw Error("Valid empty proposal unavailable");
+                } finally {
+                    MANINT.valleys = original;
+                    if (old == null) localStorage.removeItem(key); else localStorage.setItem(key, old);
+                    INTVALLI.cancel(p);
+                }
+            }""")
+            assert pg.evaluate(history) == moved
+            for action in ["cancel", "confirm"]:
+                pg.evaluate(f"INTVALLI.start({M}, {target})")
+                wait_for_js(pg, f"!!{M}.el.querySelector('.ivl-mk')")
+                pg.evaluate(f"{M}.el.querySelector('.ivl-mk').dispatchEvent(new KeyboardEvent('keydown',{{key:'Delete'}}))")
+                pg.evaluate(f"INTVALLI.{action}({M})")
+                if action == "cancel":
+                    assert pg.evaluate(history) == moved
+            revisions = pg.evaluate(history)
+            assert len(revisions) == 4 and revisions[-1]["details"]["mode"] == "valleys"
+            assert "splits" not in revisions[-1]["result"] and pg.evaluate(f"!{target}.splits")
+            assert pg.evaluate(f"INTORIGINAL.protectedPeak({target},E.files[0].sha256)")
+            assert pg.evaluate(originals) == first
+        step("split gestures journal once, cancellation and undo preserve the signed original", split_history)
         def dialog():
             bar(pg, ".pnl.mrm", "iall", keep=True)        # a narrow header moves it into «⋯»
             pg.locator("#ctx >> text=" + pg.evaluate("I18N.t('int.menu.params')")).first.click()
@@ -105,10 +198,12 @@ try:
             pg.fill("#bigdlg [data-pk=lrSmooth]", "8"); pg.fill("#bigdlg [data-pk=lrValley]", "25"); pg.select_option("#bigdlg [data-pk=lrSplit]", "1"); pg.click("#pk-ok")
             assert pg.evaluate("[PK.lrSmooth,PK.lrValley,PK.lrSplit]") == [9, 25, 1]                    # an even window goes to the next odd one
             assert pg.evaluate(originals) == first
+            revisions = pg.evaluate(f"{M}.ints[0].peakHistory.revisions")
             saved(pg)
             pg.reload()
             wait_for_js(pg, f"typeof E !== 'undefined' && {M}?._a?.sr?.length && {M}.ints.length === 3", timeout=60000)
             ready(pg)
+            assert pg.evaluate(f"{M}.ints[0].peakHistory.revisions") == revisions
             pg.evaluate("loadScript('m:integra-tutti.js')")  # Load the reader without running another integration.
             assert pg.evaluate(originals) == first
             pg.evaluate(f"(()=>{{{M}.ints=[];const f=QUALITA.lrAuto;window.__p=null;QUALITA.lrAuto=(...a)=>{{window.__p=a[4];QUALITA.lrAuto=f;return f(...a)}}}})()")

@@ -264,3 +264,18 @@ fn clamped_area_overflow_uses_the_unavailable_result() {
     assert_eq!(area(-1e307), "");
     assert!(area(-2.0).contains("\"clamped\":240}"));
 }
+
+#[test]
+fn zero_baseline_distinguishes_unavailable_from_signed_measurements() {
+    let area = |rt: &[f64], y: &[f64]| super::peak_area(rt, y, 0.0, 2.0, 1, &[]);
+    let rt = [0.0, 1.0, 2.0];
+    let zero = [0.0; 3];
+    assert_eq!(area(&[], &[]), "");
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(area(&rt, &[0.0, bad, 0.0]), "");
+        assert_eq!(area(&[0.0, bad, 2.0], &zero), "");
+    }
+    assert!(area(&rt, &zero).contains(r#""area":0,"#));
+    // Triangle of height -2 over two minutes, expressed in intensity seconds.
+    assert!(area(&rt, &[0.0, -2.0, 0.0]).contains(r#""area":-120,"#));
+}

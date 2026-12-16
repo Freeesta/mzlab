@@ -41,3 +41,17 @@ Opening a `.raw` against the vendor's programs (what they show first and why it 
 ## RFR as oracle, and where to beat it
 - **RFR only as oracle**: the RawFileReader license is proprietary: DLL and NuGet package enter no repository, binary, `.wasm` or CI; they are used only on the Mac, in a folder outside the repositories, to write the `scandump/1` dumps with the public API only; never copy or decompile its code. A field that RFR does not expose is omitted, never invented.
 - **Where to beat RFR**: everywhere (native and `.wasm`, files do not leave the computer); speed; robustness (a truncated file opens up to the last whole scan with a warning, no panic under fuzzing); clean labels per reaction (activation, energy with units, stepped NCE, SPS precursors, FAIMS CV); errors with the cause and "Copy diagnosis".
+
+## Peak memory of the `.mzidx` build (RAW-PEAK-MEMORY, #5546)
+Verdict: expected, no defect. The 627 MB of `raw_times` on A-178 was the example itself: it runs every index phase in one process and the allocator keeps what an earlier phase freed. One phase per process (`--only idx|one|scratch|desktop`; every line also shows the phase peak and the size at its end) gives the table. Native, release, 4 vCPU cloud, one run each, index held in memory (`Cursor`), same index bytes in every phase of a file.
+
+| file | MB | peaks | index MB | 3 passes | scratch | desktop (2 threads) |
+|---|---|---|---|---|---|---|
+| A-178 (ion trap DDA) | 62 | 7.04 M | 145.3 | 248 | 201 | 211 |
+| LTQ proteomics | 56 | 4.60 M | 92.9 | 199 | 151 | 162 |
+| MS3 ion trap | 68 | 0.80 M | 19.5 | 68 | 75 | 87 |
+| SPS-MS3 FAIMS Orbitrap | 218 | 8.01 M | 179.9 | 291 | 327 | 337 |
+
+- The peak follows the peak count: the index is about 20 bytes per peak, and the build adds about 14 bytes per peak (3 passes) or 8 (scratch) on top of the index held in memory. The scan table is small (23 MB on A-178). Nothing holds a copy it does not need.
+- Memory budget (`index_threads`, A-178, 1 and 4 threads): the `.mzidx` is the same at every `--cap` (SHA-256 `4880a2a6e3f8de2f`). At 4096 MB the build admits 2 decoders; at 300 MB and below it uses none, with the same 196 MB peak.
+- Browser (Chromium 1280 and 820 px wide, persistent profile, A-178, PSS of all browser processes, one run each): about +410 MB over the idle page at both widths, ready in 2.7 s and 4.4 s. The index goes to OPFS there, so the native table overstates it; the WASM memory does not shrink after the build. Headless emulation, not a tablet.

@@ -37,7 +37,7 @@ Top level, in order: View ▸, Plot ▸, Peak Detection ▸, Peak Purity… (gre
 |---|---|---|---|
 | View ▸ Chromatogram, Spectrum, Map, Ion Map (tick on the current kind) | Turns the active cell into another kind of plot | `+ Chromatogram`, `+ Spectrum`, `+ Map`, 3D map add panels; no in-place switch | Switch the kind of the active panel (small). Ion Map is a map limited to a mass list: part |
 | View ▸ Spectrum List, Scan Header, Scan Filters | Side tabs on the active cell | Scan tool: list, header, filters | none |
-| View ▸ Report ▸ Tune Method, Instrument Method, Sample Information, Status Log, Error Log | Text reports stored in the raw file | Instrument method and instrument log series (`raw log`) yes; no tune method; no separate error log | Tune method and error-log report if the readers expose them |
+| View ▸ Report ▸ Tune Method, Instrument Method, Sample Information, Status Log, Error Log | Text reports stored in the raw file | Instrument method and instrument log series (`raw log`) yes; the error log is already read (`method/1.log`: Method window and `file method`); no tune method | Tune method report if the readers expose it |
 | Plot ▸ Insert, Delete, Move Up, Move Down (last three grey with one plot) | Manages the traces of the cell | Add ion, overlay, remove trace, panel order | none for function |
 | Peak Detection ▸ Settings… | Detection parameters | Peak detection settings | none |
 | Peak Detection ▸ Toggle Detection in This Plot / in All Plots | Detection on or off per plot or for every plot | Integrate automatic/manual/delete per panel | Toggle for all panels at once (small) |
@@ -99,7 +99,7 @@ UI items go to Codex (`agent:codex`); engine, CLI, readers and exports to Claude
 4. Choose smoothing points in the panel: UI (the engine has it).
 5. Fix the chromatogram scale to a value: UI.
 6. Baseline-fit option for a trace, with overlay: engine, CLI, site.
-7. Tune method and error-log report from the raw file: readers, CLI.
+7. Tune method report from the raw file: readers, CLI (the error log is already in `method/1.log`).
 8. Export for AMDIS (GC-MS): export, CLI.
 9. Spectrum labels: threshold in % of the base peak: UI.
 10. Spectrum labels: decimals set on the panel: UI.

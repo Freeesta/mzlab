@@ -19,6 +19,8 @@ pub enum Stat {
 pub enum Fondo {
     /// SNIP baseline of half-width `w` min, outside the initial zone `zd` min (`None` = `ZONE_MIN`).
     Auto { w: f64, zd: Option<f64> },
+    /// Polynomial of `order` pulled under the peaks, `below` percent of the points under the curve, refits until the change is under `tol`.
+    Poly { order: u8, below: f64, tol: f64 },
     /// Level of the stretch `a` (min); `Line` joins the levels of the stretches `a` and `b`.
     Tract {
         stat: Stat,
@@ -120,27 +122,59 @@ pub fn dt_of(x: &[f64]) -> f64 {
     }
 }
 
+/// Shortest run (points) of one exact value that counts as a gap of the signal (valve to waste, empty scan range).
+const GAP_MIN_PTS: usize = 5;
+
+/// Points of the leading and of the trailing run of one exact value, each 0 when shorter than `GAP_MIN_PTS` or when the whole trace is one value.
+fn gap_runs(y: &[f64]) -> (usize, usize) {
+    let n = y.len();
+    let (Some(&first), Some(&last)) = (y.first(), y.last()) else {
+        return (0, 0);
+    };
+    let lead = y.iter().take_while(|&&v| v == first).count();
+    if lead == n {
+        return (0, 0);
+    }
+    let trail = y.iter().rev().take_while(|&&v| v == last).count();
+    let keep = |r: usize| if r >= GAP_MIN_PTS { r } else { 0 };
+    (keep(lead), keep(trail))
+}
+
 /// End time (min) of the initial zone of a trace.
 pub fn zone_end(x: &[f64], zd: Option<f64>) -> f64 {
     x.first().copied().unwrap_or(0.0) + zd.filter(|z| *z >= 0.0).unwrap_or(ZONE_MIN)
 }
 
-/// Automatic baseline: SNIP of window `w` min, centred, computed outside the initial zone (inside it the baseline is the value a window in).
+/// The initial zone of a trace: the chosen length, or the end of the leading constant run (valve to waste) when that is longer.
+pub fn zone_end_of(x: &[f64], y: &[f64], zd: Option<f64>) -> f64 {
+    let z = zone_end(x, zd);
+    match gap_runs(y).0 {
+        0 => z,
+        r => x.get(r).map_or(z, |&t| z.max(t)),
+    }
+}
+
+/// Automatic baseline: SNIP of window `w` min, centred, computed outside the initial zone and outside a trailing constant run
+/// (valve to waste); there the baseline is the value a window in from the live part.
 /// `None` when the trace is too short.
 pub fn auto(x: &[f64], y: &[f64], w: f64, zd: Option<f64>) -> Option<Vec<f64>> {
-    let z = zone_end(x, zd);
+    let z = zone_end_of(x, y, zd);
     let k = x.iter().take_while(|&&t| t < z).count();
-    if x.len() - k <= 5 {
+    let tail = gap_runs(y).1.min(x.len().saturating_sub(k + 6));
+    let e = x.len() - tail;
+    if e - k <= 5 {
         return None;
     }
-    let (xs, ys) = (&x[k..], &y[k..]);
+    let (xs, ys) = (&x[k..e], &y[k..e]);
     let w = if w != 0.0 { w } else { 1.0 };
     let h = ((w / dt_of(xs) / 2.0).round()).max(2.0) as usize;
     let bl = snip_baseline(ys, h);
     let up = lift(ys, &bl);
     let b: Vec<f64> = bl.iter().map(|v| v + up).collect();
     let mut out = vec![b[h.min(b.len() - 1)]; k];
+    let end = b[b.len() - 1 - h.min(b.len() - 1)];
     out.extend(b);
+    out.resize(x.len(), end);
     Some(out)
 }
 
@@ -202,7 +236,18 @@ pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
                 y: y.iter().zip(&bl).map(|(v, b)| v - b).collect(),
                 levels: None,
                 baseline: Some((lo, hi)),
-                zone_end: Some(zone_end(x, zd)),
+                zone_end: Some(zone_end_of(x, y, zd)),
+            })
+        }
+        Fondo::Poly { order, below, tol } => {
+            let bl = crate::trace_fondo_poly::poly_baseline(x, y, order as usize, below, tol)?;
+            let lo = bl.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = bl.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            Some(Corrected {
+                y: y.iter().zip(&bl).map(|(v, b)| v - b).collect(),
+                levels: None,
+                baseline: Some((lo, hi)),
+                zone_end: None,
             })
         }
         Fondo::Tract {

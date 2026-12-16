@@ -23,8 +23,8 @@ try:
         for w, h, touch in ((1440, 900, False), (1024, 600, False), (390, 844, True)):
             tag = f"{w}x{h}" + (" touch" if touch else "")
             pg = r.page(p, touch=touch, viewport={"width": w, "height": h}, **({"is_mobile": True} if touch else {}))
-            if touch:      # a phone-sized window gets the card first: the user opens the full program anyway
-                pg.wait_for_selector("#phone:not([hidden])"); pg.click("#phopen"); pg.wait_for_function("window.qqReady===true", timeout=60000)
+            if touch:      # exercise the full workspace at a forced portrait width
+                pg.goto(f"http://127.0.0.1:{r.port}/?telefono=0"); pg.wait_for_function("window.qqReady===true", timeout=60000)
             stage(pg, [mz(FILES[0]), mz(FILES[4])]); pg.click("text=Load data"); ready(pg)
             open_kind(pg, "full"); ready(pg)
             if pg.is_visible("#sb-x"): close_side(pg)      # on a phone the file list is a full-width sheet over the charts

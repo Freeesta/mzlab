@@ -63,7 +63,9 @@ fn ms2_scans(f: &Path) -> Result<(u64, u64, u64)> {
 }
 
 fn catalogue_error(what: &str, e: impl std::fmt::Display) -> Error {
-    Error::new("err.file.index").with("detail", format!("{what}: {e}"))
+    Error::new("err.cli.libdefault.catalogue")
+        .with("what", what)
+        .with("detail", e.to_string())
 }
 
 /// The catalogue text: a file, or one GET of an https address with a time limit (not on WASI, which has no network client).
@@ -87,10 +89,7 @@ fn remote(what: &str) -> Result<String> {
 
 #[cfg(target_family = "wasm")]
 fn remote(what: &str) -> Result<String> {
-    Err(catalogue_error(
-        what,
-        "an https catalogue needs the native build; give a file",
-    ))
+    Err(Error::new("err.cli.libdefault.https").with("what", what))
 }
 
 fn counts_of(files: &[PathBuf]) -> Result<Counts> {
@@ -121,8 +120,7 @@ fn run_with(p: &Parsed) -> Result<String> {
         "{{\"files\":{},\"pos\":{},\"neg\":{},\"unknown\":{},\"gc_ei\":{}}}",
         c.files, c.pos, c.neg, c.unknown, c.gc_ei
     );
-    pick_json(&cat, &counts)
-        .map_err(|e| Error::new("err.file.index").with("detail", format!("catalogue: {e}")))
+    pick_json(&cat, &counts).map_err(|e| catalogue_error("catalogue", e))
 }
 
 pub fn run(args: Vec<String>) -> Outcome {

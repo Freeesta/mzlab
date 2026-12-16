@@ -93,8 +93,75 @@ fn panel(v: &Value, at: &str, n: &mut Notes) {
     }
 }
 
+/// Why a panel cannot be shown on a file, as a stable code (`layout_check/1` `files[].panels[].reason`).
+fn lacks(panel: &Value, channels: &[Value]) -> Option<&'static str> {
+    fn fam(c: &Value) -> &str {
+        c.get("family").and_then(Value::str).unwrap_or("")
+    }
+    // UV and detector channels open spectra too, but a mass spectrum or an XIC needs the mass spectrometer's scans
+    let spectra = |c: &Value| {
+        c.get("has_spectra").and_then(Value::bool) == Some(true) && !matches!(fam(c), "uv" | "an")
+    };
+    let trace = panel
+        .get("trace")
+        .and_then(Value::str)
+        .filter(|t| !t.is_empty());
+    if let Some(t) = trace
+        && !channels
+            .iter()
+            .any(|c| c.get("id").and_then(Value::str) == Some(t))
+    {
+        return Some("no_trace");
+    }
+    match panel.get("type").and_then(Value::str) {
+        Some("chrom") if channels.is_empty() => Some("no_trace"),
+        Some("mrm") if !channels.iter().any(|c| matches!(fam(c), "srm" | "sim")) => Some("no_mrm"),
+        Some("spec" | "xic") if !channels.iter().any(spectra) => Some("no_spectra"),
+        Some("map")
+            if !channels.iter().any(|c| {
+                spectra(c) && c.get("ms_level").and_then(Value::f64).unwrap_or(0.0) <= 1.0
+            }) =>
+        {
+            Some("no_full_scan")
+        }
+        _ => None,
+    }
+}
+
+/// `files[]` of the check: for each file given with `--data` (its name and its `channels/1` text), which panels of the layout it can show. A panel it cannot show
+/// is `skipped` with a reason, never an error.
+fn applies(panels: &[Value], files: &[(String, String)]) -> Value {
+    let rows = files.iter().map(|(name, ch)| {
+        let ch = json::parse(ch.as_bytes()).ok();
+        let list = ch
+            .as_ref()
+            .map_or(&[][..], |c| c.get("channels").map_or(&[][..], Value::arr));
+        let rows = panels.iter().enumerate().map(|(i, p)| {
+            let why = lacks(p, list);
+            let o = Obj::new()
+                .put("panel", int(i64::try_from(i).unwrap_or(0)))
+                .put(
+                    "type",
+                    text(p.get("type").and_then(Value::str).unwrap_or("")),
+                )
+                .put("skipped", Value::Bool(why.is_some()));
+            o.put("reason", text(why.unwrap_or(""))).done()
+        });
+        Obj::new()
+            .put("file", text(name))
+            .put("panels", Value::Arr(rows.collect()))
+            .done()
+    });
+    Value::Arr(rows.collect())
+}
+
 /// The `layout_check/1` document of the bytes of a layout file. `err.layout.notLayout` when they are not JSON or do not say `layout/1`.
 pub fn check(bytes: &[u8]) -> Result<(String, bool)> {
+    check_files(bytes, &[])
+}
+
+/// `check` plus, for each `(file name, channels/1 text)` given, which panels apply to that file (`files[]`, absent when no file is given).
+pub fn check_files(bytes: &[u8], files: &[(String, String)]) -> Result<(String, bool)> {
     let v = json::parse(bytes)
         .map_err(|_| Error::new("err.layout.notLayout").with("detail", "not JSON"))?;
     if v.get("schema").and_then(Value::str) != Some("layout/1") {
@@ -132,7 +199,7 @@ pub fn check(bytes: &[u8]) -> Result<(String, bool)> {
         .problems
         .iter()
         .map(|(k, p)| Obj::new().put("key", text(k)).put("place", text(p)).done());
-    let doc = Obj::new()
+    let mut doc = Obj::new()
         .put("schema", text("layout_check/1"))
         .put("ok", Value::Bool(ok))
         .put(
@@ -155,9 +222,29 @@ pub fn check(bytes: &[u8]) -> Result<(String, bool)> {
             "unknown",
             Value::Arr(n.unknown.iter().map(|u| text(u)).collect()),
         )
-        .put("problems", Value::Arr(problems.collect()))
-        .done();
-    Ok((write(&doc), ok))
+        .put("problems", Value::Arr(problems.collect()));
+    if !files.is_empty() {
+        doc = doc.put("files", applies(panels, files));
+    }
+    Ok((write(&doc.done()), ok))
+}
+
+/// The site's and the app's route `layout_check` (`lr_layout_check`): `{"layout": TEXT, "files": [{"name": N, "channels": TEXT}]}` in (`files` is optional), the same
+/// `layout_check/1` text as `mzlab-cli layout check [--data FILE...]` out. Whether the layout has problems is in the text (`ok`), not an error.
+pub fn route(body: &str) -> Result<String> {
+    let v = json::parse(body.as_bytes())
+        .map_err(|_| Error::new("err.layout.notLayout").with("detail", "request is not JSON"))?;
+    let layout = v.get("layout").and_then(Value::str).unwrap_or("");
+    let files: Vec<(String, String)> = v
+        .get("files")
+        .map_or(&[][..], Value::arr)
+        .iter()
+        .map(|f| {
+            let at = |k| f.get(k).and_then(Value::str).unwrap_or("").to_string();
+            (at("name"), at("channels"))
+        })
+        .collect();
+    check_files(layout.as_bytes(), &files).map(|(t, _)| t)
 }
 
 #[cfg(test)]

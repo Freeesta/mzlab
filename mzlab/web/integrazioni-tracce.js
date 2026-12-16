@@ -56,8 +56,22 @@ async function fetchMissing(miss) {
     } catch (_) { /* build() below checks which sources are still required */ }
   }
 }
-/** What decides a new table: the windows, the samples and a cheap fingerprint of each trace (a smoothing or an other ion changes it). */
-const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.time, e.conc, e.cunit, e.trs.map(x => [x.panel, x.label, x.unit, x.s.x.length, x.s.y.reduce((a, v) => a + v, 0)])])]);
+// Both axes can change in place. Mix both words of each sample in order,
+// using one shared 8-byte buffer instead of copying the trace on each refresh.
+const sample = new Float64Array(1), words = new Uint32Array(sample.buffer);
+function fingerprint(values) {
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < values.length; i++) {
+    sample[0] = Number.isFinite(values[i]) ? values[i] : NaN;
+    a = Math.imul(a ^ words[0], 16777619);
+    a = Math.imul(a ^ words[1], 16777619);
+    b = Math.imul(b ^ words[1], 0x85ebca6b);
+    b = Math.imul((b >>> 13 | b << 19) ^ words[0], 0xc2b2ae35);
+  }
+  return [values.length, a, b];
+}
+const sigOf = b => JSON.stringify([G.MANINT.opts(), b.wins, b.signals, b.files.map(e => [e.name, e.time, e.conc, e.cunit,
+  e.trs.map(x => [x.panel, x.label, x.unit, fingerprint(x.s.x), fingerprint(x.s.y)])])]);
 const filesJson = b => JSON.stringify(b.files.map(e => ({ name: e.name, time: e.time, ...(e.conc != null ? { conc: e.conc, conc_unit: e.cunit } : {}),
   transitions: e.trs.map(x => ({ panel: x.panel, label: x.label, unit: x.unit, rt: Array.from(x.s.x), y: Array.from(x.s.y) })) })));
 
@@ -68,18 +82,23 @@ async function sync() {
     await fetchMissing(b.miss);
     b = build();
     // Check before comparing signatures: the visible subset may match the last complete table.
-    if (b.miss.length) { st.sig = ""; st.csv = ""; st.recs = []; return null; }
+    if (b.miss.length) { ++st.busy; st.sig = ""; st.csv = ""; st.recs = []; return null; }
   }
   const sig = sigOf(b);
   if (sig === st.sig) { st.recs = b.recs; return false; }
   st.sig = sig; st.recs = b.recs;
   const n = ++st.busy;
-  if (!b.wins.length) { st.csv = ""; return true; }
+  st.csv = "";
+  if (!b.wins.length) return true;
+  let csv = "";
   try {
     const r = await fetch("api/mantraces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ files: filesJson(b), windows: G.MANINT.wrap(JSON.stringify(b.wins)), sums: false }) });
-    if (n === st.busy) st.csv = r.ok ? await r.text() : "";
-  } catch (_) { if (n === st.busy) st.csv = ""; }
-  if (!st.csv) { st.sig = ""; return null; }
+    if (r.ok && n === st.busy) csv = await r.text();
+  } catch (_) { /* Leave this measurement unavailable and retry on the next refresh. */ }
+  // Reading the response body can finish after another edit, even after a clear.
+  if (n !== st.busy) return false;
+  if (!csv) { st.sig = ""; return null; }
+  st.csv = csv;
   return true;
 }
 

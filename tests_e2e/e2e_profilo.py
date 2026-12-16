@@ -19,12 +19,39 @@ r = Run(port=8884, wd="/tmp/wd84")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
+        pg.wait_for_function("window.qqReady")
+
+        def profile_note():
+            # A tiny mixed-mode file can have profile MS1 and centroid MS2 scans.
+            pg.evaluate("""() => {
+                ST.files = [{name: "test.mzML", kind: "full", size: 1024, use: true, type: "sample",
+                             hr: true, hr_profile: true, spectrum_mode: "mixed", polarity: "pos", time: 0}];
+                renderFiles(); syncWork(true);
+            }""")
+            try:
+                pg.wait_for_selector("#hrnote summary")
+                assert pg.inner_text("#flist .samphead b") == "1 sample"
+                assert pg.is_visible("#modenote") and not pg.is_visible("#hrnote code")
+                pg.locator("#hrnote summary").press("Enter")
+                assert pg.is_visible("#hrnote code")
+                pg.evaluate("() => { ST.files[0].use = false; modeNote(); }")
+                assert not pg.is_visible("#hrnote") and not pg.is_visible("#modenote")
+                pg.evaluate("() => { ST.files[0].use = true; modeNote(); }")
+                assert pg.is_visible("#hrnote") and not pg.is_visible("#hrnote code")
+                pg.evaluate("""() => {
+                    Object.assign(ST.files[0], {hr_profile: false, size: 500000000, spectrum_mode: 'centroid'});
+                    modeNote();
+                }""")
+                assert not pg.is_visible("#hrnote") and not pg.is_visible("#modenote")
+            finally:
+                pg.evaluate("() => { ST.files = []; renderFiles(); syncWork(true); }")
+        step("only selected HR profiles show optional conversion, independent of size", profile_note)
         pg.set_input_files("#pick", [str(D / "P_FullMass-t15.mzML")]); pg.wait_for_timeout(1000)
         assert pg.evaluate("document.querySelector('#modenote').hidden"), "one format only: no note"
         pg.set_input_files("#pick", [str(D / "P_FullMass-t15.mzML"), str(D / "C_FullMass-t15.mzML")]); pg.wait_for_timeout(1200)
         def note():
             assert not pg.evaluate("document.querySelector('#modenote').hidden"), "profile + centroid: the note appears"
-            assert "are not comparable" in pg.inner_text("#modenote")
+            assert "not directly comparable" in pg.inner_text("#modenote")
         step("mixed formats: the note on the loading screen", note)
         pg.click("text=Load data"); ready(pg)
         pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse(); redrawAll()"); ready(pg)      # a low-resolution list opens only its first file
@@ -69,6 +96,17 @@ try:
             assert pg.evaluate("async u => (await (await fetch(u)).json()).auto_merge", u) is True, "the route states it too"
         step("centroid file: merged by the engine (auto), stated, merge=0 opts out", centroid)
         pg.screenshot(path=SH + "profilo.png")
+        def empty_after_removal():
+            pg.click("#addf")
+            pg.wait_for_selector("#wtable")
+            pg.evaluate("removeAllFiles()")
+            wait_for_js(pg, "E.files.every(f => f.gone) && document.querySelector('#wtable').hidden", 5000)
+            assert pg.is_visible("#drop") and not pg.is_visible("#backwork")
+            mod = "Meta" if pg.evaluate("/Mac/.test(navigator.platform)") else "Control"
+            pg.keyboard.press(f"{mod}+z")
+            wait_for_js(pg, "E.files.some(f => !f.gone) && !document.querySelector('#wtable').hidden", 5000)
+            assert pg.is_visible("#modenote")
+        step("remove all restores the landing during undo and undo restores the mixed table", empty_after_removal)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300])); r.close()

@@ -2,6 +2,8 @@
 
 The Drawing view holds the Ketcher chemical editor, for molecules, fragments and transformation pathways.
 
+![The Drawing view with one structure, its formula and exact mass under it, and the analysis cards on the left](../img/draw.png)
+
 ## What it adds to Ketcher
 
 - The formula and the monoisotopic mass under each structure.

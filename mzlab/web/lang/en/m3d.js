@@ -5,6 +5,8 @@ I18N.add("en", {
   "casc.n": "Channels",
   "casc.bg": "Background taken away",
   "casc.rt": "RT (min)",
+  "casc.png": "PNG",
+  "casc.svg": "SVG",
   "casc.found": "{n} m/z with signal in the region, lowest m/z at the bottom; the m/z is written on the left, the height on the right",
   "casc.none": "No m/z with signal in this region",
   "casc.canvas": "Chromatogram cascade: one trace over retention time for each m/z with real signal",

@@ -50,6 +50,14 @@ try:
                     wait_for_js(pg, "document.readyState === 'complete'", 60000); frames(pg, 3)
                     assert pg.evaluate("I18N.lang") == lang
                     assert sizes.get(f"{lang}.js", 0) < 64000 and sizes.get(f"{lang}-resto.js", 0) > 100000, ({k: sizes.get(k) for k in (f"{lang}.js", f"{lang}-resto.js")}, len(sizes))      # first part small, the rest fetched
+                    if size == "phone":
+                        pg.wait_for_selector("#rotate-phone", state="visible")
+                        assert not pg.evaluate(STATIC), "untranslated portrait text"
+                        assert pg.locator("#rotate-title").inner_text() == pg.evaluate("I18N.t('phone.rotate')")
+                        viewport = kw["viewport"]
+                        pg.set_viewport_size({"width": viewport["height"], "height": viewport["width"]})
+                        pg.wait_for_selector("#rotate-phone", state="hidden")
+                        pg.wait_for_selector('#nav button[data-v="data"]', state="visible")
                     views = pg.evaluate("[...document.querySelectorAll('#nav button')].filter(b => b.offsetParent).map(b => b.dataset.v)")
                     for v in views:
                         pg.click(f'#nav button[data-v="{v}"]'); frames(pg, 3)

@@ -69,7 +69,6 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
             <div id="uip-bug" hidden></div>
             ${C.bugRow(I18N.t("settings.g.sug"), I18N.t("settings.g.sug.tip"), "sug")}
             <div id="uip-sug" hidden></div>
-            ${link("mail", I18N.t("help.header.email"), "mailto:federico.cristaudo@unito.it?subject=mzLab%20research", I18N.t("help.header.research"))}
           </div>
         </details>
         <details class="hp-cite"><summary class="ir">${ico("quote")}${I18N.t("help.header.references")}${ico("down")}</summary>

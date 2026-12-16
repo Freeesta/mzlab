@@ -15,7 +15,7 @@ const b64f = (/** @type {string} */ s) => { const bin = atob(s), u = new Uint8Ar
 export function paint(cv, j, w, h) {
   const d = window.devicePixelRatio || 1; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
   const g = /** @type {CanvasRenderingContext2D} */ (cv.getContext("2d")); g.setTransform(d, 0, 0, d, 0, 0);
-  const css = getComputedStyle(cv), ink = css.color, line = css.getPropertyValue("--line") || "#888", acc = css.getPropertyValue("--accent") || ink;
+  const css = getComputedStyle(cv), ink = css.color, line = css.getPropertyValue("--line") || ink, acc = css.getPropertyValue("--accent") || ink;
   g.clearRect(0, 0, w, h); g.font = "12px sans-serif"; g.textBaseline = "middle";
   /** @type {{mz: number, height: number, tr: Float32Array}[]} */
   const ch = j.channels.map((/** @type {Record<string, any>} */ c) => ({ mz: c.mz, height: c.height, tr: b64f(c.data) }));
@@ -53,7 +53,7 @@ export function open(p, opener) {
   const f = a.f, lv = f.lv || 1, hr = !!(window.HR && HR.isHr(f, lv)), st = { n: 15, bg: true };
   const dlg = document.createElement("dialog"); dlg.className = "casc"; dlg.setAttribute("aria-label", T("casc.title"));
   dlg.innerHTML = h`<div class="casc-bar"><b>${T("casc.title")}</b><label>${T("casc.n")} <input data-c="n" class="mzf" type="number" min="1" max="100" value="${st.n}" aria-label="${T("casc.n")}"></label>` +
-    h`<label><input type="checkbox" data-c="bg"${raw(st.bg ? " checked" : "")}> ${T("casc.bg")}</label><button data-c="png">PNG</button><button data-c="svg">SVG</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
+    h`<label><input type="checkbox" data-c="bg"${raw(st.bg ? " checked" : "")}> ${T("casc.bg")}</label><button data-c="png">${T("casc.png")}</button><button data-c="svg">${T("casc.svg")}</button><button data-c="close">${T("m3d.close")} (Esc)</button></div>` +
     h`<div class="casc-msg muted" role="status"></div><canvas class="casc-cv" aria-label="${T("casc.canvas")}"></canvas>`;
   document.body.appendChild(dlg);
   const Q = (/** @type {string} */ k) => /** @type {any} */ (dlg.querySelector(`[data-c="${k}"]`)), cv = /** @type {HTMLCanvasElement} */ (dlg.querySelector(".casc-cv")), msg = /** @type {HTMLElement} */ (dlg.querySelector(".casc-msg"));

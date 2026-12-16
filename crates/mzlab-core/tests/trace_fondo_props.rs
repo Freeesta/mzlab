@@ -114,3 +114,33 @@ fn the_front_is_found_and_does_not_lift_the_baseline() {
         "too short: no baseline"
     );
 }
+
+/// Valve to waste: exact zeros for the first minute and the last 40 s, a floor of ~25 000 with noise, a slow drift down and a peak.
+fn divert_trace() -> (Vec<f64>, Vec<f64>) {
+    let n = 1100;
+    let x: Vec<f64> = (0..n).map(|i| i as f64 * 0.05).collect();
+    let noise = |i: usize| ((i as f64 * 12.9898).sin() * 43758.5453).fract();
+    let y = (0..n)
+        .map(|i| {
+            if !(20..n - 12).contains(&i) {
+                return 0.0;
+            }
+            let peak = 4.0e5 * (-(((i as f64) - 400.0) / 6.0).powi(2) / 2.0).exp();
+            25_000.0 + 2_000.0 * noise(i) - i as f64 * 8.0 + peak
+        })
+        .collect();
+    (x, y)
+}
+
+#[test]
+fn auto_background_leaves_the_divert_zeros_out() {
+    let (x, y) = divert_trace();
+    let c = apply(&x, &y, &Fondo::Auto { w: 1.0, zd: None }).unwrap();
+    assert!(c.zone_end.unwrap() >= 1.0, "zone ends at {:?}", c.zone_end);
+    let (lo, hi) = c.baseline.unwrap();
+    assert!(lo > 10_000.0 && hi < 60_000.0, "baseline {lo}..{hi}");
+    // Away from the peak the corrected trace sits around 0, not at the floor.
+    let mid: f64 = c.y[600..900].iter().sum::<f64>() / 300.0;
+    assert!(mid.abs() < 5_000.0, "mean {mid}");
+    assert_eq!(c.y.len(), y.len());
+}

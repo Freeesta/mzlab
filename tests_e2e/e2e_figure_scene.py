@@ -114,7 +114,44 @@ CHECK = """async zoom => {
 }"""
 
 
+def reopen_svg(page, preview):
+    # A fresh offline context cannot borrow the app's cache, styles or fonts.
+    url = "https://figure.invalid/figure.svg"
+    data = bytes(page.evaluate("async () => [...new Uint8Array(await savedSvg.blob.arrayBuffer())]"))
+    context = page.context.browser.new_context(offline=True, service_workers="block", viewport=page.viewport_size)
+    try:
+        requests = []
+        tab = context.new_page()
+        tab.on("request", lambda req: requests.append(req.url))
+        tab.route(url, lambda route: route.fulfill(body=data, content_type="image/svg+xml"))
+        tab.goto(url)
+        scene = tab.evaluate("""async () => {
+            await document.fonts.ready;
+            const svg = document.documentElement, box = svg.viewBox.baseVal;
+            const paths = [...svg.querySelectorAll('polyline')];
+            return {
+                labels: [...svg.querySelectorAll('text')].map(t => t.textContent),
+                points: paths.map(p => p.getAttribute('points')),
+                inside: paths.every(p => [...p.points].every(({x,y}) =>
+                    x >= 0 && y >= 0 && x <= box.width && y <= box.height)),
+                drawn: paths.some(p => p.getTotalLength() > 0)
+            };
+        }""")
+        assert scene["labels"] == [t.text or "" for t in preview.findall("{*}text")]
+        assert scene["points"] == [p.get("points") for p in preview.findall("{*}polyline")]
+        assert scene["inside"] and scene["drawn"]
+        assert requests == [url]
+    finally:
+        context.close()
+
+
 def export_svg(page, labels, touch):
+    snapshot = """async () => {
+        const {captureSpectrum} = await import('/static/figure-scene.js');
+        return JSON.stringify(captureSpectrum(E.panels.find(p => p.type === 'spec')));
+    }"""
+    before = page.evaluate(snapshot)
+    assert before != "null"
     page.evaluate("""async () => {
         const {openSpectrumFigure} = await import('/static/figure-preview.js');
         const p = E.panels.find(q => q.type === 'spec');
@@ -151,6 +188,8 @@ def export_svg(page, labels, touch):
     assert page.evaluate("savedSvg.name") == "figure.svg"
     assert page.evaluate("savedSvg.blob.text()") == final
     dialog.wait_for(state="detached")
+    reopen_svg(page, root)
+    assert page.evaluate(snapshot) == before
 
 
 def export_pdf(page, labels, touch):

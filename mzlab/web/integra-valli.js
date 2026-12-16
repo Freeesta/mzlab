@@ -4,6 +4,7 @@
 // removes one), then Split keeps them on the record (`it.splits`, undoable, saved) or Esc / Cancel drops them. A split record shows its drop lines
 // from the baseline to the trace (`paint`, on the canvas); the table gives one row per part (integrazioni-manuali.js). «Split by hand» (`startManual`) is the same
 // drop lines placed by a click at the time under the pointer (a thin guide follows it), kept at once (one undo step per click, drag, key) until Esc. Loaded by integra-estremi.js.
+import { commitEdit } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -36,12 +37,39 @@ async function startManual(p, it) {
   p._split = { it, ts: it.splits ? [...it.splits] : [], depth: 0, tok: 0, none: false, focus: false, manual: true };
   p.isel = it.id; setActive(p); draw(p);
 }
-/** Keeps the markers of the manual mode on the record (sorted, inside the window) and draws the panel again: labels and table follow. @param {Bag} p */
-function live(p) {
-  const sp = p._split; if (!sp) return;
-  const ts = [...new Set(sp.ts)].filter(t => t > lo(sp.it) && t < hi(sp.it)).sort((x, y) => x - y);
-  if (ts.length) sp.it.splits = ts; else delete sp.it.splits;
-  draw(p); uiSave();
+/** A drop line partitions the same measured window. Journal the split without
+ * replacing the live record or discarding its signed area, gate, S/N or method.
+ * Only windows with an existing history have a verified source.
+ * @param {Bag} p @param {Bag} sp @param {boolean} [push] */
+function saveSplit(p, sp, push = true) {
+  const it = sp.it;
+  if (!p.ints.includes(it)) return;
+  const ts = [...new Set(sp.ts)].filter(t => t > lo(it) && t < hi(it)).sort((x, y) => x - y);
+  if (JSON.stringify(ts) === JSON.stringify(it.splits || [])) return;
+  const draft = { ...it };
+  if (ts.length) draft.splits = ts; else delete draft.splits;
+  if (it.peakHistory) {
+    const details = sp.manual ? { gesture: "split", mode: "manual" } : { gesture: "split", mode: "valleys", depthPercent: sp.depth };
+    try {
+      const trace = traceOf(p, it);
+      if (p._cmp || !trace || INTBASE.area(p, trace, it).wait) throw new Error("Pending integration edit");
+      draft.peakHistory = commitEdit(it, draft, E.files[it.k]?.sha256 || "", details).peakHistory;
+    } catch {
+      sp.ts = [...(it.splits || [])];
+      nearMsg(T("int.cmp.fail"));
+      return;
+    }
+  }
+  if (push) pushIh(p);
+  if (it.peakHistory) it.peakHistory = draft.peakHistory;
+  if (ts.length) it.splits = ts; else delete it.splits;
+  uiSave();
+}
+/** @param {Bag} p @param {boolean} [push] */
+function live(p, push = true) {
+  if (!p._split) return;
+  saveSplit(p, p._split, push);
+  draw(p);
 }
 /** The trace time a pointer at client x means in the manual mode: the point of the trace nearest to it, null outside the window. @param {Bag} p @param {number} cx */
 function pick(p, cx) {
@@ -62,23 +90,38 @@ document.addEventListener("mousemove", e => { for (const p of E.panels) if (p._s
 document.addEventListener("mousedown", e => {
   const p = e.button === 0 && !e.shiftKey ? manualPanel(e.target) : undefined, t = p && pick(p, e.clientX); if (!p || t == null) return;
   e.stopPropagation(); e.preventDefault();                                   // a click here places a line: no drag, no cursor move
-  pushIh(p); p._split.ts.push(t); p._split.focus = p._split.ts.length - 1; live(p);
+  if (p._split.ts.includes(t)) return;
+  p._split.ts.push(t); p._split.focus = p._split.ts.length - 1; live(p);
 }, true);
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; const p = E.panels.find((/** @type {Bag} */ q) => q._split && q._split.manual); if (p) { e.preventDefault(); e.stopPropagation(); cancel(p); } }, true);
 
+/** @param {Bag} it */
+const splitKey = it => JSON.stringify([it.key, it.a, it.b, it.bm, it.bl, it.base, it.splits]);
 /** The engine's drop lines at the depth of the bar; the last answer wins. @param {Bag} p */
 async function ask(p) {
   const sp = p._split; if (!sp) return;
-  const tok = ++sp.tok, v = await G.MANINT.valleys(sp.it, sp.depth / 100);
+  const tok = ++sp.tok;
+  sp.key = splitKey(sp.it);
+  // Never attach the previous markers to the new depth. Only an explicit
+  // empty result can propose removing all the saved lines.
+  sp.pending = true; sp.failed = false; sp.none = false; sp.ts = [];
+  draw(p);
+  let v;
+  try { v = await G.MANINT.valleys(sp.it, sp.depth / 100); }
+  catch (_) { v = null; }
   if (p._split !== sp || tok !== sp.tok) return;
-  sp.ts = Array.isArray(v) ? v : []; sp.none = Array.isArray(v) && !v.length; draw(p);
+  sp.pending = false;
+  sp.failed = sp.key !== splitKey(sp.it) || !Array.isArray(v) ||
+    !v.every(t => Number.isFinite(t) && t > lo(sp.it) && t < hi(sp.it));
+  if (!sp.failed) { sp.ts = v; sp.none = !v.length; }
+  draw(p);
 }
 /** Split keeps the drop lines on the record (none: the record is whole again); undoable. @param {Bag} p */
 function confirm(p) {
   const sp = p._split; if (!sp) return;
-  const ts = [...new Set(sp.ts)].filter(t => t > lo(sp.it) && t < hi(sp.it)).sort((x, y) => x - y), was = JSON.stringify(sp.it.splits || []);
+  if (sp.pending || sp.failed || (sp.key && sp.key !== splitKey(sp.it))) return;
   p._split = null;
-  if (JSON.stringify(ts) !== was) { pushIh(p); if (ts.length) sp.it.splits = ts; else delete sp.it.splits; uiSave(); }
+  saveSplit(p, sp);
   draw(p); focusPanel(p);
 }
 /** @param {Bag} p */
@@ -88,18 +131,41 @@ const focusPanel = (/** @type {Bag} */ p) => { try { p.cv.focus({ preventScroll:
 /** One marker: a slider over the plot, its line from top to bottom. @param {Bag} p */
 function marker(p) {
   const n = /** @type {HTMLButtonElement & Bag} */ (document.createElement("button")); n.type = "button"; n.className = "ivl-mk"; n.setAttribute("role", "slider");
-  const set = (/** @type {number} */ t) => { const sp = p._split; if (!sp) return; if (sp.manual && !n._pushed) { pushIh(p); n._pushed = true; } sp.ts[n._i] = t; if (sp.manual) live(p); else sync(p); };   // by hand: one undo step per drag or key
+  const set = (/** @type {number} */ t) => {
+    const sp = p._split; if (!sp || sp.ts[n._i] === t) return;
+    sp.ts[n._i] = t;
+    // A tracked drag previews only the marker. The final position gets one
+    // undo frame and one revision on release, even after many pointer moves.
+    if (!sp.manual || n._drag) sync(p);
+    else { live(p, !n._pushed); n._pushed = true; }
+  };
   const at = (/** @type {PointerEvent} */ ev) => { const s = p._split && traceOf(p, p._split.it); if (!s) return null; const [i0, i1] = inner(s, p._split.it), i = Math.min(i1, Math.max(i0, nearIdx(s.x, xOf(p, ev.clientX - p.cv.getBoundingClientRect().left)))); return s.x[i]; };
-  n.addEventListener("pointerdown", ev => { if (ev.button > 0) return; ev.preventDefault(); n._pushed = false; ev.stopPropagation(); try { n.setPointerCapture(ev.pointerId); } catch (_) { /* events still arrive */ } n.classList.add("on"); n.focus(); });
-  n.addEventListener("pointermove", ev => { if (!n.classList.contains("on")) return; const t = at(ev); if (t != null) set(t); });
-  const end = () => n.classList.remove("on");
-  n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end);
+  n.addEventListener("pointerdown", ev => {
+    if (ev.button > 0 || n._pointer != null) return;
+    n._pointer = ev.pointerId;
+    ev.preventDefault(); ev.stopPropagation(); n._pushed = false;
+    const sp = p._split;
+    if (sp?.manual && sp.it.peakHistory) n._drag = { sp, ts: [...sp.ts] };
+    try { n.setPointerCapture(ev.pointerId); } catch (_) { /* events still arrive */ }
+    n.classList.add("on"); n.focus();
+  });
+  n.addEventListener("pointermove", ev => { if (n._pointer !== ev.pointerId || !n.classList.contains("on")) return; const t = at(ev); if (t != null) set(t); });
+  const end = (/** @type {PointerEvent} */ ev) => {
+    if (n._pointer !== ev.pointerId) return;
+    n._pointer = null;
+    n.classList.remove("on");
+    const drag = n._drag; n._drag = null;
+    if (!drag || p._split !== drag.sp) return;
+    if (ev.type === "pointerup") live(p);
+    else { drag.sp.ts = drag.ts; sync(p); }
+  };
+  n.addEventListener("pointerup", end); n.addEventListener("pointercancel", end); n.addEventListener("lostpointercapture", end);
   n.addEventListener("keydown", ev => {
     const sp = p._split; if (!sp || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const k = ev.key, s = traceOf(p, sp.it); n._pushed = false;
     if (k === "Escape") { ev.preventDefault(); ev.stopPropagation(); cancel(p); return; }
     if (k === "Enter") { ev.preventDefault(); ev.stopPropagation(); if (sp.manual) cancel(p); else confirm(p); return; }
-    if (k === "Delete" || k === "Backspace") { ev.preventDefault(); ev.stopPropagation(); if (sp.manual) pushIh(p); sp.ts.splice(n._i, 1); sp.focus = Math.max(0, n._i - 1); if (sp.manual) live(p); else sync(p); return; }
+    if (k === "Delete" || k === "Backspace") { ev.preventDefault(); ev.stopPropagation(); sp.ts.splice(n._i, 1); sp.focus = Math.max(0, n._i - 1); if (sp.manual) live(p); else sync(p); return; }
     const d = k === "ArrowLeft" || k === "ArrowDown" ? -1 : k === "ArrowRight" || k === "ArrowUp" ? 1 : 0; if (!d || !s) return;
     ev.preventDefault(); ev.stopPropagation();
     const [i0, i1] = inner(s, sp.it), i = Math.min(i1, Math.max(i0, nearIdx(s.x, sp.ts[n._i]) + d * (ev.shiftKey ? 5 : 1))); set(s.x[i]);
@@ -121,7 +187,7 @@ function bar(p) {
   const inp = /** @type {HTMLInputElement} */ (b.querySelector("[data-depth]"));
   inp.addEventListener("change", () => {
     const sp = p._split, v = Number(inp.value); if (!sp) return;
-    if (!Number.isFinite(v) || v < 0 || v > 100) { inp.value = String(sp.depth); return; }
+    if (!inp.value || !Number.isFinite(v) || v < 0 || v > 100) { inp.value = String(sp.depth); return; }
     sp.depth = v; try { localStorage.setItem(DKEY(), String(v)); } catch (_) { /* this session only */ } ask(p);
   });
   b.addEventListener("keydown", ev => {
@@ -159,7 +225,12 @@ function sync(p) {
   if (br && (br.dataset.m === "1") !== !!sp.manual) br.remove();
   const bx = /** @type {HTMLElement} */ (p.el.querySelector(".ivl-bar") || p.el.appendChild(bar(p))), inp = /** @type {HTMLInputElement | null} */ (bx.querySelector("[data-depth]"));
   if (inp && document.activeElement !== inp) inp.value = String(sp.depth);
-  const none = /** @type {HTMLElement | null} */ (bx.querySelector(".ivl-none")), say = sp.none && !sp.ts.length ? T("int.split.none") : ""; if (none && none.textContent !== say) none.textContent = say;
+  const accept = /** @type {HTMLButtonElement | null} */ (bx.querySelector("[data-ok]"));
+  const failed = sp.failed || (sp.key && sp.key !== splitKey(sp.it));
+  if (accept) accept.disabled = !!(sp.pending || failed);
+  const none = bx.querySelector(".ivl-none");
+  const say = sp.pending ? "…" : failed ? T("canali.batch.error") : sp.none && !sp.ts.length ? T("int.split.none") : "";
+  if (none && none.textContent !== say) none.textContent = say;
   p.cv.style.cursor = sp.manual ? "crosshair" : "";
   const cx = Math.max(M.l, Math.min(a.W - M.r, a.X((lo(sp.it) + hi(sp.it)) / 2)));
   bx.style.left = p.cv.offsetLeft + cx + "px"; bx.style.top = p.cv.offsetTop + M.t + 2 + "px";
@@ -172,7 +243,7 @@ function sync(p) {
     m.setAttribute("aria-valuemin", lo(sp.it).toFixed(3)); m.setAttribute("aria-valuemax", hi(sp.it).toFixed(3));
   });
   mks.forEach(m => m.remove());
-  if (sp.focus !== false) {
+  if (!sp.pending && sp.focus !== false) {
     const f = /** @type {HTMLElement[]} */ ([...p.el.querySelectorAll(".ivl-mk")])[sp.focus === true ? 0 : sp.focus] || inp || p.cv; sp.focus = false;
     try { f.focus({ preventScroll: true }); } catch (_) { /* gone */ }
   }

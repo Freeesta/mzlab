@@ -6,6 +6,8 @@
 // The answers the Method window asks each time it opens. `method`: /api/method (a Thermo .raw reads hundreds of spectra for it) stays until the methods (.dam) change
 // (clear) or the session's items do (a file opened again may have other bytes). `metodo`: method/1 is only shared while in flight (filemethod and metodo ask it together;
 // a lone .wiff may give an open mzML its method later). A failed read is never kept.
+import { createMeth } from "./lr-meth.js";
+
 function keptAnswers(items, rpc) {
   const done = new Map(), flying = new Map();
   let seen = null;
@@ -31,6 +33,8 @@ export function createMethodRoutes({ rpc, json, items }) {
   };
   const item = q => { const k = num(q, "k", NaN), it = items(); return it && Number.isInteger(k) && it[k] ? it[k] : null; };
   const raw = r => ({ status: 200, text: r.info }), uvOp = b => ({ op: "lr_pda_uv", name: b.file, blank: b.blank || "", query: b.query, delay: Number.isFinite(b.delay) ? b.delay : null });
+
+  Object.assign(api, createMeth({ rpc, json, list: () => methods, refresh: () => api.refresh() }));      // a Thermo .meth picked in «Load method» (lr-meth.js)
 
   api.refresh = async () => { memo.clear(); methods = JSON.parse((await rpc({ op: "lr_dam_sync" })).info); };
 

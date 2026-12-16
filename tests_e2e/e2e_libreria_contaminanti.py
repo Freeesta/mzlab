@@ -1,7 +1,7 @@
 """The «Contaminant lists» section of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: one row per built-in list with its
 tooltip (source, licence, version), the checkbox that is the panel's own switch (the stored map `lists.active`, or LISTE.toggleListActive when the panel is loaded),
 the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo. A screenshot goes to $MZLAB_SHOTS when set."""
-# covers: mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
+# covers: mzlab/web/liste.js, mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
 import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -24,6 +24,16 @@ HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="
 <script src="lang/libraries.js"></script><script src="lang/normative.js"></script><script src="lang/user-list.js"></script>
 <script type="module">import * as m from "./libreria-contaminanti.js"; window.LC = m; Promise.all([m.prepare(), m.mount(document.getElementById("lib-cont"))]).then(() => { window.LC_READY = 1; });</script></body></html>"""
 (tmp / "index.html").write_text(HOST)
+shutil.copy(ROOT / "mzlab/web/liste.js", tmp / "liste.js")
+(tmp / "idle.html").write_text(HOST.split('<script type="module">')[0] + """
+<script>
+window.MZLAB_DESKTOP = true;
+window.requestIdleCallback = fn => { window.task = fn; return 17; };
+window.cancelIdleCallback = id => { window.cancelled = id; };
+const read = window.fetch;
+window.reads = 0;
+window.fetch = (...a) => { window.reads++; return window.reads === 1 ? Promise.reject(new Error("offline")) : read(...a); };
+</script><script src="liste.js"></script></body></html>""")
 DOC = json.loads((ROOT / "mzlab/web/contaminanti.json").read_text(encoding="utf-8"))
 port = free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(tmp)], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
@@ -37,6 +47,32 @@ try:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 900, "height": 600}, device_scale_factor=1)
         pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.goto(f"http://127.0.0.1:{port}/"); pg.wait_for_function("window.LC_READY === 1")
+        def idle():
+            q = b.new_page()
+            errors, modules = [], []
+            q.on("pageerror", lambda e: errors.append(str(e)))
+            q.on("request", lambda r: modules.append(r.url) if "libreria-" in r.url else None)
+            for guard in ("offline", "save", "light", "cancel", "failure"):
+                q.goto(f"http://127.0.0.1:{port}/idle.html")
+                q.wait_for_function("typeof window.task === 'function'")
+                q.evaluate("""guard => {
+                  if (guard === "offline") Object.defineProperty(navigator, "onLine", {value:false});
+                  if (guard === "save") Object.defineProperty(navigator, "connection", {value:{saveData:true}});
+                  if (guard === "light") window.LEGGERA = {on: () => true};
+                  if (guard === "cancel") window.dispatchEvent(new Event("pagehide"));
+                  window.task();
+                }""", guard)
+                if guard == "cancel": assert q.evaluate("window.cancelled") == 17
+                if guard != "failure":
+                    assert q.evaluate("window.reads") == 0 and not modules, (guard, modules)
+                    continue
+                q.wait_for_function("window.reads === 1")
+                q.evaluate("async () => (await import('./libreria-contaminanti.js')).mount(document.querySelector('#lib-cont'))")
+                assert q.locator("#lib-cont input[data-cont]").count() == len(DOC["lists"])
+                assert q.evaluate("window.reads") == 2
+                assert len(modules) == 1 and not errors, (modules, errors)
+            q.close()
+        step("idle respects connection, light mode and navigation, failed read retries on open", idle)
         def rows():
             ids = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.map(x => x.dataset.cont)")
             assert ids == [l["id"] for l in DOC["lists"]], ids

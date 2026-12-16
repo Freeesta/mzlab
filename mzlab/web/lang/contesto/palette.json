@@ -15,6 +15,7 @@
   "pal.res.xic": "Group title in Search for the rows that extract the ion of a name from the lists.",
   "pal.go.spec": "Search row of «spectrum 4.2»: the spectrum at that retention time; {rt} = minutes.",
   "pal.go.specavg": "Search row of «spectrum 4.1-4.3»: the spectrum averaged over a retention time range; {a}, {b} = minutes.",
+  "pal.go.map3d": "Search row of «3d»: opens the 3D map view of the first open scan file; no values.",
   "pal.go.map": "Search row of «map 250-400»: opens an RT x m/z map limited to an m/z range; {a}, {b} = m/z.",
   "pal.go.zoomrt": "Search row of «zoom rt 3-5»: zooms the active panel to a retention time range; {a}, {b} = minutes.",
   "pal.go.zoommz": "Search row of «zoom mz 300-310»: zooms the active panel to an m/z range; {a}, {b} = m/z.",

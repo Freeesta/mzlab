@@ -216,7 +216,7 @@
     pop.append(field("mz", num(sel.m), T("xicbtn.pop.mz")), field("tol", num(sel.tol != null ? sel.tol : d.v), T("xicbtn.pop.tol", { unit })), msg, row);
     const pr = p.el.getBoundingClientRect(), hd = p.el.querySelector(".hd"), br = (AZIONI.btn(p, "xicl") || hd || p.el).getBoundingClientRect(), hb = hd?.getBoundingClientRect().bottom || br.bottom;
     p.el.appendChild(pop); s.pop = pop; AZIONI.expanded(p, "xicl", true); window.CLOSABLE?.add(pop, () => closePop(p), AZIONI.btn(p, "xicl"));
-    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = Math.max(br.bottom, hb) - pr.top + 4 + "px";   // under the panel header, also when the opener is the bar's button
+    pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = AZIONI.popTop(p, Math.max(br.bottom, hb)) + "px";   // under the panel header, also when the opener is the bar's button
     const fm = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="mz"]')), ft = /** @type {HTMLInputElement} */ (pop.querySelector('[data-f="tol"]')), err = /** @type {HTMLElement} */ (pop.querySelector(".xb-err"));
     /** @param {boolean} add */
     const apply = add => {

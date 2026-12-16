@@ -26,16 +26,17 @@ def test_form_parses_and_labels_are_known(path):
     assert len(ids) == len(set(ids)), path.name
 
 
-def test_offer_form_asks_the_whole_declaration():
+def test_offer_form_asks_little_and_one_declaration():
     d = yaml.safe_load((ROOT / ".github/ISSUE_TEMPLATE/file-offer.yml").read_text(encoding="utf-8"))
     body = {b.get("id"): b for b in d["body"]}
     assert "Do not attach the file" in d["body"][0]["attributes"]["value"]
+    required = {i for i, b in body.items() if b.get("validations", {}).get("required")}
+    assert required == {"instrument", "licence"}, required
     boxes = body["consent"]["attributes"]["options"]
-    assert all(o.get("required") for o in boxes)
-    text = " ".join(o["label"] for o in boxes)
-    for word in ("right to share", "personal data", "NDA", "CC0", "LEGAL.md"):
-        assert word in text, word
-    assert body["licence"]["validations"]["required"] and body["licence"]["attributes"]["options"][0].startswith("Public, CC0")
+    assert len(boxes) == 1 and boxes[0]["required"]
+    for word in ("share", "personal data", "CC0"):
+        assert word in boxes[0]["label"], word
+    assert body["licence"]["attributes"]["options"][0].startswith("Public, CC0")
     assert not body["credit"].get("validations", {}).get("required")
     # the fields the «Donate this file» link fills
     assert {"format", "message"} <= set(body)
