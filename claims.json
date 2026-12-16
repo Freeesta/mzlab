@@ -193,19 +193,6 @@
     ],
     "seen": 1797393412
   },
-  "UI-LANDING-PLAY": {
-    "branch": "codex/landing-play",
-    "created": 1797393164,
-    "expires": 1797421964,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/area-lavoro.js",
-      "tests_e2e/e2e_landing_play.py"
-    ],
-    "seen": 1797393164
-  },
   "UI-MENU-ROLES": {
     "branch": "codex/menu-roles",
     "checkout": "035b63c9281d4083981deda3382f12ed",
