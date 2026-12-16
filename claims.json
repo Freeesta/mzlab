@@ -1,4 +1,18 @@
 {
+  "DRAW-CUT-HCAP": {
+    "branch": "claude/draw-hcap",
+    "created": 1797456668,
+    "expires": 1797471068,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-taglio.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_taglio.py"
+    ],
+    "seen": 1797456668
+  },
   "DRAW-SECTIONS": {
     "branch": "codex/draw-sidebar-sections",
     "checkout": "674d4d04bec642e296ec97e6f0eb663b",
