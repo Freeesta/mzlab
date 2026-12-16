@@ -65,12 +65,25 @@ try:
             wait_for_js(pg, "document.querySelector('.casc-msg').textContent === 'synthetic failure'")
             assert pg.evaluate("!window.__casc.last")
             assert pg.locator("dialog.casc [data-c=png]").is_disabled()
+            assert pg.locator("dialog.casc [data-c=svg]").is_disabled()
             assert pg.locator("dialog.casc .tdbtn").is_disabled()
             assert pg.evaluate(INK) == 0
             pg.uncheck("dialog.casc [data-c=bg]")
             wait_for_js(pg, "!!window.__casc.last")
             assert pg.locator("dialog.casc [data-c=png]").is_enabled()
         step("failed reload clears the previous result and disables both exports until retry", failed_reload)
+        def figure():
+            with pg.expect_download() as dl:
+                pg.click("dialog.casc [data-c=svg]")
+            path = dl.value.path(); text = open(path, encoding="utf-8").read()
+            n = pg.evaluate("window.__casc.last.channels.length")
+            assert dl.value.suggested_filename.endswith("_cascade.svg"), dl.value.suggested_filename
+            assert text.startswith("<svg") and text.rstrip().endswith("</svg>"), text[:80]
+            # one polyline per channel, plus the baselines and the axis the figure draws itself
+            assert text.count("<polyline") >= n, (text.count("<polyline"), n)
+            for mz in pg.evaluate("window.__casc.last.channels.map(c => c.mz)"):
+                assert f"{mz:.1f}" in text, mz
+        step("«SVG» saves the figure drawn by the lazy Rust module with every channel", figure)
         def closes():
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('dialog.casc')")
             assert pg.evaluate("document.activeElement && document.activeElement.dataset.o") == "cascade"
