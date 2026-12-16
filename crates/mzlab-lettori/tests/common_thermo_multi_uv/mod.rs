@@ -361,3 +361,19 @@ pub fn build_raw_ms_last_listed(
     out.extend(body);
     (out, ctrl_addrs)
 }
+
+/// A file with two MS controllers (`first_scans` and `second_scans` scans): the reader opens the first and must say that the second is left out (`#5241`).
+pub fn build_raw_two_ms(first_scans: u32, second_scans: u32) -> Vec<u8> {
+    let head = file_header_bytes();
+    let mid_len = middle_bytes(0, &[0, 0]).len() as u64;
+    let mut cursor = head.len() as u64 + mid_len;
+    let mut ctrl_addrs = Vec::new();
+    let mut body = Vec::new();
+    let data_addr = cursor;
+    cursor = write_ms_controller(first_scans, cursor, &mut body, &mut ctrl_addrs);
+    write_ms_controller(second_scans, cursor, &mut body, &mut ctrl_addrs);
+    let mut out = head;
+    out.extend(middle_bytes(data_addr, &ctrl_addrs));
+    out.extend(body);
+    out
+}

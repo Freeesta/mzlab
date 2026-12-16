@@ -104,6 +104,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     let (run_header, run_header_end, is_ms_run) = {
         let addrs = &raw_file_info.preamble.run_header_addrs;
         let mut chosen = None;
+        let mut chosen_addr = 0;
         let mut analog_candidate: Option<(RunHeader, u64)> = None;
         // a run header that cannot be read is another controller's (UV, pump) only once the MS one is found; else its error refuses the file
         let mut unread: Option<(u64, Error)> = None;
@@ -140,6 +141,7 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
             };
             if is_ms {
                 chosen = Some((rh, pos));
+                chosen_addr = addr;
                 break;
             }
         }
@@ -154,6 +156,33 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
         } else {
             unread.or(cut)
         };
+        if let Some((_, pos)) = chosen {
+            // a second MS run header: its scans are not read (one reader per file); the warning says so instead of losing them silently
+            let second = addrs.iter().copied().find(|&a| {
+                a != 0
+                    && a != chosen_addr
+                    && cut_check("RunHeader", a, file_len, SampleInfo::SIZE as u64, 0).is_ok()
+                    && r.seek_to(a).is_ok()
+                    && RunHeader::read(r, version).is_ok_and(|h| {
+                        !is_analog_run_header(&h)
+                            && if version >= 64 {
+                                h.ntrailer > 0
+                            } else {
+                                h.sample_info.last_scan_number >= h.sample_info.first_scan_number
+                                    && h.nsegs > 0
+                            }
+                    })
+            });
+            if let Some(a) = second {
+                warnings.push(Warning::Skipped {
+                    stage: "RunHeader",
+                    offset: a,
+                    detail: "a second MS controller; only the first MS controller is read"
+                        .to_string(),
+                });
+            }
+            r.seek_to(pos)?;
+        }
         match (chosen, analog_candidate, unread) {
             (Some((rh, pos)), _, Some((addr, e))) => {
                 skipped(&mut warnings, "RunHeader", addr, &e);
