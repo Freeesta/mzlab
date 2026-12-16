@@ -1,35 +1,4 @@
 {
-  "5523": {
-    "branch": "claude/method-load-meth-site",
-    "checkout": "0ebbd349941d40aeb6a49c537c278e52",
-    "created": 1797417275,
-    "expires": 1797446075,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/method_check_cmd.rs",
-      "crates/mzlab-cli/src/method_check_tests.rs",
-      "crates/mzlab-core/src/labmethods.rs",
-      "crates/mzlab-core/src/labmethods/meth.rs",
-      "crates/mzlab-core/src/labmethods/meth/tests.rs",
-      "crates/mzlab-wasm/src/items.rs",
-      "docs/agenti/figure-formats.md",
-      "docs/agenti/method.md",
-      "docs/studies/MS2_MENU_STUDY.md",
-      "mzlab/web/eventi.js",
-      "mzlab/web/lr-meth.js",
-      "mzlab/web/lr-method.js",
-      "mzlab/web/lr.js",
-      "mzlab/web/rust-worker-lab.js",
-      "tests/test_figure_pdf_fonts.py",
-      "tests/test_librerie_extra.py",
-      "tests_e2e/e2e_load_meth.py",
-      "tools/figure_pdf_font_probe.py",
-      "tools/librerie_extra.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797417275
-  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "created": 1797415057,
