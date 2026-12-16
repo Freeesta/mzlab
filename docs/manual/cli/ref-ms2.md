@@ -38,3 +38,25 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 Output: JSON, schema `ms2-annot/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+## `ms2 checks`
+
+Purity.
+
+```
+mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `MZ` | value | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--ms1` | path | MS1 |
+| `--request` | string | request JSON file |
+| `--out` | path | output file |
+
+Output: JSON, schema `querychecks/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
