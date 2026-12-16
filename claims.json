@@ -1,25 +1,4 @@
 {
-  "DRAW-SECTIONS-FIX": {
-    "branch": "codex/draw-sidebar-sections",
-    "checkout": "674d4d04bec642e296ec97e6f0eb663b",
-    "created": 1797457474,
-    "expires": 1797486274,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/disegno-riquadri.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_disegno_riquadri.py",
-      "tests_e2e/e2e_draw_sections.py",
-      "tests_e2e/e2e_meccanismo.py",
-      "tests_e2e/e2e_radicali_ms.py",
-      "tests_e2e/e2e_taglio.py"
-    ],
-    "seen": 1797457474
-  },
   "E2E-APERTURA-TIMING": {
     "branch": "claude/e2e-apertura-fuzz",
     "checkout": "c30e80194cf74790a003a0fec26a2729",
