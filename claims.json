@@ -102,6 +102,7 @@
   },
   "INT-EXCLUSION-ACTION": {
     "branch": "codex/int-exclusion-action",
+    "checkout": "793d87d76d2f4328ab485155c0453690",
     "created": 1797441870,
     "expires": 1797470670,
     "lease": 28800,
