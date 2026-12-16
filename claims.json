@@ -27,6 +27,7 @@
   },
   "INT-ORIGINAL-TAIL": {
     "branch": "codex/int-original-tail",
+    "checkout": "1fcf222aa9ee436aae3516ffb1961568",
     "created": 1797430798,
     "expires": 1797459598,
     "lease": 28800,
