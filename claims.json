@@ -215,18 +215,6 @@
     ],
     "seen": 1797420854
   },
-  "UI-CROMATO-CASCADE": {
-    "branch": "codex/short-y-ticks",
-    "checkout": "b5b8a48c1d764d5eab9b193b3f996131",
-    "created": 1797421073,
-    "expires": 1797449873,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_cromato.py"
-    ],
-    "seen": 1797421073
-  },
   "UI-LANDING-FORMATS": {
     "branch": "codex/landing-formats",
     "checkout": "a09b2817059b407baca164186f511948",
