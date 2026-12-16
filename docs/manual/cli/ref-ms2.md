@@ -18,7 +18,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 | `--adduct` | string | adduct, signed shift |
 | `--request` | path | request JSON file |
 | `--out` | path | output file |

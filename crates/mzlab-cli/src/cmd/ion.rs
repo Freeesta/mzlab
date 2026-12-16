@@ -21,7 +21,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("search", "mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box", crate::plain::search_cmd::run).schema("search/1"),
     Entry::new("ion elements", "mzlab-cli ion elements [--json]   periodic table", crate::plain::elements_cmd::run).schema("elements/1").exits(&[0, 2, 6]),
     Entry::new("mol label", "mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses", crate::mol_label_cmd::run).schema("label/1").exits(&[0, 2, 4, 6]),
-    Entry::new("mol anal", "mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),
+    Entry::new("mol anal", "mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol check", "mzlab-cli mol check REQUEST.json|- [--out PATH]   drawing faults", crate::plain::mol_check_cmd::run).schema("check/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
     Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),

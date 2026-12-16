@@ -20,7 +20,7 @@ mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]
 |---|---|---|
 | `--table` | path | feature table |
 | `--set` | set | NAME=VALUE |
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 | `--file` | string | MS2 file name |
 | `--out` | path | output file |
 

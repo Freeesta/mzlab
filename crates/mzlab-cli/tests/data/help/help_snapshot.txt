@@ -33,7 +33,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
-       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
+       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps; native or page
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters and limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
@@ -59,7 +59,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check the index cache
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
@@ -134,7 +134,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
-       mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
+       mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
        mzlab-cli mol check REQUEST.json|- [--out PATH]   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
@@ -169,8 +169,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   crate licences
-       mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste; sends nothing
+       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -210,7 +210,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
-       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
+       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps; native or page
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters and limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
@@ -236,7 +236,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check the index cache
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
@@ -311,7 +311,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
-       mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
+       mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
        mzlab-cli mol check REQUEST.json|- [--out PATH]   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
@@ -346,8 +346,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   crate licences
-       mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste; sends nothing
+       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -387,7 +387,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
-       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
+       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps; native or page
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters and limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
@@ -413,7 +413,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli file check-pack MANIFEST [--parts DIR]   parts to resend
        mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]   vendor files to indexed mzML
        mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid
-       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check the index cache
+       mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
@@ -488,7 +488,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
        mzlab-cli mol label REQUEST.json|- [--out PATH]   formula, charge, masses
-       mzlab-cli mol anal REQUEST.json|-   average mass, mass %, isotopes
+       mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes
        mzlab-cli mol check REQUEST.json|- [--out PATH]   drawing faults
        mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing
        mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors
@@ -523,8 +523,8 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli completions fish   fish completion script
        mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task
        mzlab-cli schema [--list | NAME]   JSON Schema NAME or the list
-       mzlab-cli licenses [--json]   crate licences
-       mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste; sends nothing
+       mzlab-cli licenses [--json]   licences of the compiled crates
+       mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing
 
 If you use mzLab, please cite it: mzLab {VERSION}, https://github.com/mzCommons/mzlab, DOI: 10.5281/zenodo.24946752
 --- stderr
@@ -541,7 +541,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
-       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
+       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps; native or page
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters and limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report
@@ -560,7 +560,7 @@ exit 0
 --- stdout
 usage: mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
        mzlab-cli flow check PLAN.json|- [--set INSTANCE.NAME=VALUE...] [--json]   plan validity, no input files
-       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps, native or page only
+       mzlab-cli flow steps [--json] [--compact] [--id ID[@V] [--template]]   Flow steps; native or page
        mzlab-cli flow tables RUNDIR [--json]   feature tables of a run
        mzlab-cli flow defaults STEP[@V] [--json]   step parameters and limits
        mzlab-cli flow report RUNDIR [--out FILE]   a run's report

@@ -34,7 +34,7 @@ See also: `file info`, [`raw cache`](#raw-cache), `trace xic`.
 
 ## `raw cache`
 
-Build or check the index cache.
+Build or check index cache.
 
 ```
 mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]
