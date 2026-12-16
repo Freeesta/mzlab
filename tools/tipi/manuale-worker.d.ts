@@ -17,5 +17,3 @@ type LibParsed = { prec: number, pol: number, mz: Float32Array, it: Float32Array
 type LibHit = { [k: string]: any };
 type LibMsg = { [k: string]: any };
 type LibLoaded = { info: LibMsg, idx: LibIdx, meta: string[][], file: File | null, peaks: ArrayBuffer | null, pall?: ArrayBuffer };
-type LibSync = { read(off: number, len: number): Uint8Array, write(off: number, data: Uint8Array): void, size(): number, close(remove?: boolean): Promise<void> };
-type LibMem = LibSync & { blob(): Blob };
