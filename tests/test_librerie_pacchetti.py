@@ -222,3 +222,21 @@ def test_the_hand_written_catalog_passes_its_check_and_the_check_catches_mistake
         bad = lp.check_sources([{**first, **change}, *sources[1:]])
         assert any(text in b for b in bad), (change, bad)
     assert lp.check_sources([{k: v for k, v in first.items() if k != "kind"}]) != []
+
+
+def test_reject_reason_names_why_a_record_stays_out():
+    """One record per reason (#5441); a kept record has no reason, and `keep` and `reject_reason` agree on every one."""
+    base = ei_record("1", "CC BY")
+    cases = {
+        base: None,
+        ei_record("2", "CC BY 4.0"): "licence text `CC BY 4.0`",
+        ei_record("3", "CC BY-NC"): "licence NC",
+        ei_record("4", "CC BY", mode="NEGATIVE"): "EI, negative mode",
+        base.replace("ION_MODE POSITIVE", "ION_MODE UNKNOWN"): "ion mode `UNKNOWN`",
+        base.replace("MS_TYPE MS\n", "MS_TYPE MS2\n"): "EI, MS_TYPE `MS2`",
+        base.replace("PK$PEAK:", "PK$X:"): "no peaks",
+        base.replace("IONIZATION EI", "IONIZATION APCI"): "ionisation `APCI`, MS_TYPE `MS`",
+    }
+    for rec, why in cases.items():
+        assert lp.reject_reason(rec) == why
+        assert (lp.keep(rec) is None) == (why is not None)

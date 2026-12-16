@@ -133,6 +133,29 @@ def keep(text: str):
     return ("pos" if mode == "POSITIVE" else "neg"), lic
 
 
+def reject_reason(text: str) -> str | None:
+    """Why `keep` leaves a record out (a short label that names the value at fault), or None when it is kept; the audit uses it to explain the GC-EI gap (#5441)."""
+    lic = licence_of(text)
+    if lic not in KEEP_LICENSES:
+        return f"licence text `{lic or 'none'}`" if lic and ei.classify(lic) in ei.FREE else f"licence {ei.classify(lic)}"
+    mode = (_ms(text, "ION_MODE") or "").upper()
+    if mode not in ("POSITIVE", "NEGATIVE"):
+        return f"ion mode `{mode or 'none'}`"
+    if "PK$PEAK:" not in text:
+        return "no peaks"
+    ion = (_ms(text, "IONIZATION") or "").strip().upper()
+    ms_type = _ms(text, "MS_TYPE")
+    if re.fullmatch(r"EI(-\w+)?", ion):
+        if mode != "POSITIVE":
+            return "EI, negative mode"
+        if ms_type not in (None, "MS", "MS1"):
+            return f"EI, MS_TYPE `{ms_type}`"
+        return None
+    if ms_type != "MS2" or not ion.startswith("ESI"):
+        return f"ionisation `{ion or 'none'}`, MS_TYPE `{ms_type or 'none'}`"
+    return None
+
+
 def filter_zip(zpath: Path, work: Path):
     """Writes pos.txt, neg.txt and ei.txt (the kept records one after the other) and returns the counts per class, licence and contributor."""
     classes = ("pos", "neg", "ei")
