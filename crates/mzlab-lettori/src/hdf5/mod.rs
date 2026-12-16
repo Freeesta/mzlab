@@ -9,6 +9,9 @@ use mzlab_core::readers::Limits;
 mod data;
 mod filter;
 pub mod mzmlb;
+pub mod value;
+pub mod mz5;
+mod mz5_run;
 mod object;
 mod tree;
 
@@ -82,6 +85,8 @@ pub struct File {
     pub(crate) lsz: usize,
     root: u64,
     pub(crate) limits: Limits,
+    /// Global heap collections already read, by address (the strings and lists of a compound table).
+    pub(crate) heaps: std::collections::HashMap<u64, Vec<u8>>,
 }
 
 impl File {
@@ -112,6 +117,7 @@ impl File {
             lsz,
             root: 0,
             limits: *limits,
+            heaps: std::collections::HashMap::new(),
         };
         f.root = root;
         Ok(f)
