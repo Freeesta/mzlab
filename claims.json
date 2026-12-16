@@ -89,6 +89,7 @@
   },
   "LIB-EI-PACK-MASSBANK": {
     "branch": "claude/lib-ei-pack-massbank-2",
+    "checkout": "5c931240537b4a9388fa8882f86d4c16",
     "created": 1797383271,
     "expires": 1797412071,
     "lease": 28800,
