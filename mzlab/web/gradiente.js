@@ -103,7 +103,7 @@ function needR(/** @type {Bag} */ p) {
 }
 
 // ---- the pump pressure over a chromatogram (same right axis as the gradient, one or the other); in bar, every pressure trace of every file
-// (two pumps = two traces: none is dropped). Grey like the gradient for one file, the file colours when several files are shown; traces told apart by dash.
+// (two pumps = two traces: none is dropped). Grey like the gradient for one file, the file colours when several files are shown; traces told apart by line width.
 const PRESS = new Map();                                     // "k|i" -> the answer of api/analog
 const pressTraces = (/** @type {FileAperto} */ f) => (f.analog || []).filter((/** @type {Bag} */ a) => a.kind === "pressure");
 const pressHave = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => pressTraces(f).length);
@@ -116,7 +116,7 @@ function pressEnsure(/** @type {Bag} */ p) {
 }
 /** The unit of the first pressure curve: "bar" when the file declares a pressure unit, otherwise the unit the file gives. */
 const pressUnit = (/** @type {Bag[]} */ cs) => (cs[0] && cs[0].d.unit) || "";
-const DASHES = [[6, 3], [2, 3], [10, 3, 2, 3], [1, 2]];
+const PRESS_W = [1.6, 2.6, 1, 3.4];   // widths of the pump traces of a file (never dashes)
 /** @returns {{ f: FileAperto, d: Bag, n: number, many: boolean }[]} n = index of the trace in its file, many = the file has more than one */
 const pressCurves = (/** @type {Bag} */ p) => filesOf(p).flatMap((/** @type {FileAperto} */ f) => {
   const ts = pressTraces(f);
@@ -133,7 +133,7 @@ function drawPress(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */
   for (const v of nice(0, top, 5)) { g.beginPath(); g.moveTo(W - M.r, Math.round(Y(v)) + .5); g.lineTo(W - M.r + 4, Math.round(Y(v)) + .5); g.stroke(); g.fillText(String(+v.toFixed(1)), W - M.r + 7, Y(v) + 3.5 * z); }
   { const fp = 12 * z, ttl = rightLayout(nice(0, top, 5).map((/** @type {number} */ v) => String(+v.toFixed(1))), fp); g.save(); g.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); g.rotate(Math.PI / 2); g.textAlign = "center"; g.fillText(fitTitle(pressUnit(cs), ph, fp), 0, 0); g.restore(); }
   g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip(); g.lineJoin = "round";
-  cs.forEach(({ f, d, n }) => { g.strokeStyle = pressInk(p, f); g.lineWidth = 1.6; g.setLineDash(DASHES[n % DASHES.length]); g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
+  cs.forEach(({ f, d, n }) => { g.strokeStyle = pressInk(p, f); g.lineWidth = PRESS_W[n % PRESS_W.length]; g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
   g.restore();
   a.press = true;
 }

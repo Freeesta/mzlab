@@ -139,8 +139,8 @@ export async function draw(p) {
   if (tok !== p._tok) return false;
   /** @type {{ f: any, nm: number[], y: number[], d: any }[]} */
   const ser = []; got.forEach((d, i) => { if (d && !d.err && d.nm && d.nm.length) ser.push({ f: E.files[ks[i]], nm: d.nm, y: d.mau, d }); });
-  const df = p.uvdiff;      // the slot's difference against the blank, as the engine gave it (feature-uv/1 diff.spectrum): drawn dashed, never computed here
-  if (ser.length && df && df.nm && df.nm.length === (df.mau || []).length) ser.push({ f: { k: null, label: T("uv.slot.diff"), color: ecss("--muted"), dash: true }, nm: df.nm, y: df.mau, d: ser[0].d });
+  const df = p.uvdiff;      // the slot's difference against the blank, as the engine gave it (feature-uv/1 diff.spectrum): drawn in grey, never computed here
+  if (ser.length && df && df.nm && df.nm.length === (df.mau || []).length) ser.push({ f: { k: null, label: T("uv.slot.diff"), color: ecss("--muted") }, nm: df.nm, y: df.mau, d: ser[0].d });
   if (!ser.length) { const e = got[0] && got[0].err; return say(e && e.error_key !== "err.pda.none" ? reason(e) : T("uv.none")); }
   /** @type {any} */ (window).EMPTYHINT?.clear(p);
   const d = ser[0].d, nm = ser[0].nm, y = ser[0].y;
@@ -158,7 +158,7 @@ export async function draw(p) {
     g.globalAlpha = 0.18; g.fillStyle = ecss("--accent"); g.fillRect(Math.min(a, (a + b) / 2 - 1), M.t, Math.max(2, b - a), ph); g.globalAlpha = 1;
   }
   for (const s of ser.slice().reverse()) {          // the sample of the click on top
-    g.strokeStyle = s.f.color || ecss("--ink"); g.lineWidth = s === ser[0] ? 1.6 : 1.2; g.setLineDash(s.f.dash ? [5, 3] : []); g.beginPath();
+    g.strokeStyle = s.f.color || ecss("--ink"); g.lineWidth = s === ser[0] ? 1.6 : 1.2; g.setLineDash([]); g.beginPath();
     let pen = false; s.nm.forEach((w, i) => { if (w < x0 - 1 || w > x1 + 1) return; const px = X(w), py = Y(s.y[i]); if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; } });
     g.stroke();
   }

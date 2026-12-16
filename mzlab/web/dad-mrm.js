@@ -14,9 +14,9 @@ const TWC = new Map();
 const keyOf = (/** @type {any} */ f) => `${f.k}|${f.file}`;
 
 /** the line of the TWC curve of a file: the drawing and its legend key (TWCKEY.html) both read it, so they cannot differ @param {any} f */
-const lineOf = f => ({ c: f.color, d: [2, 3] });
+const lineOf = f => ({ c: f.color, d: [], w: 0.65 });
 const keyOf2 = (/** @type {any} */ f) => `twc|${f.k}`;
-/** the entries of the legend for the curves on the right axis: a swatch with the curve's colour and dash (hollow and dimmed once hidden by a click, like the other entries), hover or focus lights the curve @param {any} p */
+/** the entries of the legend for the curves on the right axis: a swatch with the curve's colour and its thinner line (hollow and dimmed once hidden by a click, like the other entries), hover or focus lights the curve @param {any} p */
 const keyHtml = p => curves(p).map(({ f }) => { const k = keyOf2(f), off = !!(p.hid && p.hid[k]); return `<span class="tg${off ? " off" : ""}" data-h="${EH(k)}" data-lk="${EH(k)}" tabindex="0" role="button" aria-pressed="${!off}">${SIMUI.swatchOf(lineOf(f), !off)}${EH(T("tdati.col.twc") + " · " + f.label)}</span>`; }).join("");
 /** @type {any} */ (window).TWCKEY = { html: keyHtml };
 
@@ -40,7 +40,7 @@ function at(d, t, sh) {
   return d.y[Math.abs(r[lo] - x) <= Math.abs(r[hi] - x) ? lo : hi];
 }
 
-/** the right axis and one dashed curve per file in its colour, like the pump pressure @param {any} p @param {CanvasRenderingContext2D} c @param {any} a */
+/** the right axis and one thin solid curve per file in its colour, like the pump pressure @param {any} p @param {CanvasRenderingContext2D} c @param {any} a */
 function draw(p, c, a) {
   const cs = curves(p); if (!cs.length) return;
   const { W, H, X } = a, ph = H - M.t - M.b, top = topOf(cs), Y = (/** @type {number} */ v) => H - M.b - v / top * ph, z = fz1(), ink = css("--muted"), sh = shift(p);
@@ -50,7 +50,7 @@ function draw(p, c, a) {
   { const G = GRADIENTE, fp = 12 * z, ttl = G.rightLayout(ticks(top), fp); c.save(); c.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); c.rotate(Math.PI / 2); c.textAlign = "center"; c.fillText(G.fitTitle(T("tdati.col.twc"), ph, fp), 0, 0); c.restore(); }
   c.beginPath(); c.rect(M.l, M.t, W - M.l - M.r, ph); c.clip();
   const hl = p._hl != null && cs.some(({ f }) => keyOf2(f) === p._hl) ? p._hl : null;      // a legend entry under the mouse: the others fade (the line width never changes)
-  cs.forEach(({ f, d }) => { const k = keyOf2(f); if (p.hid && p.hid[k]) return; const L = lineOf(f); c.strokeStyle = L.c; c.globalAlpha = hl && hl !== k ? 0.25 : 1; c.lineWidth = 1.6; c.setLineDash(L.d); c.beginPath(); d.rt.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? c.lineTo(X(t + sh), Y(d.y[i])) : c.moveTo(X(t + sh), Y(d.y[i])))); c.stroke(); });
+  cs.forEach(({ f, d }) => { const k = keyOf2(f); if (p.hid && p.hid[k]) return; const L = lineOf(f); c.strokeStyle = L.c; c.globalAlpha = hl && hl !== k ? 0.25 : 1; c.lineWidth = 1.6 * L.w; c.setLineDash([]); c.beginPath(); d.rt.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? c.lineTo(X(t + sh), Y(d.y[i])) : c.moveTo(X(t + sh), Y(d.y[i])))); c.stroke(); });
   c.restore();
   a.twc = true;
 }

@@ -99,7 +99,6 @@ function ogPlot(cv, o) {
   g.save(); g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, H - M.t - M.b); g.clip();
   o.series.forEach(s => {
     g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.w || 1.5;
-    if (s.dash) g.setLineDash(s.dash);
     if (s.line !== false) { g.beginPath(); s.x.forEach((v, i) => { if (!isFinite(s.y[i])) return; i ? g.lineTo(X(v), Y(s.y[i])) : g.moveTo(X(v), Y(s.y[i])); }); g.stroke(); }
     g.setLineDash([]);
     if (s.pts) s.x.forEach((v, i) => { if (isFinite(s.y[i])) { g.beginPath(); g.arc(X(v), Y(s.y[i]), s.r || 3, 0, 7); g.fill(); } });
@@ -114,13 +113,13 @@ async function ogXic(k, mz) {
 async function ogDrawXics() {
   const R = OG.res, cv = document.querySelector("#og-xic"), chips = document.querySelector("#og-chips"); if (!cv || !R) return;
   const items = [{ mz: R.mz, name: I18N.t("og.leg.ion", { mz: fmz(R.mz) }), color: OG_COLORS[0], w: 2.2 }, { mz: R.parent_mz, name: I18N.t("og.leg.par", { mz: fmz(R.parent_mz) }), color: OG_COLORS[1], w: 2.2 }];
-  [...OG.sel].forEach((m, i) => items.push({ mz: m, name: I18N.t("og.leg.co", { mz: fmz(m) }), color: OG_COLORS[2 + (i % 6)], w: 1.3, dash: [4, 3] }));
+  [...OG.sel].forEach((m, i) => items.push({ mz: m, name: I18N.t("og.leg.co", { mz: fmz(m) }), color: OG_COLORS[2 + (i % 6)], w: 1.3 }));
   const half = Math.max(0.6, (R.parent_fwhm_s || 8) / 60 * 5), c = R.parent_apex_rt ?? ((R.window[0] + R.window[1]) / 2), x0 = c - half, x1 = c + half;
   const series = [];
   for (const it of items) {
     const t = await ogXic(OG.k, it.mz); if (!t) continue;
     let mx = 0; t.rt.forEach((v, i) => { if (v >= x0 && v <= x1 && t.y[i] > mx) mx = t.y[i]; });
-    series.push({ x: t.rt, y: t.y.map(v => mx > 0 ? v / mx : 0), color: it.color, w: it.w, dash: it.dash, name: it.name });
+    series.push({ x: t.rt, y: t.y.map(v => mx > 0 ? v / mx : 0), color: it.color, w: it.w, name: it.name });
   }
   ogPlot(cv, { series, x0, x1, y0: 0, y1: 1.08, xl: I18N.t("og.ax.rt"), yl: I18N.t("og.ax.norm") });
   chips.innerHTML = series.map(s => h`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");

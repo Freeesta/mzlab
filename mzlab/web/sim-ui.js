@@ -2,7 +2,7 @@
 "use strict";
 // SIM files in the interface (engine side: data-channels.md). A SIM file opens as an MRM-kind file whose transitions have a Q1 and no Q3; this module tells the two apart
 // (f.sim = number of ions, 0 for MRM), colours overlaid traces by sample and builds the entries of the ion menu of the chromatogram. Only glue: every number comes from the engine.
-// Classic helpers used by name: E, J, I18N, PAL, DASHES, fdash, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
+// Classic helpers used by name: E, J, I18N, PAL, WIDTHS, fdash, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
 (() => {
   /** @typedef {{ key: string, name: string, sim: boolean }} Ione */
   /** transitions of a file, read once, by the file object itself (never by its position k: moving a file in the list renumbers k) @type {WeakMap<object, Ione[]>} */
@@ -63,34 +63,34 @@
     const rank = (/** @type {Ione} */ x) => /^quant/i.test(x.name) ? 0 : 1, q1 = (/** @type {Ione} */ x) => x.key.split(">")[0], first = new Map(/** @type {[string, number][]} */ (l.map((x, i) => [q1(x), i])).reverse());
     return l.map((x, i) => ({ x, i })).sort((a, b) => (first.get(q1(a.x)) ?? 0) - (first.get(q1(b.x)) ?? 0) || rank(a.x) - rank(b.x) || a.i - b.i).map(o => o.x);
   }
-  /** the place of a file among the files of transitions of the session, by its key (never by the order of the file list, so moving a file does not change its dash) @param {any} f */
+  /** the place of a file among the files of transitions of the session, by its key (never by the order of the file list, so moving a file does not change its line) @param {any} f */
   const rankOf = f => Math.max(0, E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).map((/** @type {any} */ x) => x.k).sort((a, b) => a - b).indexOf(f.k));
   /** colour and line style of a trace of an MRM / SIM overlay. Rule: every ion has ITS OWN colour, PAL[place % PAL.length], where the place is that of the ion among ALL ions of the panel
-   * (sortIons order), never among the ticked ones, so ticking, unticking, stacking or moving a file never recolours a trace. Samples are told apart by dash (the sample's rank picks the pattern, the first is solid) and
-   * each round of the palette (ion 12, 13... take the colours again) shifts the pattern by one, so (colour, dash) stays distinct for 48 ions. A lone ion keeps the colour of its sample; with one sample the first ion takes the file colour.
+   * (sortIons order), never among the ticked ones, so ticking, unticking, stacking or moving a file never recolours a trace. Samples are told apart by line width (the sample's rank picks the factor, the first is the plain one; never a dash) and
+   * each round of the palette (ion 9, 10... take the colours again) shifts the factor by one, so (colour, width) stays distinct for 48 ions. A lone ion keeps the colour of its sample; with one sample the first ion takes the file colour.
    * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the swatch of the list: the solid line) */
   function style(f, ci, nCh, rank = rankOf(f)) {
-    if (nCh <= 1) return { color: f.color, dash: fdash(f) };
+    if (nCh <= 1) return { color: f.color, dash: [], w: 1 };
     const col = PAL[ci % PAL.length], alone = E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1;
     // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
-    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: DASHES[((rank % 4) + Math.floor(ci / PAL.length)) % DASHES.length] };
+    return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: [], w: WIDTHS[((rank % 4) + Math.floor(ci / PAL.length)) % WIDTHS.length] };
   }
 
-  /** CSS background of a trace sample: the colour, or the dash pattern of the trace in that colour (as the legend draws it) @param {string} c @param {number[]} d */
-  const paint = (c, d) => d && d.length ? `repeating-linear-gradient(90deg,${c} 0 4px,transparent 4px 7px)` : c;
-  /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: dash }. The drawing writes it from the
+  /** CSS background of a trace sample: the colour (solid; traces are never dashed) @param {string} c @param {number[]} [_d] */
+  const paint = (c, _d) => c;
+  /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: [], w: width factor }. The drawing writes it from the
    * same style() call as the traces and the lists read it, so a row and its trace cannot differ. True when it changed (the lists must be written again) @param {any} p @param {Record<string, any>} look */
   const keep = (p, look) => { const a = JSON.stringify(look); if (a === p._lookS) return false; p._look = look; p._lookS = a; return true; };
-  /** the line of an ion, in the form keep() stores it: its colour (null for a lone ion plotted for several samples: the colour is then the sample's) and the dash of the first sample @param {{ color: string, dash: number[] }} st @param {number} nCh @param {number} nFiles */
-  const lookOf = (st, nCh, nFiles) => ({ c: nCh > 1 || nFiles === 1 ? st.color : null, d: st.dash });
+  /** the line of an ion, in the form keep() stores it: its colour (null for a lone ion plotted for several samples: the colour is then the sample's) and the width factor of the first sample @param {{ color: string, dash: number[] }} st @param {number} nCh @param {number} nFiles */
+  const lookOf = (st, nCh, nFiles) => ({ c: nCh > 1 || nFiles === 1 ? st.color : null, d: st.dash, w: st.w || 1 });
   /** the swatch of a row of a list: the line of its trace, dimmed while the row is unticked; the text stays beside it (colour is never the only mark). Nothing known (a channel never drawn): an empty box of the same width
    * @param {any} p @param {string} key @param {boolean} on */
   function swatch(p, key, on) { return swatchOf(p._look && p._look[key], on); }
-  /** the same swatch from a line {c, d} (c null: the colour of the text); a list whose line is not an ion's (the DAD curve of a file) builds it with this too @param {{ c: string | null, d: number[] } | undefined} l @param {boolean} on */
+  /** the same swatch from a line {c, d, w} (c null: the colour of the text); a list whose line is not an ion's (the DAD curve of a file) builds it with this too @param {{ c: string | null, d: number[], w?: number } | undefined} l @param {boolean} on */
   function swatchOf(l, on) {
     if (!l) return `<span class="trsw none" aria-hidden="true"></span>`;
     const c = l.c || "currentColor";
-    return `<span class="trsw${on ? "" : " off"}" aria-hidden="true" data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}" style="color:${EH(c)};background:${EH(paint(c, l.d))}"></span>`;
+    return `<span class="trsw${on ? "" : " off"}" aria-hidden="true" data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}" data-tw="${l.w || 1}" style="color:${EH(c)};background:${EH(paint(c, l.d))};height:${Math.round(3 + 2.2 * (l.w || 1))}px"></span>`;
   }
   /** a row of a list or a trace under the mouse or the focus: the others fade, no line changes width (cleared with null); one redraw per frame @param {any} p @param {string | null} key */
   function lit(p, key) {
@@ -113,7 +113,7 @@
     for (let t = 0; t <= 100; t += 5) { const m = k.map((v, i) => Math.round(v + (ink[i] - v) * t / 100)); if (t === 100 || crOf(m, pn) >= 3) return t ? "#" + m.map(v => v.toString(16).padStart(2, "0")).join("") : c; }
     return c;
   }
-  /** the checkbox of a picker row carries the line of its trace: the box border (unticked) or fill (ticked) is the colour, a dashed border marks a dashed trace, a light colour is flagged (data-lt) so the tick is dark; "" for a channel never drawn
+  /** the checkbox of a picker row carries the line of its trace: the box border (unticked) or fill (ticked) is the colour, a light colour is flagged (data-lt) so the tick is dark; "" for a channel never drawn
    * @param {any} p @param {string} key */
   function ckLook(p, key) {
     const l = p._look && p._look[key]; if (!l) return "";
@@ -121,10 +121,10 @@
     return ` data-tc="${EH(l.c || "")}" data-td="${l.d.join(",")}"${lum > 0.179 ? " data-lt" : ""} style="--tk:${EH(l.c || "currentColor")};--tkb:${EH(k ? keyBorder(l.c) : l.c || "currentColor")}"`;      // a light fill (WCAG luminance above 0.179) takes a dark tick
   }
   /** the keys of an XIC panel (traces t<id>, files f<k>) and of the MS2 transitions, written by the drawing from the same style() call as the traces; the legend and the select read them.
-   * XIC: a lone trace keeps the colour of its file, several take the palette and the files tell apart by dash @param {any} p @param {any[]} ts the traces @param {any[]} sf the files drawn */
+   * XIC: a lone trace keeps the colour of its file, several take the palette and the files tell apart by line width @param {any} p @param {any[]} ts the traces @param {any[]} sf the files drawn */
   function xicLook(p, ts, sf) {
     const n = ts.length; if (!sf.length) return;
-    keep(p, { ...Object.fromEntries(ts.map((t, ti) => ["t" + t.id, lookOf(style(sf[0], ti, n, 0), n, sf.length)])), ...Object.fromEntries(sf.map((f, fi) => ["f" + f.k, { c: n > 1 ? "var(--muted)" : f.color, d: style(f, 0, n, fi).dash }])) });
+    keep(p, { ...Object.fromEntries(ts.map((t, ti) => ["t" + t.id, lookOf(style(sf[0], ti, n, 0), n, sf.length)])), ...Object.fromEntries(sf.map((f, fi) => ["f" + f.k, { c: n > 1 ? "var(--muted)" : f.color, d: [], w: style(f, 0, n, fi).w || 1 }])) });
   }
   /** the line of every MS2 transition (place among ALL listed, never among the drawn); true when it or the set drawn changed (the select and its key must be written again)
    * @param {any} p @param {string[]} keys @param {any[]} mf the files @param {number} max cap of «every transition» @returns {boolean} */
