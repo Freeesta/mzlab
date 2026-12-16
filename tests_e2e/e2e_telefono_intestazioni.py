@@ -1,4 +1,4 @@
-"""Panel headers on a phone opened with «open anyway» (390 and 360 px, touch): every header control, the maximise and close buttons included, stays inside its card.
+"""Panel headers in the forced portrait workspace (390 and 360 px, touch): every header control, the maximise and close buttons included, stays inside its card.
 The 44 px touch floor made the spectrum header wider than the card, so the close button was cut off and could not be tapped.
 Run from the repo root: python3 tests_e2e/e2e_telefono_intestazioni.py"""
 # covers: mzlab/web/app.css, mzlab/web/pannelli.js
@@ -22,7 +22,7 @@ try:
         for w, h in ((390, 844), (360, 740)):
             c = r.b.new_context(viewport={"width": w, "height": h}, has_touch=True, is_mobile=True, user_agent=IPHONE); c.add_init_script(SKIP)
             pg = c.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-            pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.getElementById('phopen') && document.getElementById('phopen').offsetParent !== null"); pg.tap("#phopen")
+            pg.goto(f"http://127.0.0.1:{r.port}/?telefono=0")
             wait_for_js(pg, "typeof E !== 'undefined' && !document.documentElement.classList.contains('phone')"); ready(pg)
             with pg.expect_file_chooser() as fc: pg.evaluate("document.getElementById('pick').click()")
             fc.value.set_files([str(EX / "FullScan-0min.mzML")])
