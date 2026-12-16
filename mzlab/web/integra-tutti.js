@@ -4,7 +4,7 @@
 // finds the peaks on a smoothed copy, splits touching ones at the valley and integrates the raw trace above its baseline (ends never raised to zero, never above
 // the trace); high resolution keeps autoAll (peakq_auto.rs). Every choice the engine made goes on each record (`auto`, areas in counts x s) and in the
 // notice; the baseline is always the engine's line, never the dialog's baseline setting. Loaded by picchi.js (intAll); `runFiles` by the menu of the automatic tool.
-import { captureLr, isExcluded } from "./integra-originale.js";
+import { captureLr, isExcluded, originalOf, protectedPeak, recalculate } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -20,14 +20,35 @@ const missed = k => (k.state === "forced" && k.shape_checks ? /** @type {Bag[]} 
 /** The tail of a notice that names every forced peak with its failed checks ("" when none). @param {string[]} lines */
 const forcedTail = lines => (lines.length ? ". " + T("int.gate.list", { n: lines.length, list: lines.join("; ") }) : "");
 
+// A file hash alone cannot detect a change in blank subtraction or background correction.
+// Hash the two equal-length Float64 vectors sent to the engine. Only the digest enters the notebook.
+/** @param {Bag} s */
+async function signalId(s) {
+  const {x,y} = s;
+  if (!globalThis.crypto?.subtle || !x?.length || x.length !== y?.length) return null;
+  const samples = new Float64Array(2 * x.length);
+  for (let i = 0; i < x.length; i++) {
+    if (!Number.isFinite(x[i]) || !Number.isFinite(y[i]) || (i && x[i] <= x[i-1])) return null;
+    samples[i] = x[i]; samples[x.length + i] = y[i];
+  }
+  try {
+    const hash = await crypto.subtle.digest("SHA-256", samples);
+    return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  } catch (_) { return null; } // Ordinary integration and exact restore still work without Web Crypto.
+}
+
 /** One record per peak of the engine's answer `r` ({ params, peaks }) on the trace s; the baseline is the engine's line (on SIM/MRM panels two manual anchors on it).
- * @param {Bag} p @param {Bag} s @param {Bag} r @param {number[]} search */
-function records(p, s, r, search) {
+ * @param {Bag} p @param {Bag} s @param {Bag} r @param {number[]} search
+ * @param {string|null} signal @param {{original: Bag, peak: Bag}} [replacement] */
+function records(p, s, r, search, signal, replacement = undefined) {
   const mrm = ESP.mrm(p), q = r.params, f = E.files[s.k];
   const metadata = { engine: "lr_auto_integrate", version: G.MZLAB_VERSION ?? null, commit: G.MZLAB_COMMIT ?? null,
-    file: f?.file, search, method: q, unit: p.kind === "pda" ? "mAU·s" : "counts x s", noise: r.definitions?.sn ?? null };
-  return r.peaks.map((/** @type {Bag} */ k) => {
-    const it = intRec(p, s, k.t0, k.t1);
+    file: f?.file, search, signal, method: q, unit: p.kind === "pda" ? "mAU·s" : "counts x s", noise: r.definitions?.sn ?? null };
+  const peaks = replacement ? [replacement.peak] : r.peaks;
+  return peaks.map((/** @type {Bag} */ k, /** @type {number} */ index) => {
+    const i = replacement ? r.peaks.indexOf(k) : index;
+    // Recalculating one MRM original never allocates a new ID or copies a pending live measurement.
+    const it = replacement ? {...replacement.original, a:k.t0, b:k.t1} : intRec(p, s, k.t0, k.t1);
     if (mrm) { it.snap = { a: "man", b: "man" }; it.my = { a: k.b0, b: k.b1 }; snapBase(s, it); }
     else { delete it.zero; delete it.base; it.bm = "line"; it.bl = [k.t0, k.b0, k.t1, k.b1]; }
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
@@ -35,9 +56,80 @@ function records(p, s, r, search) {
       b0: k.b0, b1: k.b1, clamp0: k.clamp0, clamp1: k.clamp1, area: k.area, below: k.below, area_zero: k.area_zero };       // the engine's areas, already counts x s (area_unit default)
     // The full peak can extend beyond the apex search. Save that flag with the original.
     if (iLo(it) < search[0] - 1e-9 || iHi(it) > search[1] + 1e-9) it.auto.tail = true;
-    captureLr(it, k, f?.sha256, metadata);
+    const neighbors = [r.peaks[i-1]?.rt, r.peaks[i+1]?.rt].filter(Number.isFinite);
+    captureLr(it, k, f?.sha256, {...metadata, neighbors});
     return it;
   });
+}
+
+/** Resolve an exact, visible acquisition and transition, including after the worker returns.
+ * @param {Bag} p @param {Bag} it */
+function liveTrace(p, it) {
+  if (!E.panels.includes(p) || !ESP.mrm(p) || p._cmp || p._split || !p.ints.includes(it) ||
+      it.batch || it.wait || (p.intf && p.intf !== "all" && p.intf !== it.key)) return null;
+  const f = E.files[it.k], hash = f?.sha256;
+  if (f?.gone || f?.excluded || f?.vis === false || typeof hash !== "string" || !/^[a-f0-9]{64}$/i.test(hash) ||
+      it.peakHistory?.source !== hash || E.files.filter((/** @type {Bag} */ q) => typeof q?.sha256 === "string" && q.sha256.toLowerCase() === hash.toLowerCase()).length !== 1) return null;
+  const rows = p._a?.sr?.filter((/** @type {Bag} */ s) => s.k === it.k && s.key === it.key);
+  const s = rows?.[0];
+  return s && rows.length === 1 && (s.ion || s.name) === it.ion && !isHid(p,s) && !hrTrace(s) ? s : null;
+}
+
+/** The engine reports the apex as an exact RT sample, and both inclusive end indices.
+ * An edge shared with an adjacent peak is not an overlap.
+ * @param {Bag} r @param {Bag} o @param {Bag} m @param {number[]} x */
+function matchPeak(r, o, m, x) {
+  const [lo,hi] = m.indices;
+  if (!Array.isArray(r?.peaks) || !r.params || r.peaks.some((/** @type {Bag} */ k) =>
+      !Number.isSafeInteger(k?.lo) || !Number.isSafeInteger(k.hi) || k.lo < 0 || k.hi >= x.length ||
+      x[k.lo] !== k.t0 || x[k.hi] !== k.t1 || !(k.t0 < k.rt && k.rt < k.t1))) return {status:"review"};
+  const hits = r.peaks.filter((/** @type {Bag} */ k) => k.lo < hi && k.hi > lo);
+  if (!hits.length) return {status:"missing"};
+  const k = hits[0];
+  if (hits.length !== 1 || k.rt !== o.rt || m.neighbors.some((/** @type {number} */ t) => t >= k.t0 && t <= k.t1))
+    return {status:"ambiguous"};
+  if (k.state !== "detected" || ![k.b0,k.b1,k.area,k.area_signed,k.below,k.height].every(Number.isFinite) ||
+      k.area < 0 || k.below < 0 || k.area_signed !== k.area - k.below) return {status:"review"};
+  return {status:"ok", peak:k};
+}
+
+/** Run the current detection method in the original search interval, without changing the saved original.
+ * @param {Bag} p @param {Bag} it @returns {Promise<string>} */
+export async function recalculateLr(p, it) {
+  const s = liveTrace(p,it), file = E.files[it.k], h = it.peakHistory;
+  if (!s || h?.route !== "lr") return "stale";
+  const o = originalOf(it,h.source), m = h.metadata;
+  if (!o || protectedPeak(it,h.source)) return "protected";
+  if (isExcluded(p,it,h.source,intClash) || isExcluded(p,o,h.source,intClash)) return "excluded";
+  if (m?.engine !== "lr_auto_integrate" || m.unit !== "counts x s" || !m.signal ||
+      !Array.isArray(m.search) || m.search.length !== 2 || !m.search.every(Number.isFinite) || !(m.search[0] < m.search[1]) ||
+      !Array.isArray(m.indices) || m.indices.length !== 2 || !m.indices.every(Number.isSafeInteger) ||
+      !Array.isArray(m.neighbors) || !m.neighbors.every(Number.isFinite)) return "review";
+  const [lo,hi] = m.indices, [x0,x1] = m.search, {x,y} = s;
+  if (!x || x[lo] !== o.a || x[hi] !== o.b || !(o.a < o.rt && o.rt < o.b) ||
+      o.rt < x0 || o.rt > x1 || x.indexOf(o.rt,lo) === -1) return "review";
+  const before = intSnap(p), ep = engineParams(PK);
+  const current = () => E.files[it.k] === file && liveTrace(p,it) === s && it.peakHistory === h &&
+    s.x === x && s.y === y && intSnap(p) === before && JSON.stringify(engineParams(PK)) === JSON.stringify(ep);
+  if (await signalId(s) !== m.signal || !current()) return "stale";
+  if (!G.QUALITA) return "unavailable";
+  const txt = await QUALITA.lrAuto(x,y,x0,x1,ep);
+  if (!current() || await signalId(s) !== m.signal || !current()) return "stale";
+  if (!txt || txt[0] === "E") return "unavailable";
+  let r;
+  try { r = JSON.parse(txt); } catch (_) { return "review"; }
+  const match = matchPeak(r,o,m,x);
+  if (!match.peak) return match.status;
+  const [candidate] = records(p,s,r,m.search,m.signal,{original:o, peak:match.peak});
+  const result = candidate.peakHistory;
+  if (!result) return "review";
+  const {file: omitted, ...metadata} = result.metadata;
+  const change = recalculate(p,it,[result.original],h.source,intClash,{metadata});
+  if (!change.record) return change.status;
+  pushIh(p,before);
+  p.ints[p.ints.indexOf(it)] = change.record;
+  draw(p); uiSave(); G.MANINT?.sync();
+  return "ok";
 }
 
 /** Check all candidates against the live panel after the final await. A manual
@@ -73,11 +165,11 @@ async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ 
   /** @type {Bag[]} */ const staged = [];
   let last = null;
   for (const s of lr) {
-    const txt = await QUALITA.lrAuto(s.x, s.y, x0, x1, ep);
+    const [signal, txt] = await Promise.all([ESP.mrm(p) ? signalId(s) : null, QUALITA.lrAuto(s.x, s.y, x0, x1, ep)]);
     if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
     if (files !== E.files || files[s.k] !== order[s.k]) return; // A file index may now name another source.
-    for (const it of records(p, s, r, [x0, x1])) staged.push(it);
+    for (const it of records(p, s, r, [x0, x1], signal)) staged.push(it);
   }
   // Earlier results are still staged while later traces run. A reorder can invalidate any of them.
   if (order.length !== files.length || order.some((/** @type {Bag} */ f, /** @type {number} */ k) => files[k] !== f) ||
@@ -147,4 +239,4 @@ export async function runFiles(p, extra = {}) {
   if (current()) nearMsg(msg);
 }
 
-G.INTTUTTI = { run, runFiles, engineParams };
+G.INTTUTTI = { run, runFiles, engineParams, recalculateLr };

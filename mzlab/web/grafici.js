@@ -60,7 +60,7 @@ async function analogSeries(p) {
   if (p.kind === "reg") return window.REGISTRO ? REGISTRO.series(p, shownFor(p)) : [];
   const r = await Promise.all(shownFor(p).filter(f => analogOf(f, p.kind)).map(f => {
     const a = analogOf(f, p.kind);
-    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: fdash(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
+    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
   }));
   return r.filter(s => s.x.length);
 }
@@ -77,7 +77,7 @@ async function ms2trSeries(p) {
   const sel = p.tr === "__all" ? list.slice(0, MS2TR_MAX) : list.filter(t => t.key === p.tr);
   const out = await Promise.all(mf.flatMap((f, fi) => sel.map(t => getChrom(f.k, "tic", f.lv, t.q3 - 0.5, t.q3 + 0.5, t.q1, p.filt).then(d => (st => ({
     x: d.rt, y: d.y, k: f.k, key: `c|${f.k}|tr|${t.key}`, ion: t.key, tk: t.key, time: f.time, color: st.color,
-    dash: st.dash, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi))))));
+    dash: st.dash, w: st.w, name: mf.length > 1 ? `${t.key} \u00b7 ${f.label}` : t.key, tid_label: t.key }))(sel.length === 1 ? SIMUI.style(f, 0, 1) : SIMUI.style(f, list.indexOf(t), list.length, fi))))));
   return out.filter(s => s.x.length);
 }
 async function rawSeries(p) {
@@ -89,7 +89,7 @@ async function rawSeries(p) {
     let fl = shownFor(p);
     if (p.kind !== "pda" && p.prec != null) fl = fl.filter(f => f.kind !== "ms2" || (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6));   // an MS2 experiment is a precursor: only the files that have it
     if (p.kind === "tic" || p.kind === "bpc") { const TB = (/** @type {any} */ (window).TICBG ||= await import("./tic-fondo-ui.js")); TB.mount(p); if (TB.on(p)) return TB.series(p, fl); }
-    const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: fdash(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
+    const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
     if (p.xw && p.mz0 != null) r.push(...await (await xwc()).series(p, fl));      // extra XWC bands
     const sh = p.kind === "pda" && window.DISP ? DISP.pdaShift(p) : 0;       // «Allinea DAD e massa»: the PDA trace is shown later by the delay of the detector in series (display only)
     if (sh) r.forEach(s => { s.x = Array.from(s.x, v => v + sh); });
@@ -100,7 +100,7 @@ async function rawSeries(p) {
     const ts = p.traces, out = [], sf = scanFiles(files); SIMUI.xicLook(p, ts, sf);      // the line of every trace and file of the legend, from the same style() call as the drawing
     sf.forEach((f, fi) => ts.forEach((t, ti) => out.push((t.mdf ? getMdf(f.k, t.mdf, t.mzr, f.lv) : getXic(f.k, ...(t.ion && window.HR ? HR.xicArgs(f, t, p) : [t.mz, t.w ?? p.tol]), f.lv, window.CANALI ? CANALI.idOf(f, t.channel) : null)).then(d => (st => ({
       x: d.rt, y: d.y, k: f.k, mz: t.mz, tid: t.id, key: `x|${f.k}|${t.mz}`, ion: t.label, tk: "t" + t.id, tf: "f" + f.k, time: f.time,
-      color: st.color, dash: st.dash,
+      color: st.color, dash: st.dash, w: st.w,
       name: ts.length === 1 ? f.label : `${t.label} · ${f.label}`, tid_label: t.label }))(SIMUI.style(f, ti, ts.length, fi))))));
     return Promise.all(out);
   }
@@ -109,7 +109,7 @@ async function rawSeries(p) {
   const data = await Promise.all(mf.map(f => getMrm(f.k).then(tr => ({ f, tr }))));
   data.forEach(({ tr }) => tr.forEach(t => { const key = trKey(t); if (!seen.has(key)) seen.set(key, { key, name: t.name || "" }); }));
   const list = [...seen.values()], sel = mrmSel(p.tr, list.map(l => l.key)); if (p.tr !== p._trAuto) mrmRemember(p.tr, list.map(l => l.key));   // the student's choice outlives the panel
-  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank) : { color: f.color, dash: fdash(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
+  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank) : { color: f.color, dash: [], w: fwidth(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
   const lookNew = window.SIMUI && mf.length ? SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lookOf(styOf(mf[0], l.key, 0), list.length, mf.length)]))) : false;   // the lists beside the chart read this: one colour per ion, computed here once
   if (JSON.stringify(list) !== JSON.stringify(p._trs) || lookNew) { p._trs = list; ctl(p); }
   const want = key => !sel || (Array.isArray(sel) ? sel.includes(key) : sel === key);
@@ -118,7 +118,7 @@ async function rawSeries(p) {
     const key = trKey(t); if (!want(key)) return;
     // colour = the ion's own, dash = the sample (sim-ui.js style)
     const st = styOf(f, key);
-    out.push({ x: t.rt, y: t.y, k: f.k, key: `m|${f.k}|${t.id}`, ion: key, tk: key, q1: t.q1, q3: t.q3, tname: t.name || "", time: f.time, color: st.color, dash: st.dash,
+    out.push({ x: t.rt, y: t.y, k: f.k, key: `m|${f.k}|${t.id}`, ion: key, tk: key, q1: t.q1, q3: t.q3, tname: t.name || "", time: f.time, color: st.color, dash: st.dash, w: st.w,
       name: mf.length > 1 ? `${f.label} · ${lab(key)}` : `${lab(key)} ${t.name || ""}`.trim(), tid_label: `${lab(key)} ${t.name || ""}`.trim() });
   }));
   return out;
@@ -134,7 +134,7 @@ function axes(g, W, H, x0, x1, ymax, yfmt, o = {}) {
   const zero = Math.max(0, ticks.indexOf(0));
   const yt = stride > 1 ? ticks.filter((_, i) => (i - zero) % stride === 0) : ticks;
   frame(g, W, H, nice(x0, x1, o.xn || Math.max(8, Math.round((W - M.l - M.r) / (75 * fz())))).map(t => [X(t), +t.toFixed(2)]), yt.map(t => [Y(t), yfmt(t)]), o.xt, o.yt);
-  if (y0 < 0) { g.save(); g.strokeStyle = ecss("--line"); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + .5); g.lineTo(W - M.r, Math.round(Y(0)) + .5); g.stroke(); g.restore(); }   // zero line
+  if (y0 < 0) { g.save(); g.strokeStyle = ecss("--line"); g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + .5); g.lineTo(W - M.r, Math.round(Y(0)) + .5); g.stroke(); g.restore(); }   // zero line
   return { X, Y, yt };
 }
 function frame(g, W, H, xt, yt, xtitle, ytitle) {   // Shared axes and titles, no grid.
@@ -157,7 +157,7 @@ function drawAnn(p, g, a, px, py, W, gap) {   // Place the label beside its poin
   if (by < M.t + 1) { by = Math.max(M.t + 1, Math.min(py - h / 2, p._a.H - M.b - h - 1)); bx = px + 14; if (bx + w > W - M.r) bx = px - 14 - w; }       // no room above: to the side
   bx = Math.max(M.l + 2, Math.min(W - M.r - w - 2, bx));
   const ex = Math.max(bx, Math.min(bx + w, px)), ey = by + h < py ? by + h : (by > py ? by : by + h / 2);                       // where the thin line meets the box
-  g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(px, py - 4); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);       // thin, grey, dashed, 4 px above the tip: never the colour of the trace (it would look like a taller peak)
+  g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(px, py - 4); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);       // thin, grey, solid, 4 px above the tip: never the colour of the trace (it would look like a taller peak)
   const r = 4; g.beginPath(); g.moveTo(bx + r, by); g.lineTo(bx + w - r, by); g.quadraticCurveTo(bx + w, by, bx + w, by + r); g.lineTo(bx + w, by + h - r); g.quadraticCurveTo(bx + w, by + h, bx + w - r, by + h); g.lineTo(bx + r, by + h); g.quadraticCurveTo(bx, by + h, bx, by + h - r); g.lineTo(bx, by + r); g.quadraticCurveTo(bx, by, bx + r, by); g.closePath();
   g.fillStyle = ecss("--panel"); g.fill(); g.strokeStyle = ecss("--muted"); g.stroke();
   g.fillStyle = ecss("--ink"); g.textAlign = "left"; g.fillText(a.text, bx + 6, by + 14);
@@ -264,7 +264,7 @@ if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.ibk", group: "to
   rows: c => ibkMenuItems(c.p).map(/** @param {any} i */ i => ({ name: i.label, run: i.fn })) });
 function legend(p, all, note = "") {
   const sw = c => `<i style="background:${c}"></i>`, off = h => (h ? " off" : "");
-  const dsw = (c, d) => d && d.length ? `<i style="background:repeating-linear-gradient(90deg,${c} 0 4px,transparent 4px 7px)"></i>` : sw(c);
+  const dsw = (c, _d) => sw(c);
   if (p.type === "xic") {
     // one trace: the trace is in the title of the panel and the legend lists only the files; several traces: two levels, the traces in bold, then the files
     const files = scanFiles(shownFor(p)), one = p.traces.length === 1;
@@ -297,10 +297,10 @@ function traceMax(DC, s, x0, x1) {
 // the smoothed and the clipped copies of a trace depend on the data only: a zoom or a pan draws again with the same arrays
 const SMOOTHED = new WeakMap(), CLIPPED = new WeakMap();
 const cachedMap = (cache, a, f) => { let r = cache.get(a); if (!r) { r = f(a); cache.set(a, r); } return r; };
-// the zero line (dashed; with a background it is the background itself, labelled) and the grey band of the initial zone
+// the zero line (solid, thin; with a background it is the background itself, labelled) and the grey band of the initial zone
 function zeroMarks(g, sr, X, Y, W, H, band) {
   const fo = sr.some(s => s.cf), y0 = Math.round(Y(0));
-  g.save(); g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(M.l, y0 + 0.5); g.lineTo(W - M.r, y0 + 0.5); g.stroke(); g.restore();
+  g.save(); g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(M.l, y0 + 0.5); g.lineTo(W - M.r, y0 + 0.5); g.stroke(); g.restore();
   if (fo) { g.save(); g.font = fpx(11); g.textAlign = "right"; g.fillStyle = ecss("--muted"); g.fillText(I18N.t("axis.zero"), W - M.r - 4, y0 - 4); g.restore(); }
   const s0 = band && sr.find(s => s.cf), xb = s0 ? Math.min(X(s0.ze), W - M.r) : 0;
   if (xb > M.l) { g.fillStyle = "rgba(120,120,120,.22)"; g.fillRect(M.l, M.t, xb - M.l, H - M.t - M.b); }
@@ -386,7 +386,7 @@ async function drawLines(p) {
       g.lineTo(last, z); g.closePath(); g.fillStyle = EXPORTING ? lightTint(s.color) : ecss("--panel"); g.fill();
       baseLine(g, z, X(x0) + sx, X(x1) + sx);
       g.beginPath(); for (let i = 0; i < v.length; i += 2) if (i) g.lineTo(v[i], v[i + 1]); else g.moveTo(v[0], v[1]);
-      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = s.color; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, Xs) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.stroke();
       tags.push({ s, f, px: first, py: z });
     }
     g.restore(); g.save();                                       // time labels last (nothing draws over them), with a halo from --panel so they read on both themes
@@ -397,7 +397,7 @@ async function drawLines(p) {
     const V = (/** @type {number} */ val) => Y(U(s, val));
     const { v, thin } = p.smooth ? DC.smoothLine(s.x, s.ys, x0, x1, X, V, 1.5, !logy) : DC.rawLine(s.x, s.ys, x0, x1, X, V);       // smoothed: one vertex per point, or the peak of each column when dense; raw: four vertices per pixel column, or the peak of each column when dense
     const lit = !EXPORTING && p._hl != null && sr.some(q => q.tk === p._hl || q.tf === p._hl), faded = lit && s.tk !== p._hl && s.tf !== p._hl;      // a row of a list under the mouse: the others fade (the line width never changes)
-    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk(); g.lineJoin = g.lineCap = "round"; g.setLineDash(s.dash); g.beginPath();
+    if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]);
     if (eligible && !s.cb && !withFondo && !s.fit && !logy && !nrm && !yzf && !ymin && !so && !clipDraw && !amp && !ibOf(p) && !p.sel && !p.band && !faded && !s.dash?.length && !(window.SIMUI && SIMUI.area(p)) && w.length <= 131072)
       Object.assign(frame, { yticks, chromLine: { v:w, width:g.lineWidth, color:g.strokeStyle }, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } });
@@ -422,7 +422,7 @@ async function drawLines(p) {
     if (DC.isSorted(s.x)) { const [i0, i1] = DC.windowIdx(s.x, x0, x1); for (const i of DC.runsAbove(s.ys, i0, i1, (/** @type {number} */ v) => U(s, v), ymax)) tri(s.x[i]); continue; }       // through the blocks of decima.js: 120 traces of 50 000 scans
     s.x.forEach((r, i) => { if (r < x0 || r > x1) return; const v = U(s, s.ys[i]); if (v > ymax) { if (!seg || v > seg.v) seg = { v, x: r }; } else if (seg) { tri(/** @type {any} */ (seg).x); seg = null; } }); if (seg) tri(/** @type {any} */ (seg).x);
   }
-  // a handle sits on the sample the area ends at; the dashed baseline is the one subtracted (integ, picchi.js); «Manual integrations» follows the transition panels' windows (integrazioni-manuali.js)
+  // a handle sits on the sample the area ends at; the thin baseline is the one subtracted (integ, picchi.js); «Manual integrations» follows the transition panels' windows (integrazioni-manuali.js)
   if (typeof INTZERO === "undefined" && p.ints.some(i => i.zero)) await loadScript("integra-zero.js"); if (typeof INTBASE === "undefined" && p.ints.length) await loadScript("integra-base.js"); if (typeof AREALBL === "undefined" && p.ints.length) await loadScript("area-etichette.js"); if (typeof SEGUE === "undefined" && ESP.mrm(p) && p.ints.length) await loadScript("integra-segue.js"); const mi = /** @type {any} */ (window).MANINT; if (mi) mi.sync(); else if (p.ints.length) loadScript("m:integrazioni-manuali.js");
   if (p._carry && typeof INTBASE !== "undefined" && INTBASE.carry(p, sr)) { uiSave(); if (mi) mi.sync(); }      // the windows of the previous file, on the file chosen in the bar
   if (p._a && p._a !== frame) p._a.chromFigure = null;  // a late integration can paint over a newer frame
@@ -595,7 +595,7 @@ async function drawMap1(p) {
   const X = v => M.l + (v - x0) / (x1 - x0) * pw, Yv = v => H - M.b - (v - y0) / (y1 - y0) * ph;
   frame(g, W, H, nice(x0, x1, 8).map(t => [X(t), +t.toFixed(2)]), nice(y0, y1, 6).map(t => [Yv(t), Math.round(t)]), XT_RT, isPda ? "nm" : "m/z");
   if (p.sel && !p._exp) { g.save(); g.globalAlpha = .16; g.fillStyle = ecss("--accent"); g.fillRect(X(p.sel[0]), M.t, X(p.sel[1]) - X(p.sel[0]), ph); g.restore(); }
-  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(Math.round(X(p.cur)) + .5, M.t); g.lineTo(Math.round(X(p.cur)) + .5, H - M.b); g.stroke(); g.setLineDash([]); }
+  if (p.cur != null && !p._exp) { g.strokeStyle = ecss("--muted"); g.beginPath(); g.moveTo(Math.round(X(p.cur)) + .5, M.t); g.lineTo(Math.round(X(p.cur)) + .5, H - M.b); g.stroke(); g.setLineDash([]); }
   const mzAt = py => y1 - (py - M.t) / ph * (y1 - y0);
   disableCascade(isPda || !!rf);
   p._a = { x0, x1, y0, y1, X, Y: Yv, W, H, full: ext.rt, fullY: ext.mz, grid: { rt: [rt0, rt1], mz: [mzA, mzB] }, f, mzAt, map: true, pda: isPda, dmz: A.dmz, ref: rf,

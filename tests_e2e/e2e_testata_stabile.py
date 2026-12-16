@@ -21,16 +21,17 @@ if __name__ == "__main__":
                 pg = ctx.new_page(); pg.add_init_script(SKIP_TOUR); pg.add_init_script(LOG)
                 pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "window.qqReady || document.querySelector('#fl-hint')"); frames(pg, 30)
                 seen = pg.evaluate("window.__h")
-                # The wrapper, including its padding, is the clickable surface. The nested
-                # button spans its content box, with the folder action in its own grid row.
+                # The wrapper, including its padding, is the clickable surface. The nested button is a compact
+                # row centred in it once the table is shown, with the folder action beside it.
                 dw, tw, inset = pg.evaluate("""() => {
                   const table = document.querySelector('#wtable'), was = table.hidden, stub = document.createElement('i');
                   table.querySelector('#flist').appendChild(stub); table.hidden = false;
                   const wrap = document.querySelector('#dropwrap'), box = wrap.getBoundingClientRect();
                   const inner = document.querySelector('#drop').getBoundingClientRect(), style = getComputedStyle(wrap);
-                  const v = [box.width, table.getBoundingClientRect().width, Math.max(
-                    Math.abs(inner.left - box.left - parseFloat(style.paddingLeft)),
-                    Math.abs(box.right - inner.right - parseFloat(style.paddingRight)))];
+                  // With the table shown the drop area is a compact centred row (app-landing.css): the row (button + folder action) has equal side gaps
+                  const link = document.querySelector('#droplink'), lr = link && !link.hidden ? link.getBoundingClientRect() : inner;
+                  const gl = Math.min(inner.left, lr.left) - box.left - parseFloat(style.paddingLeft), gr = box.right - Math.max(inner.right, lr.right) - parseFloat(style.paddingRight);
+                  const v = [box.width, table.getBoundingClientRect().width, Math.abs(gl - gr)];
                   stub.remove(); table.hidden = was; return v;
                 }""")
                 print(f"{w}x{h} {loc}: {seen} drop {dw} table {tw}")

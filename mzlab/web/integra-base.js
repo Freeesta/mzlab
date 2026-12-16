@@ -72,7 +72,7 @@ function ibPaint(g, X, Y, U, s, it, chosen) {
   g.save(); side(false); region(); g.globalAlpha = chosen ? 0.9 : 0.7; g.fillStyle = ibHatch(g, s.color); g.fill(); g.restore();
   if (chosen) { region(); g.strokeStyle = s.color; g.lineWidth = 2.5; g.stroke(); }
   const t0 = it.bm === "line" ? Math.min(xa, it.bl[0], it.bl[2]) : xa, t1 = it.bm === "line" ? Math.max(xb, it.bl[0], it.bl[2]) : xb;
-  g.strokeStyle = s.color; g.lineWidth = 1.5; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(X(t0), L(t0)); for (let j = i0; j <= i1; j++) if (s.x[j] > t0 && s.x[j] < t1) g.lineTo(X(s.x[j]), L(s.x[j])); g.lineTo(X(t1), L(t1)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = s.color; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(t0), L(t0)); for (let j = i0; j <= i1; j++) if (s.x[j] > t0 && s.x[j] < t1) g.lineTo(X(s.x[j]), L(s.x[j])); g.lineTo(X(t1), L(t1)); g.stroke(); g.setLineDash([]);
   if (it.bm === "line" && !it.snap) for (const k of [0, 2]) {          // two anchors (SIM/MRM) are buttons of integra-estremi.js
     g.beginPath(); g.arc(X(it.bl[k]), L(it.bl[k]), 5, 0, 2 * Math.PI); g.fillStyle = ecss("--panel"); g.fill(); g.lineWidth = 2; g.strokeStyle = s.color; g.stroke();
   }

@@ -16,3 +16,7 @@ def add_wasm(site: Path) -> None:
     feat = ROOT / "site" / "static" / "wasm-feat"
     if (feat / "manifest.json").exists():
         shutil.copytree(feat, Path(site) / "static" / "wasm-feat", dirs_exist_ok=True)
+    for extra in ("wasm-lettori", "wasm-lib"):   # the readers module (a .wiff pair, an Agilent .D) and the libraries module are lazy modules of the page, not of the engine
+        src_extra = ROOT / "site" / "static" / extra
+        if (src_extra / "manifest.json").exists():
+            shutil.copytree(src_extra, Path(site) / "static" / extra, dirs_exist_ok=True)

@@ -120,6 +120,12 @@ try:
             opn(); typ("3d", "3D map"); pg.keyboard.press("Enter")
             wait_for_js(pg, "!!document.querySelector('dialog.m3d[open], #bigdlg[open]')")
         step("«3d» opens the 3D viewer of the first scan file", open3d)
+        def export_rows():
+            opn(); typ("export table csv", "points table of the map as CSV"); pg.keyboard.press("Enter")
+            wait_for_js(pg, "document.querySelector('#toast-container') && document.querySelector('#toast-container').innerText.includes('Nothing to export')")   # no map table is open: the answer says so
+            opn(); typ("export mzml", "Save the converted mzML files")
+            pg.keyboard.press("Escape")
+        step("«export table csv» and «export mzml» show their row and say so when there is nothing to export", export_rows)
         step("«spectrum 0.5», «map 200-400», «zoom rt» inside the selected map: the parsed row, then the panel call", cmdargs)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:

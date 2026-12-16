@@ -97,6 +97,8 @@ I18N.add("en", {
   "ctx.chrom.specMinusBg": "Spectrum minus background",
   "ctx.chrom.specMinusBg.tip": "Dragged range minus a stretch before and one after; edit them in the spectrum header",
   "ctx.chrom.identAll": "Identify all MS2 of file…",
+  "ctx.chrom.exportAmdis": "Export for AMDIS…",
+  "ctx.chrom.exportAmdis.tip": "Writes the spectrum at the apex of each integrated peak as an AMDIS library",
   "ctx.chrom.ms2AtRt": "MS2 at RT…",
   "ctx.chrom.ms2AtRt.tip": "Opens the MS2 closest to this RT",
   "ctx.chrom.tree": "MSn tree of file…",

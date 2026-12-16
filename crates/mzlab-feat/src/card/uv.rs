@@ -4,12 +4,11 @@
 
 use mzlab_core::json::Value;
 
-use super::svg::{floats, key, path, range, Frame};
+use super::svg::{floats, key, path, range, Frame, KEY_W, PLAIN_W};
 use super::{num, text, H};
 
 const SPEC: &str = "#0072b2";
 const DIFF: &str = "#d55e00";
-const DASH: &str = "\" stroke-dasharray=\"6 3";
 
 /// The words of `delay.source` and of `lambda_max.basis`, as the UV-Vis slot of the site says them.
 fn words(k: &str) -> &str {
@@ -94,7 +93,7 @@ fn facts(o: &mut H, u: &Value) {
     }
 }
 
-/// The spectrum at the apex (solid) and, dashed, its difference against the blank, on one scale; the dotted vertical line is the lambda max.
+/// The spectrum at the apex (solid) and, thinner, its difference against the blank, on one scale; the dotted vertical line is the lambda max.
 fn chart(o: &mut H, u: &Value) {
     let spec = u.get("spectrum");
     let nm = floats(spec.and_then(|s| s.get("nm")));
@@ -120,17 +119,17 @@ fn chart(o: &mut H, u: &Value) {
             .n(Some(f.x(l)), 1);
         o.t(",8V146\"/>");
     }
-    path(o, &f, &nm, &a, SPEC, "");
+    path(o, &f, &nm, &a, SPEC, PLAIN_W);
     if d.is_some() {
-        path(o, &f, &dn, &db, DIFF, DASH);
+        path(o, &f, &dn, &db, DIFF, "0.8");
     }
     o.t("</svg><ul class=\"lg\">");
-    key(o, SPEC, "");
+    key(o, SPEC, KEY_W);
     o.t("spectrum at ")
         .n(spec.and_then(|s| num(s, "rt0")), 3)
         .t(" min</li>");
     if d.is_some() {
-        key(o, DIFF, DASH);
+        key(o, DIFF, "1.4");
         o.t("difference against the blank (same time, no shift, no scale)</li>");
     }
     o.t("</ul>");

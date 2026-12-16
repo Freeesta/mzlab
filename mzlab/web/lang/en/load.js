@@ -50,6 +50,7 @@ I18N.add("en", {
   "load.phrase.15": "Contaminating with PEG",
   "load.phrase.16": "Fouling the source",
   "load.drop": "<b>Drop files here</b> or <u>browse</u>",
+  "load.drop.title": "Choose files from this computer",
   "drop.all.here": "Release to open the files",
   "drop.all.none": "Not data files: use .mzML, .mzXML, .raw or .wiff (with its .wiff.scan), or a library (.msp, .mgf)",
   "drop.lib.loading": "Library: loading…",

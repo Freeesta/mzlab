@@ -1,6 +1,6 @@
 """Shimadzu files in the page (crates/mzlab-lettori/src/shimadzu, module `shimadzu`, rule R of shell.js upload0): a synthetic .qgd and a synthetic .lcd (tools/shimadzu_sintetico.py, invented numbers, no laboratory data)
-dropped in the start page go to the module without any parameter, are listed as mzML, and give the TIC the container states (the sum of each scan's counts); a Q-TOF .lcd is refused with a notice and is not listed; a .lcdx is
-still «cannot be opened»; MZLAB_LR_MISS stays empty; only the shimadzu module is downloaded. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh (MZLAB_PIPE_SITE=<built site> reuses a site).
+dropped in the start page are native samples read by the engine through the module `shimadzu` (shell.js moduliToNat, no mzML in OPFS), are listed as mzML, and give the TIC the container states (the sum of each scan's counts); «Download .mzML»
+writes an indexed mzML on request; a Q-TOF .lcd is refused with a notice and is not listed; a .lcdx is still «cannot be opened»; MZLAB_LR_MISS stays empty; only the shimadzu module is downloaded. Needs the site and the modules: python tools/build_site.py, tools/build_lettori_wasm.sh (MZLAB_PIPE_SITE=<built site> reuses a site).
 Run from the repo root: python3 tests_e2e/e2e_shimadzu.py"""
 # covers: mzlab/web/lettori, mzlab/web/shell.js, crates/mzlab-lettori, tools/build_lettori_wasm.sh, tools/shimadzu_sintetico.py
 import os, shutil, socket, subprocess, sys, tempfile, threading
@@ -44,6 +44,9 @@ def page(b):
     pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000)
     pg.wait_for_function("window.MZLAB_RUST_READY !== undefined", timeout=60000)
     return pg
+WALK = """async () => { const out = {}; const walk = async (h, p) => { for await (const [n, c] of h.entries()) { if (c.kind === 'file') out[p + n] = (await c.getFile()).size; else await walk(c, p + n + '/'); } };
+  await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab'), ''); return out; }"""
+MZML = """async (n) => { const rb = await window.MZLAB_RUST_READY, f = await rb.nativeToMzml(n, 1 << 20, undefined, undefined); return { size: f.size, head: await f.slice(0, 300).text() }; }"""
 TIC = """async (k) => { await window.MZLAB_RUST_READY; const t = await (await fetch("api/chrom?k=" + k + "&level=1")).json(); return { y: t.y, keys: Object.keys(t), er: t.error_key || "", pr: JSON.stringify(t.params || {}), n: ST.files.length, files: ST.files.map(x => x.name), miss: (window.MZLAB_LR_MISS || []).length }; }"""
 try:
     with sync_playwright() as p:
@@ -68,6 +71,18 @@ try:
                 assert y and len(y) == N, (nm, r.get('er'), r.get('pr'), r.get('n'), i); assert all(abs(a - c) <= 1e-3 * max(c, 1) for a, c in zip(y, want)), (nm, y and y[:3], want[:3])
                 assert r["miss"] == 0, r["miss"]
         step("the TIC of each is the sum of the counts the container states, and nothing misses the engine", tics)
+        def no_mzml():
+            o = pg.evaluate(WALK); total = sum(o.values())
+            print(f"   OPFS: {total} B in {len(o)} files (sources {len(qgd) + len(lcd)} B)")
+            assert not [k for k in o if k.startswith("conv/")], o
+            assert not [k for k, v in o.items() if k.startswith("files/") and not k.startswith("files/nat~") and v > 4096], f"an mzML was written into OPFS: {o}"
+            assert len([k for k in o if k.startswith("files/nat~")]) == 2, f"the members are not in OPFS: {o}"
+        step("no mzML in OPFS: only the members and the small placeholders", no_mzml)
+        def download():
+            for nm in ("gc.mzML", "lc.mzML"):
+                m = pg.evaluate(MZML, nm)
+                assert m["head"].startswith("<?xml") and "<indexedmzML" in m["head"] and m["size"] > 1000, (nm, m)
+        step("«Download .mzML» writes an indexed mzML on request", download)
         def one_module():
             fams = {u.split("wasm-lettori/")[1].split("/")[0] for u in asked}
             assert "shimadzu" in fams and fams <= {"shimadzu", "manifest.json"}, asked

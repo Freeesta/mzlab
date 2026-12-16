@@ -1,6 +1,6 @@
 """The colour key in the three trace lists the SIM/MRM key did not cover, on the built site with synthetic files only (tools/dati_sintetici.py, tools/wiff_dad_mrm.py):
 the MS2 transition select (a swatch strip beside it and a square on each option), the legend of the XIC list (traces and files) and the DAD curves on an MRM panel. Rule under test:
-a swatch has the colour and dash of its trace, read from the one `p._look` (or the one line function of dad-mrm.js) the drawing uses, hollow and dimmed while the trace is off, and
+a swatch has the colour and line width of its trace, read from the one `p._look` (or the one line function of dad-mrm.js) the drawing uses, hollow and dimmed while the trace is off, and
 hover or focus of a swatch fades the other traces; the first (tallest) row of the chromatogram hover tooltip is tinted in its trace colour. Needs the site (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_trace_key_panels.py"""
 # covers: tests_e2e/trace_tip.py, mzlab/web/grafici.js, mzlab/web/pannelli.js, mzlab/web/dad-mrm.js, mzlab/web/sim-ui.js, mzlab/web/canali.css, tools/wiff_dad_mrm.py
 import subprocess, sys, os, tempfile
@@ -54,8 +54,8 @@ try:
         pg.click("text=Load data"); ready(pg)
         open_kind(pg, "ms2"); pg.wait_for_selector("select[data-o=tr]", timeout=30000)
         MS = "E.panels.find(q => q.type === 'chrom' && q.tab === 'ms2')"
-        ROWS = "(() => { const p = %s, n = %s; return [...p.el.querySelectorAll('.trkey .trk')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: getComputedStyle(s).color, d: s.dataset.td, off: s.classList.contains('off') }; })" % (MS, NORM) + ".map(x => ({ ...x, c: n(x.c) })); })()"
-        TRS = "(() => { const p = %s, n = %s; return p._a.sr.map(s => ({ k: s.tk, c: n(s.color), d: s.dash.join(',') })); })()" % (MS, NORM)
+        ROWS = "(() => { const p = %s, n = %s; return [...p.el.querySelectorAll('.trkey .trk')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: getComputedStyle(s).color, d: s.dataset.tw, off: s.classList.contains('off') }; })" % (MS, NORM) + ".map(x => ({ ...x, c: n(x.c) })); })()"
+        TRS = "(() => { const p = %s, n = %s; return p._a.sr.map(s => ({ k: s.tk, c: n(s.color), d: String(s.w || 1) })); })()" % (MS, NORM)
 
         def all_rows():
             pg.select_option("select[data-o=tr]", "__all"); wait_for_js(pg, "%s._a && %s._a.sr.length > 1 && %s.el.querySelectorAll('.trkey .trk').length === %s._a.sr.length" % (MS, MS, MS, MS), timeout=30000)
@@ -64,10 +64,10 @@ try:
             for t in trs:
                 row = next(x for x in rows if x["k"] == t["k"])
                 need(row["c"] == t["c"] and row["d"] == t["d"], "swatch %s vs trace %s" % (row, t))
-            # the 8-colour palette of #4245 repeats from the 9th trace, with another dash: the colours of the first 8 differ, every (colour, dash) pair is its own
+            # the 8-colour palette of #4245 repeats from the 9th trace, with another line width: the colours of the first 8 differ, every (colour, width) pair is its own
             need(len({t["c"] for t in trs[:8]}) == min(8, len(trs)), "the first transitions must differ in colour: %s" % trs)
-            need(len({(t["c"], t["d"]) for t in trs}) == len(trs), "the transitions must differ in colour and dash: %s" % trs)
-        step("MS2 select, every transition: one swatch per trace with its colour and dash", all_rows)
+            need(len({(t["c"], t["d"]) for t in trs}) == len(trs), "the transitions must differ in colour and line width: %s" % trs)
+        step("MS2 select, every transition: one swatch per trace with its colour and line width", all_rows)
 
         def options():
             on = pg.evaluate("[...document.querySelectorAll('select[data-o=tr] option[value*=\">\"]')].map(o => o.textContent.trim()[0])")
@@ -113,7 +113,7 @@ try:
         pg2.evaluate("openXic(null)"); pg2.fill("#xic-mz", "229.1"); pg2.click("#xic-go"); ready(pg2); wait_for_js(pg2, "!!%s && !!%s._a" % (XP, XP), timeout=60000)
         pg2.evaluate("(() => { const p = %s; addTrace(p, 305.0); E.files.forEach(f => { f.vis = true; }); renderFileList(); ctl(p); draw(p); })()" % XP)
         wait_for_js(pg2, "%s._a.sr.length >= 4" % XP, timeout=60000)
-        LEG = "(() => { const p = %s, n = %s; return { rows: [...p.leg.querySelectorAll('[data-lk]')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: s && getComputedStyle(s).color && n(getComputedStyle(s).color), d: s && s.dataset.td, off: !!s && s.classList.contains('off') }; }), tr: p._a.sr.map(s => ({ k: s.tk, f: s.tf, c: n(s.color), d: s.dash.join(',') })) }; })()" % (XP, NORM)
+        LEG = "(() => { const p = %s, n = %s; return { rows: [...p.leg.querySelectorAll('[data-lk]')].map(e => { const s = e.querySelector('.trsw'); return { k: e.dataset.lk, c: s && getComputedStyle(s).color && n(getComputedStyle(s).color), d: s && s.dataset.tw, off: !!s && s.classList.contains('off') }; }), tr: p._a.sr.map(s => ({ k: s.tk, f: s.tf, c: n(s.color), d: String(s.w || 1) })) }; })()" % (XP, NORM)
 
         def xic_leg():
             d = pg2.evaluate(LEG); need(len(d["rows"]) == 4, d)    # 2 traces + 2 files: up to 4 entries the legend is not a chip
@@ -121,9 +121,9 @@ try:
                 row = next((x for x in d["rows"] if x["k"] == t["k"]), None)
                 need(row is not None and row["c"] == t["c"], "trace entry %s vs trace %s" % (row, t))
             files = [x for x in d["rows"] if x["k"].startswith("f")]
-            need(len(files) == 2 and files[0]["d"] != files[1]["d"], "the files must differ in dash: %s" % files)
+            need(len(files) == 2 and files[0]["d"] != files[1]["d"], "the files must differ in line width: %s" % files)
             need(all(not x["off"] for x in d["rows"]), d["rows"])
-        step("XIC legend: a trace entry has the colour of its trace; the files differ in dash", xic_leg)
+        step("XIC legend: a trace entry has the colour of its trace; the files differ in line width", xic_leg)
 
         step("XIC hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", lambda: top_row(pg2, XP, "XIC"))
 
@@ -161,9 +161,9 @@ try:
         wait_for_js(pg3, "%s.leg.querySelectorAll('[data-lk^=twc]').length >= 1" % MR, timeout=60000)
 
         def twc_key():
-            d = pg3.evaluate("(() => { const p = %s, n = %s, s = p.leg.querySelector('[data-lk^=twc] .trsw'); return { c: n(getComputedStyle(s).color), d: s.dataset.td, f: n(E.files.find(f => f.pda).color), off: s.classList.contains('off') }; })()" % (MR, NORM))
-            need(d["c"] == d["f"] and d["d"] == "2,3" and not d["off"], d)
-        step("DAD curves: the legend entry has the colour and dash of the curve", twc_key)
+            d = pg3.evaluate("(() => { const p = %s, n = %s, s = p.leg.querySelector('[data-lk^=twc] .trsw'); return { c: n(getComputedStyle(s).color), d: s.dataset.tw, f: n(E.files.find(f => f.pda).color), off: s.classList.contains('off') }; })()" % (MR, NORM))
+            need(d["c"] == d["f"] and d["d"] == "0.65" and not d["off"], d)
+        step("DAD curves: the legend entry has the colour and line width of the curve", twc_key)
 
         def twc_off():
             pg3.locator(".leg [data-lk^=twc]").first.click(); frames(pg3, 3)

@@ -30,9 +30,20 @@ async function SCARICA_INDICE(/** @type {LibDir} */ dir, /** @type {LibPkg} */ p
 // The engine side of a slim package (the Flash index of the download is added by the worker's wasm; `mzlab_lib::build::complete_index`, same Rust function as in the app).
 // `make` takes what the worker owns: the engine, its error, the OPFS probe, the two kinds of working file and `root`.
 const SCARICA_ENGINE = {
+  // A package imported by hand: completed in a working file of the folder (a file that has its index stays as it is), then it takes the place of the library of the same name (only then).
+  importer(/** @type {any} */ c) {
+    const complete = this.make(c);
+    return async function readyFile(/** @type {LibDir} */ dir, /** @type {string} */ key, /** @type {File} */ file, /** @type {(what: string) => Error} */ bad) {
+      const tmp = `${CARTELLA.META}/${key}.import.tmp`;
+      await dir.write(tmp, file);
+      try { await complete(dir, tmp, null, true); await dir.replace(tmp, key); }
+      catch (e_) { await dir.remove(tmp); throw /** @type {{ key?: string }} */ (e_).key ? e_ : bad("index"); }
+    };
+  },
   make(/** @type {{ wasm: () => Promise<any>, needWasm: () => Error, probeOpfs: () => Promise<boolean>, openSyncFile: (name: string) => Promise<LibSync>, memFile: () => LibMem, root: () => Promise<FileSystemDirectoryHandle> }} */ c) {
     // The slim file is copied into a working file (OPFS, or memory), the engine appends the sections and the head, and the folder gets the complete file back in place of the slim one.
-    return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg} */ pkg) {
+    // `lenient`: a file that already has its index is accepted as it is (a package imported by hand); a download must have been slim.
+    return async function completePackage(/** @type {LibDir} */ dir, /** @type {string} */ rel, /** @type {LibPkg | null} */ pkg, lenient = false) {
       const w = await c.wasm(); if (!w) throw c.needWasm();
       const blob = await dir.file(rel), CH = 1 << 22, opfs = await c.probeOpfs(), id = "lib" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const main = opfs ? await c.openSyncFile(id + ".idx") : c.memFile(); let scratch;
@@ -41,7 +52,7 @@ const SCARICA_ENGINE = {
       try {
         for (let off = 0; off < blob.size; off += CH) main.write(off, new Uint8Array(await blob.slice(off, Math.min(off + CH, blob.size)).arrayBuffer()));
         const r = JSON.parse(w.complete_index(blob.size, main.read, main.write, scratch.read, scratch.write));
-        if (!r.added) throw Object.assign(new Error("not slim"), { key: "lib.err.corrupt", params: { what: pkg.id } });
+        if (!r.added && !lenient) throw Object.assign(new Error("not slim"), { key: "lib.err.corrupt", params: { what: pkg ? pkg.id : rel } });
         await scratch.close(true); scratch = null;
         if (opfs) { await main.close(false); file = await (await (await c.root()).getFileHandle(id + ".idx")).getFile(); } else file = /** @type {LibMem} */ (main).blob();
         await dir.write(rel, file);
@@ -52,6 +63,11 @@ const SCARICA_ENGINE = {
     };
   },
 };
+
+// a cancel during the long hash or the index: the verified pieces stay (the next try resumes), only the assembled file goes
+async function cancelledAfter(/** @type {LibDir} */ dir, /** @type {string} */ newRel, /** @type {AbortSignal | undefined} */ signal) {
+  if (signal && signal.aborted) { await dir.remove(newRel); throw Object.assign(new Error("lib.dl.err.cancelled"), { key: "lib.dl.err.cancelled", params: {} }); }
+}
 
 const SCARICA = (() => {
   // the highest .mzlib version this page reads (mzlab_lib::format::VERSION)
@@ -115,11 +131,12 @@ const SCARICA = (() => {
     await dir.write(newRel, new Blob(files));
     const nf = await dir.file(newRel);
     if (nf.size !== pkg.size || (await CARTELLA.sha256Of(nf)) !== pkg.sha256) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
+    await cancelledAfter(dir, newRel, signal);
     const head = await CARTELLA.readHead(nf);
     if (!head) { await drop(); throw err("lib.dl.err.hash", { what: pkg.id }); }
     if (head.minReader > READER) { await dir.remove(newRel); throw err("lib.dl.err.version", { id: pkg.id }); }
     const installed = await SCARICA_INDICE(dir, pkg, newRel, drop, complete, onProgress, signal);
-    if (beforeReplace) await beforeReplace();
+    await cancelledAfter(dir, newRel, signal); if (beforeReplace) await beforeReplace();      // a cancel here leaves the installed library as it is
     const final = pkg.id + ".mzlib";
     await dir.replace(newRel, final);
     const f = await dir.file(final), pos = pkg.polarity === 1 ? pkg.spectra : 0, neg = pkg.polarity === -1 ? pkg.spectra : 0;

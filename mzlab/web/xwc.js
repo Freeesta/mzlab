@@ -56,7 +56,7 @@ export async function press(p, add) {
 /** The series of the extra bands of an XWC panel (`p.xw`), one per file and band, after the panel's own. @param {any} p @param {any[]} fl */
 export async function series(p, fl) {
   const out = await Promise.all((p.xw || []).flatMap((/** @type {number[]} */ b, /** @type {number} */ i) => fl.map(f => getChrom(f.k, "pda", p.flv ?? f.lv, b[0], b[1], null, p.filt, p.ptol).then((/** @type {any} */ d) => ({
-    x: d.rt, y: d.y, color: PAL[(i + 1) % PAL.length], dash: fdash(f), name: `${f.label} · ${b[0]}–${b[1]} nm`, k: f.k, key: `c|${f.k}|pda|${b[0]}-${b[1]}`, ion: `${b[0]}–${b[1]} nm`, time: f.time
+    x: d.rt, y: d.y, color: PAL[(i + 1) % PAL.length], dash: [], w: fwidth(f), name: `${f.label} · ${b[0]}–${b[1]} nm`, k: f.k, key: `c|${f.k}|pda|${b[0]}-${b[1]}`, ion: `${b[0]}–${b[1]} nm`, time: f.time
   })))));
   return out.filter(s => s.x.length);
 }

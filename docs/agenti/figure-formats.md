@@ -15,6 +15,12 @@ The same synthetic spectrum and chromatogram drive a canvas through snapshotPane
 
 Two Linux runs with Chromium 156 gave Python peak RSS of 47044 and 47136 KiB including imports and checks. This excludes browser and Poppler processes. Sizes depend on the fixture font and tool versions. Each encoder must reproduce its bytes twice for the same input in one process. PNG creation metadata is excluded from that comparison.
 
+## Offline SVG font fallback
+
+On the built site, run `python3 tests_e2e/e2e_figure_scene.py`. The test opens the saved MS1 SVG in a fresh offline context at desktop and emulated tablet widths. After checking the original bytes it replaces only the preferred family in the reader with a missing name. The exported generic fallback must produce the same text advances as `sans-serif` alone, with nonempty bounds for visible labels and no additional requests.
+
+The comparison preserves the exact decimal labels, a caption containing `MS² Δ μ µ H₂O`, text anchors and polyline coordinates. It checks layout and text retention. Nonempty bounds cannot rule out a missing-glyph symbol, and metrics can vary between readers. The SVG references local families and embeds no font files.
+
 ## Format decisions
 
 - SVG needs a frozen scene with paths and labels from the same rendered frame. The probe emits two polylines and a text element. Only text content accepts supplied strings. XML escaping keeps a script and an external image payload inert. No external resources, event attributes or raster layers are emitted. The font is referenced by family, so glyph metrics can vary offline.

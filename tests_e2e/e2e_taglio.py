@@ -94,6 +94,18 @@ try:
             wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 4")
             wait_for_js(pg, f"({LABELS}).split('C3H6').length === 3", timeout=10000)
         step("one cut line across two bonds of a ring gives two pieces", ring)
+        def preview():
+            load("CC(=O)Nc1ccc(F)cc1", 11)
+            if pg.get_attribute("#cut-line", "aria-pressed") != "true": pg.click("#cut-line")
+            x, y, dx, dy = bond_pt("C", "N"); n = (dx * dx + dy * dy) ** 0.5; ux, uy = -dy / n * 30, dx / n * 30
+            pg.mouse.move(x - ux, y - uy); pg.mouse.down(); pg.mouse.move(x + ux, y + uy, steps=6)
+            wait_for_js(pg, "document.querySelectorAll('#cut-layer .cut-hit line').length === 1")      # the crossed bond is marked while dragging, nothing is cut yet
+            assert "1" in pg.inner_text("#cut-note") and pg.evaluate(f"{KJ}.editor.struct().bonds.size") == 11
+            pg.screenshot(path="shots/taglio-preview.png")
+            pg.mouse.up(); wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 10")
+            wait_for_js(pg, "document.querySelectorAll('#cut-layer .cut-hit line').length === 0")
+            pg.evaluate("TPDraw.undo()"); pg.keyboard.press("Escape")
+        step("while the cut line is dragged the crossed bonds are marked and counted, and nothing changes until release", preview)
 finally:
     r.close()
 r.report()

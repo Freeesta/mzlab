@@ -178,8 +178,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
 
     // Context menu on canvas / molecule (right click, ContextMenu key or Shift+F10; closes on a click or Esc inside the Ketcher document too)
     let ctxGen = 0;
+    /** @type {HTMLElement | null} */ let moreBack = null;                // the «more actions» button when it was used from the keyboard: the menu takes the focus, Esc gives it back
     AP = initAppunti(d, K, fr, { molfile: ids => /** @type {any} */ (pieceMolfile(ids)) });
     const openCtx = async (/** @type {any} */ ev, /** @type {boolean} */ kbd) => {
+      const back = moreBack; moreBack = null; if (back) kbd = true;
       const st = K && K.editor && K.editor.struct();
       const blank = !st || st.isBlank();
       if (!st || (blank && !AP.has())) return;                           // an empty canvas has a menu only to paste what was copied
@@ -199,7 +201,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       const frRect = fr.getBoundingClientRect();
       const mx = frRect.left + ev.clientX, my = frRect.top + ev.clientY;
       const m = Q("#ctx"); if (!m || gen !== ctxGen) return;
-      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) ctxShow(m, mx, my, 240, kbd);
+      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) { ctxShow(m, mx, my, 240, kbd); if (back) m._ret = back; }
     };
     let kbdCtxAt = 0;                                                    // the ContextMenu key also raises a native contextmenu event: only the first one opens
     d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
@@ -232,7 +234,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     const rad = mountRadical({ d, K: () => K, changed });
     const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost); kVar = vb;   // variable bond on a ring (disegno-variabile.js)
     kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on }, ...bracketTools(() => K, fragHelpers, () => { vb.off(); rad.off(); }, changed) },
-      at => d.body.dispatchEvent(new (/** @type {any} */ (d.defaultView)).MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.right + 6, clientY: at.top })));
+      (at, back) => { moreBack = back || null; d.body.dispatchEvent(new (/** @type {any} */ (d.defaultView)).MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.right + 6, clientY: at.top })); });
     applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
@@ -369,7 +371,7 @@ async function doCut(/** @type {number[]} */ bids, /** @type {{ x: number, y: nu
 }
 let cutLine = /** @type {{ off: () => void } | null} */ (null);
 let mech = /** @type {{ off: () => void, draw: (svg: SVGSVGElement, sc: number) => void } | null} */ (null);   // mechanism arrows (disegno-meccanismo.js)
-function mountCut(/** @type {HTMLIFrameElement} */ fr) { if (!cutLine) cutLine = mountCutLine({ frame: fr, button: Q("#cut-line"), K: () => K, cut: doCut }); if (!mech) { mech = mountMech({ frame: fr, K: () => K, h: fragHelpers, root: Q("#mech-card") }); FRAME.next(drawLabels); } }
+function mountCut(/** @type {HTMLIFrameElement} */ fr) { if (!cutLine) cutLine = mountCutLine({ frame: fr, button: Q("#cut-line"), K: () => K, cut: doCut, preview: n => { Q("#cut-note").textContent = n ? I18N.t("draw.cut.preview", { n }) : ""; } }); if (!mech) { mech = mountMech({ frame: fr, K: () => K, h: fragHelpers, root: Q("#mech-card") }); FRAME.next(drawLabels); } }
 const fragHelpers = { pieces: () => pieces(), pieceMolfile: (/** @type {number[]} */ ids) => pieceMolfile(ids), t: /** @type {(k: string, p?: Record<string, unknown>) => string} */ ((k, p) => I18N.t(k, p)), copy: (/** @type {string} */ s) => { copyText(s); },
   label: async (/** @type {number[]} */ ids, /** @type {string} */ delta) => { const st = K.editor.struct(), r = await labelsNow({ structures: [ids.map(i => atomOf(st.atoms.get(i)))], arrows: [], deltas: [delta] }), d = r && r.structures[0]; return d && !d.error ? { formula: d.text, mass: massOf({ ...d, q: d.charge }) } : null; },   // what the label under the structure says
   num: (/** @type {number} */ v) => { const dec = precision().decimals; return rh(v, dec).toFixed(dec); }, table: (/** @type {Record<string, unknown>} */ o) => window.TDATI.table(o), ask: /** @type {(q: string, d?: string, o?: any) => Promise<string | null>} */ ((q, d, o) => ask(EH(q), d, o)), note: (/** @type {string} */ s) => (window.toast ? toast(s) : dnote(s)) };

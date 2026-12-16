@@ -33,3 +33,5 @@ Code: `crates/mzlab-lettori/src/shimadzu/` (feature `shimadzu`, module cap in `t
 ## Tests
 `cargo test -p mzlab-lettori --features shimadzu`: module unit tests; `tests/shimadzu_synthetic.rs` (containers built in `tests/common/ole.rs` and `common/shimadzu.rs`, invented numbers); `tests/robustness_shimadzu.rs` (truncations, bytes and words at 0xFFFFFFFF, `Limiti` caps); `tests/shimadzu_data.rs` (real files, skipped without `MZLAB_DATI`). Page: `tests_e2e/e2e_shimadzu.py` with `tools/shimadzu_sintetico.py`.
 **Not verified (no real file with a reference)**: parity of m/z and intensities with msconvert or `.cdf`; polarity of the `Mass Raw Data` events; the SIM heuristic; the 9030 (refused).
+
+Site: a `.qgd`/`.lcd` is a native sample read through this module with no mzML in OPFS (`native-reading.md`); `tests/external_parity_shimadzu.rs` checks mzML, index rows and traces against the linked reader.

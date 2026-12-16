@@ -158,12 +158,12 @@ const BANCO = (() => {
       filesFor(lv).forEach(({ f, vis: vf }) => {
         // the sum of the sub-formulas of a formula (chem/subformulas.py): one request per file
         if (r.kind === "sub") {
-          jobs.push(subData(f, r).then(d => { if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: fdash(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) }); }).catch(() => null));
+          jobs.push(subData(f, r).then(d => { if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: [], w: fwidth(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) }); }).catch(() => null));
           return;
         }
         const q = HR.prof(f, lv), w = r.kind === "xic" ? r.mz * (r.ppm ?? q.tol) * 1e-6 : null;
         jobs.push(getChrom(f.k, r.kind === "xic" ? "tic" : r.kind, lv, w != null ? r.mz - w : null, w != null ? r.mz + w : null, r.prec ?? null, r.filt || null).then(d => {
-          if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: fdash(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) });
+          if (d.rt.length) out.push({ x: d.rt, y: d.y, color: vf.color, dash: [], w: fwidth(vf), name: `${rangeLabel(r)} · ${vf.label}`, k: f.k, key: `r|${r.id}|${f.k}`, ion: rangeLabel(r), time: vf.time, grp: ri, rlabel: rangeLabel(r) });
         }));
       });
     });
@@ -405,9 +405,11 @@ const BANCO = (() => {
     const j = await J(`api/fileinfo?k=${f.k}`).catch(e => ({ error: e.message }));
     if (tok !== ist.tok) return;
     if (j.error) return void (b.innerHTML = `<span class="fail">${esc(j.error)}</span>`);
-    await loadScript("m:banco-file.js");
+    await Promise.all([loadScript("m:banco-file.js"), loadScript("m:metodo-origine.js")]);
     if (tok !== ist.tok) return;
-    b.innerHTML = BFIL.fileHtml(j);
+    const mo = await J(`api/metodo?k=${f.k}`).then(r => ((r || {}).method || {}).origin || null, () => null);       // the original location lives in method/1
+    if (tok !== ist.tok) return;
+    b.innerHTML = BFIL.fileHtml(j, mo);
   }
   // the spectra already drawn by the cell: m/z of its highest peak, for the launchers
   const topMz = p => { const d = p && p._a && p._a.data && p._a.data[0] && p._a.data[0].d; if (!d || !d.y || !d.y.length) return null; let j = 0; d.y.forEach((v, i) => { if (v > d.y[j]) j = i; }); return d.mz[j]; };

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build as build_cargo, run, wasm_leg
+from cargo_util import build as build_cargo, run, wasm_leg, with_sciex
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -20,6 +20,7 @@ def work(tmp_path_factory):
     d = tmp_path_factory.mktemp("tardive")
     build_cargo("--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "eng"), str(WASM / "mzlab_wasm.wasm"))
+    with_sciex(d)   # the engine has no .wiff reader: the `sciex` module opens the pair
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_mixed_pi.py"), str(d / "ref")], check=True, capture_output=True)
     return d
 

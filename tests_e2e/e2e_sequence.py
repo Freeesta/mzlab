@@ -49,6 +49,14 @@ try:
             t = pg.inner_text("#bigbody")
             assert "not a sequence" in t, t[:300]
         step("a file that is not a sequence says so", junk)
+        def picked():
+            pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")
+            assert ".sld" in (pg.get_attribute("#pick", "accept") or "")
+            pg.set_input_files("#pick", str(SLD))
+            pg.wait_for_selector("#bigdlg[open] #seq-table", timeout=90000)
+            assert pg.locator("#seq-table tbody tr").count() == 3
+            assert pg.evaluate("ST.files.length") == 0
+        step("the Load file picker takes a sequence file to the same window", picked)
 finally:
     fixture.cleanup()
     r.close(); r.report()

@@ -29,6 +29,7 @@
   "draw.mech.start": "Status row after \"Start from the selection\"; {end} = the chosen start (draw.mech.end.* texts).",
   "draw.mech.added": "Status row after a new arrow; {row} = its row of the list (draw.mech.row).",
   "draw.mech.all.bad": "Status row of the mechanism; {n} = number of arrows that are not well formed.",
+  "draw.cut.preview": "Status line while the cut line is dragged; {n} = number of bonds the line crosses so far (broken on release).",
   "draw.cut.hetero.row": "Menu row after a heterolytic cut: which piece takes the + charge. {cation} and {anion} = formula, type and m/z of the two pieces.",
   "draw.card.expand": "Accessible name of the arrow button of a closed box of the Drawing; {name} = title of the box.",
   "draw.card.collapse": "Accessible name of the arrow button of an open box of the Drawing; {name} = title of the box.",

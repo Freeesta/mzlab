@@ -89,7 +89,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     cat: OKABE, catDark: OKABE_DARK,
     dash: true, blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
   },
-  // Monochrome black & white with dashes for distinct traces
+  // Monochrome black & white with line widths for distinct traces
   bw: {
     seq: ["#000000", "#333333", "#666666", "#999999"],
     seqDark: ["#ffffff", "#cccccc", "#999999", "#666666"],
@@ -120,17 +120,12 @@ function seqColor(/** @type {number} */ u) {
   const c = (/** @type {string} */ h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10.5 3l-5 5 5 5" : "M5.5 3l5 5-5 5"}"/></svg>`;
-// line style of a file: solid, so that blanks and standards read as plain traces (neutral grey carries the distinction); with the colour-blind /
-// high-contrast palettes the files of the time scale are also told apart by line style (second code besides the colour)
+// width factor of a file's line (never a dash): the plain one, or, with the colour-blind / black-and-white palettes, by file rank as a second code besides the colour
 // true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
 let PLAIN = false;
-function fdash(/** @type {FileAperto} */ f) {
-  if (PLAIN) return [];
-  return PALS[UIP.pal].dash && f.rank != null ? DASHES[f.rank % 4] : [];
-}
+const FILE_W = [1, 1.7, 2.4, 0.65], fwidth = (/** @type {FileAperto} */ f) => (!PLAIN && PALS[UIP.pal].dash && f.rank != null ? FILE_W[f.rank % 4] : 1);
 /** @type {(s: string) => any} */
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);
@@ -284,7 +279,7 @@ function panelRec(p, notebook = false) {
     type: p.type, tab: p.tab, title: p.title, x: p.x, y: p.y, w: p.w, h: p.h, full: !!p.full, riga: p.full ? p.riga : undefined, quota: p.quota ?? undefined, kind: p.kind, smooth: p.smooth, area: window.SIMUI ? SIMUI.areaOf(p) : undefined, tol: p.tol,
     traces: (p.traces || []).map((/** @type {Bag} */ t) => ({ mz: t.mz, w: t.w, label: t.label, ion: t.ion || undefined, obs: t.obs || undefined, channel: t.channel || undefined })),
     channels: p.channels && p.channels.length ? p.channels : undefined,
-    k: E.files[p.k]?.file ?? null, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, tr: p.tr,
+    k: E.files[p.k]?.file ?? null, r0: p.r0, r1: p.r1, level: p.level, prec: p.prec, ks: p.ks ? p.ks.map((/** @type {number} */ k) => E.files[k]?.file).filter(Boolean) : undefined, ptol: p.ptol ?? undefined, filt: p.filt || undefined, flv: p.flv ?? undefined, pin: p.pin || undefined, ranges: p.ranges || undefined, norm100: p.norm100 || undefined, all: p.all, zoom: p.zoom, anns: p.anns, note: p.note || undefined, ints: notebook && offlineBatch.has(p) ? [...ints, ...offlineBatch.get(p)] : ints, noise: p.noise || undefined, intExclusions: savedExclusions(p.intExclusions), tr: p.tr,
     link: p.link ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.link) : -1, src: p.src ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.src) : -1,
     dda: p.dda != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dda) : undefined, dock: p.dock != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.dock) : undefined, duo: p.duo != null ? E.panels.findIndex((/** @type {Bag} */ q) => q.id === p.duo) : undefined, extra: p.extra || undefined, sid: p.sid ?? undefined, ion: p.ion ?? undefined, avg: p.avg || undefined, imode: p.imode || null, intf: p.intf || "",
     averageWindow: p.type === "spec" && !p.uv && p.r0 < p.r1 && p.averageWindow?.[0] === p.r0 && p.averageWindow?.[1] === p.r1 ? [p.r0, p.r1] : undefined,
@@ -293,6 +288,23 @@ function panelRec(p, notebook = false) {
     uv: p.uv || undefined, uvslot: p.uvslot || undefined, lock: p.type === "spec" ? !!p.lock : undefined, sty: p.type === "spec" && p.sty ? p.sty : undefined, nrm: p.type === "spec" && p.nrm ? p.nrm : undefined, ymaxFix: p.type === "spec" && p.ymaxFix > 0 ? p.ymaxFix : undefined, rel: p.type === "spec" && typeof p.rel === "boolean" ? p.rel : undefined, sticks: p.type === "spec" && p.sticks ? true : undefined, dots: p.type === "spec" && p.dots ? true : undefined, mk: p.type === "spec" && p.mk != null ? (typeof p.mk === "number" ? p.mk : +!!p.mk) : undefined, noCont: p.type === "spec" && p.noCont ? true : undefined, thr: p.type === "spec" ? p.thr : undefined, nlab: p.type === "spec" ? p.nlab : undefined, dec: p.type === "spec" ? p.dec : undefined, meas: p.type === "spec" && p.meas ? p.meas : undefined, amp: p.amp && p.amp.length ? p.amp : undefined, tl: p.tl === undefined ? undefined : !!p.tl, overlay: p.overlay || undefined, etpk: typeof p.etpk === "boolean" ? p.etpk : undefined, lblOn: p.lblOn && p.lblOn.length ? p.lblOn : undefined, lblOff: p.lblOff && p.lblOff.length ? p.lblOff : undefined, lblz: p.type === "spec" && p.lblz ? true : undefined, lblr: p.type === "spec" && p.lblr ? true : undefined, pdaAlign: p.pdaAlign || undefined, pdaDelay: p.pdaDelay ?? undefined, gdelay: p.gdelay || undefined, ms2tri: p.ms2tri || undefined, iso: p.iso || null, isoLast: p.isoLast || undefined, fondo: p.fondo && p.fondo.mode !== "none" ? p.fondo : undefined, clipDraw: p.clipDraw || undefined, mz0: p.mz0 ?? null, mz1: p.mz1 ?? null, xw: p.xw, mode: p.mode, log: p.log, hid: p.hid, bk: p.bk === "" || p.bk == null ? "" : E.files[+p.bk]?.file ?? "", adduct: p.adduct, bg: p.bg === "" || p.bg == null ? "" : p.bg === "w" || p.bg === "x" ? p.bg : E.files[+p.bg]?.file ?? "", bw0: p.bw0, bw1: p.bw1, bw2: p.bw2 ?? undefined, bw3: p.bw3 ?? undefined, bwi: p.bwi || undefined, scale: p.scale, gamma: p.scale === "gamma" ? p.gamma : undefined, norm: p.norm, corr: p.type === "map" ? p.corr : undefined, bgr: p.type === "map" && p.bgr ? p.bgr : undefined, zoomY: p.zoomY, ref: p.ref === "" || p.ref == null ? "" : E.files[+p.ref]?.file ?? "",
     spectrumSlot: p.type === "spec" && !p.uv ? NBP.slot(p) : undefined,
   };
+}
+// Only a unique live acquisition can own a saved exclusion. Rebind the trace key with the file index.
+function savedExclusions(/** @type {unknown} */ entries) {
+  if (!Array.isArray(entries) || !entries.length) return undefined;
+  const owners = new Map();
+  E.files.forEach((/** @type {Bag} */ f, /** @type {number} */ k) => {
+    const id = typeof f?.sha256 === "string" && f.sha256.toLowerCase();
+    if (id) owners.set(id, f.gone || owners.has(id) ? null : k);
+  });
+  return entries.flatMap(e => {
+    const k = typeof e?.source === "string" ? owners.get(e.source.toLowerCase()) : null, ws = e?.windows;
+    if (k == null || !/^[a-f0-9]{64}$/i.test(e.source) || e.action !== "exclude" || typeof e.at !== "string" || !Number.isFinite(Date.parse(e.at)) ||
+        !Array.isArray(ws) || ![1,2].includes(ws.length) || !Array.from(ws).every(w => exclusionWindow(w, ws[0]))) return [];
+    const windows = ws.map(({id,key,ion,a,b}) => ({id, k, key:key.replace(/^[acmx]\|[0-9]+\|/, key[0] + "|" + k + "|"), ion, a, b}));
+    const details = Object.fromEntries(Object.entries(e.details || {}).filter(([,v]) => typeof v === "string" || typeof v === "boolean" || Number.isFinite(v)));
+    return [{action:e.action, at:e.at, source:E.files[k].sha256, windows, details}];
+  });
 }
 let uiTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 function uiSave(now = false) {
@@ -527,7 +539,7 @@ function fitWidth() {
 function reopenPanel(sp) {
   const kof = (/** @type {string} */ n) => { const i = E.files.findIndex((/** @type {FileAperto} */ f) => f.file === n); return i < 0 ? 0 : i; };
   return addPanel(sp.type, {
-    ...sp, ks: sp.ks ? sp.ks.map(kof) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref) : "", bk: sp.bk ? kof(sp.bk) : "", bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg) : "", traces: (sp.traces || []).map((/** @type {any} */ t) => ({ id: E.seq++, ...t })), link: null, ints: sp.ints || [], anns: sp.anns || []
+    ...sp, intExclusions: savedExclusions(sp.intExclusions), ks: sp.ks ? sp.ks.map(kof) : undefined, tab: sp.tab || (sp.type === "mrm" ? "mrm" : E.files[kof(sp.k)]?.kind === "ms2" ? "ms2" : "full"), k: sp.k ? kof(sp.k) : undefined, ref: sp.ref ? kof(sp.ref) : "", bk: sp.bk ? kof(sp.bk) : "", bg: sp.bg === "w" || sp.bg === "x" ? sp.bg : sp.bg ? kof(sp.bg) : "", traces: (sp.traces || []).map((/** @type {any} */ t) => ({ id: E.seq++, ...t })), link: null, ints: sp.ints || [], anns: sp.anns || []
   });
 }
 function restoreUi(resolved = new Map()) {

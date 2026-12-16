@@ -280,6 +280,7 @@ I18N.add("en", {
   "why.grad": "No gradient in the open files",
   "why.press": "No pressure trace in the open files",
   "why.peaksNone": "No integrated peak in this chart",
+  "why.noEi": "Only for GC-MS files in electron ionisation (EI)",
   "why.gradHere": "No gradient for the files of this chart",
   "why.pressHere": "No pressure trace for the files of this chart",
   "why.hr": "Only with high-resolution files",

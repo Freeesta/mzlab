@@ -33,8 +33,8 @@ def one_copy():
             o = pg.evaluate(WALK)
             assert [k for k in o if k.startswith("conv/")] == [], f"the module's mzML stays in conv/ next to the engine's copy: {o}"
             assert o.get("files/perfil.mzML", 0) > 0, o
-            head = pg.evaluate("CONV.files.get('perfil.mzML').slice(0, 64).text()")
-            assert head.startswith("<?xml"), head
+            # the dataset is read as it is (members copied as nat~ files): the stub in files/ is not a converted mzML and CONV holds none; «Download .mzML» writes it on request
+            assert pg.evaluate("CONV.files.size") == 0, "a module-read .D leaves no converted mzML in CONV"
             with pg.expect_download(timeout=120000) as d:
                 pg.evaluate("document.querySelector('#flist [data-dl=\"perfil.mzML\"]').click()")
                 pg.wait_for_selector(".dlmenu"); pg.evaluate("document.querySelector('.dlmenu [data-dlfmt=standard]').click()")

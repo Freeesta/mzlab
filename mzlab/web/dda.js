@@ -106,7 +106,19 @@ const DDA = (() => {
   }
   function onClose(/** @type {Bag} */ p) {
     try {
-      if (p.duo != null) { extras(p).forEach((/** @type {Bag} */ q) => { const x = q.el.querySelector(".x"); if (x) setTimeout(() => x.click(), 0); }); const s2 = byId(p.duo); p.duo = null; if (s2) { const x = s2.el.querySelector(".x"); if (x) setTimeout(() => x.click(), 0); } }
+      if (p.duo != null) {
+        // Batch removal can close the child synchronously. A second close would mask the file undo.
+        const closeLater = (/** @type {Bag} */ child) => {
+          const button = child.el.querySelector(".x");
+          if (button) setTimeout(() => {
+            if (button.isConnected && E.panels.includes(child)) button.click();
+          }, 0);
+        };
+        extras(p).forEach(closeLater);
+        const s2 = byId(p.duo);
+        p.duo = null;
+        if (s2) closeLater(s2);
+      }
       if (p.dda != null && !p.extra) { const s1 = byId(p.dda); if (s1) s1.duo = null; }
     } catch (e) { console.info("DDA close", e); }
   }

@@ -47,3 +47,66 @@ def test_font_inputs_match_the_measured_versions():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
         notice = path.with_name("OFL-" + path.stem.split("-")[0] + ".txt")
         assert "SIL Open Font License, Version 1.1" in notice.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("box", [
+    (-1, 0, 5, 5), (0, -1, 5, 5), (0, 0, 11, 5), (0, 0, 5, 21),
+    (0, 0, 0, 5), (0, 1, 5, 1), (4, 0, 3, 1), (0, 0, float("nan"), 5),
+])
+def test_reject_clipped_or_empty_ink(box):
+    probe.check_bounds((0, 0, 10, 20), 10, 20)
+    with pytest.raises(ValueError, match="bounds"):
+        probe.check_bounds(box, 10, 20)
+
+
+@pytest.mark.parametrize("changed", [(b"other", b"pdf"), (b"font", b"other")])
+def test_probe_rejects_byte_drift_in_either_output(monkeypatch, changed):
+    builds = iter([({}, "μ", b"font", b"pdf"), ({}, "μ", *changed)])
+    monkeypatch.setattr(probe, "build", lambda path: next(builds))
+    with pytest.raises(ValueError, match="Non-deterministic"):
+        probe.measure(Path("fixture.woff2"))
+
+
+def test_probe_reports_both_hashes_after_matching_builds(monkeypatch):
+    calls = []
+
+    def build(path):
+        calls.append(path)
+        return {}, "μµ", b"subset", b"document"
+
+    monkeypatch.setattr(probe, "build", build)
+    monkeypatch.setattr(probe.subprocess, "check_output", lambda *args, **kw: "μµ\n".encode())
+    monkeypatch.setattr(probe, "inspect_text", lambda blob, text: {"ink_pt": [1, 2, 3, 4]})
+    path = Path("fixture.woff2")
+    row = probe.measure(path)
+    assert calls == [path, path]
+    assert row["ink_pt"] == [1, 2, 3, 4]
+    assert row["subset_sha256"] == hashlib.sha256(b"subset").hexdigest()
+    assert row["pdf_sha256"] == hashlib.sha256(b"document").hexdigest()
+
+
+def test_dejavu_rejects_unreviewed_binary_before_decoding(tmp_path):
+    path = tmp_path / "DejaVuSans.ttf"
+    path.write_bytes(b"unreviewed")
+    with pytest.raises(ValueError, match="Unexpected local DejaVu"):
+        probe.measure(path, dejavu=True)
+
+
+def test_dejavu_terms_are_separate_from_the_bundled_ofl_check(monkeypatch):
+    terms = "Bitstream Vera and Arev fixture"
+    monkeypatch.setattr(probe, "DEJAVU_TERMS_SHA256", hashlib.sha256(terms.encode()).hexdigest())
+    probe.check_dejavu(0, terms)
+    for flags, text in [(0, ""), (0, "SIL Open Font License, Version 1.1"),
+                        (0, terms + " changed"), (8, terms), (256, terms)]:
+        with pytest.raises(ValueError, match="Bitstream Vera and Arev"):
+            probe.check_dejavu(flags, text)
+    with pytest.raises(ValueError):
+        probe.check_embedding(0, "Copyright " + terms, terms)
+
+
+def test_fallback_fixture_includes_all_scientific_signs_and_distinct_micro_symbols():
+    assert set("₊₋⁺⁻μµ") <= set(probe.TARGET)
+    cmap = {ord(char): "glyph" for char in probe.TARGET}
+    assert not probe.missing(cmap, probe.TARGET)
+    del cmap[ord("⁻")]
+    assert probe.missing(cmap, probe.TARGET) == "⁻"

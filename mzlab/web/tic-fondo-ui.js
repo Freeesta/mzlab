@@ -31,7 +31,7 @@ export async function series(p, fl) {
     let d;
     try { d = await memo(u, () => J(u)); p._tb[f.k] = d; }
     catch (e) { info(EH(/** @type {Error} */ (e).message || String(e))); d = await getChrom(f.k, p.kind, p.flv ?? f.lv); }
-    return { x: d.rt, y: d.y, color: f.color, dash: fdash(/** @type {any} */ (f)), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time };
+    return { x: d.rt, y: d.y, color: f.color, dash: [], w: fwidth(/** @type {any} */ (f)), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time };
   }));
 }
 

@@ -174,3 +174,22 @@ def wasm_module(*cargo_args, runner=run) -> Path:
                 if not left: raise
                 time.sleep(0.1)
     return dst
+
+
+_SCIEX_NODE: dict = {}
+
+
+def with_sciex(work: Path) -> Path:
+    """Builds the `sciex` readers module for Node once (under `work`) and makes every Node child of this test run register it on the engine .wasm (tests/sciex_preload.js):
+    the engine has no `.wiff` reader of its own (core feature `wiff-reader` off), the site opens a pair on this module. Returns the package directory."""
+    if "dir" not in _SCIEX_NODE or not (_SCIEX_NODE["dir"] / "mzlab_lettori_wasm.js").exists():
+        wasm = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")
+        out = Path(tempfile.mkdtemp(prefix="sciex-node-", dir=work))
+        run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(out), str(wasm))
+        _SCIEX_NODE["dir"] = out
+    os.environ["MZLAB_TEST_SCIEX"] = str(_SCIEX_NODE["dir"])
+    preload = f"--require={ROOT / 'tests' / 'sciex_preload.js'}"
+    opts = os.environ.get("NODE_OPTIONS", "")
+    if preload not in opts:
+        os.environ["NODE_OPTIONS"] = f"{opts} {preload}".strip()
+    return _SCIEX_NODE["dir"]

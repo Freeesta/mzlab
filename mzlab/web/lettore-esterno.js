@@ -10,9 +10,12 @@ import { loadModulo, trapGuard, installZstd } from "./carica-modulo.js";
 export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.length === 1 && /\.mzml$/i.test(names[0])) return "aperti";      // the engine refuses an mzML with numpress arrays; the page makes a dataset of one only for those
   if (names.some(n => /(^|[/\\])_func001\.dat$/i.test(n))) return "waters";   // a MassLynx folder (waters-raw.js): its members are «x.raw/_FUNC001.DAT»…, never a .raw FILE
-  if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: only a variant (stub `mod`, `prepara`) goes to the module
+  if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: the engine has no .wiff reader (core feature `wiff-reader` off), every pair goes to the module
+  // a Bruker timsTOF `.d` (agilent-d.js `BrukerD`): the database and its bin tell it, before the Agilent rule (both are `.d` folders)
+  if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
+  if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -31,13 +34,11 @@ export function createEsterno(native_external) {
   let registered = false;
   /** @type {Map<string, string>} the SHA-1 of the members the page took while it copied them, by name and size (`prepara`) */
   const known = new Map();
-  /** @type {Set<string>} the SCIEX pairs (their member names) the page said a variant (`mod` of the stub): the engine reads them through the module, the others with its own 3200 reader */
-  const variants = new Set(), pairKey = (/** @type {ArrayLike<string>} */ names) => Array.from(names).join("\0");
-  const takes = (/** @type {string} */ fam, /** @type {ArrayLike<string>} */ names) => fam && (fam !== "sciex" || variants.has(pairKey(names)));
+  const takes = (/** @type {string} */ fam) => !!fam;
   // `part` (natives/open.rs of the engine): -1 the whole dataset, -2 the listing of a SCIEX pair, c >= 0 the blocks of its injection c alone (the module's `open_part`)
   const open = (/** @type {string[]} */ names, /** @type {Float64Array} */ sizes, /** @type {Function} */ read, /** @type {string[] | undefined} */ sha1, /** @type {number | undefined} */ part) => {
     const fam = famigliaEsterna(Array.from(names));
-    if (!takes(fam, names)) return null;      // a 3200 QTRAP pair: the engine's own reader
+    if (!takes(fam)) return null;
     const w = loaded.get(fam);
     if (!w) throw loadError(fam, "module not loaded");
     const sums = Array.from(names, (n, i) => (sha1 && sha1[i]) || known.get(n + "\0" + sizes[i]) || "");
@@ -67,6 +68,8 @@ export function createEsterno(native_external) {
       missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
       // why: `warn.file.truncated`, `warn.raw.eventsRefused`, `warn.raw.damaged` (empty for a module of an older build)
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
+      // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
+      read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),
       close: () => w.close(h),
     });
   };
@@ -76,8 +79,7 @@ export function createEsterno(native_external) {
       // a member without a SHA-1 must not inherit the one of an earlier member with the same name and size
       for (const m of members || []) { const k = m.name + "\0" + m.size; if (m.sha1) known.set(k, m.sha1); else known.delete(k); }
       const fam = famigliaEsterna(names);
-      if (fam === "sciex" && mod === "sciex") variants.add(pairKey(names));
-      if (!takes(fam, names)) return;
+      if (!takes(fam)) return;
       if (!registered) { native_external(open); registered = true; }
       // `scan_parts` of `aperti` is synchronous: an mzML that mixes numpress and zstd spectra needs the decoder at hand. Best effort and asked every time (a decoder that trapped or did not download is
       // installed again): a numpress-only file never needs it, so a failed download must not stop the preparation; a scan that does need it answers `error.zstdModule`
@@ -87,7 +89,7 @@ export function createEsterno(native_external) {
     },
     /** the function `fn` of the module that reads the dataset with these members, for the routes the module answers whole (`native_samples`, `sample_ranges` of a SCIEX variant: the listing
      * the engine's own reader cannot give); null for any other dataset, when the module is not loaded (`prepara` first) or has no such function */
-    direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && takes(fam, names) && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
+    direct(/** @type {string[]} */ names, /** @type {string} */ fn) { const fam = famigliaEsterna(names), w = fam === "sciex" && loaded.get(fam); return w && w[fn] ? trapGuard(fam, w[fn], () => loaded.delete(fam)) : null; },
     /** a session of the module over the members of a dataset, for the page's own reads (the series of the instrument log); `prepara` first */
     open,
     loaded: () => [...loaded.keys()],

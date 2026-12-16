@@ -38,4 +38,18 @@ One Linux Chromium run produced 67,111,110 bytes in 1,025 chunks at both sizes. 
 | WASM | `98d2eb73428479e63359a1ddbdb429d1ac7a2a43bcd2f7706ac9b1e60265b1ce` |
 | TIFF | `401c13a4b1c4b201e61a50b19ee452f5e468c1a68a281ca3be371cbea69a3c0e` |
 
-The available binaries produced identical output, but their source revisions were unverified. Repeat with release binaries from a verified common revision and measure physical tablet memory before enabling a TIFF control. Viewport emulation cannot establish a safe tablet budget.
+## Repeat from one main revision
+
+The earlier binaries had unverified source revisions. For the repeat, both GitHub Actions runs built main commit `2b0082f12f7897cdbb381bafe0a82648a7e984fc`. Check the run head and compare each downloaded ZIP with its GitHub SHA-256 digest before extracting it.
+
+| Input | Run | Artifact | SHA-256 of extracted file |
+| --- | --- | --- | --- |
+| mzlab-cli | 49861072925 | 17029428251 | `d27774012a0a789751ac3857775eb4491c29525638607f7a07999a909646e4c0` |
+| mzlab_rotte_wasm_bg.wasm | 49861073065 | 17028283154 | `a8180a575631df8e575546c988c9ff3cb6c398d6d014be92fc13d06889135838` |
+| mzlab_rotte_wasm.js | 49861073065 | 17028283154 | `f474e7d7f57372db439cefb15baa0ad29674f57ab0ef91e946b83a4a28540665` |
+
+Use the probe and preview scripts from the same commit. Pass the extracted CLI to `--cli` and the directory containing the binding and module to `--rotte`. Run once with the preview fixtures and again with `--max-size`.
+
+Both spectrum and chromatogram previews passed at both viewport sizes. The two 4096 × 4096 exports matched the TIFF digest above, including the independent pixel and tag checks. Chromium renderer high-water marks in KiB went from 66,620 to 333,804 at 1440 × 900 and from 64,872 to 334,000 at 820 × 1180. WASM capacity grew from 33,554,432 to 100,728,832 bytes in each run.
+
+The standalone HTML also passed in offline Chromium with emulated touch at 820 × 1180. The host verified the saved download against the same CLI. Measure peak memory on a physical tablet before enabling a TIFF control. Renderer high-water marks and WASM capacity do not establish a safe tablet budget.

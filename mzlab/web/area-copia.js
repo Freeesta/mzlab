@@ -60,6 +60,11 @@ function measurement(/** @type {Bag} */ r) {
     snap: r.snap && fields(r.snap, "a b"), my: r.my && fields(r.my, "a b"),
     auto: r.auto && fields(r.auto, "half half_auto valley sn_min split baseline noise sn end0 end1 b0 b1 clamp0 clamp1 area below area_zero tail") };
 }
+function historyMetadata(/** @type {Bag} */ m) {
+  return { ...fields(m, "engine version commit search unit noise indices state signal neighbors"),
+    method: fields(m.method, "half half_auto valley sn min_pts despike split baseline noise min_half max_fwhm max_asym"),
+    checks: m.checks.map((/** @type {Bag} */ v) => fields(v, "name value limit op pass")) };
+}
 function historyDocument(/** @type {Bag} */ h) {
   const o = h.original, m = h.metadata;
   if (!m?.method || !Array.isArray(m.checks) || !h.revisions.every((/** @type {Bag} */ r, /** @type {number} */ i) => {
@@ -70,11 +75,11 @@ function historyDocument(/** @type {Bag} */ h) {
       Number.isFinite(v.a) && Number.isFinite(v.b) && v.a < v.b && Number.isFinite(v.area);
   })) return null;
   return { format: "peak-history/1", source: h.source, route: h.route, id: o.id, key: o.key,
-    metadata: { ...fields(m, "engine version commit search unit noise indices state"),
-      method: fields(m.method, "half half_auto valley sn min_pts despike split baseline noise min_half max_fwhm max_asym"),
-      checks: m.checks.map((/** @type {Bag} */ v) => fields(v, "name value limit op pass")) },
+    metadata: historyMetadata(m),
     original: measurement(o), revisions: h.revisions.map((/** @type {Bag} */ r) => ({ action: r.action, at: r.at,
-      details: fields(r.details, "gesture mode depthPercent"), result: r.result ? measurement(r.result) : undefined })) };
+      details: r.action === "recalculate" && Array.isArray(r.details?.metadata?.checks) ?
+        {metadata: historyMetadata(r.details.metadata)} : fields(r.details, "gesture mode depthPercent"),
+      result: r.result ? measurement(r.result) : undefined })) };
 }
 // Bind the menu row to this peak and history. Re-resolving the pointer alone could export a replacement after undo.
 function historyTarget(/** @type {Bag} */ c) {
@@ -96,6 +101,87 @@ function historyRows(/** @type {Bag} */ c) {
 }
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.exportHistory", group: "tools", order: 0, views: ["chrom", "xic", "mrm"],
   iconKey: "save", visible: (/** @type {Bag} */ c) => !!historyTarget(c), rows: historyRows });
+// A removed peak has no area label. Use the same trace and time for both actions,
+// never the strongest signal or the synthetic y position of a keyboard menu.
+function autoWindow(/** @type {Bag} */ c, /** @type {boolean} */ allow) {
+  const {p, x} = c;
+  if (!p?._a?.sr || p._cmp || p._split || !Number.isFinite(x) || !E.panels.includes(p)) return null;
+  const keyboard = c.e?.kbd || c.e?.type === "keydown";
+  if (keyboard && p.cur !== x) return null;
+  const visible = p._a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s) && (!p.intf || p.intf === "all" || s.key === p.intf));
+  if (visible.length !== 1 || hrTrace(visible[0])) return null;
+  const s = visible[0], file = E.files[s.k], hash = file?.sha256;
+  if (file?.gone || file?.excluded || file?.vis === false || typeof hash !== "string" || !/^[a-f0-9]{64}$/i.test(hash) ||
+      E.files.filter((/** @type {Bag} */ f) => typeof f?.sha256 === "string" && f.sha256.toLowerCase() === hash.toLowerCase()).length !== 1) return null;
+  const matches = (/** @type {Bag} */ w) => w?.k === s.k && w.key === s.key && w.ion === (s.ion || s.name) && x >= w.a && x <= w.b;
+  const exclusions = (p.intExclusions || []).filter((/** @type {Bag} */ e) => e?.source === hash && Array.isArray(e.windows) && e.windows.some(matches));
+  if (allow) {
+    const entry = exclusions[0];
+    return exclusions.length === 1 && savedExclusions([entry])?.length ? {entry, file} : null;
+  }
+  const peaks = p.ints.filter(matches), entry = peaks[0], h = entry?.peakHistory;
+  const label = keyboard ? null : hit(p, c.px, c.py);
+  if (label && label.int !== entry) return null;
+  if (peaks.length !== 1 || exclusions.length || entry.fol || entry.none || entry.wait || entry.batch ||
+      h?.version !== 1 || h.route !== "lr" || !h.original || h.source !== hash ||
+      p.ints.some((/** @type {Bag} */ it) => it !== entry && it.id === entry.id)) return null;
+  return {entry, file};
+}
+
+function autoWindowRows(/** @type {Bag} */ c, /** @type {boolean} */ allow) {
+  const choice = autoWindow(c, allow);
+  if (!choice) return [];
+  const {entry, file} = choice, p = c.p, before = intSnap(p);
+  const name = I18N.t(allow ? "int.allowAuto.menu" : "int.exclude.menu");
+  const tip = I18N.t(allow ? "int.allowAuto.tip" : "int.exclude.tip");
+  return [{ name, tip, run: async () => {
+    const {exclusion, originalOf} = await import("./integra-originale.js");
+    const now = autoWindow(c, allow);
+    if (!now || now.entry !== entry || now.file !== file || intSnap(p) !== before) return nearMsg(I18N.t("int.restore.stale"));
+    const list = p.intExclusions || [];
+    if (allow) {
+      pushIh(p, before);
+      p.intExclusions = list.filter((/** @type {Bag} */ e) => e !== entry);
+    } else {
+      if (!originalOf(entry, file.sha256)) return nearMsg(I18N.t("int.restore.unavailable"));
+      const item = exclusion(entry, file.sha256, {gesture:"exclude"});
+      if (!savedExclusions([item])?.length) return nearMsg(I18N.t("int.restore.stale"));
+      pushIh(p, before);
+      p.intExclusions = [...list, item];
+      p.ints = p.ints.filter((/** @type {Bag} */ it) => it !== entry);
+      if (p.isel === entry.id) p.isel = null;
+    }
+    draw(p); uiSave(); /** @type {any} */ (window).MANINT?.sync();
+    nearMsg(I18N.t(allow ? "int.allowAuto.done" : "int.exclude.done"));
+  } }];
+}
+// A recalculation uses today's method, while Restore auto only reads the stored original.
+const recalcMessages = /** @type {Record<string,string>} */ ({
+  ok:"int.recalc.done", missing:"int.recalc.missing", ambiguous:"int.recalc.ambiguous", protected:"int.recalc.protected",
+  excluded:"int.recalc.excluded", clash:"int.recalc.clash", stale:"int.recalc.stale", unavailable:"int.autoOff"
+});
+function recalcRows(/** @type {Bag} */ c) {
+  const choice = autoWindow(c, false);
+  if (!choice?.entry.peakHistory.metadata?.signal) return [];
+  const {entry, file} = choice, before = intSnap(c.p);
+  return [{ name:I18N.t("int.recalc.menu"), tip:I18N.t("int.recalc.tip"), run: async () => {
+    try {
+      const {recalculateLr} = await import("./integra-tutti.js");
+      const now = autoWindow(c, false);
+      if (!now || now.entry !== entry || now.file !== file || intSnap(c.p) !== before) return nearMsg(I18N.t("int.recalc.stale"));
+      const status = await recalculateLr(c.p, entry);
+      nearMsg(I18N.t(recalcMessages[status] || "int.recalc.review"));
+    } catch (_) { nearMsg(I18N.t("int.recalc.review")); }
+  } }];
+}
+if (typeof AZIONI !== "undefined") {
+  AZIONI.register({ id: "int.recalculate", group: "tools", order: 1, views: ["mrm"], iconKey: "area",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, false)?.entry.peakHistory.metadata?.signal, rows: recalcRows });
+  AZIONI.register({ id: "int.exclude", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "filter",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, false), rows: (/** @type {Bag} */ c) => autoWindowRows(c, false) });
+  AZIONI.register({ id: "int.allowAuto", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "area",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, true), rows: (/** @type {Bag} */ c) => autoWindowRows(c, true) });
+}
 // the baseline of the integration under the pointer or selected (key B): its dialog in integra-base.js, loaded on demand
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.baseline", group: "tools", order: 0, views: ["chrom", "xic", "mrm"], shortcut: { key: "b", where: "chart", label: "scorc.base" },
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.base.menu"),
