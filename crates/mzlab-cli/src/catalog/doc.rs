@@ -72,7 +72,12 @@ struct Show {
     kind: bool,
     derived: bool,
     global: bool,
+    /// the command's own `--help` line wins over the table by flag name (`OWN_HELP_FIRST`)
+    own_first: bool,
 }
+
+/// Commands whose flags `--tol`, `--max`, `--ref` and the like mean something else than the shared table says: the detail form takes their own help.
+const OWN_HELP_FIRST: &[&str] = &["ms2 annotate"];
 
 fn flag_json(f: &Flag, show: Show) -> Value {
     // Members that are null or false are left out: `commands --json` stays small.
@@ -98,6 +103,7 @@ fn flag_json(f: &Flag, show: Show) -> Value {
             global_help(&f.name)
         } else {
             match (help_of(&f.name), &f.help) {
+                (_, Some(own)) if show.own_first => own.as_str(),
                 ("", Some(own)) => own.as_str(),
                 (h, _) => h,
             }
@@ -276,6 +282,7 @@ fn flags_json(
                     kind: !typed,
                     derived: !compact,
                     global: false,
+                    own_first: !compact && OWN_HELP_FIRST.contains(&e.name),
                 },
             )
         })
@@ -389,6 +396,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     kind: true,
                     derived: false,
                     global: true,
+                    own_first: false,
                 },
             )
         })

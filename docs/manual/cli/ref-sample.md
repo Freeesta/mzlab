@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json sample`. Every command also has `--jso
 
 ## `sample vars`
 
-File names split into variables.
+File names as variables.
 
 ```
 mzlab-cli sample vars NAME...
@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Blank, QC or wash suggested by name words.
+Blank, QC or wash from name words.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields read from file names, with span and rule.
+Fields from file names, span and rule.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)
@@ -104,7 +104,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample import`
 
-Sample name, role, group from CSV.
+Name, role, group from CSV.
 
 ```
 mzlab-cli sample import META.csv FILE|DIR... [--dry-run]
@@ -129,7 +129,7 @@ See also: [`sample table`](#sample-table), [`sample pair`](#sample-pair), `tp.di
 
 ## `sample pair`
 
-Sample-file pairs, roles proposed.
+Sample pairs, roles proposed.
 
 ```
 mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]

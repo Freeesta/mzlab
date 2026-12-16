@@ -1,5 +1,5 @@
 """Check live acquisition identity on both sides of a delayed preview."""
-# covers: mzlab/web/integra-batch-live.js, mzlab/web/integra-batch.js
+# covers: mzlab/web/integra-batch-live.js, mzlab/web/integra-batch.js, mzlab/web/integra-batch-entry.js, mzlab/web/integra-batch-measure.js
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -97,6 +97,63 @@ def check_worker(page):
     print("OK SIM and MRM worker preview, duplicate siblings, protected targets and cancellation")
 
 
+def check_results(page):
+    # check_live has installed the two identity modules on this isolated origin.
+    for name in ["integra-batch-entry.js", "integra-batch-measure.js"]:
+        page.route("http://localhost/" + name, lambda r: r.fulfill(
+            path=str(ROOT / "mzlab/web" / r.request.url.split("/")[-1]), content_type="text/javascript"))
+    page.evaluate("""async () => {
+        window.I18N = {t: k => k};
+        const {openBatch} = await import('/integra-batch-entry.js');
+        const source = {key:'m|0|7', a:0, b:6, area:12345};
+        const p = {ints:[source], _a:{sr:[{k:0},{k:1},{k:2}]}};
+        const files = ['a','b','c'].map(ch => ({label:ch,sha256:ch.repeat(64),polarity:'positive'}));
+        files[2].excluded = true;
+        window.E = {files, panels:[p]};
+        const ion = {id:7,q1:180.1,q3:90,intensity_unit:'counts',rt:[0,1,2,3,4,5,6]};
+        const lists = files.map((_,i) => [{...ion,y:[0,0,50,100*i,50,0,0]}]);
+        window.getMrm = k => lists[k];
+        const marker = JSON.stringify(E);
+        const identity = {channel:'MRM',transition:'one',unit:'counts',polarity:'+'};
+        let requests = 0, change = () => {};
+        window.fetch = async (url,init) => {
+            if (url.startsWith('api/manfollow')) return Response.json([1,2].map(file =>
+                ({file,tr:0,a:0,b:6,origin:'applied',area:999})));
+            const body = JSON.parse(init.body);
+            if (body.batch_identity) return Response.json(files.map((_,file) => ({file,tr:0,identity})));
+            requests++;
+            if (JSON.parse(body.files)[0].transitions[0].y[3] !== 100) throw Error('Wrong trace');
+            await change(init.signal);
+            return new Response(['area,height,apex_rt_min,snr,file,baseline,origin,start_min,end_min',
+                '12000,100,3,1.7,target.mzML,zero,manual,0,6'].join('\\n'));
+        };
+        const open = (baseline='zero') => openBatch({p,it:source,k:0,tr:0}, JSON.stringify, () => ({baseline}), 'MRM');
+        const dialog = () => document.getElementById('batch-preview');
+        const close = async () => {
+            const d = dialog();
+            await new Promise(resolve => { d.addEventListener('close',resolve,{once:true}); d.close(); });
+        };
+        await open();
+        const rows = [...dialog().querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent));
+        if (requests !== 1 || rows[0][5] !== '12000' || rows[0][6] !== '1.7' ||
+            rows[1][5] !== '–' || rows[1][7] !== 'canali.batch.excluded') throw Error(JSON.stringify(rows));
+        await close();
+        await open('line');
+        if (requests !== 1 || !dialog().textContent.includes('canali.batch.bounds')) throw Error('Custom line');
+        await close();
+        change = () => { files[0].excluded = true; };
+        await open();
+        if (requests !== 2 || dialog().querySelector('table')) throw Error('Stale results');
+        delete files[0].excluded;
+        await close();
+        let aborted = false;
+        change = async signal => { await close(); aborted = signal.aborted; };
+        await open();
+        if (!aborted || dialog() || marker !== JSON.stringify(E)) throw Error(JSON.stringify({aborted,requests,open:dialog()?.open,changed:marker !== JSON.stringify(E)}));
+    }""")
+    print("OK read-only target measurements, custom line, exclusion, stale source and cancellation")
+
+
 with TemporaryDirectory() as tmp:
     server = Run(port=free_port(), wd=str(Path(tmp) / "wd"))
     try:
@@ -104,5 +161,6 @@ with TemporaryDirectory() as tmp:
             page = server.page(pw, service_workers="block")
             check_worker(page)
             check_live(page)
+            check_results(page)
     finally:
         server.close()
