@@ -1,6 +1,7 @@
 {
   "FIGURE-VECTOR-PARITY": {
     "branch": "codex/figure-vector-parity",
+    "checkout": "2cc42bce94e541cab90167d7249b6f88",
     "created": 1797431968,
     "expires": 1797460768,
     "lease": 28800,
