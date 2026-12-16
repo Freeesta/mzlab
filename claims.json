@@ -166,6 +166,17 @@
     ],
     "seen": 1797416708
   },
+  "LICENCE-LOCK-CHECK": {
+    "branch": "claude/third-party-lock",
+    "created": 1797419774,
+    "expires": 1797434174,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_third_party_notices.py"
+    ],
+    "seen": 1797419774
+  },
   "RAW-PEAK-MEMORY": {
     "branch": "claude/raw-peak-memory",
     "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
