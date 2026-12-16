@@ -30,6 +30,21 @@
     ],
     "seen": 1797445372
   },
+  "FUKUI-REFERENCE": {
+    "branch": "claude/fukui-xtb-reference",
+    "created": 1797445488,
+    "expires": 1797459888,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/fukui_reference.rs",
+      "crates/mzlab-feat/tests/data/fukui_xtb.txt",
+      "docs/agenti/fukui-xtb-reference.md",
+      "docs/agenti/index/fukui-xtb-reference.md"
+    ],
+    "seen": 1797445488
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
