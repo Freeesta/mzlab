@@ -79,6 +79,7 @@
   },
   "SPEC-LIST-MENU": {
     "branch": "codex/spec-list-menu",
+    "checkout": "48f4cb12beaa404ca0eb92a631821635",
     "created": 1797438004,
     "expires": 1797466804,
     "lease": 28800,
