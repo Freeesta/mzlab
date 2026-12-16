@@ -16,6 +16,7 @@
   },
   "DRAW-SECTIONS": {
     "branch": "codex/draw-sidebar-sections",
+    "checkout": "674d4d04bec642e296ec97e6f0eb663b",
     "created": 1797456714,
     "expires": 1797485514,
     "lease": 28800,
