@@ -60,22 +60,6 @@
     ],
     "seen": 1797428888
   },
-  "PEAKS-TOGGLE-ALL": {
-    "branch": "claude/peaks-toggle-all",
-    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
-    "created": 1797428766,
-    "expires": 1797443166,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/actions.md",
-      "mzlab/web/area-copia.js",
-      "mzlab/web/commands.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "tests_e2e/e2e_picchi_tutti.py"
-    ],
-    "seen": 1797428766
-  },
   "SPEC-LIST-LEGACY": {
     "branch": "codex/spec-list-legacy",
     "checkout": "d2764c67e3db419cb940c8aa6cda4dcf",
