@@ -168,6 +168,7 @@
   },
   "LICENCE-LOCK-CHECK": {
     "branch": "claude/third-party-lock",
+    "checkout": "02beeedf70c14886a65851edf52e7906",
     "created": 1797419774,
     "expires": 1797434174,
     "lease": 14400,
