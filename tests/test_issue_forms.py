@@ -40,6 +40,9 @@ def test_offer_form_asks_little_and_one_declaration():
     assert not body["credit"].get("validations", {}).get("required")
     # the fields the «Donate this file» link fills
     assert {"format", "message"} <= set(body)
+    # the optional download link: no cost, no upload service; the form warns that the page is public
+    assert "link" in body and not body["link"].get("validations", {}).get("required")
+    assert "public" in body["link"]["attributes"]["description"]
 
 
 def test_links_name_the_offer_form():

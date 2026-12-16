@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Do not attach the file here.** This page is public. Describe the file and we will reply with a private way to send it.
+        **Do not attach the file here.** This page is public. Paste a link to download it in the box below. If the link is private, or the file is under a confidentiality agreement, leave the box empty and say so in the message: we will reply with another way to send it.
 
         A donated file lets mzLab learn to read that instrument, for everyone. Before you offer one, read [what to send and what we do with it](https://github.com/mzCommons/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/mzCommons/mzlab/blob/main/LEGAL.md#files-you-share).
   - type: input
@@ -26,6 +26,12 @@ body:
     attributes:
       label: Message from mzLab or note
       description: Filled in by the «Donate this file» link. It holds no file name or path; check it before you submit. You can also add what you know about the file. Do not write real sample names.
+  - type: input
+    id: link
+    attributes:
+      label: Link to download the file (optional)
+      description: A link from your cloud drive, WeTransfer or your institute server. Anyone who reads this page can see the link, so give one only if the file may be public. We download the file, we do not open it on this page. Leave it empty if the file is private or confidential.
+      placeholder: https://
   - type: dropdown
     id: licence
     attributes:

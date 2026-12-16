@@ -34,8 +34,11 @@ Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is 
 ## How to offer a file
 
 1. Open the [«Offer a file» form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). In mzLab, the «Donate this file» link next to a read error opens it with the format, size, version and error already filled in. It never puts in the file name or a path.
-2. Describe the file. **Do not attach it**: the issue is public.
-3. We answer on the issue with a private way to send it, for example a link you control (a cloud drive folder) or a private upload.
+2. Describe the file and paste a link to download it (a cloud drive folder, WeTransfer or your institute server). **Do not attach the file**: the issue is public, and GitHub accepts only some file types and sizes.
+3. If the file is private or under a confidentiality agreement, leave the link empty and say so. We answer on the issue with another way to send it.
+4. We download the file, check the licence and add it to the private collection. We never open it on a public page.
+
+A link in a public issue can be read by anyone. Give one only for a file you may publish. Keep the file online until we say we have it.
 
 The most useful package is the raw file (the whole folder for `.D`, `.d` and Waters `.raw`; the `.wiff` together with its `.wiff.scan`) plus, if you can, the mzML that the instrument software or MSConvert wrote from it. With both we can compare every spectrum.
 

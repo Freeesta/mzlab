@@ -17,7 +17,7 @@
   "help.header.contact": "About panel, contact text.",
   "help.header.public": "About panel, public text.",
   "help.header.offer": "Link to the public Offer files discussion form.",
-  "help.header.offerNote": "Warn that only a description belongs in the public form.",
+  "help.header.offerNote": "Warn that the form is public: a download link and a description belong there, not the file.",
   "help.header.references": "About panel, references text.",
   "help.header.licence": "About panel, licence text."
 }
