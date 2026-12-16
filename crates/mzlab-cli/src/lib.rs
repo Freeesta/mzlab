@@ -28,6 +28,7 @@ mod convert_dry;
 mod convert_entries;
 mod convert_help;
 mod convert_names;
+mod convert_read_report;
 mod convert_report;
 mod convert_scan;
 mod dad_cmd;

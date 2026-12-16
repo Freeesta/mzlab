@@ -63,8 +63,8 @@ pub(crate) enum Item {
         notes: Vec<(String, String)>,
         /// With `--peaks mzlab`: the centroids flagged (merged, saturated).
         flagged: Option<(usize, usize)>,
-        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause).
-        lost: Option<(usize, usize, String)>,
+        /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header).
+        lost: Option<(usize, usize, String, usize)>,
         /// The spectrum-type decision (always, for a file written by this version); boxed so that `Done` stays within the size gap of `Failed`.
         spectrum_type: Option<Box<str>>,
         /// The detector delay applied (`dad_delay` JSON), only when `--dad-delay` was given.
@@ -106,7 +106,10 @@ pub(crate) fn spectrum_type_of(run: &mzlab_core::flow::Run, label: &str) -> Opti
 
 /// The partial read (declared, read, cause) of the input `label`, from the note of its file in the record of the run: counted once the scans were read,
 /// so it holds the scans left out because their data do not decode, which the `conversion/1` of the header, written before them, cannot.
-pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<(usize, usize, String)> {
+pub(crate) fn lost_of(
+    run: &mzlab_core::flow::Run,
+    label: &str,
+) -> Option<(usize, usize, String, usize)> {
     let note = run
         .activities
         .iter()
@@ -114,7 +117,7 @@ pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<(usize
         .find(|(n, _)| n == label)?;
     let n = |k: &str| note.1.get(k).and_then(|v| v.f64()).map(|x| x as usize);
     let cause = note.1.get("cause").and_then(|v| v.str())?.to_string();
-    Some((n("declared")?, n("read")?, cause))
+    Some((n("declared")?, n("read")?, cause, n("headers").unwrap_or(0)))
 }
 
 /// The read step through the head of an mzML.
@@ -190,8 +193,12 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                 input, conv, lost, ..
             } => lost
                 .clone()
-                .or_else(|| conv.as_deref().and_then(partial_of))
-                .map(|(declared, read, cause)| {
+                .or_else(|| {
+                    conv.as_deref()
+                        .and_then(partial_of)
+                        .map(|(d, r, c)| (d, r, c, 0))
+                })
+                .map(|(declared, read, cause, heads)| {
                     // an MRM sample counts its cycles (`unit` of its `conversion/1`), every other its scans
                     let unit = match conv
                         .as_deref()
@@ -202,8 +209,13 @@ pub(crate) fn partial_lines(items: &[Item]) -> String {
                         Some(u) if u == "streams" => "streams of the container",
                         _ => "scans",
                     };
+                    let heads = if heads > 0 {
+                        format!(", {heads} with a damaged header")
+                    } else {
+                        String::new()
+                    };
                     format!(
-                        "warning: {input}: partial read, {read} of {declared} {unit} ({cause})\n"
+                        "warning: {input}: partial read, {read} of {declared} {unit}{heads} ({cause})\n"
                     )
                 }),
             _ => None,
@@ -238,32 +250,6 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
     let n = |k: &str| doc.get(k).and_then(|v| v.f64()).unwrap_or(0.0) as usize;
     let cause = doc.get("loss").and_then(|s| s.str()).unwrap_or_default();
     Some((n("declared"), n("read"), cause.to_string()))
-}
-
-/// The `read-report/1` of a written file: the counts of its `conversion/1` when the read was partial, else every one of its `spectra`; the notes of its head.
-fn read_report(conv: Option<&str>, notes: &[(String, String)], spectra: usize) -> String {
-    use mzlab_core::json::Value::{Obj, Str};
-    let losses = match conv.and_then(partial_of) {
-        Some((d, r, c)) => {
-            mzlab_core::readers::Losses::of(d, r, crate::partial_read::static_cause(&c))
-        }
-        None => mzlab_core::readers::Losses::complete(spectra),
-    };
-    let notes: Vec<_> = notes
-        .iter()
-        .map(|(k, d)| {
-            Obj(vec![
-                ("key".into(), Str(k.clone())),
-                ("place".into(), Str(d.clone())),
-            ])
-        })
-        .collect();
-    let mut out = Out::default();
-    mzlab_core::json::write_value(
-        &mut out,
-        &mzlab_core::readers::report::build(&losses, &notes, None),
-    );
-    out.0
 }
 
 /// The keys of a written file read back from its mzML: `conversion`, `warnings`, `centroids`, `spectrum_type`.
@@ -353,8 +339,7 @@ pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
                     *flagged,
                     (spectrum_type.as_deref(), dad_delay.as_deref()),
                 );
-                o.raw(",\"read_report\":")
-                    .raw(&read_report(conv.as_deref(), notes, *spectra));
+                o.raw(&crate::convert_read_report::member(it));
                 o.raw("}");
             }
             Item::Left { input, reason } => {

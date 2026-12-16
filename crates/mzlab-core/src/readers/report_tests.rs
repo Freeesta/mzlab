@@ -89,3 +89,30 @@ fn damaged_chromatograms_and_an_empty_file_are_counted() {
         2
     );
 }
+
+#[test]
+fn scans_with_a_damaged_header_are_read_but_the_read_is_partial_and_says_so() {
+    let l = Losses::complete(40).with_headers(3);
+    assert!(l.partial());
+    assert_eq!((l.lost(), l.cause), (0, "warn.raw.headerDamaged"));
+    let r = build(&l, &[], None);
+    // every scan is read: 100 %, but not complete, and the spectra part stays "read"
+    assert_eq!(r.get("read_percent").unwrap().f64(), Some(100.0));
+    assert_eq!(r.get("complete").unwrap().bool(), Some(false));
+    let parts = r.get("parts").unwrap().arr();
+    let st = |i: usize| parts[i].get("state").unwrap().str().unwrap().to_string();
+    assert_eq!((st(0), st(1)), (READ.to_string(), NOT_DECODED.to_string()));
+    assert_eq!(
+        parts[1].get("detail").unwrap().str(),
+        Some("damaged headers: 3 scans")
+    );
+    assert_eq!(l.note().get("headers").unwrap().f64(), Some(3.0));
+    let line = l.report(std::path::Path::new("a.raw")).unwrap();
+    assert!(line
+        .starts_with("warn.raw.headerDamaged: a.raw: 40 of 40 spectra read, damaged headers: 3"));
+    // a read that already misses scans keeps its own cause
+    let cut = Losses::of(40, 39, "warn.file.truncated").with_headers(2);
+    assert_eq!(cut.cause, "warn.file.truncated");
+    // none damaged changes nothing
+    assert_eq!(Losses::complete(5).with_headers(0), Losses::complete(5));
+}
