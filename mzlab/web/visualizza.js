@@ -31,7 +31,7 @@ const DISP = (() => {
   register("spec", { id: "sticks", label: "spec.par.sticks", title: "spec.par.sticks.title", kind: "select", when: p => (p._a && p._a.data || []).some(x => x.d.pmz),
     opts: () => [["0", t("spec.par.sticks.profile")], ["1", t("spec.par.sticks.sticks")]], get: p => (p.sticks ? "1" : "0"), set: (p, v) => { p.sticks = v === "1"; redraw(p); } });
   register("spec", { id: "dots", label: "disp.dots", title: "disp.dots.title", kind: "check", get: p => !!p.dots, set: (p, v) => { p.dots = !!v; redraw(p); } });
-  register("spec", { id: "marker", label: "disp.marker", title: "disp.marker.title", kind: "check", when: p => !!(p._a && p._a.markN != null), get: p => markOn(p), set: (p, v) => { p.mk = !!v; redraw(p); } });
+  register("spec", { id: "marker", label: "disp.marker", title: "disp.marker.title", kind: "check", when: p => !!(p._a && p._a.markN != null), get: p => markOn(p), set: (p, v) => { p.mk = v ? Math.max(1, markLvl(p)) : 0; redraw(p); } });
   register("spec", { id: "nocont", label: "disp.noCont", title: "disp.noCont.title", kind: "check", when: p => !!p._a && !!p._a.hrp, get: p => !!p.noCont, set: (p, v) => { p.noCont = !!v; redraw(p); } });
   register("spec", { id: "contlists", label: "ctx.spec.contLists", kind: "button", get: () => null, when: p => !!p._a && !!p._a.hrp && !!window.LISTE && FEATURES.lists, set: p => LISTE.open({ hr: true }) });
   register("spec", { id: "rel", label: "disp.rel", kind: "check", get: p => !!specRel(p), set: (p, v) => { p.rel = !!v; redraw(p); } });
@@ -129,7 +129,7 @@ function openUnitSpectrumOptions(c) {
 if (typeof AZIONI !== "undefined") {
   const bench = () => !!window.BANCO && BANCO.on(), T = I18N.t.bind(I18N);
   AZIONI.register({ id: "spec.marker", group: "gen", order: 3, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => markOn(c.p), name: () => T("ctx.spec.marker"), aria: () => T("ctx.spec.marker.aria"),
-    run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.mk = !markOn(c.p); }); draw(c.p); uiSave(); } });
+    run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.mk = markNext(c.p); }); draw(c.p); uiSave(); } });
   AZIONI.register({ id: "spec.noCont", group: "gen", order: 4, views: ["spec"], menu: false, visible: c => !!c.a?.hrp && bench(), checked: c => !!c.p.noCont, name: () => T("ctx.spec.noCont"), aria: () => T("ctx.spec.noCont.aria"),
     run: c => { COMMANDS.run("spec.display", c.p, () => { c.p.noCont = !c.p.noCont; }); draw(c.p); uiSave(); } });
   AZIONI.register({ id: "spec.disp", group: "gen", scope: "panel", order: 5, views: ["spec"], visible: c => bench() || (!c.p?.uv && !!c.p?._a?.data?.length),
