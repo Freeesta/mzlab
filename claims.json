@@ -1,6 +1,7 @@
 {
   "DRAW-SUMMARY-FIX": {
     "branch": "claude/draw-summary-fix",
+    "checkout": "0287848c49f94f0eb457b651d2f63f37",
     "created": 1797465371,
     "expires": 1797479771,
     "lease": 14400,
