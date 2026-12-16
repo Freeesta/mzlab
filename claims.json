@@ -107,6 +107,7 @@
   },
   "INT-INVALID-WASM": {
     "branch": "codex/int-invalid-wasm",
+    "checkout": "9fc7450a78a64fc19cf584464722af05",
     "created": 1797418478,
     "expires": 1797447278,
     "lease": 28800,
