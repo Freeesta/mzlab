@@ -82,6 +82,20 @@
     ],
     "seen": 1797404109
   },
+  "LOAD-METHOD-GENERIC": {
+    "branch": "claude/load-method-vendor-row",
+    "created": 1797406550,
+    "expires": 1797435350,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodcheck.rs",
+      "mzlab/reader/methodinfo.py",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "tests/golden/e2e/e2e_lr.json.gz"
+    ],
+    "seen": 1797406550
+  },
   "MS2-ANNOT-REQUEST-CAP": {
     "branch": "claude/ms2-annot-request-cap",
     "checkout": "a73b74b2b26c4f3db8eff23f572f092c",
