@@ -47,8 +47,7 @@ async function corrected(p, all) {
       if (d && d.rt.length) { x = d.rt; y = d.y; note.push(I18N.t(p.bk !== "" && p.bk != null && E.files[+p.bk] ? "corr.note.blank" : "corr.note.sub")); cb = true; }
     }
     if (!out.length && FONDOP.wants(fo)) await FONDOP.auto(fo, x, y); const r = window.QUALITA && QUALITA.fondoOn(fo) ? await QUALITA.fondo(x, y, fo) : null, yraw = y;
-    const fit = r && fo.mode === "poly" && fo.show ? yraw.map((v, i) => v - r.y[i]) : null;                       // «show fit»: the raw trace stays and the fitted line is drawn over it
-    if (r) { y = fit ? yraw : r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : fo.mode === "poly" ? "corr.note.poly" : "corr.note.baseline")); }
+    const fit = r && fo.mode === "poly" && fo.show ? yraw.map((v, i) => v - r.y[i]) : null; if (r) { y = fit ? yraw : r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : fo.mode === "poly" ? "corr.note.poly" : "corr.note.baseline")); }   // «show fit»: the raw trace stays, the fitted line is drawn over it
     out.push({ ...s, x, y, corr: note.join(" "), ibl: r ? r.ibl : null, bl: r && r.bl || null, yraw: r ? yraw : null, ze: r ? FONDO.zoneEnd(x, fo) : -Infinity, cb, cf: !!r && !fit, fit });
   }
   return out;
