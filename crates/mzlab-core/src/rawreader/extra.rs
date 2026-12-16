@@ -185,9 +185,33 @@ fn user_params(
             .into_iter()
             .collect();
     }
-    scan_extras_with(raw, params, m, &ExtraFields::All)
-        .into_iter()
-        .collect()
+    screen(scan_extras_with(raw, params, m, &ExtraFields::All).into_iter())
+}
+
+/// Name of the userParam that lists the fields of a scan whose trailer value no instrument writes (`SILENT-DAMAGE-CHECKS`).
+pub(super) const DAMAGED_HEADER: &str = "mzLab damaged header";
+
+/// A number no instrument writes in a trailer: not finite, above 1e30 in magnitude, or nonzero below 1e-30 (text that is no number is not judged).
+pub(super) fn impossible(text: &str) -> bool {
+    text.parse::<f64>()
+        .is_ok_and(|v| !v.is_finite() || v.abs() > 1e30 || (v != 0.0 && v.abs() < 1e-30))
+}
+
+/// The userParams of a scan without the values that cannot be real: each such field is left out and the scan carries `mzLab damaged header` with
+/// the names of the fields (in the key order of the map they come from, `opentfraw.` removed), so a damaged trailer is no longer read as true.
+fn screen(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
+    let (mut kept, mut bad) = (Vec::new(), Vec::new());
+    for (k, v) in all {
+        if impossible(&v) {
+            bad.push(k.trim_start_matches("opentfraw.").to_string());
+        } else {
+            kept.push((k, v));
+        }
+    }
+    if !bad.is_empty() {
+        kept.push((DAMAGED_HEADER.to_string(), bad.join(",")));
+    }
+    kept
 }
 
 /// The row of the parent of every row: the last row before it whose level is one below (none for level 1 or when no such row came before). One pass,
