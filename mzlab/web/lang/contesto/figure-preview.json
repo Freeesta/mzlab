@@ -1,3 +1,4 @@
 {
+  "figure.svgSize": "SVG dimensions in pixels after scaling and captions. {w} = width, {h} = height. Differences from PNG remain visible before saving.",
   "figure.size": "PNG dimensions after applying scale and captions. {w} and {h} are the width and height in pixels."
 }
