@@ -169,18 +169,6 @@
     ],
     "seen": 1797420713
   },
-  "SPEC-LIST-TABLET": {
-    "branch": "codex/spec-list-tablet",
-    "checkout": "c75a49eda8bf470ebf312f2a4170e35c",
-    "created": 1797426583,
-    "expires": 1797455383,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_spectrum_list.py"
-    ],
-    "seen": 1797426583
-  },
   "UI-LOCAL-PREFLIGHT": {
     "branch": "codex/ui-local-preflight",
     "checkout": "bd672ee314814b05b2e3b6d0d8bc3648",
