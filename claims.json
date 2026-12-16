@@ -1,15 +1,1 @@
-{
-  "5557": {
-    "branch": "claude/bg-divert-5557",
-    "checkout": "7073d5e2b91940118d41889202f8bfd3",
-    "created": 1797418277,
-    "expires": 1797447077,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/chrom_background.rs",
-      "crates/mzlab-core/src/chrom_background_test.rs"
-    ],
-    "seen": 1797418277
-  }
-}
+{}
