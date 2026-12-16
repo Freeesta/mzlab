@@ -1,4 +1,15 @@
 {
+  "DAM-NOTICE-AFTER-LOAD": {
+    "branch": "claude/dam-notice-after-load",
+    "created": 1797379566,
+    "expires": 1797390366,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/shell.js"
+    ],
+    "seen": 1797379566
+  },
   "DETECTOR-SYNC": {
     "branch": "codex/detector-sync",
     "checkout": "db22f50bada345119dc3b5a7bdc4387c",
