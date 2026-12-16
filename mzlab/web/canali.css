@@ -15,7 +15,7 @@
 .can-car{display:grid;place-items:center;min-width:24px;min-height:24px;color:var(--muted);flex:none}
 .can-ck{width:14px;height:14px;border:1.5px solid var(--muted);border-radius:3px;flex:none;display:inline-block;position:relative}
 .can-row[aria-selected=true] .can-ck{background:var(--accent);border-color:var(--accent)}
-.can-row[aria-selected=true] .can-ck::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid var(--panel);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.can-row[aria-selected=true] .can-ck::after{content:"";position:absolute;inset:0;background:var(--panel);clip-path:polygon(14% 52%,27% 39%,41% 53%,73% 21%,86% 34%,41% 79%)}
 .can-et{min-width:0;white-space:normal;overflow-wrap:anywhere}/* the full name wraps: the precursor and the energy stay readable */
 .can-sg,.can-n,.can-rt,.can-fl{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .can-n,.can-fl{text-align:end}.can-n{padding-inline-end:10px}
@@ -48,5 +48,5 @@
 .can-ck[data-lt]{--tkt:#111}
 .can-ck[data-td]:not([data-td=""]){border-style:dashed}
 .can-row[aria-selected=true] .can-ck[data-tc]{background:var(--tk);border-color:var(--tkb,var(--tk))}
-.can-row[aria-selected=true] .can-ck[data-tc]::after{left:2px;top:-1px;border-color:var(--tkt)}
+.can-row[aria-selected=true] .can-ck[data-tc]::after{background:var(--tkt)}
 .can-row[aria-selected=true] .can-ck[data-td]:not([data-td=""])::before{content:"";position:absolute;inset:0;border:1px dashed var(--tkt);border-radius:1px}
