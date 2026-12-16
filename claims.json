@@ -102,19 +102,6 @@
     ],
     "seen": 1797420638
   },
-  "INT-BATCH-LIVE-REVISION": {
-    "branch": "codex/int-batch-live-revision",
-    "checkout": "36c33c1efdf24c9aa6feee2f53d61dba",
-    "created": 1797418509,
-    "expires": 1797447309,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch-entry.js",
-      "tests_e2e/e2e_manint_layout.py"
-    ],
-    "seen": 1797418509
-  },
   "INT-NOISE-PROTECT": {
     "branch": "codex/int-noise-protect",
     "checkout": "c044988a6cf3489e89cefe77f685570e",
