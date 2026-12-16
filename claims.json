@@ -11,18 +11,6 @@
     ],
     "seen": 1797447305
   },
-  "INT-RECALC-EXPORT": {
-    "branch": "codex/int-recalc-export",
-    "checkout": "21d18bbb684a4d099bcd759719451272",
-    "created": 1797447290,
-    "expires": 1797476090,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_integra_recalc.py"
-    ],
-    "seen": 1797447290
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
