@@ -75,6 +75,7 @@
   },
   "MS2-ANNOT-REQUEST-CAP": {
     "branch": "claude/ms2-annot-request-cap",
+    "checkout": "a73b74b2b26c4f3db8eff23f572f092c",
     "created": 1797402355,
     "expires": 1797416755,
     "lease": 14400,
