@@ -125,6 +125,7 @@
   },
   "UI-EXAMPLES-FIX": {
     "branch": "claude/examples-compact",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797435783,
     "expires": 1797450183,
     "lease": 14400,
