@@ -14,6 +14,7 @@
   },
   "INT-RESTORE-KEYBOARD": {
     "branch": "codex/int-restore-keyboard",
+    "checkout": "a16db098483148309755710488410036",
     "created": 1797439017,
     "expires": 1797467817,
     "lease": 28800,
