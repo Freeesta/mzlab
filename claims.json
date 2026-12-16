@@ -91,5 +91,18 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
+  },
+  "STICKY-TOOLS-BAR": {
+    "branch": "claude/sticky-tools-bar",
+    "created": 1797429926,
+    "expires": 1797444326,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-pbar.css",
+      "mzlab/web/pbar.js",
+      "tests_e2e/e2e_barra_sopra_pannelli.py"
+    ],
+    "seen": 1797429926
   }
 }
