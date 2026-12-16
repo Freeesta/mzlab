@@ -35,6 +35,7 @@
     "../../mzlab/web/rust-worker-lab.js",
     "../../mzlab/web/rust-worker.js",
     "../../mzlab/web/rust-ms2annot.js",
+    "../../mzlab/web/rust-querychk.js",
     "../../mzlab/web/rust-scalda.js",
     "../../mzlab/web/sw.js",
     "../../TP_Mine/files/feat-run.js",

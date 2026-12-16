@@ -194,10 +194,18 @@ pub(super) fn is_ei(c: &Rec) -> bool {
     })
 }
 
+/// The «I know nothing» values sources write in a field (the same list as `clean_value` in `tools/librerie_extra.py`).
+fn is_placeholder(v: &str) -> bool {
+    let v = v.trim();
+    ["", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "0"]
+        .iter()
+        .any(|p| v.eq_ignore_ascii_case(p))
+}
+
 /// The InChIKey of a record; when it gives only an InChI, the first block derived from it (14 letters, never a made-up second block).
 fn inchikey_of(c: &Rec) -> String {
     let key = limit(c.get(&[K::InchiKey, K::InchiKeySmiles]).unwrap_or(""));
-    if !key.is_empty() {
+    if !is_placeholder(&key) {
         return key;
     }
     c.get(&[K::Inchi])
@@ -248,15 +256,6 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         stats.no_peaks += 1;
         return None;
     }
-    let adduct = c
-        .get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
-        .unwrap_or("");
-    let pol = pol_from(
-        c.get(&[K::IonMode, K::Polarity, K::IonizationMode])
-            .unwrap_or(""),
-        adduct,
-        c.get(&[K::Charge]).unwrap_or(""),
-    );
     let g = |keys: &[K]| limit(c.get(keys).unwrap_or(""));
     let name = g(&[
         K::Name,
@@ -265,12 +264,22 @@ pub(super) fn finish(c: &mut Rec, stats: &mut Stats) -> Option<Spectrum> {
         K::ChName,
         K::RecordTitle,
     ]);
-    // GNPS writes the adduct only at the end of the name («Caffeine M+H»)
+    // GNPS writes the adduct only at the end of the name («Caffeine M+H»): the effective adduct is known before the polarity is
+    let adduct = c
+        .get(&[K::PrecursorType, K::Adduct, K::IonAdduct])
+        .unwrap_or("");
     let adduct = if adduct.is_empty() {
         adduct_in_name(&name).to_string()
     } else {
         adduct.to_string()
     };
+    // an explicit mode or charge field still wins over the adduct
+    let pol = pol_from(
+        c.get(&[K::IonMode, K::Polarity, K::IonizationMode])
+            .unwrap_or(""),
+        &adduct,
+        c.get(&[K::Charge]).unwrap_or(""),
+    );
     let meta = Meta {
         name,
         adduct: limit(&adduct),

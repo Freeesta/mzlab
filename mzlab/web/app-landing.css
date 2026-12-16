@@ -124,3 +124,13 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 /* On narrow touch screens the pinned actions can intercept a tap on the Role arrow. */
 @media(pointer:coarse) and (max-width:900px){.ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:static}}
 @media(pointer:coarse){#sb-toggle{min-height:40px}}
+
+/* The sample table needs the vertical space. Keep the full drop surface and let its two targets wrap independently. */
+#v-data:has(#wtable:not([hidden])) :is(#opening-options,#dlrow,#reader-formats){display:none}
+#wdata:has(>#wtable:not([hidden])) #start #dropwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;min-height:0;padding:4px 8px}
+#wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{width:auto;flex-direction:row;gap:8px;min-height:36px}
+#wdata:has(>#wtable:not([hidden])) #start #droplink{margin:0}
+#wdata:has(>#wtable:not([hidden])) #drop .drop-ic{width:20px;height:20px}
+#wdata:has(>#wtable:not([hidden])) #drop .drop-tx{display:block}
+#wdata:has(>#wtable:not([hidden])) #drop u{color:var(--accent);text-underline-offset:3px}
+@media(pointer:coarse){#wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{min-height:44px}}

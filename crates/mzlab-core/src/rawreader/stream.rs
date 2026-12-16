@@ -104,8 +104,15 @@ impl Seek for Stream {
             SeekFrom::End(d) => self.len.checked_add_signed(d),
             SeekFrom::Current(d) => self.pos.checked_add_signed(d),
         };
-        self.pos = p.ok_or_else(|| std::io::Error::other("seek before the start"))?;
-        self.saltato = true;
+        let p = p.ok_or_else(|| std::io::Error::other("seek before the start"))?;
+        // A seek that lands inside the window is served from it and is not a jump: keep the read-ahead
+        // that the sequential reads grew (a profile read as short pieces with a seek between them).
+        // One that needs a refill starts small again, even to the next byte (a new header).
+        let inside = p >= self.at && p < self.at + self.buf.len() as u64;
+        if !inside {
+            self.saltato = true;
+        }
+        self.pos = p;
         Ok(self.pos)
     }
 }

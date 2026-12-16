@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "querychecks/1",
+  "title": "querychecks/1: checks of a library query",
+  "description": "The answer of `mzlab-cli ms2 checks` and of the site and app route `querychk`: how pure the isolation of the precursor was (share of the MS1 intensity inside the isolation window that belongs to the precursor) and the isotope score of each candidate formula against the MS1 peaks. Evidence, never an identification. Code: crates/mzlab-feat/src/interp/querychk.rs and querychk_route.rs.",
+  "type": "object",
+  "required": ["schema", "tag", "precursor", "hr", "purity", "chimeric", "isotopes"],
+  "properties": {
+    "schema": { "const": "querychecks/1" },
+    "tag": { "description": "The `tag` of the request, returned untouched." },
+    "precursor": { "type": "number" },
+    "hr": { "type": "boolean", "description": "False: the isotope scores are null (they need high resolution)." },
+    "purity": { "type": ["number", "null"], "description": "0 to 1; null without MS1 peaks in the window." },
+    "chimeric": { "type": "boolean", "description": "Purity under 0.8, or unknown." },
+    "isotopes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["formula", "score", "error"],
+        "properties": {
+          "formula": { "type": "string" },
+          "score": { "type": ["number", "null"], "description": "0 to 1, 4 decimals." },
+          "error": { "type": ["string", "null"], "description": "`formula` when the text is not a formula, or the engine's message." }
+        }
+      }
+    }
+  }
+}

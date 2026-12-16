@@ -219,7 +219,7 @@ impl State {
             "lr_ion_pattern" => text(mzlab_core::ionpattern::route_mass(s("f"), s("adduct"), s("mass"))?),
             "lr_adduct_table" => text(mzlab_core::adduct_table::table(s("f"), s("obs"), s("tol"), s("delta"))?),
             "lr_flow_command" => text(mzlab_core::flow::command_route(s("body"))?), "lr_flow_defaults" => text(mzlab_core::step::defaults::route(s("body"))?), "lr_estimate" => text(mzlab_core::estimates::route(s("body"))?), "lr_estimate_blank" => text(mzlab_core::estimates_blank::route(s("body"))?), "lr_union" => text(mzlab_core::series_union::route(s("body"))?),   // the copyable shell command of a mzflow/2 plan, as the `.wasm` of the site and `mzlab-cli flow command`
-            "lr_read" => text(mzlab_core::textread::route(s("body"))?), "lr_ms2annot" => text(mzlab_core::composition::annot_route::route(s("body"))?),
+            "lr_read" => text(mzlab_core::textread::route(s("body"))?), "lr_querychk" => text(mzlab_feat::interp::querychk_route::route(s("body"))?), "lr_ms2annot" => text(mzlab_core::composition::annot_route::route(s("body"))?),
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
             "lr_cmd_fuzzy" => text(mzlab_core::cmdfuzzy::route(s("body"))?),
             "lr_cascade_figure" => text(mzlab_core::mapcascade::figure_json::from_answer(s("body"))?),
@@ -375,6 +375,7 @@ impl State {
             "natscan" => Some(self.nat_scan(p)),                                       // one scan straight from the file, before its index (`early.rs`)
             "lr_kept" => Some(self.lr_kept(p)),                                        // the indexes kept between runs: their size, or emptied (`kept.rs`)
             "pfas" => Some(self.op_pfas(p)),
+            "sequence" => Some(self.op_sequence(p)),                                   // the rows of a Thermo sequence file (`rpc_sequence.rs`)
             "lr_estimate_opt" => Some(self.estimate_opt(p)),                           // «Variants» of the map feature table: minutes of detection (`feat_estimate.rs`)
             "peaks" => Some(crate::rpc_peaks::run(p)),                                 // the peak measures of qualita.js, no engine .wasm in the app (`rpc_peaks.rs`)
             "msncomplete" => Some(crate::rpc_peaks::msn_complete(p)),                  // a saved graph without its view (open graph window), no wasm-feat in the app
