@@ -11,7 +11,19 @@ fn the_command_prints_the_engine_document_and_exits_are_pinned() {
     let ms1 = d.join("m.txt");
     std::fs::write(&ms1, "# invented peaks\n300.2 900\n300.9\t100\n").unwrap();
     let s = ms1.to_str().unwrap();
-    let o = run(&["ms2", "checks", "300.2", "--ms1", s, "--window", "299.7,301.2", "--formula", "C10H13N2O", "--res", "lr"]);
+    let o = run(&[
+        "ms2",
+        "checks",
+        "300.2",
+        "--ms1",
+        s,
+        "--window",
+        "299.7,301.2",
+        "--formula",
+        "C10H13N2O",
+        "--res",
+        "lr",
+    ]);
     assert_eq!(o.code, 0);
     let want = mzlab_feat::interp::querychk_route::route(
         r#"{"precursor":300.2,"window":[299.7,301.2],"ms1":[[300.2,900],[300.9,100]],"formulas":["C10H13N2O"],"hr":false}"#,
@@ -29,6 +41,9 @@ fn the_command_prints_the_engine_document_and_exits_are_pinned() {
     ] {
         assert_eq!(run(&bad).code, 2, "{bad:?}");
     }
-    assert_eq!(run(&["ms2", "checks", "300.2", "--ms1", "/nonexistent/m.txt"]).code, 4);
+    assert_eq!(
+        run(&["ms2", "checks", "300.2", "--ms1", "/nonexistent/m.txt"]).code,
+        4
+    );
     std::fs::remove_dir_all(&d).ok();
 }

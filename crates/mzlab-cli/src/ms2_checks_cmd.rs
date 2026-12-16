@@ -71,7 +71,8 @@ fn window(v: &str) -> Result<(f64, f64), Outcome> {
 
 fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
     let (mut out, mut pos, mut ms1, mut req) = (None, None, None, None);
-    let mut r = Request::from_json(r#"{"precursor":1,"ms1":[]}"#).map_err(|e| Outcome::fail_error(&e))?;
+    let mut r =
+        Request::from_json(r#"{"precursor":1,"ms1":[]}"#).map_err(|e| Outcome::fail_error(&e))?;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -113,14 +114,24 @@ fn parse(args: Vec<String>) -> Result<(Request, Option<PathBuf>), Outcome> {
         }
     }
     if let Some(p) = req {
-        return Ok((Request::from_json(&read(&p)?).map_err(|e| Outcome::fail_error(&e))?, out));
+        return Ok((
+            Request::from_json(&read(&p)?).map_err(|e| Outcome::fail_error(&e))?,
+            out,
+        ));
     }
-    let mz = pos.ok_or_else(|| Outcome::fail("ms2 checks needs a precursor m/z and --ms1 (or --request)"))?;
+    let mz = pos.ok_or_else(|| {
+        Outcome::fail("ms2 checks needs a precursor m/z and --ms1 (or --request)")
+    })?;
     r.precursor = number("the precursor", &mz)?;
-    r.ms1 = peaks(&read(&ms1.ok_or_else(|| Outcome::fail("ms2 checks needs --ms1"))?)?)?;
+    r.ms1 = peaks(&read(
+        &ms1.ok_or_else(|| Outcome::fail("ms2 checks needs --ms1"))?,
+    )?)?;
     // the same limits the request reader applies, so a flag run and a request run cannot disagree
     let body = mzlab_feat::interp::querychk_route::to_json(&r);
-    Ok((Request::from_json(&body).map_err(|e| Outcome::fail_error(&e))?, out))
+    Ok((
+        Request::from_json(&body).map_err(|e| Outcome::fail_error(&e))?,
+        out,
+    ))
 }
 
 pub fn run_cmd(args: Vec<String>) -> Outcome {

@@ -44,9 +44,7 @@ impl Request {
             Some(w) => {
                 let (a, b) = (w.at(0).and_then(Value::f64), w.at(1).and_then(Value::f64));
                 match (a, b) {
-                    (Some(a), Some(b)) if a.is_finite() && b.is_finite() && a < b => {
-                        Some((a, b))
-                    }
+                    (Some(a), Some(b)) if a.is_finite() && b.is_finite() && a < b => Some((a, b)),
                     _ => return Err(bad()),
                 }
             }
@@ -105,10 +103,14 @@ impl Request {
 
 fn write(r: &Request, c: &Checks) -> String {
     let mut j = Out::default();
-    j.raw("{\"schema\":").str(SCHEMA).raw(",\"tag\":").raw(&r.tag);
+    j.raw("{\"schema\":")
+        .str(SCHEMA)
+        .raw(",\"tag\":")
+        .raw(&r.tag);
     j.raw(",\"precursor\":").num(r.precursor);
     j.raw(",\"hr\":").raw(if r.hr { "true" } else { "false" });
-    j.raw(",\"purity\":").opt(c.purity.map(|p| (p * 1e4).round() / 1e4));
+    j.raw(",\"purity\":")
+        .opt(c.purity.map(|p| (p * 1e4).round() / 1e4));
     j.raw(",\"chimeric\":")
         .raw(if c.chimeric { "true" } else { "false" });
     j.raw(",\"isotopes\":[");
@@ -149,7 +151,11 @@ pub fn to_json(r: &Request) -> String {
     }
     j.raw(",\"ms1\":[");
     for (i, (m, y)) in r.ms1.iter().enumerate() {
-        j.raw(if i > 0 { ",[" } else { "[" }).num(*m).raw(",").num(*y).raw("]");
+        j.raw(if i > 0 { ",[" } else { "[" })
+            .num(*m)
+            .raw(",")
+            .num(*y)
+            .raw("]");
     }
     j.raw("],\"formulas\":[");
     for (i, f) in r.formulas.iter().enumerate() {

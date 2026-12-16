@@ -7,10 +7,17 @@ use std::path::Path;
 
 /// Requests with invented MS1 peaks (no real data), every option once, and failures.
 fn bodies() -> Vec<String> {
-    let ms1 = json!([[250.1, 1000.0], [251.1, 120.0], [252.1, 15.0], [250.6, 300.0]]);
+    let ms1 = json!([
+        [250.1, 1000.0],
+        [251.1, 120.0],
+        [252.1, 15.0],
+        [250.6, 300.0]
+    ]);
     let with = |extra: Value| {
         let mut r = json!({"precursor": 250.1, "window": [249.6, 252.6], "ms1": ms1});
-        r.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        r.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
         r.to_string()
     };
     vec![
@@ -60,5 +67,8 @@ fn the_fixture_holds_the_answer_of_the_core_for_every_body() {
         std::fs::write(&path, serde_json::to_string_pretty(&doc).unwrap() + "\n").unwrap();
     }
     let have: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(have, doc, "run with MZLAB_BLESS_QUERYCHK=1 after an intended change");
+    assert_eq!(
+        have, doc,
+        "run with MZLAB_BLESS_QUERYCHK=1 after an intended change"
+    );
 }
