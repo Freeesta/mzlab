@@ -38,6 +38,11 @@ const AZIONI_ICONE = (() => {
     tree: '<path d="M8 2v4M8 6H4v3M8 6h4v3M4 9v3M12 9v3"/>',
     baseline: '<path d="M2 13.5h12"/><path d="M3 13c1.5-1 2-8 5-8s3.5 7 5 8"/>',
     area: '<path d="M2 13.5h12"/><path d="M3.5 13.5c1.5-1 2-8.5 4.5-8.5s3 7.5 4.5 8.5z"/>',
+    deconv: '<path d="M2 2.5v3M5 1.5v4M8 3v2.5M2 8h6l-3 3zM5 11v3M11 9h3M12.5 7.5v3"/>',
+    amplify: '<path d="M2 13.5V10m3 3.5V7m3 6.5V4M12.5 12V2.5M10 5l2.5-2.5L15 5"/>',
+    calibration: '<path d="M2 2v11.5h12M4.5 10.5l8-8"/><circle cx="6" cy="5" r=".8"/><circle cx="11" cy="9" r=".8"/>',
+    purity: '<path d="M1.5 12.5C5 12.5 4.5 3 8 3c1.8 0 2.5 2.5 3.2 4.7M8 11.5l2 2 4.5-5"/>',
+    subtract: '<path d="M2 13.5V9m3.5 4.5V3M9 13.5V8m3.5 5.5V11M9 4h5"/>',
     gauge: '<path d="M3 11.5a5 5 0 1 1 10 0"/><path d="M8 11.5l2.5-3.5"/>',
     ramp: '<path d="M2.5 12.5h3.5l4-7h3.5"/>',
     save: '<path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/>',
@@ -56,11 +61,11 @@ const AZIONI_ICONE = (() => {
   /** @type {Record<string, string>} */
   const POR_ID = {
     "spec.copy": "copy", "spec.extractMs2": "ms2", "spec.xic": "xic", "spec.xicPrev": "xic", "spec.xicNext": "xic", "spec.peak": "target", "spec.overlay": "overlay", "spec.measure": "measure", "spec.annotate": "note",
-    "spec.iso": "iso", "spec.isoView": "isoView", "spec.isoTable": "isoTable", "spec.isoCsv": "save", "spec.isoXlsx": "save", "spec.isoSvg": "save", "spec.isoOff": "isoOff", "spec.deconv": "iso", "spec.amplify": "gauge", "spec.amplifyOff": "clear", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
+    "spec.iso": "iso", "spec.isoView": "isoView", "spec.isoTable": "isoTable", "spec.isoCsv": "save", "spec.isoXlsx": "save", "spec.isoSvg": "save", "spec.isoOff": "isoOff", "spec.deconv": "deconv", "spec.amplify": "amplify", "spec.amplifyOff": "clear", "spec.full": "fit", "spec.freeze": "lock", "spec.relink": "link", "spec.generate": "formula", "spec.fmClear": "clear",
     "spec.marker": "flag", "spec.noCont": "filter", "spec.disp": "gear", "spec.ms2": "ms2", "spec.dda": "dda", "spec.ddaShow": "eye", "spec.lib": "book", "spec.compare": "overlay", "spec.exportMgf": "save",
     "spec.exportMsp": "save", "spec.exportMassbank": "save", "spec.exportSirius": "save", "spec.contLists": "list", "spec.cont": "search", "spec.known": "listCheck", "spec.addLab": "tag",
-    "chrom.avgSel": "avg", "chrom.specMinusBg": "baseline", "chrom.specAtRt": "atRt", "chrom.ms2AtRt": "ms2", "chrom.uvAtRt": "atRt", "chrom.uvAvgSel": "avg", "chrom.uvPurity": "gauge", "chrom.wl": "xic", "uv.wlAt": "xic", "uv.wlView": "xic", "chrom.xic": "xic", "data.xic": "xic", "xic.addIon": "plus", "chrom.annotate": "note", "chrom.disp": "gear", "chrom.ddaShow": "eye",
-    "chrom.identAll": "search", "chrom.tree": "tree", "chrom.masscal": "gauge", "chrom.ibk": "baseline", "chrom.int": "area", "chrom.press": "gauge", "chrom.grad": "ramp", "chrom.etpk": "flag",
+    "chrom.avgSel": "avg", "chrom.specMinusBg": "subtract", "chrom.specAtRt": "atRt", "chrom.ms2AtRt": "ms2", "chrom.uvAtRt": "atRt", "chrom.uvAvgSel": "avg", "chrom.uvPurity": "purity", "chrom.wl": "xic", "uv.wlAt": "xic", "uv.wlView": "xic", "chrom.xic": "xic", "data.xic": "xic", "xic.addIon": "plus", "chrom.annotate": "note", "chrom.disp": "gear", "chrom.ddaShow": "eye",
+    "chrom.identAll": "search", "chrom.tree": "tree", "chrom.masscal": "calibration", "chrom.ibk": "baseline", "chrom.int": "area", "chrom.press": "gauge", "chrom.grad": "ramp", "chrom.etpk": "flag",
     "disp.arrange": "side", "disp.su": "up", "disp.giu": "down", "disp.intera": "wide", "disp.uguali": "equal", "disp.ripristina": "reset",
     "int.copyArea": "copy", "int.baseline": "baseline", "mrm.estrai": "xic", "mrm.uvAtRt": "atRt", "mrm.twc": "overlay", "mrm.pdaAlign": "equal", "view.resetZoom": "reset", "ann.edit": "edit", "ann.delete": "trash", "metodo.xic": "xic", "metodo.ms2": "ms2",
   };
