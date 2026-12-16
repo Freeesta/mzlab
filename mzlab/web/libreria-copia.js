@@ -8,7 +8,7 @@ export const copyCss = `
 #libwhat [data-lw-copy]{min-width:24px;min-height:28px;max-width:100%;padding:2px 6px;color:var(--accent);border:1px solid transparent;background:transparent;white-space:normal;overflow-wrap:anywhere;font-size:calc(13px*var(--tz,1))}
 #libwhat [data-lw-copy]:hover{background:var(--tint)}#libwhat [data-lw-copy]:focus-visible{outline:2px solid var(--accent)}
 #libwhat [data-lw-copy=formula]{font-weight:600;padding-inline:2px}#libwhat [data-lw-copy] svg{vertical-align:middle}
-#libwhat .lw-manual{box-sizing:border-box;width:100%;min-height:44px;resize:vertical;user-select:text;-webkit-user-select:text}
+#libwhat .lw-manual{box-sizing:border-box;width:100%;min-height:44px;resize:vertical;-webkit-user-select:text;user-select:text}
 @media (pointer:coarse){#libwhat [data-lw-copy]{min-height:44px;min-width:44px}}`;
 
 /** @param {HTMLElement} meta @param {{formula?:string, type?:string, smiles?:string, ik?:string}} record
