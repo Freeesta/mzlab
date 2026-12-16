@@ -235,7 +235,7 @@ def test_reject_reason_names_why_a_record_stays_out():
         base.replace("ION_MODE POSITIVE", "ION_MODE UNKNOWN"): "ion mode `UNKNOWN`",
         base.replace("MS_TYPE MS\n", "MS_TYPE MS2\n"): "EI, MS_TYPE `MS2`",
         base.replace("PK$PEAK:", "PK$X:"): "no peaks",
-        base.replace("IONIZATION EI", "IONIZATION APCI"): "ionisation `APCI`, MS_TYPE `MS`",
+        base.replace("IONIZATION EI", "IONIZATION APCI"): "ionisation `APCI`, MS_TYPE `MS`, instrument `NONE`",
     }
     for rec, why in cases.items():
         assert lp.reject_reason(rec) == why

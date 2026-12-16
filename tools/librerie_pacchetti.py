@@ -152,7 +152,9 @@ def reject_reason(text: str) -> str | None:
             return f"EI, MS_TYPE `{ms_type}`"
         return None
     if ms_type != "MS2" or not ion.startswith("ESI"):
-        return f"ionisation `{ion or 'none'}`, MS_TYPE `{ms_type or 'none'}`"
+        inst = (_field(text, "AC$INSTRUMENT_TYPE:") or "none").upper()
+        ri = " with a Kovats index" if re.search(r"^AC\$CHROMATOGRAPHY:\s*KOVATS", text, re.M) else ""
+        return f"ionisation `{ion or 'none'}`, MS_TYPE `{ms_type or 'none'}`, instrument `{inst}`{ri}"
     return None
 
 
