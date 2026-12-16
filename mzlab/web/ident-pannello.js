@@ -50,10 +50,10 @@ const isOn = (/** @type {any} */ l, /** @type {any} */ q) => rowState(l, q).on;
 /** The engine's answer (libmatch/1, mzlab_lib::libmatch_req) as the rows the tab draws: one row per spectrum, the compounds of the document as the groups (best spectrum first, the engine's order).
  * `dprec` is the library precursor minus the query's, in the unit of the tolerance; the pairs are the indexes of the query and library peaks the mirror plot joins. */
 function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} */ unit) {
-  const none = { libs: got.libs || 0, libraries: /** @type {any[]} */ ([]), results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
+  const none = { libs: got.libs || 0, ids: /** @type {string[]} */ ([]), libraries: /** @type {any[]} */ ([]), results: /** @type {any[]} */ ([]), groups: /** @type {number[][]} */ ([]), query: { mz: /** @type {number[]} */ ([]), it: /** @type {number[]} */ ([]) } };
   if (!got.libs || !got.text) return none;
   const doc = JSON.parse(got.text), qm = /** @type {number[]} */ (doc.query.mz), at = (/** @type {number[]} */ a, /** @type {number} */ m) => a.indexOf(m);
-  none.query = doc.query; none.libraries = doc.libraries;
+  none.query = doc.query; none.libraries = doc.libraries; none.ids = got.ids || [];
   for (const c of doc.compounds) {
     const g = /** @type {number[]} */ ([]);
     for (const s of c.spectra) {
@@ -68,12 +68,14 @@ function adapt(/** @type {any} */ got, /** @type {any} */ q, /** @type {string} 
 /** The key of a group (its first entry): the first block of the InChIKey, else the name. */
 const keyOf = (/** @type {any} */ r) => String(r.ik || "").slice(0, 14).toUpperCase() || "n:" + String(r.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 /** Version and SHA-256 a library states about itself (the last search's document, else the list): what an annotation needs to be reproduced; empty when it says nothing. */
-const provOf = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name), v = (r && r.version) || l.version || "", d = (r && r.sha256) || l.sha256 || ""; return [v && `v${v}`, d && `SHA-256 ${String(d).slice(0, 12)}…`].filter(Boolean).join(" · "); };
+/** The result entry of a library: matched by id (two libraries can share a display name), in the order the engine answered. */
+const resLib = (/** @type {any} */ l) => { const k = S.res && S.res.ids ? S.res.ids.indexOf(l.id) : -1; return k >= 0 ? S.res.libraries[k] : null; };
+const provOf = (/** @type {any} */ l) => { const r = resLib(l), v = (r && r.version) || l.version || "", d = (r && r.sha256) || l.sha256 || ""; return [v && `v${v}`, d && `SHA-256 ${String(d).slice(0, 12)}…`].filter(Boolean).join(" · "); };
 /** What the last search says of the retention times of a library: comparable with this file or why not (empty before a search). */
 const RT_WHY = /** @type {Record<string, string>} */ ({ comparable: "bn.idn.rt.comparable", different: "bn.idn.rt.different", library_unstated: "bn.idn.rt.libUnstated", query_unstated: "bn.idn.rt.queryUnstated" });
 /** The chromatography of the file, typed by the user: the retention hint needs it to match the one a library states. */
 const chromRow = () => h`<div class="idn-row sm"><label for="idn-chrom" class="muted" title="${I18N.t("bn.idn.chromTip")}">${I18N.t("bn.idn.chrom")}</label><input type="text" id="idn-chrom" maxlength="200" value="${S.chrom}" placeholder="${I18N.t("bn.idn.chromPh")}" title="${I18N.t("bn.idn.chromTip")}" autocomplete="off"></div>`;
-const rtTip = (/** @type {any} */ l) => { const r = S.res && S.res.libraries && S.res.libraries.find((/** @type {any} */ x) => x.name === l.name); return r && r.rt_hint && S.chrom ? ` · ${I18N.t(RT_WHY[r.rt_hint] || RT_WHY.query_unstated)}` : ""; };
+const rtTip = (/** @type {any} */ l) => { const r = resLib(l); return r && r.rt_hint && S.chrom ? ` · ${I18N.t(RT_WHY[r.rt_hint] || RT_WHY.query_unstated)}` : ""; };
 // the retention hint: the signed difference when the library states the chromatography given above; «unavailable» only once one was given
 const rtOf = (/** @type {any} */ r) => (r.drt != null ? I18N.t("bn.idn.drt", { d: (r.drt >= 0 ? "+" : "") + r.drt.toFixed(2) }) : S.chrom ? I18N.t("bn.idn.drtNA") : "");
 /** A library name without the adduct some sources append («… [M+H]+»). */
