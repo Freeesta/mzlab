@@ -3,33 +3,6 @@
 use super::{pre, Entry};
 use crate::Outcome;
 
-#[cfg(not(target_family = "wasm"))]
-fn validate(a: Vec<String>) -> Outcome {
-    crate::validate::run(a.into_iter())
-}
-// In the wasm build the command exists in the help but runs nowhere.
-#[cfg(target_family = "wasm")]
-fn validate(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file validate")
-}
-
-#[cfg(not(target_family = "wasm"))]
-use crate::pack_cmd::pack_run;
-#[cfg(not(target_family = "wasm"))]
-use crate::pack_read_cmd::{unpack_run, verify_run};
-#[cfg(target_family = "wasm")]
-fn pack_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file pack")
-}
-#[cfg(target_family = "wasm")]
-fn unpack_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file unpack")
-}
-#[cfg(target_family = "wasm")]
-fn verify_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file check-pack")
-}
-
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file list", "mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
     Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
@@ -113,3 +86,31 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor", crate::plain::dda_window_cmd::run),
     Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
 ];
+
+// The commands that run nowhere in the wasm build are at the end of the file, so that the length of a function is not counted across the table above.
+#[cfg(not(target_family = "wasm"))]
+fn validate(a: Vec<String>) -> Outcome {
+    crate::validate::run(a.into_iter())
+}
+// In the wasm build the command exists in the help but runs nowhere.
+#[cfg(target_family = "wasm")]
+fn validate(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file validate")
+}
+
+#[cfg(not(target_family = "wasm"))]
+use crate::pack_cmd::pack_run;
+#[cfg(not(target_family = "wasm"))]
+use crate::pack_read_cmd::{unpack_run, verify_run};
+#[cfg(target_family = "wasm")]
+fn pack_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file pack")
+}
+#[cfg(target_family = "wasm")]
+fn unpack_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file unpack")
+}
+#[cfg(target_family = "wasm")]
+fn verify_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file check-pack")
+}
