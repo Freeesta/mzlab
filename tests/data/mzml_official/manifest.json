@@ -129,7 +129,11 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.xml",
+    "row": "MZML-DRAFT-PRECISION"
+   }
   },
   {
    "name": "tiny1.mzML0.99.0.mzML",
@@ -163,7 +167,12 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "gap": {
+    "error": null,
+    "partial": true,
+    "row": "MZML-DRAFT-PRECISION"
+   }
   },
   {
    "name": "tiny2_SRM.mzML0.99.0.mzML",
@@ -196,7 +205,11 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.xml",
+    "row": "MZML-DRAFT-PRECISION"
+   }
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.99.0.mzML",
