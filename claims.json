@@ -1,6 +1,7 @@
 {
   "DRAW-SUMMARY": {
     "branch": "codex/draw-summary",
+    "checkout": "b7d62620a42045afb0c041f18c436ee6",
     "created": 1797459629,
     "expires": 1797488429,
     "lease": 28800,
