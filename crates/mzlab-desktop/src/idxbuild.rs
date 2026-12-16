@@ -37,15 +37,23 @@ pub struct IdxBuilder {
 }
 
 /// Counts a build of `name` in `IdxBuilder::active` while it lives.
-struct ActiveBuild<'a>(&'a IdxBuilder, String);
+pub(crate) struct ActiveBuild<'a>(&'a IdxBuilder, String);
 
 impl<'a> ActiveBuild<'a> {
-    fn new(b: &'a IdxBuilder, name: &str) -> Self {
+    pub(crate) fn new(b: &'a IdxBuilder, name: &str) -> Self {
         *b.active
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .entry(name.to_string())
             .or_insert(0) += 1;
+        ActiveBuild(b, name.to_string())
+    }
+
+    /// As `new`, but also clears `stop` under the same `active` lock `cancel` holds: a «Cancel» is either before the registration (and cleared with the old flag) or after it (and noted).
+    pub(crate) fn begin(b: &'a IdxBuilder, name: &str, stop: &AtomicBool) -> Self {
+        let mut g = b.active.lock().unwrap_or_else(|e| e.into_inner());
+        stop.store(false, Ordering::Relaxed);
+        *g.entry(name.to_string()).or_insert(0) += 1;
         ActiveBuild(b, name.to_string())
     }
 }
@@ -189,13 +197,14 @@ impl IdxBuilder {
     /// Returns whether a build of the name was running or queued, so the caller notes a cancel only when it stopped something.
     pub fn cancel(&self, name: &str) -> bool {
         let mut hit = false;
+        // `active` stays locked from the flag to the read: a build that sees the flag cannot drop its entry in between (its `Drop` takes the same lock)
+        let g = self.active.lock().unwrap_or_else(|e| e.into_inner());
         for n in [
             name.to_string(),
             format!("{name}.cen"),
             format!("{name}.msn"),
         ] {
             self.stop_of(&n).store(true, Ordering::Relaxed);
-            let g = self.active.lock().unwrap_or_else(|e| e.into_inner());
             hit |= g.contains_key(&n);
         }
         hit

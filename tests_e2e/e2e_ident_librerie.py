@@ -147,6 +147,31 @@ try:
             pg.mouse.click(xy[0], xy[1]); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 1", timeout=20000)
             pg.click("#idn-mute button.lnk"); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0", timeout=20000)
         step("muting a peak (list or click on the mirror) searches again without it and lowers the score; its chip restores it", mute)
+        def order():
+            # the first search is answered late: its older peak list must not cover the newer one
+            pg.evaluate("(() => { const c = (window.__lc = LIB.call).bind(LIB); window.__ms = []; let first = true; LIB.call = async (n, a, f) => { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1800)); const x = await c(n, a, f); window.__late = true; return x; } } return c(n, a, f); }; })()")
+            pg.select_option("#idn-mute select", index=0); pg.click("#idn-mute button:not(.lnk)")
+            pg.select_option("#idn-mute select", index=1); pg.click("#idn-mute button:not(.lnk)")
+            pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 2", timeout=20000)
+            two = pg.evaluate("document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText")
+            wait_for_js(pg, "window.__late === true")        # the slow first answer has come back by now
+            assert pg.evaluate("document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText") == two, "the late answer of the older search did not replace the newer one"
+            assert pg.get_attribute("#idn-res", "aria-busy") == "false" and len(pg.evaluate("window.__ms")) == 2
+            for k in (1, 0): pg.click("#idn-mute button.lnk"); wait_for_js(pg, "document.querySelectorAll('#idn-mute button.lnk').length === %d && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'" % k)
+            pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")                    # one wrapper at a time: the next step records again
+        step("two quick mutes with a slow first answer: the result of the latest peak list stays", order)
+        def pending():
+            # a scan picked while a search runs is searched by itself when that search ends
+            pg.evaluate("(() => { const c = window.__lc; let first = true; window.__ms = []; LIB.call = async function (n, a, f) { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1500)); } } return c.call(this, n, a, f); }; })()")
+            pg.evaluate("document.querySelector('#idn-go').click()")
+            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 1, label: 'g'}, rt: 6.5})" % __import__("json").dumps(PEAKS))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            pg.wait_for_function("window.__ms.length >= 2", timeout=20000)
+            assert pg.evaluate("window.__ms[1].rt") == 6.5, pg.evaluate("window.__ms")
+            pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")
+        step("a scan picked while a search is busy is searched when that search ends", pending)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

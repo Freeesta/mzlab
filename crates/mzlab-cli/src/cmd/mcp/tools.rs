@@ -250,6 +250,9 @@ fn argv_of(root: &Path, e: &Entry, args: &Value) -> Result<Vec<String>, Error> {
         if s.starts_with("--names") {
             return Err(Error::new("err.mcp.names.positional"));
         }
+        if s.starts_with("--") {
+            return Err(bad("an option is not a positional argument; use `flags`"));
+        }
         let k = u.args.get(i).or(u.args.last()).map_or("value", |a| a.kind);
         // the arguments of `commands` and `schema` are command and schema names
         v.push(if k == "value" || matches!(e.name, "commands" | "schema") {

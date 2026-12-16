@@ -1,4 +1,5 @@
 {
+  "draw.scheme.pick": "With several reaction arrows the editor needs a single selected arrow. The neutral mass display is independent of this selection.",
   "draw.labels.auto": "Drawing mass precision selector. {digits} is the automatic number of decimal places for the active source.",
   "draw.labels.autoSource": "Source of automatic precision in Drawing. {source} is the analyzer class and {level} is the MS level.",
   "draw.part.line": "Right-click menu row on a partial structure (in parentheses). {delta} = normalized Δ (e.g. +O -H2), {formula} = formula with the Δ, {mass} = neutral mass, {mz} = m/z of [M+H]+.",
