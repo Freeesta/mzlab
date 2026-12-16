@@ -35,6 +35,7 @@
   },
   "SPEC-LABEL-THRESHOLD": {
     "branch": "claude/spec-label-threshold",
+    "checkout": "99d3d3da590941839fd8471aafb75ba2",
     "created": 1797419284,
     "expires": 1797448084,
     "lease": 28800,
