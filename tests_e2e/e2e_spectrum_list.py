@@ -1,6 +1,6 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
-from spectrum_list_filters import check_filtered_marker, check_tied_cutoff
+from spectrum_list_filters import check_filtered_marker, check_normalization, check_tied_cutoff
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -462,6 +462,7 @@ try:
         page.evaluate(f"TABPICCHI.sync({SPEC})")
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
         switch(page, "both")
+        check_normalization(listing, SPEC)
         check_tied_cutoff(page, listing, SPEC)
         check_filtered_marker(page, listing, SPEC)
         check_tablet(page, listing)

@@ -65,3 +65,29 @@ def check_filtered_marker(pg, listing, spec):
         return !p._pkhi.hidden && p._pkhi.style.cssText === before;
     }}"""), "a newer marker belongs to the plot"
     pg.evaluate(f"v => {{ const p = {spec}; Object.assign(p._tp,v); p._spectrumList.sync(); }}", defaults)
+
+
+def check_normalization(listing, spec):
+    # A zoomed redraw can reuse the scan arrays while the 100% reference changes.
+    snapshots = listing.evaluate(f"""list => {{
+        const p = {spec}, saved = {{_a:p._a, _tp:p._tp, zoom:p.zoom, nrm:p.nrm}};
+        const scan = {{...p._a.data[0], d:{{mz:[100, 110], y:[100, 50]}}}};
+        function read(mode) {{
+            p.nrm = mode;
+            p._a = {{...saved._a, data:[scan], x0:105, x1:115, _ptop:null}};
+            p._spectrumList.sync();
+            return [Number(list.querySelector('tbody tr').cells[2].textContent),
+                    list.querySelector('footer .sr-only').textContent];
+        }}
+        try {{
+            p.zoom = [105, 115];
+            p._tp = {{thr:20, max:10, sort:"mz", lab:false}};
+            return [read("view"), read("scan"), read("all"), read(null)];
+        }} finally {{
+            Object.assign(p, saved);
+            p._spectrumList.sync();
+        }}
+    }}""")
+    assert [value for value, _ in snapshots] == [100, 50, 50, 100], snapshots
+    visible, whole = listing.evaluate("() => [I18N.t('slist.zoom'), I18N.t('slist.all')]")
+    assert [label for _, label in snapshots] == [visible, whole, whole, visible], snapshots
