@@ -255,7 +255,15 @@ pub fn scan_metadata_with(
                 reaction,
                 params.as_ref().and_then(|p| p.isolation_target_mz()),
             );
-            let iw = params.as_ref().and_then(|p| p.isolation_width_mz());
+            // an older file's plain MS2 without a width of its own: the method's (msconvert's window is half of it on each side)
+            let plain_ms2 = level == Some(2)
+                && event.is_some_and(|e| {
+                    e.reactions.iter().filter(|r| r.precursor_mz > 0.0).count() == 1
+                });
+            let iw = params
+                .as_ref()
+                .and_then(|p| p.isolation_width_mz())
+                .or(raw.method_ms2_width.filter(|_| plain_ms2));
             let ch = params
                 .as_ref()
                 .and_then(|p| p.charge_state())
