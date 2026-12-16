@@ -116,6 +116,7 @@
   },
   "RAW-GUESS-FOLLOWUPS": {
     "branch": "claude/raw-guess-followups",
+    "checkout": "89b1b8fe03d048b1bc99d43ac0913116",
     "created": 1797392999,
     "expires": 1797421799,
     "lease": 28800,
