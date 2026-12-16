@@ -91,6 +91,15 @@ CHECK = """async zoom => {
     }
     const vector = captureSpectrum(p);
     if (!vector || JSON.stringify(captureSpectrum(dirty)) !== JSON.stringify(vector)) throw Error('unsafe spectrum');
+    // The same eligible spectrum must use the PNG-only path in the desktop shell.
+    const desktop = Object.getOwnPropertyDescriptor(window, 'MZLAB_DESKTOP');
+    try {
+        window.MZLAB_DESKTOP = true;
+        if (captureSpectrum(p) !== null) throw Error('desktop offered an unavailable encoder');
+    } finally {
+        if (desktop) Object.defineProperty(window, 'MZLAB_DESKTOP', desktop);
+        else delete window.MZLAB_DESKTOP;
+    }
     const plot = svgScene(vector, {scale:1, top:0, lines:[], paper:'#ffffff'});
     const labelsOut = plot.primitives.filter(o => o.Label).map(o => o.Label.text);
     if (JSON.stringify(labelsOut.sort()) !== JSON.stringify(visible.sort())) throw Error('different axis or scientific label');

@@ -75,6 +75,8 @@ export function captureCentroidLayer(p) {
 // The Rust scene has horizontal labels, so move the y title above the plot.
 /** @param {Bag} p */
 export function captureSpectrum(p) {
+  // Desktop ships no rotte encoder. Keep the PNG dialog without offering a broken SVG option.
+  if (window.MZLAB_DESKTOP) return null;
   try {
     const layer = captureCentroidLayer(p);
     if (!layer) return null;
