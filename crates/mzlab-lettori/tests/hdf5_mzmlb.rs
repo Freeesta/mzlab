@@ -3,6 +3,8 @@
 #![cfg(feature = "hdf5")]
 
 mod common;
+#[path = "../../../tools/dati_percorsi.rs"]
+mod dati_percorsi;
 
 use common::{file_set, written_mzml};
 use mzlab_core::error::Result;
@@ -133,12 +135,11 @@ fn a_tight_budget_is_refused_not_allocated() {
 /// The official PSI sample `tiny.pwiz.1.1.mzMLb` is the same run as `tiny.pwiz.1.1.mzML`: every scan and chromatogram must read the same (needs the private data repository).
 #[test]
 fn the_official_sample_reads_as_its_mzml() {
-    let Ok(dati) = std::env::var("MZLAB_DATI") else {
+    let Some(dir) = dati_percorsi::path("dati/formati/aperti/mzML_ufficiali_psi/esempi_mzML_1_1")
+    else {
         eprintln!("SKIP the official mzMLb sample: no data repository (MZLAB_DATI)");
         return;
     };
-    let dir =
-        std::path::Path::new(&dati).join("dati/formati/aperti/mzML_ufficiali_psi/esempi_mzML_1_1");
     let (Ok(b), Ok(x)) = (
         std::fs::read(dir.join("tiny.pwiz.1.1.mzMLb")),
         std::fs::read(dir.join("tiny.pwiz.1.1.mzML")),

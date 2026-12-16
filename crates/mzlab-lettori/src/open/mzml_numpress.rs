@@ -19,7 +19,7 @@ use mzlab_core::scantable::{self, Row};
 use mzlab_core::source;
 
 use super::mzml_header::{extra_di, header_from, param_list};
-use super::np_rewrite;
+use super::np_rewrite::{self, closed, root_tag};
 
 /// The accessions that make an array numpress (the three codecs, alone and followed by zlib).
 const ACCESSION: [&str; 12] = [
@@ -231,25 +231,6 @@ impl NumpressReader {
             intensity,
         }
     }
-}
-
-/// Yes when the last bytes of the file are its closing tag (`</indexedmzML>` or `</mzML>`).
-fn closed(data: &mut dyn ReadAt, dim: u64) -> bool {
-    let n = dim.min(64);
-    let mut tail = vec![0u8; n as usize];
-    if data.read_at(dim - n, &mut tail).is_err() {
-        return false;
-    }
-    let tail = tail.trim_ascii_end();
-    tail.ends_with(b"</indexedmzML>") || tail.ends_with(b"</mzML>")
-}
-
-/// The `<mzML ...>` start tag of a header when it names a `version` (the drafts before 1.0 have big-endian arrays); empty otherwise.
-fn root_tag(head: &str) -> &str {
-    head.find("<mzML")
-        .and_then(|a| head[a..].find('>').map(|e| &head[a..a + e + 1]))
-        .filter(|t| t.contains("version="))
-        .unwrap_or("")
 }
 
 impl NumpressReader {
