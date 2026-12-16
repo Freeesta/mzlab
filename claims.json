@@ -90,18 +90,6 @@
     ],
     "seen": 1797456201
   },
-  "UI-PANEL-CHIP": {
-    "branch": "codex/ui-panel-chip",
-    "checkout": "3b762f42658941e39a4f6c35b083b9cc",
-    "created": 1797457206,
-    "expires": 1797486006,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/canali.js"
-    ],
-    "seen": 1797457206
-  },
   "UI-PEAK-ACTIONS": {
     "branch": "codex/ui-peak-actions",
     "checkout": "479450dc83ab4d62a93af4de22cf79fc",
