@@ -1,0 +1,62 @@
+// @ts-check
+// «Export for AMDIS…» of the chromatogram menu (Library group): the spectrum at the apex of every integrated peak of a GC-MS (electron ionisation) file, written by the engine
+// as the NIST MSP library AMDIS imports (`spectrum-export/1`, format `amdis`; the same bytes as `mzlab-cli spectrum export --format amdis`). The page keeps no format: it reads the
+// spectra and hands them over. Grey with a reason when the chart has no integrated peak or the file is not EI (`pulsanti-grigi.md`).
+/** @typedef {Record<string, any>} Bag */
+if (typeof AZIONI !== "undefined") {
+  const W = /** @type {any} */ (window);
+  // the file is EI when its scan filters say so («EI Scan», «EI SIM …»): asked once per file, as soon as the file is indexed, so the first menu is already right
+  /** @type {Map<number, boolean>} */ const ei = new Map();
+  /** @type {Set<number>} */ const asking = new Set();
+  /** @param {number} k */
+  function probe(k) {
+    if (ei.has(k) || asking.has(k) || typeof J !== "function") return;
+    asking.add(k);
+    J(`api/filters?k=${k}`).then((/** @type {Bag} */ j) => {
+      const l = (j && j.filters) || [];
+      if (l.length) ei.set(k, l.some((/** @type {Bag} */ g) => /^EI\b/i.test(String(g.key || g.label || ""))));
+    }).catch(() => { /* not a file with scan filters: stays unknown, which is grey */ }).finally(() => asking.delete(k));
+  }
+  addEventListener("mzlab-index", () => { if (typeof E !== "undefined") E.files.forEach((/** @type {Bag} */ f) => { if (f && !f.gone) probe(f.k); }); });
+  /** the integrated peaks of the chart that belong to a file seen as EI @param {Bag} p */
+  const peaksOf = p => (p.ints || []).filter((/** @type {Bag} */ it) => it.k != null && ei.get(it.k));
+  /** @param {Bag} c */
+  const need = c => {
+    const l = c.p.ints || [];
+    if (!l.length) return "peaksNone";
+    l.forEach((/** @type {Bag} */ it) => { if (it.k != null) probe(it.k); });
+    return peaksOf(c.p).length ? "" : "noEi";
+  };
+  // the time of the highest point of the trace inside the window of the integration (the apex the peak list reports)
+  /** @param {Bag} p @param {Bag} it */
+  function apexOf(p, it) {
+    const s = ((p._a && p._a.sr) || []).find((/** @type {Bag} */ q) => q.k === it.k), y = s && (s.ym || s.ys);
+    if (!s || !y) return null;
+    const lo = Math.min(it.a, it.b), hi = Math.max(it.a, it.b);
+    let best = -1;
+    for (let i = 0; i < s.x.length; i++) if (s.x[i] >= lo && s.x[i] <= hi && (best < 0 || y[i] > y[best])) best = i;
+    return best < 0 ? null : s.x[best];
+  }
+  const half = 1e-4;      // min: the window of one exact scan (as NEAR of eventi.js)
+  /** @param {Bag} c */
+  async function run(c) {
+    const p = c.p, spectra = [];
+    for (const it of peaksOf(p)) {
+      const rt = apexOf(p, it), f = E.files[it.k];
+      if (rt == null || !f) continue;
+      const s = await getSpec(it.k, rt - half, rt + half, 1, "");
+      if (!s || !s.mz || !s.mz.length) continue;
+      const lab = String(it.name || "").trim();
+      spectra.push({ mz: s.mz, it: s.y, rt, sid: String(spectra.length + 1), file: f.label || f.file, name: lab || `${f.label || f.file} RT ${rt.toFixed(3)}`, polarity: 1 });
+    }
+    const doc = await W.WORKFLOW.engineExport("amdis", {}, spectra);
+    const say = (/** @type {Bag} */ x) => I18N.t(x.key, x.params);
+    if (doc.errors && doc.errors.length || !doc.text) { if (typeof nearMsg === "function") nearMsg((doc.errors || []).map(say).join(" ") || I18N.t("err.export.peaks")); return; }
+    const f0 = E.files[peaksOf(p)[0].k], base = String(f0.label || f0.file || "spectra").replace(/\.[^.]+$/, "").replace(/[^\w.-]+/g, "_").slice(0, 60);
+    await dl(`${base}_amdis.msp`, doc.text, "text/plain;charset=utf-8");
+    if (W.WORKFLOW) W.WORKFLOW.logOp("export_amdis", { file: f0.file, n: spectra.length });
+    if (doc.warnings && doc.warnings.length && typeof nearMsg === "function") nearMsg(doc.warnings.map(say).join(" "));
+  }
+  AZIONI.register({ id: "chrom.exportAmdis", group: "lib", order: 4, views: ["chrom"], download: true, iconKey: "save",
+    name: () => I18N.t("ctx.chrom.exportAmdis"), tip: () => I18N.t("ctx.chrom.exportAmdis.tip"), needs: need, run });
+}
