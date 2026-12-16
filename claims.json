@@ -62,6 +62,7 @@
   },
   "FIGURE-DESKTOP-PREVIEW": {
     "branch": "codex/figure-desktop-preview",
+    "checkout": "eb02131b089842df9c0c932b2080032f",
     "created": 1797426453,
     "expires": 1797455253,
     "lease": 28800,
