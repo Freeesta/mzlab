@@ -70,6 +70,7 @@
   },
   "FIGURE-TIFF": {
     "branch": "codex/figure-tiff-transport",
+    "checkout": "dd74b4c4dc50400b8ca51806c3b056ef",
     "created": 1797380427,
     "expires": 1797409227,
     "lease": 28800,
