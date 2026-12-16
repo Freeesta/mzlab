@@ -104,6 +104,14 @@ try:
                 for a, b in zip(wn, wn[1:]): assert a[1] <= b[0] + 1e-6, ("overlap", wn)          # adjacent, never overlapping
                 for v in tr["valley"]: assert sum(x[0] - 1e-6 <= v <= x[1] + 1e-6 for x in wn) >= 1 and any(abs(x[1] - v) <= 0.0625 for x in wn), (v, wn)
             step(f"{name}: a tap on «every peak shown» gives the three adjacent peaks, split at the valleys", every)
+            def tail():
+                pg.evaluate(f"(()=>{{const p={M};p.ints[0].auto={{...(p.ints[0].auto||{{}}),tail:true}};redrawAll();MANINT.now()}})()")
+                tag = pg.evaluate("I18N.t('int.tail.tag')")
+                wait_for_js(pg, f"{M}._a.lbls.some(b=>b.int===({M}).ints[0]&&b.text.endsWith(' · '+I18N.t('int.tail.tag')))", timeout=10000)
+                assert pg.evaluate(f"{M}._a.lbls.filter(b=>b.int&&!b.int.auto?.tail&&b.text.includes(I18N.t('int.tail.tag'))).length") == 0
+                wait_for_js(pg, "!!document.querySelector('#manint-b tr[data-tail]')", timeout=10000)
+                assert pg.locator("#manint-b tr[data-tail]").count() == 1
+            step(f"{name}: a record whose ends reach past the search is flagged «tail» on the peak and in the table", tail)
             def handles():
                 wait_for_js(pg, "document.querySelectorAll('.iep:not([hidden])').length>=0")
                 pb = pg.evaluate("(()=>{const b=document.querySelector('.pnl.mrm').getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]})()")

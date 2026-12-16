@@ -56,6 +56,8 @@
   "canali.manint.log.line": "One line of that log; {f} = sample, {c} = channel, {n} = number of peaks, {rt} = apex times in min, separated by commas.",
   "canali.manint.log.none": "One line of that log for a channel with no peak; {f} = sample, {c} = channel.",
   "int.gate.list": "Tail of the notices of «Integrate every peak shown» and «Integrate peaks in all selected files» when a shape gate of the dialog is on; {n} = peaks that missed a gate (integrated and labelled «forced»), {list} = int.gate.peak entries joined by «; ».",
+  "int.tail.tag": "Word after the area label of a peak whose ends reach past the stretch searched (it.auto.tail); keep it short.",
+  "int.tail.tip": "Hover text of the origin cell in the integration table for a peak whose ends reach past the stretch searched.",
   "int.gate.peak": "One forced peak in int.gate.list; {rt} = apex time (min, or file · channel at time), {why} = the failed int.gate.* checks joined by «, ».",
   "int.gate.half_pts": "A failed shape check; {v} = scans in an unbroken run at or over half the height, {lim} = the dialog's least value.",
   "int.gate.fwhm_s": "A failed shape check; {v} = width at half height (s), {lim} = the dialog's largest value.",
