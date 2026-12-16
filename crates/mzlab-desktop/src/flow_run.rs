@@ -72,7 +72,7 @@ impl State {
         let fresh = p["fresh"].as_bool().unwrap_or(false);
         let workers = mzlab_core::budget_auto::native_threads();
         let done = crate::flow_progress::start();
-        let (_, prov) = mzlab_cli::flow::run_plan_notify(
+        let (run, prov) = mzlab_cli::flow::run_plan_notify(
             plan_text.as_bytes(),
             &inputs,
             &work,
@@ -81,6 +81,14 @@ impl State {
             Some(fresh),
             Some(done),
         )?;
+        // a step that failed inside the run still returns Ok: the signal must hear of it
+        if run.activities.iter().any(|a| {
+            a.error
+                .as_ref()
+                .is_some_and(|e| e.error_key != "err.load.cancelled")
+        }) {
+            crate::job_signal::note_failure();
+        }
         // a run launched by the assistant carries `llm` in its `prov/1`
         let prov = match llm_ref(&p["llm"]) {
             Some(l) => mzlab_core::flow::prov_with_llm(&prov, &l),
