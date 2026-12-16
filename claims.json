@@ -1,6 +1,7 @@
 {
   "BASELINE-FIT": {
     "branch": "claude/baseline-fit",
+    "checkout": "20d3042132b647ff885951b4c54442bd",
     "created": 1797415258,
     "expires": 1797429658,
     "lease": 14400,
