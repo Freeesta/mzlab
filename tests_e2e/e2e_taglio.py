@@ -106,6 +106,19 @@ try:
             wait_for_js(pg, "document.querySelectorAll('#cut-layer .cut-hit line').length === 0")
             pg.evaluate("TPDraw.undo()"); pg.keyboard.press("Escape")
         step("while the cut line is dragged the crossed bonds are marked and counted, and nothing changes until release", preview)
+        def ring_preview():
+            load("C1CCCCC1", 6)
+            if pg.get_attribute("#cut-line", "aria-pressed") != "true": pg.click("#cut-line")
+            a = pg.evaluate(f"""(()=>{{const K={KJ},st=K.editor.struct(),R=K.editor.render,o1=R.page2obj({{clientX:0,clientY:0}}),o2=R.page2obj({{clientX:100,clientY:100}});
+              const f=document.querySelector('#kframe').getBoundingClientRect(),b=[...st.bonds.values()][0],p=st.atoms.get(b.begin).pp,q=st.atoms.get(b.end).pp,m=[(p.x+q.x)/2,(p.y+q.y)/2];
+              return [f.left+(m[0]-o1.x)*100/(o2.x-o1.x),f.top+(m[1]-o1.y)*100/(o2.y-o1.y),q.x-p.x,q.y-p.y]}})()""")
+            x, y, dx, dy = a; n = (dx * dx + dy * dy) ** 0.5; ux, uy = -dy / n * 30, dx / n * 30
+            pg.mouse.move(x - ux, y - uy); pg.mouse.down(); pg.mouse.move(x + ux, y + uy, steps=6)
+            wait_for_js(pg, "/open a ring/.test(document.querySelector(\"#cut-note\").textContent)")        # one ring bond: it only opens the ring, said before anything is cut
+            assert pg.evaluate(f"{KJ}.editor.struct().bonds.size") == 6
+            pg.mouse.up(); pg.keyboard.press("Escape")
+            load("CC(=O)Nc1ccc(F)cc1", 11)
+        step("a cut line across one ring bond says in the preview that it only opens the ring", ring_preview)
 finally:
     r.close()
 r.report()
