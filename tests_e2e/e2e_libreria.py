@@ -46,10 +46,10 @@ try:
             c = pg.evaluate(f"(() => {{ const q = {SPEC}.cv.getBoundingClientRect(); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
             pg.mouse.click(c["x"], c["y"], button="right"); pg.wait_for_selector("#ctx >> text=Search libraries")
             assert "Search libraries" in pg.inner_text("#ctx"), pg.inner_text("#ctx")
-            pg.click("#ctx >> text=Search libraries"); wait_for_js(pg, "document.querySelector('#libres') && document.querySelector('#libres').open && document.querySelectorAll('#libres tr.row').length >= 2")
+            pg.click("#ctx >> text=Search libraries"); wait_for_js(pg, "document.querySelector('#libres') && document.querySelector('#libres').open && document.querySelectorAll('#libres tr.row').length >= 3")
             assert pg.evaluate("document.querySelector('#libres').open")
             names = pg.locator("#libres tr.row td:nth-child(2)").all_inner_texts(); print("   ", names)
-            assert names[0] == "Match" and "Negativo" not in names and "Lontano" not in names and "Parziale" in names and "Spostato" not in names, names   # Spostato shares no peak with the query: a precursor-only match is no candidate
+            assert names[0] == "Match" and "Negativo" not in names and "Lontano" not in names and {"Spostato", "Parziale"} <= set(names), names
             ent = float(pg.inner_text("#libres tr.row >> nth=0 >> td:nth-child(3)")); cos = float(pg.inner_text("#libres tr.row >> nth=0 >> td:nth-child(4)"))
             assert ent > 0.999 and cos > 0.999, (ent, cos)
             e2 = [float(x) for x in pg.locator("#libres tr.row td:nth-child(3)").all_inner_texts()]; assert e2 == sorted(e2, reverse=True), e2     # ordered by entropy
@@ -59,9 +59,9 @@ try:
             def accent_pixels():
                 return pg.evaluate("""(() => { const c = document.querySelector('#lr-cv'), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); const t = document.createElement('i'); t.style.color = a; document.body.appendChild(t); const v = getComputedStyle(t).color.match(/\\d+/g).map(Number); t.remove(); let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - v[0]) < 12 && Math.abs(d[i+1] - v[1]) < 12 && Math.abs(d[i+2] - v[2]) < 12) n++; return n; })()""")
             a0 = accent_pixels(); assert a0 > 50, a0                                  # the common peaks of Match are drawn in the accent colour
-            pg.locator("#libres tr.row", has_text="Parziale").click(); wait_for_js(pg, "(() => { const t = document.querySelector('#libres tr.row.sel td:nth-child(2)'); return !!t && t.textContent === 'Parziale'; })()"); frames(pg, 2)
-            assert pg.evaluate("document.querySelector('#libres tr.row.sel td:nth-child(2)').textContent") == "Parziale"
-            a1 = accent_pixels(); assert a1 < a0, (a0, a1)                            # the partial spectrum shares fewer peaks
+            pg.locator("#libres tr.row", has_text="Spostato").click(); wait_for_js(pg, "(() => { const t = document.querySelector('#libres tr.row.sel td:nth-child(2)'); return !!t && t.textContent === 'Spostato'; })()"); frames(pg, 2)
+            assert pg.evaluate("document.querySelector('#libres tr.row.sel td:nth-child(2)').textContent") == "Spostato"
+            a1 = accent_pixels(); assert a1 < a0, (a0, a1)                            # the shifted spectrum shares fewer peaks
         step("mirror plot: common peaks in the accent colour, a click on a row redraws it", mirror)
         def export():
             with pg.expect_download() as d: pg.click("#lr-xlsx")
