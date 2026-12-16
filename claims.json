@@ -18,6 +18,7 @@
   },
   "E2E-APERTURA-TIMING": {
     "branch": "claude/e2e-apertura-fuzz",
+    "checkout": "c30e80194cf74790a003a0fec26a2729",
     "created": 1797450920,
     "expires": 1797465320,
     "lease": 14400,
