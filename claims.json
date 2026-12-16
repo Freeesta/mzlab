@@ -20,6 +20,19 @@
     ],
     "seen": 1797414692
   },
+  "DOCS-SHOTS-MORE": {
+    "branch": "claude/docs-shots-draw",
+    "created": 1797414911,
+    "expires": 1797436511,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "docs/manual/img/draw.png",
+      "docs/manual/tools/draw.md",
+      "tools/manual_shots.py"
+    ],
+    "seen": 1797414911
+  },
   "FIGURE-TIFF-BROWSER-PROBE": {
     "branch": "codex/figure-tiff-browser-probe",
     "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
