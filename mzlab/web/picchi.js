@@ -320,10 +320,13 @@ async function drawSpec(p, snapped) {
   if (tok !== p._tok || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
   const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
-  const relScale = (/** @type {Bag} */ d) => { let mx = 1e-9; for (const v of d.y) if (v > mx) mx = v; const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v >= mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v >= mx ? 100 : v * k) : d.py }; };
+  // what 100 % is (p.nrm): null/"scan" the largest peak of each whole scan, "view" the largest peak inside the zoom window of each scan, "all" the largest peak of all the scans drawn
+  const topOf = (/** @type {Bag} */ d, /** @type {boolean} */ win) => { let mx = 1e-9; const z = win && p.zoom ? p.zoom : null; for (let j = 0; j < d.y.length; j++) if (d.y[j] > mx && (!z || d.mz[j] >= z[0] && d.mz[j] <= z[1])) mx = d.y[j]; return mx; };
+  const relScale = (/** @type {Bag} */ d, /** @type {number} */ mx) => { const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v === mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v === mx ? 100 : v * k) : d.py }; };
   const reqs = spectrumRequests(files, figureSelection);
-  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d: rel && !d.diff ? relScale(d) : d }))));
+  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
+  if (rel) { const all = p.nrm === "all" ? Math.max(...data.map((/** @type {Bag} */ x) => (x.d.diff ? 0 : topOf(x.d, false))), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
   /** @type {any} */ let isoFit = null, isoErr = null;

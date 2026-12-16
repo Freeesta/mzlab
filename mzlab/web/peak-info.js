@@ -18,8 +18,10 @@
   /** the base peak that is 100 in the table: the window when zoomed, else the whole spectrum. Kept per drawing. @param {any} p */
   function top(p) {
     const a = p._a; if (a._ptop != null) return a._ptop;
-    const d = a.data[0].d, y = d.y0 || d.y, [i0, i1] = p.zoom ? spanOf(d.mz, a.x0, a.x1) : [0, y.length];
-    let t = 1e-9; for (let j = i0; j < i1; j++) if (y[j] > t) t = y[j];
+    // p.nrm: "all" the largest peak of every scan drawn, "scan" the whole scan; else (automatic, "view") the zoom window when zoomed
+    const sets = p.nrm === "all" ? a.data : [a.data[0]], whole = p.nrm === "all" || p.nrm === "scan";
+    let t = 1e-9;
+    for (const s of sets) { const d = s.d, y = d.y0 || d.y, [i0, i1] = p.zoom && !whole ? spanOf(d.mz, a.x0, a.x1) : [0, y.length]; for (let j = i0; j < i1; j++) if (y[j] > t) t = y[j]; }
     return (a._ptop = t);
   }
   /** m/z minus precursor (the Δm/z column) @param {number} m @param {number} prec */
