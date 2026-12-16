@@ -81,6 +81,18 @@
     ],
     "seen": 1797378560
   },
+  "LIB-LICENCE-GUARD": {
+    "branch": "claude/lib-licence-guard",
+    "created": 1797387785,
+    "expires": 1797402185,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_librerie_extra.py",
+      "tools/librerie_extra.py"
+    ],
+    "seen": 1797387785
+  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
