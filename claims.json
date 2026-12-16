@@ -82,6 +82,19 @@
     ],
     "seen": 1797380427
   },
+  "HEADER-STABLE-NUMBERS": {
+    "branch": "claude/header-stable-numbers",
+    "created": 1797380492,
+    "expires": 1797387692,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-base.css",
+      "mzlab/web/app-landing.css",
+      "tests_e2e/e2e_header_stable.py"
+    ],
+    "seen": 1797380492
+  },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
     "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
