@@ -135,6 +135,7 @@
   },
   "MS2-ANNOT-ENGINE": {
     "branch": "claude/ms2-annot-engine",
+    "checkout": "a9cdd66dc5cb4fcf95139ac2693c87c7",
     "created": 1797380477,
     "expires": 1797409277,
     "lease": 28800,
