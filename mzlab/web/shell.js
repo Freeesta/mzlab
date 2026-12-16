@@ -359,6 +359,8 @@ function waitRows(/** @type {string[]} */ names){const out=/** @type {string[]} 
 // `demo`: names of example files still to download (static/esempi): their rows are in the list at once, in order, and the download is the first part of each row
 /** @param {FileCarica[]} files @param {string} into @param {string[]} [demo] */
 async function upload(files,into,demo){let pre=/** @type {string[]} */ ([]);
+  // a Thermo sequence file (.sld) is not a sample: its rows go to the Sequence window (sequence-window.js), the other files go on
+  if(!demo&&files.some(f=>/\.sld$/i.test(f.name))){const sq=files.filter(f=>/\.sld$/i.test(f.name));files=files.filter(f=>!/\.sld$/i.test(f.name));loadScript("m:sequence-window.js").then(()=>window.SEQUENCE.open(sq)).catch(()=>{});if(!files.length)return}
   // before the engine is ready the files are in the side list at once, «Waiting for engine»; the normal path takes the same rows over (no row goes and comes back)
   if(typeof AVVIO!=="undefined"&&AVVIO.stato==="pending"){pre=waitRows(demo||files.map(f=>f.name));
     // a loading under way for the work area (hint of the empty list gone with the first row, no jump when the engine is ready)

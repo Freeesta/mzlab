@@ -44,7 +44,7 @@ const DROP = (() => {
         if (!rest.length) return;
         if (!anywhere) { upload(rest, "data"); return; }
         const ext = window.LETTORI_MOD?.extensions() || [];
-        const ok = rest.filter(f => /\.(mzml|mzxml|raw|wiff|scan|gz|json|zip|dam)$/i.test(f.name) || ext.some((/** @type {string} */ s) => f.name.toLowerCase().endsWith(s)));
+        const ok = rest.filter(f => /\.(mzml|mzxml|raw|wiff|scan|gz|json|zip|dam|sld)$/i.test(f.name) || ext.some((/** @type {string} */ s) => f.name.toLowerCase().endsWith(s)));
         if (!ok.length) { show("none"); return; }
         setView("data"); upload(ok, "data");
         const n = rest.length - ok.length;
