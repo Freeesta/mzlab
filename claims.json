@@ -107,18 +107,6 @@
     ],
     "seen": 1797393424
   },
-  "UI-PANEL-CLOSE-FIT": {
-    "branch": "codex/panel-close-fit",
-    "checkout": "f6c80a8cf5bd485aa71ed2d0411e90bd",
-    "created": 1797397770,
-    "expires": 1797426570,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-panels.css"
-    ],
-    "seen": 1797397770
-  },
   "UI-SAMPLE-COMPACT": {
     "branch": "codex/sample-tablet-font",
     "checkout": "2f38974d1cc444d4800446b9dbb19fa9",
