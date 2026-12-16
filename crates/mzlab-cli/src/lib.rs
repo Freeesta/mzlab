@@ -206,6 +206,7 @@ mod lib_default_cmd;
 pub mod llm;
 mod llm_ctx;
 mod manual_table_cmd;
+mod method_check_cmd;
 mod method_cmd;
 mod mol_cut_cmd;
 mod mol_label_cmd;
