@@ -92,6 +92,18 @@
     ],
     "seen": 1797426418
   },
+  "INT-RESTORE-NOISE": {
+    "branch": "codex/int-restore-noise",
+    "created": 1797426469,
+    "expires": 1797455269,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-confronto.js",
+      "tests_e2e/e2e_integra_tutti.py"
+    ],
+    "seen": 1797426469
+  },
   "LIB-HOW-BUILT": {
     "branch": "claude/lib-how-built",
     "checkout": "11816e828c4f481d81cdc1d00582aad3",
