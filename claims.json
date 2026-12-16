@@ -135,18 +135,6 @@
     ],
     "seen": 1797422237
   },
-  "UI-PHONE-LANG": {
-    "branch": "codex/phone-landscape",
-    "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
-    "created": 1797421297,
-    "expires": 1797450097,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_lingua_parti.py"
-    ],
-    "seen": 1797421297
-  },
   "WASM-CGU-HOT-SPLIT": {
     "branch": "claude/wasm-cgu-hot-split",
     "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
