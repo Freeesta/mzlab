@@ -28,6 +28,24 @@
     ],
     "seen": 1797418589
   },
+  "CODERABBIT-MINORS-RUST": {
+    "branch": "claude/minori-rust",
+    "created": 1797418785,
+    "expires": 1797433185,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/catalog/find_ions_tests.rs",
+      "crates/mzlab-cli/src/catalog/related_rows.rs",
+      "crates/mzlab-cli/src/quant_carryover_cmd.rs",
+      "crates/mzlab-core/examples/index_threads.rs",
+      "crates/mzlab-core/src/samples/carryover.rs",
+      "crates/mzlab-core/src/samples/carryover_tests.rs",
+      "docs/schemi/carryover-1.json",
+      "tests/data/carryover/carryover.json"
+    ],
+    "seen": 1797418785
+  },
   "DDA-MARKERS-STATES": {
     "branch": "claude/dda-markers-states",
     "checkout": "4c0aeb9daaa84cc8a39ae33e6d650383",
