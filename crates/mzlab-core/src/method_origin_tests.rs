@@ -49,3 +49,23 @@ fn the_scrub_keeps_the_name_and_drops_the_identity() {
     }
     assert_eq!(scrub("not json"), "not json");
 }
+
+#[cfg(feature = "agilent-d")]
+#[test]
+fn the_paths_of_the_free_texts_are_cut_to_their_name() {
+    let doc = r#"{"origin":{"format":"agilent-d"},"operator":{"user":"jdoe","computer":"PC-EXAMPLE"},"raw":[{"section":"Run start","text":"jdoe started D:\\Lab\\Study_A\\s1.d by user\nshare \\\\PC-EXAMPLE\\data\\x.d\nkept C:x and a:\\"}]}"#;
+    let out = scrub(doc);
+    for gone in ["Study_A", "PC-EXAMPLE", "Lab", "jdoe"] {
+        assert!(!out.contains(gone), "{gone} in {out}");
+    }
+    for kept in ["s1.d by user", "x.d", "C:x"] {
+        assert!(out.contains(kept), "{kept} not in {out}");
+    }
+    assert_eq!(cut_paths("no path, 5:3 ratio"), "no path, 5:3 ratio");
+}
+
+#[test]
+fn only_an_agilent_run_has_its_free_texts_cut() {
+    let doc = r#"{"origin":{"format":"thermo-raw"},"raw":[{"text":"D:\\Lab\\a.meth"}]}"#;
+    assert!(scrub(doc).contains("D:\\\\Lab"));
+}

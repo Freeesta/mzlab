@@ -37,14 +37,75 @@ pub fn path_ending(text: &str, ext: &str) -> Option<String> {
         .then(|| head[at..].to_string())
 }
 
+/// `t` with every drive or share path cut to its last name: a path runs to the end of the line or to a quote, `<`, `>`, `|`, `*` or `?`.
+#[cfg(feature = "agilent-d")]
+fn cut_paths(t: &str) -> String {
+    let (b, mut out, mut at) = (t.as_bytes(), String::new(), 0);
+    let mut i = 0;
+    while i < b.len() {
+        let drive = b[i].is_ascii_alphabetic()
+            && b.get(i + 1..i + 3) == Some(b":\\")
+            && (i == 0 || !b[i - 1].is_ascii_alphanumeric());
+        if drive || b[i..].starts_with(b"\\\\") {
+            let end = t[i..]
+                .find(|c| matches!(c, '\n' | '\r' | '"' | '\'' | '<' | '>' | '|' | '*' | '?'))
+                .map_or(t.len(), |n| i + n);
+            out += &t[at..i];
+            out += base_name(&t[i..end]);
+            (at, i) = (end, end);
+        } else {
+            i += 1;
+        }
+    }
+    out + &t[at..]
+}
+
+/// The drive paths of the free texts of an Agilent run (`raw`) cut to their names. Only Agilent: the Thermo reader module stays under its size cap, and
+/// the other readers keep their texts, the same on the site, in the app and in the CLI (their `raw` is a method, not a log of the instrument PC).
+#[cfg(feature = "agilent-d")]
+fn cut_raw_paths(root: &mut [(String, Value)]) {
+    if !root
+        .iter()
+        .any(|(k, x)| k == "origin" && x.get("format").and_then(Value::str) == Some("agilent-d"))
+    {
+        return;
+    }
+    // the computer and the user the document names (3 characters or more, else a word of the text would go): out of the texts too
+    let names: Vec<String> = root
+        .iter()
+        .filter(|(k, _)| k == "operator")
+        .flat_map(|(_, o)| {
+            ["user", "computer"].map(|n| o.get(n).and_then(Value::str).unwrap_or("").to_string())
+        })
+        .filter(|n| n.len() > 2)
+        .collect();
+    for (_, x) in root.iter_mut().filter(|(k, _)| k == "raw") {
+        let Value::Arr(a) = x else { continue };
+        for t in a.iter_mut() {
+            if let Value::Obj(m) = t {
+                for (k, v) in m.iter_mut() {
+                    if let (true, Value::Str(s)) = (k == "text", v) {
+                        *s = names
+                            .iter()
+                            .fold(cut_paths(s), |t, n| t.replace(n.as_str(), ""));
+                    }
+                }
+            }
+        }
+    }
+}
+#[cfg(not(feature = "agilent-d"))]
+fn cut_raw_paths(_: &mut [(String, Value)]) {}
+
 /// `method/1` with the privacy rule applied: `origin.source_path` cut to the file name, `operator` and `sample.method_file` out, the
-/// `fields` flagged `identity` or valued with a drive path out. The free texts of `raw` are kept as they are. A text that is not a document
-/// comes back as it was.
+/// `fields` flagged `identity` or valued with a drive path out, and the drive paths of the free texts of `raw` cut to their file name (`cut_paths`, Agilent only).
+/// A text that is not a document comes back as it was.
 pub fn scrub(doc: &str) -> String {
     let Ok(mut v) = parse(doc.as_bytes()) else {
         return doc.to_string();
     };
     if let Value::Obj(root) = &mut v {
+        cut_raw_paths(root);
         root.retain(|(k, _)| k != "operator");
         for (k, x) in root.iter_mut() {
             match (k.as_str(), x) {
