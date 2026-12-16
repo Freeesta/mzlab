@@ -265,10 +265,8 @@ impl Importer {
     /// The chromatography of the retention times, as the author names it; written to the library info at `finish`.
     #[wasm_bindgen(js_name = setChrom)]
     pub fn set_chrom(&mut self, chrom: &str) -> std::result::Result<(), JsValue> {
-        match self.builder.borrow_mut().as_mut() {
-            Some(b) => b.set_chrom(chrom).map_err(js_err),
-            None => Ok(()),
-        }
+        let mut g = self.builder.borrow_mut();
+        g.as_mut().map_or(Ok(()), |b| b.set_chrom(chrom).map_err(js_err))
     }
 
     /// Feeds the next bytes of the file.
