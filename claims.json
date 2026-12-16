@@ -174,19 +174,6 @@
     ],
     "seen": 1797408057
   },
-  "UI-SAMPLE-COMPACT": {
-    "branch": "codex/sample-tablet-font",
-    "checkout": "2f38974d1cc444d4800446b9dbb19fa9",
-    "created": 1797405793,
-    "expires": 1797434593,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-landing.css",
-      "tests_e2e/e2e_sample_compact.py"
-    ],
-    "seen": 1797405793
-  },
   "UI-SAMPLE-NOTE": {
     "branch": "codex/sample-note",
     "checkout": "9790e782323d40189b0f9efed28ef5b3",
