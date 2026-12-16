@@ -111,7 +111,11 @@ pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, w: &st
 
 /// One entry of a legend: a short line in the colour and width of the series, then its text (written by the caller, then `</li>`).
 pub(super) fn key(o: &mut H, col: &str, w: &str) {
-    o.t("<li><svg viewBox=\"0 0 24 8\"><line x1=\"0\" y1=\"4\" x2=\"24\" y2=\"4\" stroke-width=\"").t(w).t("\" stroke=\"").t(col).t("\"/></svg> ");
+    o.t("<li><svg viewBox=\"0 0 24 8\"><line x1=\"0\" y1=\"4\" x2=\"24\" y2=\"4\" stroke-width=\"")
+        .t(w)
+        .t("\" stroke=\"")
+        .t(col)
+        .t("\"/></svg> ");
 }
 
 pub(super) fn range(v: impl Iterator<Item = f64>) -> Option<(f64, f64)> {
