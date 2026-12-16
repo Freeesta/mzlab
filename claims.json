@@ -38,6 +38,21 @@
     ],
     "seen": 1797393668
   },
+  "LIB-REVIEW-UI": {
+    "branch": "codex/lib-review-ui",
+    "created": 1797394989,
+    "expires": 1797423789,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/lang/contesto/library-review.json",
+      "mzlab/web/lang/en/library-review.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-review.js",
+      "tests_e2e/e2e_library_review.py"
+    ],
+    "seen": 1797394989
+  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
