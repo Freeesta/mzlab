@@ -37,7 +37,7 @@ try:
             assert t["w"] <= 281 and t["in"] and not t["row"] and not t["next"], t
             assert "parent peak falls" in pg.text_content("#demo-tip-full")
             shot("1280-tip")
-            box = pg.locator("#demo-tip-full").bounding_box(); pg.mouse.move(box["x"] + 10, box["y"] + 10); pg.wait_for_timeout(450)
+            box = pg.locator("#demo-tip-full").bounding_box(); pg.mouse.move(box["x"] + 10, box["y"] + 10); t0 = pg.evaluate("performance.now()"); wait_for_js(pg, f"performance.now() - {t0} > 450")
             assert pg.is_visible("#demo-tip-full"), "WCAG 1.4.13: stays open while the pointer is over the tooltip"
             pg.mouse.move(640, 650); pg.wait_for_selector("#demo-tip-full", state="hidden")
         step("hover opens a tooltip beside the row, stays under the pointer, closes when it leaves", hover)
