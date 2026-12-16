@@ -124,18 +124,26 @@ def keep_gnps(f: dict, rec: list[str]) -> bool:
 
 
 def licence_token(v: str) -> str:
-    """A licence value without case, spaces, hyphens and dots, so «CC BY 4.0», «cc-by-4.0» and «CC-BY-4.0» compare equal."""
+    """A licence value without case, spaces, hyphens, underscores and dots, so «CC BY 4.0» and «cc-by-4.0» compare equal.
+    Any other character («?», a qualifier in another script) makes the value unknown: "" , which no package accepts."""
+    if re.search(r"[^A-Za-z0-9\s._-]", v):
+        return ""
     return re.sub(r"[^A-Z0-9]", "", v.upper())
 
 
 def record_terms(rec: list[str]) -> list[str]:
-    """Every value of a LICENSE= or LICENCE= line of the record (both spellings, any spacing around the key), in order."""
+    """Every value of a licence line of the record: the key is LICENSE or LICENCE in any case, with spaces, hyphens or underscores inside it."""
     out = []
     for s in rec[1:-1]:
         k, eq, v = s.partition("=")
-        if eq and k.strip().upper() in ("LICENSE", "LICENCE"):
+        if eq and re.sub(r"[\s_-]", "", k).upper() in ("LICENSE", "LICENCE"):
             out.append(v.strip())
     return out
+
+
+def has_plain_line(rec: list[str]) -> bool:
+    """True when the record has a line the Rust parser reads as the licence: the key LICENSE (any case) with no space inside."""
+    return any(s.partition("=")[1] and s.partition("=")[0].strip().upper() == "LICENSE" and "\t" not in s.partition("=")[0].strip() for s in rec[1:-1])
 
 
 def terms_ok(rec: list[str], licence: str) -> bool:
@@ -158,7 +166,7 @@ def key_of(f: dict) -> str:
 
 def write(out, rec: list[str], licence: str) -> None:
     body = rec[:-1]
-    if not record_terms(rec):
+    if not has_plain_line(rec):                        # also for an accepted spelling the Rust reader would not see: the default line carries it
         body = body + [f"LICENSE={licence}"]
     out.write("\n".join(body + [rec[-1]]) + "\n\n")
 
