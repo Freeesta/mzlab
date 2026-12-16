@@ -23,6 +23,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
+import librerie_ei as ei
 import librerie_extra as extra
 import librerie_pacchetti as pack
 
@@ -32,29 +33,11 @@ MSDIAL_WANT = re.compile(r"^(GCMS DB-Public|MSMS_Public_EXP_|MSMS_Public_ExpBioI
 MONA_IDS = ("mona-gcms", "mona-lcms-orbitrap", "mona-lcms-neg", "lipidblast-2022")
 SPECTRA_EXT = (".msp", ".mgf", ".txt", ".json")       # a README or a licence file inside a zip is not a spectrum
 FREE = ("CC0", "CC BY", "CC BY-SA", "dl-de/by-2-0")
-LICENCE_KEY = re.compile(r"(?:^|[ \t\"';,])licen[cs]e[ \t]*[=:][ \t]*\"?([^\"';,\n]+)", re.I)
+LICENCE_KEY = ei.LICENCE_KEY
 KEY = re.compile(r"^([A-Za-z$_][\w$ /-]{0,40}?)\s*[:=]", re.M)
 
 
-def classify(text: str | None) -> str:
-    """The licence class of a record's licence text: one of FREE, `NC`, `other: <text>` or `none`."""
-    if not text or not text.strip():
-        return "none"
-    t = re.sub(r"[^a-z0-9/]+", " ", text.lower()).strip()
-    c = t.replace(" ", "")
-    if re.search(r"\bnc\b|\bby ?nc|non ?commercial", t):
-        return "NC"
-    if "dlde" in c.replace("/", "").replace("-", "") or "datalicencegermany" in c:
-        return "dl-de/by-2-0"
-    if re.search(r"\bnd\b|no ?deriv", t):
-        return "other: " + text.strip()[:40]
-    if "cc0" in c or "publicdomain" in c or "zero" in c:
-        return "CC0"
-    if "bysa" in c or "sharealike" in c:
-        return "CC BY-SA"
-    if "ccby" in c or "creativecommonsattribution" in c or re.fullmatch(r"by\d?(\.\d)?", c):
-        return "CC BY"
-    return "other: " + text.strip()[:40]
+classify = ei.classify                                    # the rule the builders apply, so the audit counts what they would keep
 
 
 def split_records(text: str):

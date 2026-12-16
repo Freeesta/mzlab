@@ -1,0 +1,102 @@
+"""tools/librerie_ei.py: which MS-DIAL and MoNA GC-EI records go into the `mzlab-ei` package, the licence on each, the cache."""
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import librerie_ei as ei  # noqa: E402
+
+PEAKS = "Num Peaks: 2\n51\t20\n77\t999\n"
+
+
+def msdial(name, ri=900, lic="CC BY-SA 4.0", extra=""):
+    lic_line = f"LICENSE: {lic}\n" if lic else ""
+    return f"NAME: {name}\nINCHIKEY: AAAAAAAAAAAAAA-BBBBBBBBBB-N\nRETENTIONINDEX: {ri}\nIONMODE: Positive\n{extra}{lic_line}Comment: x\n{PEAKS}\n"
+
+
+def mona(name, lic='"license=CC BY-SA 4.0"', ri="Retention_index: 1200\n", mode="Ion_mode: P\n"):
+    return f"Name: {name}\nInChIKey: CCCCCCCCCCCCCC-DDDDDDDDDD-N\n{mode}{ri}Comments: \"x\" {lic}\n{PEAKS}\n"
+
+
+def run(tmp_path, kind, text, name="in.msp"):
+    p = tmp_path / name
+    p.write_text(text, encoding="utf-8")
+    cache = tmp_path / "cache"
+    return ei.prepare(cache, None, {kind: [p]}), cache
+
+
+def test_only_free_ei_records_without_precursor_are_kept(tmp_path):
+    text = (msdial("free") + msdial("no licence", lic="") + msdial("nc", lic="CC BY-NC 4.0")
+            + msdial("precursor", extra="PRECURSORMZ: 250.1\n") + msdial("negative", extra="")
+            .replace("Positive", "Negative") + msdial("no ri and no EI", ri=0) + msdial("zero", ri=0, lic="CC0"))
+    prov, cache = run(tmp_path, "msdial", text)
+    p = prov["msdial-ei"]
+    assert p["records"] == 1 and p["licences"] == {"CC BY-SA": 1}
+    assert p["left_out"] == {"licence none": 1, "licence NC": 1, "has a precursor": 1, "negative mode": 1, "not EI": 2}
+    kept = (cache / "msdial-ei.msp").read_text(encoding="utf-8")
+    assert "NAME: free" in kept and "NAME: nc" not in kept and "NAME: no licence" not in kept
+
+
+def test_a_licence_in_the_comments_of_a_mona_record_becomes_its_licence_line(tmp_path):
+    text = mona("a") + mona("b", lic='"license=CC0"') + mona("c", lic='"license=BY-NC"') + mona("d", lic="")
+    prov, cache = run(tmp_path, "mona", text)
+    assert prov["mona-ei"]["records"] == 2
+    out = (cache / "mona-ei.msp").read_text(encoding="utf-8")
+    assert out.count("LICENSE: CC BY-SA") == 1 and out.count("LICENSE: CC0") == 1
+    assert out.index("LICENSE: CC BY-SA") < out.index("Num Peaks")      # in the header, before the peaks
+
+
+def test_a_record_with_its_own_license_line_is_written_unchanged(tmp_path):
+    prov, cache = run(tmp_path, "msdial", msdial("a", lic="CC BY-SA 4.0 (Kazusa)"))
+    assert "LICENSE: CC BY-SA 4.0 (Kazusa)" in (cache / "msdial-ei.msp").read_text(encoding="utf-8")
+
+
+def test_a_record_without_ri_is_kept_when_an_ionization_field_says_ei(tmp_path):
+    text = mona("ei", ri="Ionization: EI\n") + mona("lc", ri="Ionization: ESI\n") + mona("zero", ri="Retention_index: 0\n")
+    assert run(tmp_path, "mona", text)[0]["mona-ei"]["records"] == 1
+
+
+def test_a_mona_zip_is_read_and_a_record_with_no_peaks_is_left_out(tmp_path):
+    z = tmp_path / "mona.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("MoNA-export-GC-MS.msp", mona("a") + "Name: empty\nRetention_index: 900\nComments: \"license=CC0\"\nNum Peaks: 0\n")
+        f.writestr("README.md", "# not a spectrum\n")
+    prov = ei.prepare(tmp_path / "cache", None, {"mona": [z]})
+    assert prov["mona-ei"]["records"] == 1 and prov["mona-ei"]["left_out"] == {"no peaks": 1}
+
+
+def test_a_one_byte_accent_is_decoded_not_replaced(tmp_path):
+    p = tmp_path / "old.msp"
+    p.write_bytes(msdial("Café").encode("cp1252"))
+    ei.prepare(tmp_path / "cache", None, {"msdial": [p]})
+    assert "Café" in (tmp_path / "cache" / "msdial-ei.msp").read_text(encoding="utf-8")
+
+
+def test_the_download_is_cached_and_a_failed_source_only_warns(tmp_path, capsys):
+    calls = []
+
+    def fetch(url, dest, md5=None):
+        calls.append(url)
+        if url == ei.MONA_URL:
+            raise ConnectionError("offline")
+        Path(dest).write_text(msdial("a"), encoding="utf-8")
+        assert md5 == ei.MSDIAL_MD5
+        return "0" * 64
+    cache = tmp_path / "cache"
+    prov = ei.prepare(cache, fetch)
+    assert list(prov) == ["msdial-ei"] and "::warning::mona-ei not built" in capsys.readouterr().out
+    assert not (cache / "complete-ei").exists()                # not cached: the next build asks MoNA again
+    assert ei.prepare(cache, fetch) == prov and len(calls) == 4
+    ok = lambda url, dest, md5=None: (Path(dest).write_text(mona("b"), encoding="utf-8"), "0" * 64)[1]    # noqa: E731
+    prov = ei.prepare(cache, lambda u, d, m=None: ok(u, d, m) if u == ei.MONA_URL else fetch(u, d, m))
+    assert set(prov) == {"msdial-ei", "mona-ei"} and (cache / "complete-ei").read_text().strip() == ei.pin()
+    again = len(calls)
+    assert ei.prepare(cache, fetch) == prov and len(calls) == again
+    assert json.loads((cache / "provenance-ei.json").read_text()) == prov
+
+
+def test_a_checksum_that_does_not_match_stops_only_that_source(tmp_path, capsys):
+    def fetch(url, dest, md5=None):
+        raise SystemExit(f"{dest}: MD5 differs")
+    assert ei.prepare(tmp_path / "cache", fetch) == {} and capsys.readouterr().out.count("::warning::") == 2
