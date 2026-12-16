@@ -38,6 +38,7 @@
   },
   "DASH-FREE-TRACES": {
     "branch": "claude/no-dashed-traces",
+    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
     "created": 1797441794,
     "expires": 1797470594,
     "lease": 28800,
