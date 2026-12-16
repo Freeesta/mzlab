@@ -1,6 +1,7 @@
 {
   "5525": {
     "branch": "claude/origin-fields",
+    "checkout": "167c23d54faf42a0934d8bf8b17e760d",
     "created": 1797418857,
     "expires": 1797440457,
     "lease": 21600,
