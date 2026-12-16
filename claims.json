@@ -152,6 +152,18 @@
     ],
     "seen": 1797402386
   },
+  "UI-SPECTRUM-FILTER-MARKER": {
+    "branch": "codex/spectrum-filter-marker",
+    "created": 1797406590,
+    "expires": 1797435390,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1797406590
+  },
   "VIEW-LAYOUT-FORMAT": {
     "branch": "claude/layout-format",
     "checkout": "57c3f0885e7841d8b1bdf6359e4301b3",
