@@ -35,7 +35,7 @@ def ipad(b, w=1180, h=820, extra=""):
     c = b.new_context(**k); c.add_init_script(SKIP_TOUR)
     if extra: c.add_init_script(extra)
     pg = c.new_page()
-    pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
+    pg.on("pageerror", lambda e: None if "ResizeObserver loop" in str(e) else r.errs.append(("pageerror", str(e))))   # WebKit reports this benign notice as a page error; errori.js ignores it too
     pg.on("console", lambda m: r.errs.append(("console." + m.type, m.text)) if m.type == "error" else None)
     pg.on("response", lambda x: r.errs.append((f"http {x.status}", x.url)) if x.status >= 400 else None)   # a worker's 404 is a console error in WebKit only
     pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg); return pg

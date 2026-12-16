@@ -89,7 +89,7 @@ const PALS = /** @type {Record<string, Palette>} */ ({
     cat: OKABE, catDark: OKABE_DARK,
     dash: true, blank: "#8a8a8a", blankDark: "#9ca3af", std: "#4d4d4d", stdDark: "#cbd5e1"
   },
-  // Monochrome black & white with dashes for distinct traces
+  // Monochrome black & white with line widths for distinct traces
   bw: {
     seq: ["#000000", "#333333", "#666666", "#999999"],
     seqDark: ["#ffffff", "#cccccc", "#999999", "#666666"],
@@ -120,17 +120,12 @@ function seqColor(/** @type {number} */ u) {
   const c = (/** @type {string} */ h) => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)), A = c(seq[i]), B = c(seq[i + 1]);
   return "#" + A.map((v, k) => Math.round(v + (B[k] - v) * f).toString(16).padStart(2, "0")).join("");
 }
-const DASHES = [[], [6, 3], [2, 3], [10, 3, 2, 3], [14, 4], [6, 3, 2, 3, 2, 3]];   // the first four: the sample ranks (fdash, canali.js); all six: the rounds of an MRM panel of more ions than the palette (sim-ui.js)
 /** The one back / forward arrow of the program (the same drawing as the file arrows of the header): a chevron. @param {number} d -1 = back, 1 = forward @param {number} [n] size in px */
 const chevron = (d, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d < 0 ? "M10.5 3l-5 5 5 5" : "M5.5 3l5 5-5 5"}"/></svg>`;
-// line style of a file: solid, so that blanks and standards read as plain traces (neutral grey carries the distinction); with the colour-blind /
-// high-contrast palettes the files of the time scale are also told apart by line style (second code besides the colour)
+// width factor of a file's line (never a dash): the plain one, or, with the colour-blind / black-and-white palettes, by file rank as a second code besides the colour
 // true while every file takes a categorical colour (palette "file", or "time" with no file that has a time)
 let PLAIN = false;
-function fdash(/** @type {FileAperto} */ f) {
-  if (PLAIN) return [];
-  return PALS[UIP.pal].dash && f.rank != null ? DASHES[f.rank % 4] : [];
-}
+const FILE_W = [1, 1.7, 2.4, 0.65], fwidth = (/** @type {FileAperto} */ f) => (!PLAIN && PALS[UIP.pal].dash && f.rank != null ? FILE_W[f.rank % 4] : 1);
 /** @type {(s: string) => any} */
 const Q = s => document.querySelector(s);
 const EH = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }))[c]);

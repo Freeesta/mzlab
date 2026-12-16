@@ -60,6 +60,11 @@ function measurement(/** @type {Bag} */ r) {
     snap: r.snap && fields(r.snap, "a b"), my: r.my && fields(r.my, "a b"),
     auto: r.auto && fields(r.auto, "half half_auto valley sn_min split baseline noise sn end0 end1 b0 b1 clamp0 clamp1 area below area_zero tail") };
 }
+function historyMetadata(/** @type {Bag} */ m) {
+  return { ...fields(m, "engine version commit search unit noise indices state signal neighbors"),
+    method: fields(m.method, "half half_auto valley sn min_pts despike split baseline noise min_half max_fwhm max_asym"),
+    checks: m.checks.map((/** @type {Bag} */ v) => fields(v, "name value limit op pass")) };
+}
 function historyDocument(/** @type {Bag} */ h) {
   const o = h.original, m = h.metadata;
   if (!m?.method || !Array.isArray(m.checks) || !h.revisions.every((/** @type {Bag} */ r, /** @type {number} */ i) => {
@@ -70,11 +75,11 @@ function historyDocument(/** @type {Bag} */ h) {
       Number.isFinite(v.a) && Number.isFinite(v.b) && v.a < v.b && Number.isFinite(v.area);
   })) return null;
   return { format: "peak-history/1", source: h.source, route: h.route, id: o.id, key: o.key,
-    metadata: { ...fields(m, "engine version commit search unit noise indices state"),
-      method: fields(m.method, "half half_auto valley sn min_pts despike split baseline noise min_half max_fwhm max_asym"),
-      checks: m.checks.map((/** @type {Bag} */ v) => fields(v, "name value limit op pass")) },
+    metadata: historyMetadata(m),
     original: measurement(o), revisions: h.revisions.map((/** @type {Bag} */ r) => ({ action: r.action, at: r.at,
-      details: fields(r.details, "gesture mode depthPercent"), result: r.result ? measurement(r.result) : undefined })) };
+      details: r.action === "recalculate" && Array.isArray(r.details?.metadata?.checks) ?
+        {metadata: historyMetadata(r.details.metadata)} : fields(r.details, "gesture mode depthPercent"),
+      result: r.result ? measurement(r.result) : undefined })) };
 }
 // Bind the menu row to this peak and history. Re-resolving the pointer alone could export a replacement after undo.
 function historyTarget(/** @type {Bag} */ c) {
@@ -150,7 +155,28 @@ function autoWindowRows(/** @type {Bag} */ c, /** @type {boolean} */ allow) {
     nearMsg(I18N.t(allow ? "int.allowAuto.done" : "int.exclude.done"));
   } }];
 }
+// A recalculation uses today's method, while Restore auto only reads the stored original.
+const recalcMessages = /** @type {Record<string,string>} */ ({
+  ok:"int.recalc.done", missing:"int.recalc.missing", ambiguous:"int.recalc.ambiguous", protected:"int.recalc.protected",
+  excluded:"int.recalc.excluded", clash:"int.recalc.clash", stale:"int.recalc.stale", unavailable:"int.autoOff"
+});
+function recalcRows(/** @type {Bag} */ c) {
+  const choice = autoWindow(c, false);
+  if (!choice?.entry.peakHistory.metadata?.signal) return [];
+  const {entry, file} = choice, before = intSnap(c.p);
+  return [{ name:I18N.t("int.recalc.menu"), tip:I18N.t("int.recalc.tip"), run: async () => {
+    try {
+      const {recalculateLr} = await import("./integra-tutti.js");
+      const now = autoWindow(c, false);
+      if (!now || now.entry !== entry || now.file !== file || intSnap(c.p) !== before) return nearMsg(I18N.t("int.recalc.stale"));
+      const status = await recalculateLr(c.p, entry);
+      nearMsg(I18N.t(recalcMessages[status] || "int.recalc.review"));
+    } catch (_) { nearMsg(I18N.t("int.recalc.review")); }
+  } }];
+}
 if (typeof AZIONI !== "undefined") {
+  AZIONI.register({ id: "int.recalculate", group: "tools", order: 1, views: ["mrm"], iconKey: "area",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, false)?.entry.peakHistory.metadata?.signal, rows: recalcRows });
   AZIONI.register({ id: "int.exclude", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "filter",
     visible: (/** @type {Bag} */ c) => !!autoWindow(c, false), rows: (/** @type {Bag} */ c) => autoWindowRows(c, false) });
   AZIONI.register({ id: "int.allowAuto", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "area",

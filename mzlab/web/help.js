@@ -35,7 +35,7 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
   const doiUrl = "https://doi.org/" + doi;
   function about() {
     const C = window.IMPCOMP;
-    const name = C.esc(window.APP_NAME || "mzLab");
+    const name = C.esc(window.APP_NAME || "");
     const icons = {
       file: "M14 3H7Q4 3 4 6V18Q4 21 7 21H17Q20 21 20 18V9L14 3V7Q14 9 16 9H20M12 12V18M9 15H15",
       book: "M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20",

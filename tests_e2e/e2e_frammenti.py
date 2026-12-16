@@ -28,7 +28,7 @@ try:
                 except Exception: pass
         def two():
             sides()
-            t = pg.locator("#ctx div", has_text="m/z").all_inner_texts(); assert len(t) == 2, t
+            t = pg.locator("#ctx div", has_text="m/z").all_inner_texts(); t = [" ".join(x.split()) for x in t]; assert len(t) == 2, t
             assert any(x.startswith("CH4 ") and "m/z 17" in x for x in t) and any(x.startswith("CH4O ") and "m/z 33" in x for x in t), t       # C-C of ethanol; nominal values, as the label decimals say
         step("a right click on a bond gives its two pieces with formula, mass and m/z", two)
         def table():
@@ -43,7 +43,7 @@ try:
         def charged():
             pg.evaluate(f"{KJ}.setMolecule('C[NH3+]')"); wait_for_js(pg, f"{KJ}.editor.struct().atoms.size === 2")
             sides()
-            t = pg.locator("#ctx div", has_text="m/z").all_inner_texts()
+            t = pg.locator("#ctx div", has_text="m/z").all_inner_texts(); t = [" ".join(x.split()) for x in t]
             assert any(x.startswith("H4N+ ") and "m/z 18" in x for x in t) and any(x.startswith("CH4 ") and "m/z 17" in x for x in t), t       # the ammonium side is the ion itself, no second H+
         step("a charged side is reported as the cation, not protonated again", charged)
 finally:
