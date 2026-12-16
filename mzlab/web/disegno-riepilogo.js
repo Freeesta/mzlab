@@ -1,0 +1,152 @@
+// @ts-strict
+// @ts-noany
+// One connected molecule at a time. Never reuse an asynchronous result after a
+// selection change. The graph engine and the calculator supply the numbers.
+import { variablesOf } from "./disegno-variabile.js";
+import { partials } from "./disegno-parziali.js";
+import { formulaParts, labelsNow, dots, atomOf } from "./disegno-etichette.js";
+import { formatDrawMass } from "./disegno-precisione.js";
+import { copyRows } from "./disegno-copia.js";
+import { ctxRow, ctxShow } from "./disegno-menu.js";
+import { setOpen } from "./disegno-riquadri.js";
+import { checkNow } from "./disegno-verifica.js";
+
+/** @typedef {{molfile:string, atoms:unknown[], single:boolean}} Piece */
+/** @typedef {{nominal:boolean, decimals:number}} Precision */
+/** @typedef {()=>{ids:number[]}[]} Pieces */
+/** @typedef {(ids:number[])=>string|null} Molfile */
+const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+
+function precisionControl(/** @type {()=>void} */ repaint) {
+  const base = /** @type {HTMLSelectElement} */ (el("lb-dec")), select = /** @type {HTMLSelectElement} */ (el("ds-precision"));
+  for (const o of base.options) select.add(new Option(o.text, o.value));
+  const refresh = () => {
+    const source = el("lb-source");
+    select.options[0].text = base.options[0].text;
+    select.value = base.value;
+    el("ds-source").textContent = source.hidden ? "" : source.textContent;
+    repaint();
+  };
+  select.onchange = () => { base.value = select.value; base.dispatchEvent(new Event("change", { bubbles: true })); };
+  base.addEventListener("change", refresh);
+  document.addEventListener("nbloaded", refresh);
+  const observer = new MutationObserver(refresh);
+  observer.observe(base.options[0], { childList: true });
+  observer.observe(el("lb-source"), { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  refresh();
+}
+
+function formula(/** @type {DrawStruct} */ d) {
+  const box = el("ds-formula");
+  box.replaceChildren();
+  for (const [value, tag] of formulaParts(d.formula)) {
+    if (!tag) box.append(value);
+    else { const part = document.createElement(tag); part.textContent = value; box.append(part); }
+  }
+  const charge = d.q ? (Math.abs(d.q) > 1 ? String(Math.abs(d.q)) : "") + (d.q > 0 ? "+" : "−") : "";
+  if (charge || dots(d)) { const sup = document.createElement("sup"); sup.textContent = charge + dots(d); box.append(sup); }
+}
+
+function status(/** @type {string} */ state, /** @type {string} */ label) {
+  const button = el("ds-status");
+  button.hidden = false;
+  button.dataset.state = state;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+}
+
+function showMass(/** @type {DrawStruct} */ d, /** @type {AdRow[]} */ rows, /** @type {Precision} */ p) {
+  const mass = formatDrawMass(d, p, rh);
+  el("ds-mass").textContent = d.q ? mass : I18N.t("draw.summary.da", { mass });
+  el("ds-unit").textContent = I18N.t(d.q ? "draw.anal.mz" : p.nominal ? "draw.anal.nominal" : p.decimals ? "draw.anal.monoisotopic" : "draw.labels.roundedMass");
+  if (!rows.length) return;
+  for (const [id, name] of [["ds-pos", "[M+H]+"], ["ds-neg", "[M-H]-"]]) {
+    const row = rows.find(r => r.n === name), n = p.decimals;
+    const value = n === 0 ? row?.nominal : n === 1 ? row?.mz1 : n === 4 ? row?.mz4 : row?.mz5;
+    el(id).textContent = value == null ? "—" : rh(value, n).toFixed(n);
+  }
+  el("ds-ions").hidden = false;
+}
+
+/** @param {DrawKet} K @param {Pieces} pieces @param {Molfile} pieceMolfile @returns {Piece|null} */
+function chosen(K, pieces, pieceMolfile) {
+  if (!K?.editor) return null;
+  const sel = K.editor.selection() || {}, st = K.editor.struct(), set = new Set(sel.atoms || []);
+  for (const id of sel.bonds || []) { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } }
+  // Never present a hydrogen-capped subset as the molecule.
+  const all = pieces(), selected = set.size ? all.filter(p => p.ids.some(id => set.has(id))) : all;
+  if (selected.length !== 1) return null;
+  const ids = selected[0].ids, group = new Set(ids);
+  if (variablesOf(K, group).length || partials(K).some(p => p.atoms.some(id => group.has(id)))) return null;
+  const molfile = pieceMolfile(ids);
+  return molfile ? { molfile, atoms: ids.map(id => atomOf(st.atoms.get(id))), single: all.length === 1 } : null;
+}
+
+/** @param {()=>DrawKet} editor @param {Pieces} pieces @param {Molfile} pieceMolfile
+ * @param {()=>Precision} precision @param {(mf:string,f:string)=>Promise<string>} convertOf */
+export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf) {
+  const snapshot = () => chosen(editor(), pieces, pieceMolfile);
+  let record = "";
+  let seq = 0, current = "", repaint = () => {};
+  const invalidate = () => {
+    seq++; current = ""; repaint = () => {};
+    el("draw-summary").hidden = el("ds-ions").hidden = el("ds-status").hidden = true;
+  };
+  precisionControl(() => repaint());
+  const refresh = async () => {
+    const piece = snapshot();
+    if (!piece) { invalidate(); return; }
+    const { atoms, molfile, single } = piece;
+    const key = JSON.stringify([molfile, atoms, single]);
+    if (key === current) return;
+    invalidate();
+    current = key;
+    const run = seq, result = await labelsNow({ structures: [atoms], arrows: [] });
+    const label = result?.structures?.[0];
+    if (run !== seq || !label || label.error) return;
+    const d = /** @type {DrawStruct} */ ({ ...label, q: label.charge });
+    let rows = /** @type {AdRow[]} */ ([]);
+    repaint = () => showMass(d, rows, precision());
+    el("ds-name").textContent = single && record || I18N.t(single ? "draw.props.structure" : "draw.props.selection");
+    formula(d); repaint();
+    el("draw-summary").hidden = false;
+    status("check", I18N.t("draw.check.heading"));
+    el("ds-status").onclick = async () => {
+      el("draw-structure").click();
+      const card = el("chk-card");
+      if (!card) return;
+      setOpen(card, true);
+      card.querySelector("button")?.focus();
+      const r = await checkNow();
+      if (run !== seq || !r) return;
+      const n = r.warnings.length;
+      status(n ? "warn" : "ok", n ? I18N.t("draw.check.found", { n }) : I18N.t("draw.check.ok"));
+    };
+    el("ds-copy").onclick = async e => {
+      const convert = (/** @type {string} */ f) => convertOf(molfile, f);
+      const smiles = await convert("chemical/x-daylight-smiles").catch(() => "");
+      const [group] = await copyRows({ molfile, smiles, part: false, convert,
+        mass: a => formatDrawMass({ ...a, q: a.charge, mz: a.mz ?? null }, precision(), rh) });
+      if (run !== seq || !group.sub.length) return;
+      const menu = el("ctx"), box = el("ds-copy").getBoundingClientRect();
+      menu.replaceChildren();
+      menu.setAttribute("aria-label", I18N.t("draw.copy.options"));
+      for (const item of group.sub) ctxRow(menu, item.text, () => { menu.hidden = true; item.run(); }).dataset.row = item.id;
+      ctxShow(menu, box.left, box.bottom, 270, !e.detail);
+    };
+    if (d.q || dots(d)) return;
+    el("ds-adducts").onclick = () => CALCQUI.openAdducts(d.formula);
+    const table = await CALCADD.table(d.formula, "", "", "").catch(() => null);
+    if (run !== seq || !table?.rows || table.neutral !== rh(d.mass, 4)) return;
+    rows = table.rows;
+    repaint();
+  };
+  function remember(/** @type {string} */ name) {
+    // Ketcher may still centre the new fragment. Associate the catalogue hit
+    // with this edit, not with the coordinates of the first frame.
+    if (!snapshot()?.single) return;
+    record = name;
+    if (current) el("ds-name").textContent = name;
+  }
+  return { remember, invalidate: () => { record = ""; invalidate(); }, refresh: () => refresh().catch(invalidate) };
+}

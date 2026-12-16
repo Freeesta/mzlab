@@ -3,7 +3,7 @@
 // Quick draw box (Disegno): the SMILES field is also a search box over the molecules database (name, synonym, formula; the one search of the engine).
 // A text that reads as a SMILES is never searched; choosing a suggestion puts its SMILES in the field and draws it with the «Draw» button, as a pasted SMILES.
 import { field } from "./molecules-field.js";
-import { ready, search } from "./molecules-archive.js";
+import { ready, search, getMolecule } from "./molecules-archive.js";
 import { isCdxml } from "./disegno-file.js";
 import { ask } from "./disegno-verifica.js";
 
@@ -27,12 +27,18 @@ export async function laidOut(text) {
 }
 
 /** What `#ex-load` draws for the typed text: a SMILES or InChI as typed, a name as the SMILES of its first suggestion (as a click on it would); `null` (with the note shown) when nothing is found or the compound has no structure.
- * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator */
-export async function nameToSmiles(text, note, t) {
+ * @param {string} text @param {(text: string) => void} note @param {(key: string) => string} t translator
+ * @param {(name:string)=>void} [resolved] */
+export async function nameToSmiles(text, note, t, resolved) {
   if (isStructureText(text)) return text;
   const r = await search(withoutAccents(text.trim()), 8, 5).catch(() => []);
   if (!r.length) { note(t("draw.quick.notFound")); return null; }
   if (!r[0].smiles) { /** @type {HTMLInputElement} */ (document.getElementById("ex-smi")).value = ""; note(t("draw.quick.noStructure")); return null; }
+  if (resolved) {
+    const m = await getMolecule(r[0].id).catch(() => null);
+    const alias = m?.synonyms?.find(s => s.toLowerCase() === text.trim().toLowerCase());
+    resolved(alias ? alias.charAt(0).toUpperCase() + alias.slice(1) : r[0].name);
+  }
   return r[0].smiles;
 }
 
@@ -83,7 +89,8 @@ export function initCerca(t, note) {
     onPick: m => {
       if (!m.smiles) { smi.value = ""; note(t("draw.quick.noStructure")); return; }
       smi.value = m.smiles;
-      load.click();
+      load.dataset.record = m.name;
+      try { load.click(); } finally { delete load.dataset.record; }
     },
   });
   smi.addEventListener("focus", () => { ready().catch(() => { /* the search tries again when the user types */ }); }, { once: true });

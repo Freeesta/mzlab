@@ -2,9 +2,9 @@
 // The cut tool of the Drawing: a cut line drawn across bonds, or the selected bonds, breaks them the way the student chooses: homolytic (default, a
 // radical mark on each end), heterolytic (+ on one piece, − on the other) or the «+H» shorthand. The Rust engine (`cut` of the grafo .wasm, `cut/1`)
 // says which atoms change and how far each piece moves; the page writes that into the .ket (one undo step) and the labels under each piece follow.
-import { loadWasm } from "./disegno-frammenti.js";
+import { loadWasm, cutsOf, cutsTable } from "./disegno-frammenti.js";
 import { ketIndex, KEEP_VIEW } from "./disegno-parziali.js";
-import { dots } from "./disegno-etichette.js";
+import { dots, formulaParts } from "./disegno-etichette.js";
 
 /** @typedef {{ formula: string, text: string, charge: number, mass: number, mz: number | null, unpaired: number, odd: boolean, kind: string }} Label */
 /** @typedef {{ atoms: number[], shift: [number, number], label: Label }} Piece */
@@ -125,12 +125,12 @@ export function mountCutLine(o) {
     o.preview?.(bids.length, piecesGained(st, bids));
   };
   /** @type {{ x: number, y: number } | null} */ let from = null;
-  const d = o.frame.contentDocument, tool = d?.querySelector('#tp-bar [data-tp="bond-cuts"]');
+  const d = o.frame.contentDocument, tool = d?.querySelector('[data-tp="bond-cuts"]');
   const fit = () => {
     if (layer.hidden) return;
     const f = o.frame.getBoundingClientRect(), hb = host.getBoundingClientRect();
     // Keep the toolbars reachable without changing the origin used by page2obj.
-    const left = tool?.getBoundingClientRect().right || 0;
+    const left = d?.getElementById("tp-bar")?.getBoundingClientRect().right || 0;
     const top = d?.querySelector('[class*="App-module_top"]')?.getBoundingClientRect().bottom || 0;
     const right = d?.querySelector('[class*="RightToolbar-module_root"]')?.getBoundingClientRect().width || 0;
     Object.assign(layer.style, { left: f.left - hb.left + "px", top: f.top - hb.top + "px", width: f.width + "px", height: f.height + "px",
@@ -160,4 +160,67 @@ export function mountCutLine(o) {
   const escape = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && !layer.hidden) set(false); };
   document.addEventListener("keydown", escape); d?.addEventListener("keydown", escape, true);
   return { off: () => set(false), on: () => set(true) };
+}
+
+/** Read-only H-capped candidates, independent of the destructive edit mode.
+ * @param {() => any} editor
+ * @param {Helpers & {table:(o:Record<string,unknown>)=>void}} h */
+export function fragmentPreview(editor, h, /** @type {(bids:number[], at:{x:number,y:number}) => Promise<void>} */ apply) {
+  const button = document.getElementById("ds-apply");
+  const panel = document.getElementById("cut-grp"), box = document.getElementById("ds-preview");
+  const list = document.getElementById("ds-products"), all = document.getElementById("ds-all");
+  if (!button || !panel || !box || !list || !all) return () => {};
+  let sequence = 0;
+  const refresh = async () => {
+    const run = ++sequence, k = editor();
+    button.hidden = box.hidden = true;
+    if (panel.hidden || !k?.editor) return;
+    const sel = k.editor.selection() || {}, st = k.editor.struct();
+    const bonds = sel.bonds || [], b = bonds.length === 1 && st.bonds.get(bonds[0]);
+    const selected = new Set(sel.atoms || []);
+    for (const id of bonds) selected.add(st.bonds.get(id)?.begin);
+    const pieces = h.pieces().filter(p => !selected.size || p.ids.some(i => selected.has(i)));
+    if (pieces.length !== 1) return;
+    const ids = pieces[0].ids, mf = h.pieceMolfile(ids);
+    if (!mf) return;
+    box.hidden = false;
+    list.textContent = h.t("draw.preview.pick");
+    const names = ids.map(i => st.atoms.get(i).label);
+    all.onclick = async () => {
+      const cuts = await cutsOf(mf);
+      if (run !== sequence) return;
+      if (Array.isArray(cuts) && cuts.length) h.table(cutsTable(cuts, names, h.num, h.t));
+      else list.textContent = h.t(cuts ? "draw.cut.none" : "draw.frag.off");
+    };
+    if (!b || !ids.includes(b.begin) || !ids.includes(b.end)) return;
+    button.hidden = false;
+    button.onclick = async () => {
+      const current = k.editor.selection()?.bonds;
+      if (run !== sequence || current?.length !== 1 || current[0] !== bonds[0] || h.pieceMolfile(ids) !== mf) return;
+      const rect = button.getBoundingClientRect();
+      await apply([bonds[0]], { x: rect.left, y: rect.bottom });
+    };
+    const r = await cutsOf(mf, ids.indexOf(b.begin), ids.indexOf(b.end));
+    if (run !== sequence) return;
+    if (!Array.isArray(r) || !r[0]) {
+      list.textContent = h.t(r === "ring" ? "draw.frag.ring" : "draw.frag.off");
+      return;
+    }
+    list.textContent = h.t("draw.preview.ions");
+    for (const side of r[0].sides) {
+      const line = document.createElement("div"), mz = document.createElement("strong");
+      line.className = "ds-row";
+      mz.textContent = h.num(side.mz);
+      const formula = document.createElement("span");
+      for (const [part, tag] of formulaParts(side.formula)) {
+        if (tag) { const sub = document.createElement(tag); sub.textContent = part; formula.append(sub); }
+        else formula.append(part);
+      }
+      if (side.odd) formula.append("•");
+      line.append(formula, mz);
+      list.append(line);
+    }
+  };
+  new MutationObserver(refresh).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  return refresh;
 }
