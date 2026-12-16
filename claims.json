@@ -156,32 +156,6 @@
     ],
     "seen": 1797382705
   },
-  "METHOD-CHECK-CLI": {
-    "branch": "claude/method-check-cli",
-    "created": 1797383059,
-    "expires": 1797390259,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/method.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/method_check_cmd.rs",
-      "crates/mzlab-cli/src/method_check_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/manual/SUMMARY.md",
-      "docs/manual/cli/ref-method.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/method-check-1.json",
-      "tools/manual_cli.py"
-    ],
-    "seen": 1797383059
-  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
