@@ -77,6 +77,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mcp",
     "ion formula",
     "ms2 annotate",
+    "ms2 checks",
     "file method",
     "file sequence",
     "method check",

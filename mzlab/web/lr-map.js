@@ -77,6 +77,8 @@ export async function statRoute(path, body, { rpc }) {
   if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
   // the formulas of the peaks of an MS2 spectrum, losses against a reference (ms2-annot/1)
   if (path === "/api/ms2annot") return { status: 200, text: (await rpc({ op: "lr_ms2annot", body })).info };
+  // precursor purity and isotope score of a library query (querychecks/1)
+  if (path === "/api/querychk") return { status: 200, text: (await rpc({ op: "lr_querychk", body })).info };
   if (path === "/api/reflist") return { status: 200, text: (await rpc({ op: "lr_reflist", body })).info };
   if (path === "/api/reflist_match") return { status: 200, text: (await rpc({ op: "lr_reflist_match", body })).info };
   if (path === "/api/flow/command") {

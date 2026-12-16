@@ -273,6 +273,10 @@ def check_against(data: dict, lab: dict) -> list[dict]:
     pda = (lab.get("lc") or {}).get("pda")
     if pda:
         add(message("chk.pda"), message("chk.pdaOn"), message("chk.pdaSignal") if data.get("pda") else message("chk.pdaNone"), "ok" if data.get("pda") else "diff")
+    inst = data.get("instrument") if isinstance(data.get("instrument"), str) else ""
+    if inst.strip():
+        sciex = ("sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar")
+        add(message("chk.instrument"), "SCIEX", inst.strip(), "ok" if any(w in inst.lower() for w in sciex) else "diff")
     return rows
 
 

@@ -132,3 +132,29 @@ fn cached_trailer_bytes_are_unavailable_only_during_packet_decode() {
     stream.read_exact(&mut trailer).unwrap();
     assert_eq!(&trailer, b"TRAILER");
 }
+
+#[test]
+fn a_seek_inside_the_window_keeps_the_read_ahead() {
+    let d = data(300_000);
+    let (mut s, calls) = flow(&d);
+    let mut b = [0u8; 100];
+    // sequential pieces, each preceded by a seek to the position the stream is already at
+    let mut at = 0u64;
+    while at + 100 <= d.len() as u64 {
+        s.seek(SeekFrom::Start(at)).unwrap();
+        s.read_exact(&mut b).unwrap();
+        assert_eq!(b[..], d[at as usize..at as usize + 100]);
+        at += 100;
+    }
+    let growth = (WINDOW / SKIP_WINDOW).ilog2() as usize;
+    assert!(
+        calls.get() <= d.len() / WINDOW + 1 + growth,
+        "{} calls",
+        calls.get()
+    );
+    // a seek far outside the window still restarts small
+    s.seek(SeekFrom::Start(10)).unwrap();
+    let before = calls.get();
+    s.read_exact(&mut b).unwrap();
+    assert_eq!(calls.get(), before + 1);
+}

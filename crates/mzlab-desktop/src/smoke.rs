@@ -6,6 +6,7 @@
 //! path, then under trial), so the check runs on a new site in this binary: the gate of `pages.yml` before a site is published.
 //! The report also carries `times` (not a gate): the page ready, the files open, and the wall time the engine was busy while they opened.
 
+use mzlab_desktop::opening::Pending;
 use mzlab_desktop::update::{self, Http};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,6 +18,13 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 /// Called with `final = true` once the time is over, so the page reports its state instead of waiting.
 const PROBE: &str = r#"(final => {
   if (window.__smoke) return;
+  if (!window.__smokeErrs) {
+    window.__smokeErrs = [];
+    const note = m => { if (window.__smokeErrs.length < 12) window.__smokeErrs.push(String(m).slice(0, 200)); };
+    addEventListener('error', e => note('error ' + e.message));
+    addEventListener('unhandledrejection', e => note('rejection ' + (e.reason && (e.reason.message || e.reason))));
+    addEventListener('securitypolicyviolation', e => note('csp ' + e.violatedDirective + ' ' + e.blockedURI));
+  }
   const ready = typeof E !== 'undefined' && typeof window.upload === 'function' && !!window.MZLAB_RUST && !!document.querySelector('#drop');
   const list = document.querySelector('#flst');
   if (ready && !window.__smokeReady) { window.__smokeReady = 1; window.__TAURI__.core.invoke('smoke_mark', {}); }
@@ -27,7 +35,10 @@ const PROBE: &str = r#"(final => {
   if (!opened && !final && !(failed && Date.now() - window.__smokeFail > 10000)) return;
   window.__smoke = 1;
   const state = { failed: failed && String(failed), ready, opened, rust: !!window.MZLAB_RUST, url: location.href, ms: Math.round(performance.now()),
-    storage: !!(navigator.storage && navigator.storage.getDirectory), list: list ? list.innerText.slice(0, 300) : null };
+    storage: !!(navigator.storage && navigator.storage.getDirectory), list: list ? list.innerText.slice(0, 300) : null,
+    // why nothing opened: the page's hand-over of the files and what it saw (a failed check says where it stopped)
+    page: { deskdef: typeof window.DESKDEF, tofile: typeof window.MZLAB_TOFILE, upload: typeof window.upload, resetting: !!window.QQ_RESETTING,
+      readyState: document.readyState, files: ready ? document.querySelectorAll('#flst input[type=checkbox]').length : null, pending: ready ? E.pending.length : null, errors: window.__smokeErrs } };
   window.__TAURI__.core.invoke('smoke_report', { ok: opened, state });
 })"#;
 
@@ -196,7 +207,11 @@ pub fn smoke_report(app: AppHandle, ok: bool, state: serde_json::Value) {
     }
 }
 
-fn finish(app: &AppHandle, ok: bool, state: serde_json::Value) {
+fn finish(app: &AppHandle, ok: bool, mut state: serde_json::Value) {
+    // the files still queued on this side: more than 0 means the page never took them (`take_opened`)
+    if let (Some(o), Some(p)) = (state.as_object_mut(), app.try_state::<Pending>()) {
+        o.insert("queued".into(), p.len().into());
+    }
     if write_report(ok, state) {
         app.exit(if ok { 0 } else { 1 });
     }
