@@ -1132,7 +1132,7 @@ function placeOpeningOptions() {
   const options = workQ("#opening-options"), links = document.getElementById("dlrow");
   const side = workQ("#sb-panel-file"), start = workQ("#start");
   const dock = workQ("#v-workspace").dataset.work === "landing" && !start.hidden
-    && workQ("#wtable").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
+    && workQ("#samptab").hidden && workQ("#wtable").hidden && !side.hidden && workQ("#v-data").classList.contains("sb-open");
   if (dock === (options.parentElement === side)) return;
   if (dock) side.append(options);
   else workQ("#avvio-drop-info").after(options);

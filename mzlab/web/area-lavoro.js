@@ -85,7 +85,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   const demo = workQ("#demobtn");
   if (!demo.dataset.initialized && w === "landing" && !tab && demo.onclick) {
     demo.dataset.initialized = "1";
-    if (!openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
+    if (window.innerWidth >= 820 && !openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
   }
   if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   // the add buttons scroll sideways in a narrow window: with every button disabled the strip has no stop of its own, so the keyboard reaches it directly (axe scrollable-region-focusable)
