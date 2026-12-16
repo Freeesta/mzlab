@@ -92,6 +92,19 @@
     ],
     "seen": 1797393668
   },
+  "LOAD-METHOD-GENERIC": {
+    "branch": "claude/load-method-vendor-row",
+    "created": 1797394473,
+    "expires": 1797423273,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/methodcheck.rs",
+      "mzlab/reader/methodinfo.py",
+      "mzlab/web/lang/en/more-a11y-fair.js"
+    ],
+    "seen": 1797394473
+  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
