@@ -41,14 +41,15 @@ def loads(log, after):
 def check(recs, label):
     """one load: the first painted frame already italic, never upright after it, the MS2 superscript in every applied frame, no same-text write, no shift"""
     fr = [v.split("|") for _, k, v in recs if k == "frame" and v]
-    painted = [f for f in fr if f[1] == "painted"]
-    if not painted: return None          # reloaded before its first paint: nothing was drawn
-    seq = [f[0] for f in painted]; flips = sum(1 for a, b in zip(seq, seq[1:]) if a != b)
-    assert seq[0] == "italic" and flips == 0, f"{label}: m/z states of the painted frames {seq} (text {painted[0][4]!r})"
+    # The empty landing hides the toolbar. Its label must already be final on every
+    # translated frame, even before a loaded file makes the toolbar visible.
+    checked = [f for f in fr if f[1] == "painted" or f[3] == "applied"]
+    seq = [f[0] for f in checked]
+    assert all(style == "italic" for style in seq), f"{label}: m/z states {seq}"
     assert all(f[2] == "sup" for f in fr if f[3] == "applied"), f"{label}: MS2 without superscript in an applied frame: {[f[2] for f in fr]}"
     same = [v for _, k, v in recs if k == "same-write"]; assert not same, f"{label}: the label was rewritten with the same text {same}"
     cls = sum(v for _, k, v in recs if k == "shift"); assert cls == 0, f"{label}: CLS {cls}"
-    return painted[0][4]
+    return checked[0][4] if checked else None
 
 r = Run(port=8830 + 213, wd="/tmp/wd_corsivo"); log = []
 try:

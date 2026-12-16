@@ -6,9 +6,9 @@ import lib
 lib.AUTO_TIMES = False
 from lib import *
 
-# rAF log from the first frame: [header height, #nav width, #drop top] whenever it changes
+# rAF log from the first frame: [header height, #nav width, #drop top, #dropwrap top] whenever it changes
 LOG = """window.__h = []; (function f() { try { const h = document.querySelector('header'), n = document.querySelector('#nav'), d = document.querySelector('#drop');
-  if (h && n && d && !document.documentElement.classList.contains('i18n-wait')) { const v = [Math.round(h.getBoundingClientRect().height), Math.round(n.getBoundingClientRect().width), Math.round(d.getBoundingClientRect().top)];
+  if (h && n && d && !document.documentElement.classList.contains('i18n-wait')) { const v = [Math.round(h.getBoundingClientRect().height), Math.round(n.getBoundingClientRect().width), Math.round(d.getBoundingClientRect().top), Math.round(d.closest("#dropwrap").getBoundingClientRect().top)];
     const l = __h[__h.length - 1]; if (!l || l.join() !== v.join()) __h.push(v); } } catch (e) {} requestAnimationFrame(f); })()"""
 SKIP_TOUR = "try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}))}catch(e){}"
 
@@ -21,9 +21,21 @@ if __name__ == "__main__":
                 pg = ctx.new_page(); pg.add_init_script(SKIP_TOUR); pg.add_init_script(LOG)
                 pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "window.qqReady || document.querySelector('#fl-hint')"); frames(pg, 30)
                 seen = pg.evaluate("window.__h")
-                dw, tw = pg.evaluate("(() => { const t = document.querySelector('#wtable'), was = t.hidden, k = document.createElement('i'); t.querySelector('#flist').appendChild(k); t.hidden = false; const v = [document.querySelector('#drop').getBoundingClientRect().width, t.getBoundingClientRect().width]; k.remove(); t.hidden = was; return v; })()")      # an empty #wtable is display:none (app.css): a child in #flist gives it its width
+                # The wrapper, including its padding, is the clickable surface. The nested
+                # button spans its content box, with the folder action in its own grid row.
+                dw, tw, inset = pg.evaluate("""() => {
+                  const table = document.querySelector('#wtable'), was = table.hidden, stub = document.createElement('i');
+                  table.querySelector('#flist').appendChild(stub); table.hidden = false;
+                  const wrap = document.querySelector('#dropwrap'), box = wrap.getBoundingClientRect();
+                  const inner = document.querySelector('#drop').getBoundingClientRect(), style = getComputedStyle(wrap);
+                  const v = [box.width, table.getBoundingClientRect().width, Math.max(
+                    Math.abs(inner.left - box.left - parseFloat(style.paddingLeft)),
+                    Math.abs(box.right - inner.right - parseFloat(style.paddingRight)))];
+                  stub.remove(); table.hidden = was; return v;
+                }""")
                 print(f"{w}x{h} {loc}: {seen} drop {dw} table {tw}")
                 if abs(dw - tw) > 1: bad.append((w, loc, "drop width", dw, tw))
+                if inset > 1: bad.append((w, loc, "drop alignment", inset))
                 if len(seen) != 1: bad.append((w, loc, seen))
                 ctx.close(); b.close()
     finally:
