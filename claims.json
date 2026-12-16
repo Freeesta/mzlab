@@ -94,6 +94,26 @@
     ],
     "seen": 1797378560
   },
+  "LIB-PACK-SLIM-FIX": {
+    "branch": "claude/lib-pack-slim-fix-1797382744",
+    "created": 1797384359,
+    "expires": 1797391559,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/src/download/index.rs",
+      "crates/mzlab-lib/examples/complete.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "docs/agenti/libraries.md",
+      "mzlab/web/libreria-scarica.js",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_libreria_scarica.py",
+      "tools/ci_pages_lib.py",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1797384359
+  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
