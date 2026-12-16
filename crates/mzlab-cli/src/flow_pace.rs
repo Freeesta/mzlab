@@ -258,10 +258,14 @@ pub(crate) fn build_index_with(
         let _ = std::fs::remove_file(&scratch_path);
         // the arrays the parse could not decode: counted with the headers the table could not read (`Losses::with_damaged_total`)
         let built = built?;
-        let losses = losses.with_damaged_total(built.damaged, built.damaged_traces);
+        let losses = losses
+            .with_damaged_total(built.damaged, built.damaged_traces)
+            .with_rewidth(built.rewidth);
         if losses.cause == SPECTRUM_DAMAGED
             && let Some(message) = losses.report(Path::new(&name))
         {
+            eprintln!("{message}");
+        } else if let Some(message) = losses.width_notice(Path::new(&name)) {
             eprintln!("{message}");
         }
         losses
