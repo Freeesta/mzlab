@@ -176,6 +176,7 @@
   },
   "UI-LANDING-CI": {
     "branch": "codex/landing-ci",
+    "checkout": "fba16fd60ac0451da5e9953a066ab781",
     "created": 1797393412,
     "expires": 1797422212,
     "lease": 28800,
