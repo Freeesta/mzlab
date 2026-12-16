@@ -1,6 +1,6 @@
 //! The guard every reader is opened through (`readers::open` of the engine, `open_bare` of mzlab-lettori, the single-sample `.wiff` opens of both
 //! modules): a retention time, TIC, m/z, intensity or chromatogram point that is NaN or infinite is a damaged file
-//! (`err.file.nonFinite`, `err.file.nonFiniteTrace`, with the scan or trace and what is wrong), never a number passed on to the index, the charts or the mzML. A finite but odd value (negative RT, RT out
+//! (`err.file.nonFinite`, `err.file.nonFiniteTrace`, with the scan or trace and what is wrong), never a number passed on to the index, the charts or the mzML. The exception is a row of the index whose RT or TIC alone is not finite while other rows are: it stays in place with no TIC, counts as a damaged scan and its scan is not read (`check_rows`). A finite but odd value (negative RT, RT out
 //! of order) is the file's own and goes through. A scan whose data do not decode, or decode to an implausible array (`readers::plausible`), is noted
 //! and counted in `losses` (`readers::Skips` leaves it out).
 use crate::error::{Error, Result};
@@ -17,6 +17,10 @@ pub struct Finished {
     seen: Vec<bool>,
     /// (sample, scan) whose data did not decode (`readers::damages_one`): left out of a whole-sample read, counted in `losses`.
     damaged: Vec<(usize, usize)>,
+    /// The index of a sample with a row whose RT or TIC is NaN or infinite, as it is given on (the row left in place with a usable RT and a TIC of 0).
+    fixed: Vec<Option<Vec<ScanEntry>>>,
+    /// (sample, row, what, value) of those rows: the scan of such a row is not read (`err.file.nonFinite`), so it counts as damaged like any other.
+    bad_rows: Vec<(usize, usize, &'static str, f64)>,
 }
 
 impl Finished {
@@ -25,7 +29,62 @@ impl Finished {
             inner,
             seen: Vec::new(),
             damaged: Vec::new(),
+            fixed: Vec::new(),
+            bad_rows: Vec::new(),
         }
+    }
+    /// Checks the rows of the index of sample `c` (`full`: with the TIC). A row with a non-finite RT or TIC stays in place, with the RT of the row before
+    /// (0 for the first) and no TIC, and counts as a damaged scan; the file is refused (`err.file.nonFinite`) only when no row is usable.
+    fn check_rows(&mut self, c: usize, full: bool) -> Result<()> {
+        if self.fixed.get(c).is_some_and(|f| f.is_some()) {
+            return Ok(());
+        }
+        let rows = if full {
+            self.inner.index(c)?
+        } else {
+            self.inner.index_without_tic(c)?
+        };
+        let odd = |v: &ScanEntry| {
+            [("rt", v.rt), ("tic", v.tic)]
+                .into_iter()
+                .find(|x| !x.1.is_finite())
+        };
+        let bad: Vec<(usize, &'static str, f64)> = rows
+            .iter()
+            .enumerate()
+            .filter_map(|(k, v)| odd(v).map(|(w, x)| (k, w, x)))
+            .collect();
+        let Some(&(first, what, x)) = bad.first() else {
+            return Ok(());
+        };
+        if bad.len() == rows.len() {
+            return Err(broken("scan", &rows[first].id, what, x));
+        }
+        let mut fixed = rows.to_vec();
+        let mut last = 0.0;
+        for v in &mut fixed {
+            if !v.rt.is_finite() {
+                v.rt = last;
+            }
+            if !v.tic.is_finite() {
+                v.tic = 0.0;
+            }
+            last = v.rt;
+        }
+        for (k, w, x) in bad {
+            self.bad_rows.push((c, k, w, x));
+            if !self.damaged.contains(&(c, k)) {
+                self.damaged.push((c, k));
+            }
+        }
+        self.fixed.resize(self.fixed.len().max(c + 1), None);
+        self.fixed[c] = Some(fixed);
+        Ok(())
+    }
+    /// The error of scan `k` of sample `c` when its row of the index is the damaged one (`check_rows`).
+    fn row_error(&self, c: usize, k: usize) -> Option<crate::Error> {
+        let &(_, _, what, x) = self.bad_rows.iter().find(|b| (b.0, b.1) == (c, k))?;
+        Some(broken("scan", &(k + 1).to_string(), what, x))
     }
     /// Notes scan `k` of sample `c` when its read failed with `e` because its data do not decode (one copy: three readers call it).
     #[inline(never)]
@@ -102,32 +161,26 @@ impl Reader for Finished {
     }
     fn index(&mut self, c: usize) -> Result<&[ScanEntry]> {
         if !self.seen.get(c).copied().unwrap_or(false) {
-            for v in self.inner.index(c)? {
-                for (what, x) in [("rt", v.rt), ("tic", v.tic)] {
-                    if !x.is_finite() {
-                        return Err(broken("scan", &v.id, what, x));
-                    }
-                }
-            }
+            self.check_rows(c, true)?;
             if self.seen.len() <= c {
                 self.seen.resize(c + 1, false);
             }
             self.seen[c] = true;
         }
-        self.inner.index(c)
+        match self.fixed.get(c) {
+            Some(Some(f)) => Ok(f),
+            _ => self.inner.index(c),
+        }
     }
     // the same check on the rows the reader gives; `visti` stays unset, the full rows of `indice` are checked when asked for
     fn index_without_tic(&mut self, c: usize) -> Result<&[ScanEntry]> {
         if !self.seen.get(c).copied().unwrap_or(false) {
-            for v in self.inner.index_without_tic(c)? {
-                for (what, x) in [("rt", v.rt), ("tic", v.tic)] {
-                    if !x.is_finite() {
-                        return Err(broken("scan", &v.id, what, x));
-                    }
-                }
-            }
+            self.check_rows(c, false)?;
         }
-        self.inner.index_without_tic(c)
+        match self.fixed.get(c) {
+            Some(Some(f)) => Ok(f),
+            _ => self.inner.index_without_tic(c),
+        }
     }
     fn worker_cache_bytes(&self) -> usize {
         self.inner.worker_cache_bytes()
@@ -137,16 +190,25 @@ impl Reader for Finished {
         spectrum(Ok(s), k).ok()
     }
     fn scan(&mut self, c: usize, k: usize) -> Result<Spectrum> {
+        if let Some(e) = self.row_error(c, k) {
+            return Err(e);
+        }
         let s = spectrum(self.inner.scan(c, k), k);
         self.note((c, k), s.as_ref().err());
         s
     }
     fn scan_data(&mut self, c: usize, k: usize) -> Result<Spectrum> {
+        if let Some(e) = self.row_error(c, k) {
+            return Err(e);
+        }
         let s = spectrum(self.inner.scan_data(c, k), k);
         self.note((c, k), s.as_ref().err());
         s
     }
     fn scan_profile(&mut self, c: usize, k: usize) -> Result<Option<Spectrum>> {
+        if let Some(e) = self.row_error(c, k) {
+            return Err(e);
+        }
         let s = self
             .inner
             .scan_profile(c, k)
@@ -230,3 +292,7 @@ impl Reader for Finished {
         self.inner.variant(c)
     }
 }
+
+#[cfg(test)]
+#[path = "readers_finite_tests.rs"]
+mod tests;
