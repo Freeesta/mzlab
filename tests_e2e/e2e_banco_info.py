@@ -44,7 +44,7 @@ try:
             # Opening the drawer moves focus there. Step on the chart and wait for its asynchronous header.
             canvas.press("ArrowRight")
             pg.wait_for_function("prev => E.active.cur > prev", arg=cursor, timeout=15000)
-            rt1 = pg.wait_for_function(f"prev => {{const row = {rt}; return row !== prev && row}}", arg=rt0, timeout=15000).json_value()
+            rt1 = pg.wait_for_function(f"prev => {{const row = {rt}; return row !== prev && row}}", arg=rt0, timeout=15000)
             assert rt0 and rt1 and rt0 != rt1, (rt0, rt1)
         step("tab 1: the header of the scan under the cursor, with every parameter of the file; it follows the next scan", hdr)
         def lst():
