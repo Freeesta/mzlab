@@ -30,19 +30,6 @@
     ],
     "seen": 1797393202
   },
-  "FEAT-MANIFEST-RETRY": {
-    "branch": "claude/feat-manifest-retry",
-    "checkout": "84a3da6e9ef240fbb800e6a62f296395",
-    "created": 1797393926,
-    "expires": 1797422726,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/feat-manifesto.js",
-      "tests/test_feat_manifesto.py"
-    ],
-    "seen": 1797393926
-  },
   "FIGURE-TIFF": {
     "branch": "codex/figure-tiff-transport",
     "checkout": "dd74b4c4dc50400b8ca51806c3b056ef",
