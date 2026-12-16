@@ -13,6 +13,19 @@
     ],
     "seen": 1797430175
   },
+  "FIGURE-VECTOR-PARITY": {
+    "branch": "codex/figure-vector-parity",
+    "created": 1797430838,
+    "expires": 1797459638,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-vector-browser.md",
+      "tests/test_figure_vector_probe.py",
+      "tools/figure_vector_browser_probe.py"
+    ],
+    "seen": 1797430838
+  },
   "INT-BATCH-HIDDEN-DUP": {
     "branch": "codex/int-batch-hidden-dup",
     "checkout": "bd9a4b55af31411eb2e71b4394bbe3d8",
