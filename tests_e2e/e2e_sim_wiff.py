@@ -136,16 +136,23 @@ try:
         step("the table, its CSV and the engine's sums are the bytes of mzlab-cli peak table", parity)
         def row_actions():
             need = lambda c, m: c or throw(m)
-            need(pg.evaluate("[...document.querySelectorAll('#manint tbody tr[data-go]')].every(r => r.tabIndex === 0 && r.getAttribute('aria-label') && r.querySelectorAll('button').length === (r.dataset.org === 'manual' ? 1 : 0))"), "a row is one focusable control; an own row has one X, an applied one none")
-            x = pg.evaluate("(() => { const b = document.querySelector('#manint tbody [data-del]'), r = b.getBoundingClientRect(); return [r.width, r.height, b.title, b.textContent.trim(), !!document.querySelector('#manint [data-go] button:not([data-del])')]; })()")
-            need(x[0] >= 24 and x[1] >= 24 and x[2] == pg.evaluate("I18N.t('canali.manint.del')") and x[3] == "×" and not x[4], x)
+            actions = pg.evaluate("""() => [...document.querySelectorAll('#manint tbody tr[data-go]')].map(r => [
+                r.dataset.org, r.tabIndex, !!r.getAttribute('aria-label'), r.querySelectorAll('button').length,
+                r.querySelectorAll('button[data-del]').length,
+                r.querySelectorAll('button[data-batch][aria-haspopup="dialog"][aria-label]:not([aria-label=""])').length
+            ])""")
+            need(sum(org == "manual" for org, *_ in actions) == 3, actions)
+            for org, *controls in actions:
+                need(controls == [0, True, 2, 1, 1] if org == "manual" else controls == [0, True, 0, 0, 0], actions)
+            x = pg.evaluate("(() => { const b = document.querySelector('#manint tbody [data-del]'), r = b.getBoundingClientRect(); return [r.width, r.height, b.title, b.textContent.trim()]; })()")
+            need(x[0] >= 24 and x[1] >= 24 and x[2] == pg.evaluate("I18N.t('canali.manint.del')") and x[3] == "×", x)
             pg.evaluate("(() => { window.__show = []; const o = window.reveal; window.reveal = p => { window.__show.push(p.id); return o(p); }; window.__orev = o; })()")
             pg.click(own(1, "td:nth-child(7)"))      # the start cell: a plain one, not a copy button
             pg.focus(own(1)); pg.keyboard.press("Enter"); pg.keyboard.press(" ")
             n = pg.evaluate("(() => { const n = window.__show.length; window.reveal = window.__orev; return n; })()")
             need(n == 3, n)
             wait_for_js(pg, SHOWN % 3, timeout=10000)
-        step("a row shows its integration (click, Enter, Space) and its X is the only button", row_actions)
+        step("a row shows its integration (click, Enter, Space) and only manual rows offer preview and delete", row_actions)
         def copy_cells():
             need = lambda c, m: c or throw(m)
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", timeout=4000)      # the notice of «Copy table» has gone
