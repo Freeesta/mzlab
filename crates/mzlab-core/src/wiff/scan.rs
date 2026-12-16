@@ -97,8 +97,10 @@ fn zeroed(n: usize) -> Result<Vec<u8>> {
     Ok(v)
 }
 
-/// Longest header: marker (8) + three ranges (96) + the point count (4).
-pub const HEAD_MAX: usize = 108;
+/// Highest block version read with the nearest layout (versions 1 to 3 are verified on real files; 4 to this one are read only when the head and the bytes bear it out).
+const NEAREST_MAX: usize = 8;
+/// Longest header: marker (8) + `NEAREST_MAX` ranges + the point count (4).
+pub const HEAD_MAX: usize = 12 + 32 * NEAREST_MAX;
 const TOF_START: [u8; 4] = [0xff; 4];
 
 pub(super) fn bad(detail: impl ToString) -> Error {
@@ -139,6 +141,16 @@ fn u32_at(b: &[u8], at: usize) -> usize {
         .map_or(0, |a| u32::from_le_bytes(a) as usize)
 }
 
+/// Highest block version verified on real files.
+const VERIFIED_MAX: usize = 3;
+
+/// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, each start above the last.
+fn ranges_plausible(r: &[[f64; 4]]) -> bool {
+    r.iter().all(|x| {
+        x.iter().all(|v| v.is_finite()) && x[0] >= 0.0 && x[1] > x[0] && x[2] > 0.0 && x[3] > 0.0
+    }) && r.windows(2).all(|w| w[1][0] > w[0][0])
+}
+
 /// The head of a scan block: ranges `[start, end, step, scale]`, the point count and the length of the head. `None` when the block is not a scan.
 struct Head {
     ranges: Vec<[f64; 4]>,
@@ -164,16 +176,24 @@ fn head(scan: &mut dyn ReadAt, scan_len: u64, at: u64, end: u64) -> Result<Shape
         return Ok(Ok(None));
     }
     let v = u32_at(&b, 4);
-    if !(1..=3).contains(&v) {
+    if !(1..=NEAREST_MAX).contains(&v) {
         return Ok(Err(Cause::Version(v)));
     }
     let len = 12 + 32 * v;
     if avail < len {
-        return Ok(Err(Cause::Bytes));
+        return Ok(Err(if v > VERIFIED_MAX {
+            Cause::Version(v)
+        } else {
+            Cause::Bytes
+        }));
     }
-    let ranges = (0..v)
+    let ranges: Vec<[f64; 4]> = (0..v)
         .map(|k| [0, 1, 2, 3].map(|j| f64_at(&b, 8 + 32 * k + 8 * j)))
         .collect();
+    // a version no real file verified is read with the layout of the verified ones (one more range of four f64 per version) only when its ranges are plausible
+    if v > VERIFIED_MAX && !ranges_plausible(&ranges) {
+        return Ok(Err(Cause::Version(v)));
+    }
     let n = u32_at(&b, len - 4);
     Ok(Ok(Some(Head { ranges, n, len })))
 }
@@ -234,6 +254,8 @@ pub struct Tally {
     usable: bool,
     first: Option<Cause>,
     pub damaged: usize,
+    /// The highest unverified block version read with the nearest layout (0: none); the sample says it in `method/1.warnings` (`meta.versionGuessed`).
+    pub guessed: usize,
 }
 
 impl Tally {
@@ -290,6 +312,11 @@ fn read_block_with(
     };
     if let Some(t) = tally {
         t.usable = true;
+        if let Block::Scan(Points { version, .. }) | Block::Counted { version, .. } = &b {
+            t.guessed = t
+                .guessed
+                .max(if *version > VERIFIED_MAX { *version } else { 0 });
+        }
     }
     Ok(b)
 }
@@ -432,3 +459,7 @@ mod tests {
         assert_eq!(decode(&[0x11], 5).len(), 2);
     }
 }
+
+#[cfg(test)]
+#[path = "scan_nearest_tests.rs"]
+mod tests_nearest;
