@@ -61,6 +61,7 @@
   },
   "INT-COPY-TEST": {
     "branch": "codex/int-copy-test",
+    "checkout": "5e304121aaa049e28e23abb2cb50d11d",
     "created": 1797443168,
     "expires": 1797471968,
     "lease": 28800,
