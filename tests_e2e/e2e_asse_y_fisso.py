@@ -40,7 +40,7 @@ try:
             assert pg.locator(".sp-pop .xr-msg").count() >= 1 or pg.locator(".xr-msg").count() >= 1, "a message says why"
         step("a bad value is refused with a message", bad_value)
         def reload():
-            saved(pg); pg.reload(); pg.wait_for_timeout(1500); ready(pg)
+            saved(pg); pg.reload(); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='spec')")
             assert pg.evaluate("(E.panels.find(p=>p.type==='spec')||{}).ymaxFix") == 1234, "kept after a reload"
         step("it is kept in the saved session", reload)
         def empty():
