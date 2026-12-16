@@ -149,3 +149,19 @@ fn a_file_gone_before_quit_stays_in_the_snapshot_and_is_named_as_missing() {
     let v = l.view(&|q: &Path| !q.ends_with("gone.mzML"));
     assert_eq!((v.n, v.missing), (1, vec!["gone.mzML".to_string()]));
 }
+
+#[test]
+fn a_run_whose_files_are_all_gone_keeps_the_earlier_reopenable_session() {
+    let d = tmp("keep-reopenable");
+    Last::keep(&d, vec![p("/d/a.mzML"), p("/d/b.mzML")]).unwrap();
+    let on_disk = |q: &Path| q.ends_with("a.mzML");
+    // the new run holds only files that are gone: the earlier session stays
+    Last::keep_reopenable(&d, vec![p("/e/gone.mzML")], &on_disk).unwrap();
+    assert_eq!(Last::load(&d).paths, [p("/d/a.mzML"), p("/d/b.mzML")]);
+    // a run with a file still there replaces it, as before
+    Last::keep_reopenable(&d, vec![p("/d/a.mzML"), p("/e/gone.mzML")], &on_disk).unwrap();
+    assert_eq!(Last::load(&d).paths, [p("/d/a.mzML"), p("/e/gone.mzML")]);
+    // nothing reopenable before either: the new run is the session (its missing names are told)
+    Last::keep_reopenable(&d, vec![p("/f/gone.mzML")], &|_: &Path| false).unwrap();
+    assert_eq!(Last::load(&d).paths, [p("/f/gone.mzML")]);
+}
