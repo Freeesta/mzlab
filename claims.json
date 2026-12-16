@@ -79,6 +79,7 @@
   },
   "SEARCH-CMD-ARGS": {
     "branch": "claude/search-export-cmd",
+    "checkout": "b032ad5b58a14f7ba2b79e8dbc4c37e1",
     "created": 1797442567,
     "expires": 1797456967,
     "lease": 14400,
