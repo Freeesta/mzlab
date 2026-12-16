@@ -112,6 +112,7 @@
   },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
+    "checkout": "8f7310a69e14416f9475cbffaa283e08",
     "created": 1797441554,
     "expires": 1797455954,
     "lease": 14400,
