@@ -352,12 +352,15 @@ def check_restore(pg):
 
 
 def check_legacy(pg):
-    pg.evaluate("""async () => {
+    # Both tabs must derive the slot from the same legacy revision. A later
+    # save can change _t, which is part of the slot hash along with _v and index.
+    legacy = pg.evaluate("""async () => {
         uiSave(true);
         await nbFlight;
         const remote = await (await fetch("api/notebook")).json();
         for (const p of remote.ui.panels) delete p.spectrumSlot;
         await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+        return remote;
     }""")
     pg.reload()
     wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList", 60000)
@@ -383,9 +386,10 @@ def check_legacy(pg):
                 && !document.querySelector("dialog[open]");
         }} finally {{ Storage.prototype.setItem = write; }}
     }}""")
+    return legacy
 
 
-def check_shared_storage(pg):
+def check_shared_storage(pg, remote):
     # A lightweight second tab runs the same persistence code against the same origin.
     with pg.expect_popup() as popup:
         pg.evaluate("() => { window.open(new URL('static/nomi.js', location.href)); }")
@@ -394,7 +398,6 @@ def check_shared_storage(pg):
         other.wait_for_load_state()
         for script in ("nomi.js", "nb-pendiente.js"):
             other.add_script_tag(url=pg.evaluate("s => new URL('static/' + s, location.href).href", script))
-        remote = pg.evaluate("fetch('api/notebook').then(r => r.json())")
         slot = pg.evaluate(f"{SPEC}.spectrumSlot")
         assert other.evaluate("""async n => {
             await NBP.legacySlots(n);
@@ -507,8 +510,8 @@ try:
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         check_restore(page)
-        check_legacy(page)
-        check_shared_storage(page)
+        legacy = check_legacy(page)
+        check_shared_storage(page, legacy)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:
