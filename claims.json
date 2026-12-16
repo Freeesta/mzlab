@@ -13,6 +13,7 @@
   },
   "SPEC-LIST-SOURCES": {
     "branch": "codex/spec-list-sources",
+    "checkout": "f7b474cefdc649489334dda5e04f9242",
     "created": 1797440410,
     "expires": 1797469210,
     "lease": 28800,
