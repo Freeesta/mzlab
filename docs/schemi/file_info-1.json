@@ -64,6 +64,9 @@
                 "channels": {
                   "$ref": "channels/1"
                 },
+                "read_report": {
+                  "$ref": "#/$defs/read_report"
+                },
                 "partial": {
                   "type": "object",
                   "description": "Only when the sample was read in part (a cut file): the items the file declares, the ones read and the catalogue key of the cause. The command then exits 3.",
@@ -92,6 +95,93 @@
               }
             }
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "read_report": {
+      "description": "The read report (read-report/1) shown by the CLI, the site and the app: read_percent is items read of items declared. Code: crates/mzlab-core/src/readers/report.rs.",
+      "type": "object",
+      "required": [
+        "schema",
+        "read_percent",
+        "complete",
+        "version",
+        "parts",
+        "losses"
+      ],
+      "properties": {
+        "schema": {
+          "const": "read-report/1"
+        },
+        "read_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "complete": {
+          "type": "boolean",
+          "description": "True when every part is read."
+        },
+        "version": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The format version found, the one it was read as, and whether that one was checked against real files; null when the format has no version.",
+          "required": [
+            "found",
+            "read_as",
+            "verified"
+          ],
+          "properties": {
+            "found": {
+              "type": "string"
+            },
+            "read_as": {
+              "type": "string"
+            },
+            "verified": {
+              "type": "boolean"
+            }
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "part",
+              "state",
+              "detail",
+              "key"
+            ],
+            "properties": {
+              "part": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "read",
+                  "skipped",
+                  "not_decoded",
+                  "assumed"
+                ]
+              },
+              "detail": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string",
+                "description": "Catalogue key of the cause; empty for a part read in full."
+              }
+            }
+          }
+        },
+        "losses": {
+          "type": "object",
+          "description": "The counts of the read (declared, read, cause, unit)."
         }
       }
     }
