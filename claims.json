@@ -24,6 +24,7 @@
   },
   "FIGURE-PDF-SUBSET": {
     "branch": "codex/figure-pdf-subset",
+    "checkout": "36432a1bc70a4ffaac73f80f48c30de3",
     "created": 1797441038,
     "expires": 1797469838,
     "lease": 28800,
