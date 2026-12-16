@@ -1,4 +1,4 @@
-//! `ms2-annot/1`: formulas of MS2 peaks as sub-formulas of the precursor, losses against the precursor or a picked peak, and the cuts that keep noise
+//! (Lives in mzlab-cli, which turns the `ms2annot` feature on, so that the CI runs it.) `ms2-annot/1`: formulas of MS2 peaks as sub-formulas of the precursor, losses against the precursor or a picked peak, and the cuts that keep noise
 //! out. Spectra are invented: each peak is the exact m/z of a formula of an amino-acid-like precursor C9H11NO2 [M+H]+ plus a small error.
 
 use mzlab_core::composition::annot_route::route;

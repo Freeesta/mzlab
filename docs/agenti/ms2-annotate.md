@@ -26,4 +26,4 @@ One flat JSON object: `formula`, `adduct`, `peaks` `[[mz, intensity], ...]` (at 
 200 peaks: 4 to 10 ms for a 5 ppm window (C9 to C40), 20 to 40 ms for a 300 mDa window. 1000 peaks, 300 mDa, 20 candidates each: about 450 ms and 3 MB of JSON. Run it in the worker, never on the UI thread.
 
 ## Tests
-`crates/mzlab-core/tests/ms2annot.rs` (invented spectra), `ms2_annotate_cmd.rs` tests (CLI = core, exits), `crates/mzlab-desktop/tests/parity_ms2annot.rs` (app = core, writes `tests/dati/ms2_annot.json`; `MZLAB_BLESS_MS2ANNOT=1` after an intended change), `tests/test_ms2annot_wasm.py` (wasm = fixture, CLI = fixture).
+`crates/mzlab-cli/tests/ms2annot_core.rs` (invented spectra; in mzlab-cli because that crate turns the `ms2annot` feature on and the core job does not), `ms2_annotate_cmd.rs` tests (CLI = core, exits), `crates/mzlab-desktop/tests/parity_ms2annot.rs` (app = core, writes `tests/dati/ms2_annot.json`; `MZLAB_BLESS_MS2ANNOT=1` after an intended change), `tests/test_ms2annot_wasm.py` (wasm = fixture, CLI = fixture).
