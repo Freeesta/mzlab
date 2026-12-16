@@ -28,23 +28,6 @@
     ],
     "seen": 1797395510
   },
-  "FORMULA-READERS-ONE": {
-    "branch": "claude/formula-readers-one",
-    "checkout": "e879531f1d9e4b6099006864fd32f8c9",
-    "created": 1797395080,
-    "expires": 1797423880,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/composition.rs",
-      "crates/mzlab-feat/src/attributio/review/adduct.rs",
-      "crates/mzlab-feat/src/chem/sdf.rs",
-      "crates/mzlab-feat/src/export_inclusion.rs",
-      "crates/mzlab-feat/src/flow_screen_suspects/mod.rs",
-      "crates/mzlab-feat/src/import/chem.rs"
-    ],
-    "seen": 1797395080
-  },
   "LIB-PACK-SLIM-UI": {
     "branch": "claude/lib-pack-slim-ui",
     "checkout": "62d360b504c84d52bf1c10e07442ff9a",
