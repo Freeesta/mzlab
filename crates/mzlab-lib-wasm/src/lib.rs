@@ -17,6 +17,7 @@ use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
 mod fdr;
+mod finder;
 mod identity_key;
 mod matchset;
 
