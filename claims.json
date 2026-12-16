@@ -62,6 +62,29 @@
     ],
     "seen": 1797417654
   },
+  "DDA-MARKERS-STATES": {
+    "branch": "claude/dda-markers-states",
+    "created": 1797417997,
+    "expires": 1797432397,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/dda-marcatori.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/ctl.json",
+      "mzlab/web/lang/en/ctl.js",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_dda_bandiera.py",
+      "tests_e2e/e2e_dda_flag_merge.py",
+      "tests_e2e/e2e_dda_flag_toggle.py"
+    ],
+    "seen": 1797417997
+  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "checkout": "b088ac8db36f4fbf924481b3eee192c4",
