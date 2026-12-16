@@ -133,6 +133,7 @@
   },
   "MS2-MENU-STUDY": {
     "branch": "claude/ms2-menu-study",
+    "checkout": "5a4218465df843bc807c5638981f2fcb",
     "expires": 1797427914,
     "owner": "Claude",
     "paths": [
