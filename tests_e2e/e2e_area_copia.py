@@ -23,7 +23,9 @@ try:
         def clip(): return pg.evaluate("navigator.clipboard.readText()")
         def click_copies():
             l = lab(); assert l["copy"].replace(".", "").replace("E+", "").replace("E-", "").isdigit(), l
-            pg.mouse.move(l["x"], l["y"]); frames(pg, 2)
+            # Approach the label from outside so the canvas sees motion after pointer entry.
+            pg.mouse.move(l["x"], l["y"], steps=5)
+            wait_for_js(pg, f"{XP}.cv.style.cursor === 'pointer'")
             assert pg.evaluate(f"{XP}.cv.style.cursor") == "pointer"
             pg.mouse.click(l["x"], l["y"]); wait_for_js(pg, "!!document.querySelector('.areacopied.show')")
             assert clip() == l["copy"], (clip(), l)
@@ -74,7 +76,7 @@ try:
                 const r = [document.activeElement === i, document.querySelectorAll('textarea[aria-hidden=true][readonly]').length]; i.remove(); return r; })()""")
             assert back == [True, 0], ("the focus goes back to the previous element and the textarea is gone", back)
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", 2000)
-            pg.evaluate("document.execCommand = () => false"); pg.mouse.click(l["x"], l["y"]); wait_for_js(pg, "document.querySelector('.areacopied.show.bad')")
+            pg.evaluate("document.execCommand = () => false"); pg.mouse.click(l["x"], l["y"]); wait_for_js(pg, "document.querySelector('.areacopied.show.bad')?.textContent === I18N.t('bn.noClip')")
             assert pg.inner_text(".areacopied") != pg.evaluate("I18N.t('int.copy.done')"), "a short error, not the success text"
             assert pg.evaluate("document.querySelectorAll('textarea[aria-hidden=true][readonly]').length") == 0
             wait_for_js(pg, "!document.querySelector('.areacopied.show')", 2000)
