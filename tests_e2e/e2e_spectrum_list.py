@@ -1,5 +1,6 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
+from spectrum_list_filters import check_filtered_marker, check_tied_cutoff
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -250,40 +251,6 @@ def check_all(pg, table, snapshot):
     assert [row[:2] for row in pasted[1:]] == expected
 
 
-def check_filtered_marker(pg, listing):
-    pg.mouse.move(1, 1)
-    defaults = pg.evaluate(f"""() => {{
-        const p = {SPEC}, {{sort, max}} = p._tp;
-        Object.assign(p._tp, {{sort:"int", max:10}});
-        p._spectrumList.sync();
-        return {{sort, max}};
-    }}""")
-    rows = listing.locator("tbody tr")
-    target = rows.nth(1)
-    peak = target.get_attribute("data-j")
-    target.get_by_role("button").focus()
-    listing.get_by_role("button", name="Copy list", exact=True).focus()
-    left = pg.evaluate(f"{SPEC}._pkhi.style.left")
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.sort = 'mz'; p._spectrumList.sync(); }}")
-    assert listing.locator(f'tbody tr[data-j="{peak}"] button').get_attribute("aria-pressed") == "true"
-    assert pg.evaluate(f"!{SPEC}._pkhi.hidden && {SPEC}._pkhi.style.left") == left
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.max = 1; p._spectrumList.sync(); }}")
-    assert rows.count() == 1 and rows.first.get_attribute("data-j") != peak
-    assert pg.evaluate(f"{SPEC}._pkhi.hidden"), "marker survived removal of the selected peak"
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.max = 10; p._spectrumList.sync(); }}")
-    listing.locator(f'tbody tr[data-j="{peak}"] button').focus()
-    listing.get_by_role("button", name="Copy list", exact=True).focus()
-    assert pg.evaluate(f"""() => {{
-        const p = {SPEC};
-        PEAKINFO.stick(p, {{px:40, y0:4, y1:24}});
-        const before = p._pkhi.style.cssText;
-        p._tp.max = 1;
-        p._spectrumList.sync();
-        return !p._pkhi.hidden && p._pkhi.style.cssText === before;
-    }}"""), "a newer marker belongs to the plot"
-    pg.evaluate(f"v => {{ const p = {SPEC}; Object.assign(p._tp,v); p._spectrumList.sync(); }}", defaults)
-
-
 def check_restore(pg):
     switch(pg, "both")
     # Emulate an acknowledged save from a second tab while this panel stays open.
@@ -495,7 +462,8 @@ try:
         page.evaluate(f"TABPICCHI.sync({SPEC})")
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
         switch(page, "both")
-        check_filtered_marker(page, listing)
+        check_tied_cutoff(page, listing, SPEC)
+        check_filtered_marker(page, listing, SPEC)
         check_tablet(page, listing)
         page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
         listing.locator("tbody tr").first.get_by_role("button").focus()
