@@ -1,6 +1,7 @@
 {
   "FIGURE-VECTOR-MEMORY": {
     "branch": "codex/figure-vector-memory",
+    "checkout": "08b5320012874a16a8ecef3c8674a423",
     "created": 1797439031,
     "expires": 1797467831,
     "lease": 28800,
