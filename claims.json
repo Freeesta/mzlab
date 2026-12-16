@@ -122,6 +122,21 @@
     ],
     "seen": 1797393154
   },
+  "UI-SAMPLE-NOTE": {
+    "branch": "codex/sample-note",
+    "created": 1797398790,
+    "expires": 1797427590,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_profilo.py"
+    ],
+    "seen": 1797398790
+  },
   "WASM-ENGINE-CDYLIB": {
     "branch": "claude/engine-lto-cdylib",
     "checkout": "562b3294c5d942ee817d9e085d525fbf",
