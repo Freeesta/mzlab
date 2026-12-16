@@ -83,7 +83,7 @@
   /** the line of every channel of a panel as the drawing used it, key -> { c: colour or null (a lone ion of several samples), d: [], w: width factor }. The drawing writes it from the
    * same style() call as the traces and the lists read it, so a row and its trace cannot differ. True when it changed (the lists must be written again) @param {any} p @param {Record<string, any>} look */
   const keep = (p, look) => { const a = JSON.stringify(look); if (a === p._lookS) return false; p._look = look; p._lookS = a; return true; };
-  /** the line of an ion, in the form keep() stores it: its colour (null for a lone ion plotted for several samples: the colour is then the sample's) and the width factor of the first sample @param {{ color: string, dash: number[] }} st @param {number} nCh @param {number} nFiles */
+  /** the line of an ion, in the form keep() stores it: its colour (null for a lone ion plotted for several samples: the colour is then the sample's) and the width factor of the first sample @param {{ color: string, dash: number[], w?: number }} st @param {number} nCh @param {number} nFiles */
   const lookOf = (st, nCh, nFiles) => ({ c: nCh > 1 || nFiles === 1 ? st.color : null, d: st.dash, w: st.w || 1 });
   /** the swatch of a row of a list: the line of its trace, dimmed while the row is unticked; the text stays beside it (colour is never the only mark). Nothing known (a channel never drawn): an empty box of the same width
    * @param {any} p @param {string} key @param {boolean} on */
