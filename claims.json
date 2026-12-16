@@ -15,18 +15,6 @@
     ],
     "seen": 1797447875
   },
-  "INT-MIXED-ORIGINAL": {
-    "branch": "codex/int-mixed-original",
-    "checkout": "3bb0807efcd8494d9d09da2c7ad5b539",
-    "created": 1797447305,
-    "expires": 1797476105,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_integra_mixed_original.py"
-    ],
-    "seen": 1797447305
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
