@@ -70,6 +70,7 @@ try:
             n0 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length")
             pg.fill(".sp-pop [data-s=thr]", "60"); pg.press(".sp-pop [data-s=thr]", "Tab"); wait_for_js(pg, f"{n0} <= 1 || {SPEC}._a.lbls.filter(l=>!l.ann).length < {n0}")
             n1 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length"); assert n1 < n0 or n0 <= 1, (n0, n1)
+            shown = pg.evaluate(f"{SPEC}._a.lblN[0]"); assert shown >= n1 and f"{shown} of " in pg.inner_text(".sp-pop .sp-count"), "the popup counts the labels shown"
             pg.keyboard.press("Escape"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"{SPEC}._a.ymax < 200 && {SPEC}._a.yfull[1] < 200")      # since 8/10 the % axis is the «%» button of the panel, not a field of the popover
             assert pg.evaluate(f"{SPEC}._a.ymax") < 200 and pg.evaluate(f"{SPEC}._a.yfull[1]") < 200, "y axis in %"
             ypct = pg.evaluate(f"{SPEC}._a.ymax"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"specRel({SPEC}) === false && {SPEC}._a.ymax !== {ypct}"); ready(pg); assert pg.evaluate(f"specRel({SPEC})") is False
