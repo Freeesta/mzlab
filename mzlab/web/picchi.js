@@ -328,7 +328,7 @@ async function drawSpec(p, snapped) {
   const reqs = spectrumRequests(files, figureSelection);
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
-  if (rel) { const all = p.nrm === "all" ? Math.max(...data.map((/** @type {Bag} */ x) => (x.d.diff ? 0 : topOf(x.d, false))), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
+  if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
   /** @type {any} */ let isoFit = null, isoErr = null;
