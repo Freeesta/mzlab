@@ -6,8 +6,394 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- `sample roles` command that suggests blank, QC and wash roles from sample names.
+- type `spectrum 4.2`, `map 250-400` or `zoom rt 3-5` in the search box.
+- the internal TIFF writer for figure export validation.
+- export regression checks for signed spectrum data on desktop and tablet.
+- hydrates, isotopes, bracketed charges and free adduct notation in formulas.
+- support for multiple UV channels, multiple pressure/analog channels, and 0-MS UV-only/analog-only Thermo `.raw` files across reader, channels, mzML conversion, and CLI.
+- integrate only the selected range from the integration menu.
+- marking the typed m/z point on the Kendrick plot when opening Statistics from search (`kmd CF2 412.9664`), with axis range expansion, keyboard focusability, accessible label/note, and clear action.
+- Amplify region now works on chromatograms, XIC and MRM traces to read a small late peak next to a big one.
+- the search box reads a SMILES and a formula with a free adduct such as `[2M+Na]+`.
+- `mzlab trace cascade --figure` saves the cascade as SVG (or PNG).
+- The MassBank library packages now include about 20,000 more spectra (environmental contaminants and transformation products) from the BfG, with their licence and source named.
+- suggested blank, QC and wash roles from file-name words in many languages, with the word marked and one-step undo.
+- a GC-MS example file (hydrocarbons, EI).
+- the mirror of the library search can label the losses from the precursor, be enlarged, be saved as PNG or SVG with its scores, and copy the chosen candidate as a row.
+- `mzlab-cli lib default`.
+- semi-quantitative concentration estimates from your own standards, with a 90 % interval (`quant semi`, step `quant.semi_estimate`).
+- MS2 peak formulas and neutral losses against any reference peak in the engine and the command line (the panel comes next).
+- library search for spectra without a precursor (GC-MS, electron ionisation), by fragments and retention index, in the site, the app and the command line.
+- the free GC-MS (EI) spectra of MassBank as a library package.
+- mzData files, and mzML files named `.xml`, now open.
+- SCIEX `.wiff.scan` blocks of an unverified version open with the nearest layout when the file bears it out, with a warning.
+- mzMLb files can be opened.
+
+### Changed
+- Restore spectrum layouts and keep keyboard selection visible in narrow panels
+- Library tab: precursor purity and isotope badge from raw ms2 checks (LIB-QUERY-CHECKS)
+- Show the base-peak m/z in the BPC hover and add trace chrom --with-mz (BPC-HOVER-MZ-UI)
+- the Add buttons in the top bar are text only, and Back, Forward and Close all come first.
+- Noise region per integration with scans, estimator and warnings (INT-NOISE, part 1)
+- the Libraries tab search now runs in the shared multi-library engine, with `spectrum match` in the CLI and an app `libmatch` op giving the same bytes.
+- Write ENDPTS variable attachments in MOL and SDF export
+- Compare bar for an edited integration with Apply, Esc and Restore auto (INT-EDIT)
+- the scan table keeps the time range of a combined spectrum; indexes are built again once.
+- Show the Backspace key in the whole-view button tooltips (BUTTON-TIP-KEYS 3)
+- Reject missing trace coordinates before computing peak areas and noise
+- Show job progress on the app icon and signal once when a long batch ends (APP-JOB-DONE-SIGNAL)
+- Capture bounded centroid sticks and numeric labels from the live spectrum
+- Encode bounded vector figure scenes as single-page PDF
+- Say where an export went in the app, with Show in folder (APP-SAVE-FEEDBACK)
+- the Libraries tab shows the version and SHA-256 of each library.
+- Job signal follow-up: error kept until focus, failed samples, cancel only when something stopped
+- Keep the keyboard-focus tooltip when focusing scrolls the page
+- Write the citation metadata in the SVGs of the engine (RUST-IMAGE-META)
+- Let the empty file drop area fill the workspace and shrink above the sample table
+- Exit 3 and a partial key for reading commands on a cut file (CLI-PARTIAL-EXIT)
+- Survey which areas lose work on quit (APP-QUIT-RESULTS, part 1)
+- Preserve the rendered spectrum colors and label size in figure capture
+- Report the trace and point index for invalid integration input
+- Share one unsaved-work registry; Draw is the first entry (APP-QUIT-RESULTS, part 2)
+- Add a page of what is validated (VALIDATION-STATUS)
+- Build the read-report/1 object in the engine (READ-REPORT-ONE 1/3)
+- Show the retention time difference of a library candidate (LIB-RT-HINT)
+- Report the anchors of the RT correction and warn when it is off (RT-WARP-REPORT)
+- Export a frozen PDF scene through the CLI and WASM with identical bytes
+- Open spectrum display settings from the unit-resolution context menu
+- Keep spectrum averages inside the selected time window when scans are missing
+- Keep spectrum menu focus after Reset and use the visible Add control on touch
+- Separate file and folder targets and exercise folded touch controls
+- Keep sample actions clear of the Role dropdown on touchscreens
+- Export the GNPS feature-based networking files (FBMN-BUNDLE)
+- App follows the system's contrast and motion; window buttons named and reachable (APP-A11Y-OS-FOLLOW)
+- Read big-endian arrays of the pre-1.0 mzML drafts
+- the pointer pushes the objects on the home screen more clearly, in proportion to its speed.
+- Reopen last session button on the start page (APP-RESUME-SESSION)
+- Refuse a Thermo .raw cut before its MS run header instead of opening it as 0-MS
+- Swap big-endian draft arrays in chunked chromatogram reads
+- the hover text of the MS² flags on a spectrum is now one short line.
+- Export frozen SVG scenes through CLI and WASM with identical bytes
+- Collision-energy envelope in the library mirror (LIB-CE-ENVELOPE)
+- Taper panel and file accents around the 6 px corners and keep them visible on scroll
+- the XIC lens shows a peak as a faint tint with its baseline, and no longer marks noise bumps of one or two scans or tiny specks.
+- Show common formats under Drop files here and group the example files
+- double click on an axis resets that axis only.
+- Spectrum panel: Plot and List as independent switches, linked peak and row
+- Mark the isolated peak on the MS2, not the trailer's ion
+- Keep charts from showing through rounded toolbar corners while scrolling
+- Keep empty spectrum averages distinct from point lookups in search
+- Organize About, move tours and feedback out of Settings, and show the mzLab citation
+- the marked row of the spectrum peak list is a full box, the footer is one line, Rel. (%) sorts, and a click copies a value or the row.
+- the official title of mzLab in the citation is now «mzLab: an open-source platform for mass spectrometry data analysis».
+- double tap on a map axis puts back that axis only; a small peak in a zoomed map XIC keeps its tint.
+- DDA Full Scan flags no longer overlap, and the MS2 panel opens on the first precursor of the scan and follows it.
+- Leave gradient lengths and plate wells out of the sample time (SAMPLE-TIME-AUTO)
+- Spectrum list: keyboard copy, footer never overlaps, forced-colors edge
+- Validate three charge states and compute signed condensed Fukui indices
+- Read electron-ionisation records without a precursor (LIB-EI-READ)
+- tighter size cap for the hr .wasm module (no behaviour change).
+- Group external searches in the Draw context menu
+- Resolve Draw mass precision from the active analyzer and MS level
+- Finish the Cancel leftovers of the site (SITE-CANCEL-REST)
+- the app's page update no longer downloads the site's engine and reader modules.
+- the XIC lens shows only the trace and the scan line, with no integrated area.
+- Fold the spectrum lens toggles into the header menu on narrow touch headers
+- Show cosine beside entropy and drop precursor-only library candidates (LIB-CANDIDATES-COSINE)
+- Read the Thermo sequence file (.sld) into sequence/1 (SLD-READ-CORE)
+- the switch that shows or hides the MS2 flags is now in the spectrum header.
+- temperatures recorded in the instrument status log are rows under Instrument in the channel picker.
+- the mzML of a Thermo Stellar file writes the m/z of its filter with 4 decimals, and an LTQ Orbitrap `.raw` gets its mass resolving power.
+- Follow the active analyzer or choose mass precision in Draw
+- Add a direct Bond cuts button to the drawing toolbar
+- Navigate Draw menus one level at a time on touch screens
+- "Load method" no longer names one file type, and a loaded method that does not match the open sample shows a clear warning.
+- Refuse a scheduler call queued before its Flow session was retired (SITE-CANCEL-REST follow-up)
+- Keep variable substituent selection off the ring
+- Group the optional diagnostics with All / None and keep the examples out of the drop area (UI-DIAG-GROUPS)
+- the spectral libraries download is about three times smaller (30 MB instead of 105 MB); the search index is built on your computer after the download.
+- Organise Libraries into tabs and download a package from its row
+- Filter regulatory lists and control built-in contaminant lists
+- Copy formula, SMILES and InChIKey from the selected reference
+- Save the cascade figure as SVG on the site (lazy module)
+- Make the job signal exact (cancel, rename, Flow step)
+- the example files are grouped as LC low resolution, LC high resolution and GC, and a GC-MS example is now in the list.
+- Keep an earlier reopenable session when the new run's files are gone
+- Group Draw copy actions for molecules and selected fragments
+- Add method check: a method against a data file on the CLI
+- Cascade figure: keep a module load failure request-scoped, build it alone
+- Check every block of a dropped .mzlib before it replaces a library (MZLIB-SAFE-ADD)
+- Refuse library records with conflicting licence terms (LIB-LICENCE-GUARD)
+- Add mzlab-cli file sequence: the rows of a Thermo sequence file (SLD-SURFACES 1/3)
+- Fix the cancel race of index builds (APP-JOB-SIGNAL-RACES)
+- Fix collapsed About layout, diagnostic tooltips and desktop theme startup
+- State the source and licence of the HRMS example pair
+- Add editable reaction captions and calculated mass changes to Draw
+- Group MS² spectrum actions and show candidate formulas and reference losses
+- Run Draw mass labels with WASM and check visible menu siblings
+- Stabilize the drop area, loading status and restored toolbar from first paint
+- Read 0.99 draft mzML arrays by the width their bytes prove
+- Save the release library bundle only when every source built (LIB-PACK-PARTIAL)
+- Synchronize linked MS and UV spectra across detector traces
+- Keep exit 3 without an error document when a partial read answers to --out (LIB-DEFAULT-PICK)
+- Add library query checks engine: purity and isotope score (LIB-QUERY-CHECKS 1/3)
+- Retry a failed fetch of the optional-module manifest (FEAT-MANIFEST-RETRY)
+- App: the Method window shows the method recorded in the file (APP-METHOD-DOC)
+- Use the corresponding action icons for six command palette entries
+- Add an instrument row to the method check (LOAD-METHOD-GENERIC, step 1)
+- Ask the engine for the mass of each neutral loss (JS-MASS-CLEANUP 1/2)
+- Send a zero scan time as absent in spectrum match (LIB-RT-HINT, #5213)
+- Read library-check formulas and adducts with the common readers (FORMULA-READERS-ONE 1/n)
+- Distinguish spectral and detector actions in the menu and palette
+- LIB-PACK-SLIM-UI: index step text, noIndex error, needWasm rethrow
+- Save local notes for the selected spectral reference and export TSV or JSON
+- Example files tell one story: a line per set and an English README (EXAMPLES-STORY-TEXT)
+- Verify the active scan header and wait for the provisional index request
+- Refuse an overlong chromatography name instead of cutting it (LIB-RT-HINT, #5213)
+- Preserve menu checkbox states and limit Draw styles to its action rows
+- Adapt the virtual scan list to narrow sidebars and keyboard selection
+- Match library retention hints and provenance by id (LIB-RT-HINT, #5213)
+- Read only meta and m/z of stored feature files in alignment
+- Give the app the rows of a Thermo sequence file (SLD-SURFACES 2/3)
+- Refuse an oversize index sidecar before the folder import writes it (LIB-RT-HINT, #5213)
+- Send feature-worker inputs with one copy instead of three
+- XIC-MAP-LABEL-EDGE: no apex label in the map XIC for an apex outside the view
+- Keep the .raw stream read-ahead across a seek inside the window
+- Keep the rotating landing artwork visible within Files
+- Carry and turn landing artwork with a slow pointer and release it with a flick
+- Decide the libmatch/1 version rule (LIB-RT-HINT, #5213)
+- Keep file and folder actions inline above the sample table
+- Integrate menu: whole-run and method scopes, tails named
+- Write the isolation window of a version 66 ion trap MS2 from its reaction record (THERMO-IT-ISOLATION)
+- Read mz5 files with the minimal HDF5 reader (MZ5-READ)
+- Keep the MS² close button inside narrow tablet panels
+- Keep the sample row compact with wider tablet fonts
+- Restore batch integrations only on uniquely identified SIM and MRM traces
+
+### Fixed
+- undo and redo no longer pick up a half-finished baseline edit.
+- a half-finished baseline edit is no longer saved in the notebook.
+- the MCP server no longer hands an XML or binary file to the sample commands as a names list.
+- the Reopen last session button no longer hides itself because of the empty upload box.
+- Undo reverses "Integrate every peak shown" in one step on mixed panels.
+- Spectral libraries from MSnLib and GNPS are now grouped by compound, so a hit found in several libraries shows as one row.
+- a Thermo .raw file cut before its MS run header is refused even when another controller's header is also damaged.
+- a new version installed at close that fails during start-up is now rolled back more often.
+- a saved channel the files do not have no longer shows its internal id on the channel button.
+- in the docked library window a row is marked as selected only after its scan is shown.
+- an install made at close is guarded again when the first try to start the guard fails.
+- the high-contrast switch and the charts follow a change of the system's contrast setting while the page is open.
+- the toolbar and header stay above the panels when you scroll, so the integration tools remain reachable.
+- the parameters of a scan header and the MSn experiments list now fit their content: numbers are no longer broken, and the RT range is always whole.
+- pressing Space on the MS² flags switch toggles it and no longer starts the scan playback.
+- a `.raw` file cut before its MS run header reports the truncation even when another run header is unreadable.
+- `mzlab-cli lib default` edge cases.
+- the app icon shows the error state when an index build, a Flow run or a feature run fails, and no stale progress after an alignment.
+- "Reopen last session" names a file that was deleted before the app closed, and no longer offers files unpacked from a ZIP.
+- `mzlab-cli lib default` memory use on large GC files.
+- "Reopen last session" reopens an Agilent or Bruker `.D` folder as a dataset.
+- Thermo `.raw` of format versions 50, 60 and 62 open and convert like msconvert. - Fixed: a sparse ion-trap scan under 100 bytes keeps its peaks. - Added: a `.raw` of an unverified version is read with the nearest layout when the file bears it out, with a warning.
+- the warning about a method that does not match the open data now also appears when the method is added after the data.
+- the header buttons of a spectrum no longer jump when the time or the NL changes.
+
+## [1.2.0] - 2026-12-16
+
+### Added
+- `sample roles` command that suggests blank, QC and wash roles from sample names.
+- type `spectrum 4.2`, `map 250-400` or `zoom rt 3-5` in the search box.
+- the internal TIFF writer for figure export validation.
+- export regression checks for signed spectrum data on desktop and tablet.
+- hydrates, isotopes, bracketed charges and free adduct notation in formulas.
+- support for multiple UV channels, multiple pressure/analog channels, and 0-MS UV-only/analog-only Thermo `.raw` files across reader, channels, mzML conversion, and CLI.
+- integrate only the selected range from the integration menu.
+- marking the typed m/z point on the Kendrick plot when opening Statistics from search (`kmd CF2 412.9664`), with axis range expansion, keyboard focusability, accessible label/note, and clear action.
+- Amplify region now works on chromatograms, XIC and MRM traces to read a small late peak next to a big one.
+- the search box reads a SMILES and a formula with a free adduct such as `[2M+Na]+`.
+- `mzlab trace cascade --figure` saves the cascade as SVG (or PNG).
+- The MassBank library packages now include about 20,000 more spectra (environmental contaminants and transformation products) from the BfG, with their licence and source named.
+- suggested blank, QC and wash roles from file-name words in many languages, with the word marked and one-step undo.
+- a GC-MS example file (hydrocarbons, EI).
+- the mirror of the library search can label the losses from the precursor, be enlarged, be saved as PNG or SVG with its scores, and copy the chosen candidate as a row.
+- `mzlab-cli lib default`.
+- semi-quantitative concentration estimates from your own standards, with a 90 % interval (`quant semi`, step `quant.semi_estimate`).
+- MS2 peak formulas and neutral losses against any reference peak in the engine and the command line (the panel comes next).
+- library search for spectra without a precursor (GC-MS, electron ionisation), by fragments and retention index, in the site, the app and the command line.
+- the free GC-MS (EI) spectra of MassBank as a library package.
+- mzData files, and mzML files named `.xml`, now open.
+- SCIEX `.wiff.scan` blocks of an unverified version open with the nearest layout when the file bears it out, with a warning.
+- mzMLb files can be opened.
+
 ### Changed
 - the official title of mzLab is now «mzLab: an open-source platform for mass spectrometry data analysis» in the citation (`CITATION.cff`, BibTeX, the About box, the manual and the Zenodo metadata). The concept DOI 10.5281/zenodo.24946752 does not change.
+- Restore spectrum layouts and keep keyboard selection visible in narrow panels
+- Library tab: precursor purity and isotope badge from raw ms2 checks (LIB-QUERY-CHECKS)
+- Show the base-peak m/z in the BPC hover and add trace chrom --with-mz (BPC-HOVER-MZ-UI)
+- the Add buttons in the top bar are text only, and Back, Forward and Close all come first.
+- Noise region per integration with scans, estimator and warnings (INT-NOISE, part 1)
+- the Libraries tab search now runs in the shared multi-library engine, with `spectrum match` in the CLI and an app `libmatch` op giving the same bytes.
+- Write ENDPTS variable attachments in MOL and SDF export
+- Compare bar for an edited integration with Apply, Esc and Restore auto (INT-EDIT)
+- the scan table keeps the time range of a combined spectrum; indexes are built again once.
+- Show the Backspace key in the whole-view button tooltips (BUTTON-TIP-KEYS 3)
+- Reject missing trace coordinates before computing peak areas and noise
+- Show job progress on the app icon and signal once when a long batch ends (APP-JOB-DONE-SIGNAL)
+- Capture bounded centroid sticks and numeric labels from the live spectrum
+- Encode bounded vector figure scenes as single-page PDF
+- Say where an export went in the app, with Show in folder (APP-SAVE-FEEDBACK)
+- the Libraries tab shows the version and SHA-256 of each library.
+- Job signal follow-up: error kept until focus, failed samples, cancel only when something stopped
+- Keep the keyboard-focus tooltip when focusing scrolls the page
+- Write the citation metadata in the SVGs of the engine (RUST-IMAGE-META)
+- Let the empty file drop area fill the workspace and shrink above the sample table
+- Exit 3 and a partial key for reading commands on a cut file (CLI-PARTIAL-EXIT)
+- Survey which areas lose work on quit (APP-QUIT-RESULTS, part 1)
+- Preserve the rendered spectrum colors and label size in figure capture
+- Report the trace and point index for invalid integration input
+- Share one unsaved-work registry; Draw is the first entry (APP-QUIT-RESULTS, part 2)
+- Add a page of what is validated (VALIDATION-STATUS)
+- Build the read-report/1 object in the engine (READ-REPORT-ONE 1/3)
+- Show the retention time difference of a library candidate (LIB-RT-HINT)
+- Report the anchors of the RT correction and warn when it is off (RT-WARP-REPORT)
+- Export a frozen PDF scene through the CLI and WASM with identical bytes
+- Open spectrum display settings from the unit-resolution context menu
+- Keep spectrum averages inside the selected time window when scans are missing
+- Keep spectrum menu focus after Reset and use the visible Add control on touch
+- Separate file and folder targets and exercise folded touch controls
+- Keep sample actions clear of the Role dropdown on touchscreens
+- Export the GNPS feature-based networking files (FBMN-BUNDLE)
+- App follows the system's contrast and motion; window buttons named and reachable (APP-A11Y-OS-FOLLOW)
+- Read big-endian arrays of the pre-1.0 mzML drafts
+- the pointer pushes the objects on the home screen more clearly, in proportion to its speed.
+- Reopen last session button on the start page (APP-RESUME-SESSION)
+- Refuse a Thermo .raw cut before its MS run header instead of opening it as 0-MS
+- Swap big-endian draft arrays in chunked chromatogram reads
+- the hover text of the MS² flags on a spectrum is now one short line.
+- Export frozen SVG scenes through CLI and WASM with identical bytes
+- Collision-energy envelope in the library mirror (LIB-CE-ENVELOPE)
+- Taper panel and file accents around the 6 px corners and keep them visible on scroll
+- the XIC lens shows a peak as a faint tint with its baseline, and no longer marks noise bumps of one or two scans or tiny specks.
+- Show common formats under Drop files here and group the example files
+- double click on an axis resets that axis only.
+- Spectrum panel: Plot and List as independent switches, linked peak and row
+- Mark the isolated peak on the MS2, not the trailer's ion
+- Keep charts from showing through rounded toolbar corners while scrolling
+- Keep empty spectrum averages distinct from point lookups in search
+- Organize About, move tours and feedback out of Settings, and show the mzLab citation
+- the marked row of the spectrum peak list is a full box, the footer is one line, Rel. (%) sorts, and a click copies a value or the row.
+- the official title of mzLab in the citation is now «mzLab: an open-source platform for mass spectrometry data analysis».
+- double tap on a map axis puts back that axis only; a small peak in a zoomed map XIC keeps its tint.
+- DDA Full Scan flags no longer overlap, and the MS2 panel opens on the first precursor of the scan and follows it.
+- Leave gradient lengths and plate wells out of the sample time (SAMPLE-TIME-AUTO)
+- Spectrum list: keyboard copy, footer never overlaps, forced-colors edge
+- Validate three charge states and compute signed condensed Fukui indices
+- Read electron-ionisation records without a precursor (LIB-EI-READ)
+- tighter size cap for the hr .wasm module (no behaviour change).
+- Group external searches in the Draw context menu
+- Resolve Draw mass precision from the active analyzer and MS level
+- Finish the Cancel leftovers of the site (SITE-CANCEL-REST)
+- the app's page update no longer downloads the site's engine and reader modules.
+- the XIC lens shows only the trace and the scan line, with no integrated area.
+- Fold the spectrum lens toggles into the header menu on narrow touch headers
+- Show cosine beside entropy and drop precursor-only library candidates (LIB-CANDIDATES-COSINE)
+- Read the Thermo sequence file (.sld) into sequence/1 (SLD-READ-CORE)
+- the switch that shows or hides the MS2 flags is now in the spectrum header.
+- temperatures recorded in the instrument status log are rows under Instrument in the channel picker.
+- the mzML of a Thermo Stellar file writes the m/z of its filter with 4 decimals, and an LTQ Orbitrap `.raw` gets its mass resolving power.
+- Follow the active analyzer or choose mass precision in Draw
+- Add a direct Bond cuts button to the drawing toolbar
+- Navigate Draw menus one level at a time on touch screens
+- "Load method" no longer names one file type, and a loaded method that does not match the open sample shows a clear warning.
+- Refuse a scheduler call queued before its Flow session was retired (SITE-CANCEL-REST follow-up)
+- Keep variable substituent selection off the ring
+- Group the optional diagnostics with All / None and keep the examples out of the drop area (UI-DIAG-GROUPS)
+- the spectral libraries download is about three times smaller (30 MB instead of 105 MB); the search index is built on your computer after the download.
+- Organise Libraries into tabs and download a package from its row
+- Filter regulatory lists and control built-in contaminant lists
+- Copy formula, SMILES and InChIKey from the selected reference
+- Save the cascade figure as SVG on the site (lazy module)
+- Make the job signal exact (cancel, rename, Flow step)
+- the example files are grouped as LC low resolution, LC high resolution and GC, and a GC-MS example is now in the list.
+- Keep an earlier reopenable session when the new run's files are gone
+- Group Draw copy actions for molecules and selected fragments
+- Add method check: a method against a data file on the CLI
+- Cascade figure: keep a module load failure request-scoped, build it alone
+- Check every block of a dropped .mzlib before it replaces a library (MZLIB-SAFE-ADD)
+- Refuse library records with conflicting licence terms (LIB-LICENCE-GUARD)
+- Add mzlab-cli file sequence: the rows of a Thermo sequence file (SLD-SURFACES 1/3)
+- Fix the cancel race of index builds (APP-JOB-SIGNAL-RACES)
+- Fix collapsed About layout, diagnostic tooltips and desktop theme startup
+- State the source and licence of the HRMS example pair
+- Add editable reaction captions and calculated mass changes to Draw
+- Group MS² spectrum actions and show candidate formulas and reference losses
+- Run Draw mass labels with WASM and check visible menu siblings
+- Stabilize the drop area, loading status and restored toolbar from first paint
+- Read 0.99 draft mzML arrays by the width their bytes prove
+- Save the release library bundle only when every source built (LIB-PACK-PARTIAL)
+- Synchronize linked MS and UV spectra across detector traces
+- Keep exit 3 without an error document when a partial read answers to --out (LIB-DEFAULT-PICK)
+- Add library query checks engine: purity and isotope score (LIB-QUERY-CHECKS 1/3)
+- Retry a failed fetch of the optional-module manifest (FEAT-MANIFEST-RETRY)
+- App: the Method window shows the method recorded in the file (APP-METHOD-DOC)
+- Use the corresponding action icons for six command palette entries
+- Add an instrument row to the method check (LOAD-METHOD-GENERIC, step 1)
+- Ask the engine for the mass of each neutral loss (JS-MASS-CLEANUP 1/2)
+- Send a zero scan time as absent in spectrum match (LIB-RT-HINT, #5213)
+- Read library-check formulas and adducts with the common readers (FORMULA-READERS-ONE 1/n)
+- Distinguish spectral and detector actions in the menu and palette
+- LIB-PACK-SLIM-UI: index step text, noIndex error, needWasm rethrow
+- Save local notes for the selected spectral reference and export TSV or JSON
+- Example files tell one story: a line per set and an English README (EXAMPLES-STORY-TEXT)
+- Verify the active scan header and wait for the provisional index request
+- Refuse an overlong chromatography name instead of cutting it (LIB-RT-HINT, #5213)
+- Preserve menu checkbox states and limit Draw styles to its action rows
+- Adapt the virtual scan list to narrow sidebars and keyboard selection
+- Match library retention hints and provenance by id (LIB-RT-HINT, #5213)
+- Read only meta and m/z of stored feature files in alignment
+- Give the app the rows of a Thermo sequence file (SLD-SURFACES 2/3)
+- Refuse an oversize index sidecar before the folder import writes it (LIB-RT-HINT, #5213)
+- Send feature-worker inputs with one copy instead of three
+- XIC-MAP-LABEL-EDGE: no apex label in the map XIC for an apex outside the view
+- Keep the .raw stream read-ahead across a seek inside the window
+- Keep the rotating landing artwork visible within Files
+- Carry and turn landing artwork with a slow pointer and release it with a flick
+- Decide the libmatch/1 version rule (LIB-RT-HINT, #5213)
+- Keep file and folder actions inline above the sample table
+- Integrate menu: whole-run and method scopes, tails named
+- Write the isolation window of a version 66 ion trap MS2 from its reaction record (THERMO-IT-ISOLATION)
+- Read mz5 files with the minimal HDF5 reader (MZ5-READ)
+- Keep the MS² close button inside narrow tablet panels
+- Keep the sample row compact with wider tablet fonts
+- Restore batch integrations only on uniquely identified SIM and MRM traces
+
+### Fixed
+- undo and redo no longer pick up a half-finished baseline edit.
+- a half-finished baseline edit is no longer saved in the notebook.
+- the MCP server no longer hands an XML or binary file to the sample commands as a names list.
+- the Reopen last session button no longer hides itself because of the empty upload box.
+- Undo reverses "Integrate every peak shown" in one step on mixed panels.
+- Spectral libraries from MSnLib and GNPS are now grouped by compound, so a hit found in several libraries shows as one row.
+- a Thermo .raw file cut before its MS run header is refused even when another controller's header is also damaged.
+- a new version installed at close that fails during start-up is now rolled back more often.
+- a saved channel the files do not have no longer shows its internal id on the channel button.
+- in the docked library window a row is marked as selected only after its scan is shown.
+- an install made at close is guarded again when the first try to start the guard fails.
+- the high-contrast switch and the charts follow a change of the system's contrast setting while the page is open.
+- the toolbar and header stay above the panels when you scroll, so the integration tools remain reachable.
+- the parameters of a scan header and the MSn experiments list now fit their content: numbers are no longer broken, and the RT range is always whole.
+- pressing Space on the MS² flags switch toggles it and no longer starts the scan playback.
+- a `.raw` file cut before its MS run header reports the truncation even when another run header is unreadable.
+- `mzlab-cli lib default` edge cases.
+- the app icon shows the error state when an index build, a Flow run or a feature run fails, and no stale progress after an alignment.
+- "Reopen last session" names a file that was deleted before the app closed, and no longer offers files unpacked from a ZIP.
+- `mzlab-cli lib default` memory use on large GC files.
+- "Reopen last session" reopens an Agilent or Bruker `.D` folder as a dataset.
+- Thermo `.raw` of format versions 50, 60 and 62 open and convert like msconvert. - Fixed: a sparse ion-trap scan under 100 bytes keeps its peaks. - Added: a `.raw` of an unverified version is read with the nearest layout when the file bears it out, with a warning.
+- the warning about a method that does not match the open data now also appears when the method is added after the data.
+- the header buttons of a spectrum no longer jump when the time or the NL changes.
 
 ## [1.1.0] - 2026-12-15
 

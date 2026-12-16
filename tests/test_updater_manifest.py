@@ -14,13 +14,13 @@ def _dist(tmp: Path, which: list[str]) -> Path:
 
 
 def test_every_platform_points_at_its_release_file(tmp_path, capsys):
-    v = "1.2.0"
+    v = "2.5.0"
     names = [f"mzLab-{v}-Mac.app.tar.gz", f"mzLab-{v}-Windows.exe", f"mzLab-{v}-Linux.AppImage", f"mzLab-{v}-Windows-ARM64.exe"]
     _dist(tmp_path, names)
-    assert um.main(["--tag", "v1.2.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 0
+    assert um.main(["--tag", "v2.5.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 0
     m = json.loads(capsys.readouterr().out)
     assert m["version"] == v and m["pub_date"].endswith("Z")
-    base = "https://github.com/o/r/releases/download/v1.2.0/"
+    base = "https://github.com/o/r/releases/download/v2.5.0/"
     assert m["platforms"]["darwin-aarch64"] == m["platforms"]["darwin-x86_64"] == {"url": base + names[0], "signature": f"sig-of-{names[0]}"}
     assert m["platforms"]["windows-x86_64"]["url"] == base + names[1]
     assert m["platforms"]["linux-x86_64"]["signature"] == f"sig-of-{names[2]}"
@@ -29,12 +29,12 @@ def test_every_platform_points_at_its_release_file(tmp_path, capsys):
 
 
 def test_no_signature_means_no_manifest(tmp_path):
-    assert um.main(["--tag", "v1.2.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 3
+    assert um.main(["--tag", "v2.5.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 3
 
 
 def test_some_signatures_missing_is_an_error(tmp_path, capsys):
-    _dist(tmp_path, ["mzLab-1.2.0-Windows.exe"])
-    assert um.main(["--tag", "v1.2.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 1
+    _dist(tmp_path, ["mzLab-2.5.0-Windows.exe"])
+    assert um.main(["--tag", "v2.5.0", "--repo", "o/r", "--dist", str(tmp_path)]) == 1
     assert "darwin-aarch64" in capsys.readouterr().err
 
 
