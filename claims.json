@@ -139,6 +139,17 @@
     ],
     "seen": 1797413417
   },
+  "RAW-OPEN-AUDIT": {
+    "branch": "claude/project-thread-xbev1o",
+    "created": 1797418253,
+    "expires": 1797432653,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-speed-raw.md"
+    ],
+    "seen": 1797418253
+  },
   "RAW-PEAK-MEMORY": {
     "branch": "claude/raw-peak-memory",
     "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
