@@ -7,10 +7,10 @@ I18N.add("en", {
   "fondo.poly.order": "Order",
   "fondo.poly.order.title": "Degree of the polynomial, 1 to 8. A higher degree follows a bending baseline more closely.",
   "fondo.poly.below": "% below",
-  "fondo.poly.below.title": "Share of the points that stay under the curve, 0 to 100. A small share keeps the curve under the peaks.",
+  "fondo.poly.below.title": "Share of points kept under the curve, 0 to 100.",
   "fondo.poly.tol": "Tolerance",
-  "fondo.poly.tol.title": "The fit stops when the curve changes by less than this relative amount. Must be above zero.",
+  "fondo.poly.tol.title": "The fit stops when the curve changes less than this. Above zero.",
   "fondo.poly.show": "Show fit",
-  "fondo.poly.show.title": "Keep the raw trace and draw the fitted line over it, instead of subtracting it.",
+  "fondo.poly.show.title": "Keep the raw trace and draw the fitted line over it.",
   "fondo.poly.text": "Polynomial baseline (order {order}, {below} % of the points below, tolerance {tol})"
 });
