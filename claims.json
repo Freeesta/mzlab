@@ -79,21 +79,6 @@
     ],
     "seen": 1797419757
   },
-  "FIGURE-TIFF-BROWSER-PROBE": {
-    "branch": "codex/figure-tiff-browser-probe",
-    "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
-    "created": 1797418857,
-    "expires": 1797447657,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-tiff-browser.md",
-      "docs/agenti/index/figure-formats.md",
-      "docs/agenti/index/figure-tiff-browser.md",
-      "tools/figure_tiff_browser_probe.py"
-    ],
-    "seen": 1797418857
-  },
   "GUIDE-NO-POINTER": {
     "branch": "claude/guide-no-pointer-word",
     "checkout": "13b043461f4e47409ef2a032a1165a26",
