@@ -57,6 +57,7 @@
   },
   "LIB-REVIEW-UI": {
     "branch": "codex/lib-review-ui",
+    "checkout": "6fb2e8b264dd4742ac91ff87cecb5690",
     "created": 1797394989,
     "expires": 1797423789,
     "lease": 28800,
