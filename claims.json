@@ -93,6 +93,23 @@
     ],
     "seen": 1797378560
   },
+  "MS2-ANNOT-REVIEW": {
+    "branch": "claude/ms2-annot-review-2",
+    "created": 1797390153,
+    "expires": 1797418953,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mcp/tools.rs",
+      "crates/mzlab-cli/tests/ms2annot_core.rs",
+      "crates/mzlab-core/src/composition/annot.rs",
+      "crates/mzlab-core/src/composition/annot_route.rs",
+      "docs/agenti/ms2-annotate.md",
+      "docs/studies/MS2_MENU_STUDY.md",
+      "tests/dati/ms2_annot.json"
+    ],
+    "seen": 1797390153
+  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
