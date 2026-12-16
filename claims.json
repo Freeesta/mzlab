@@ -30,6 +30,7 @@
   },
   "CHANNEL-LOG-SERIES-SYNC": {
     "branch": "claude/channel-log-series-sync",
+    "checkout": "1fbdec9860ce4e61815aafa7778fa735",
     "created": 1797416605,
     "expires": 1797445405,
     "lease": 28800,
