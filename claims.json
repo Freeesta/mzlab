@@ -1,18 +1,4 @@
 {
-  "5528": {
-    "branch": "claude/wasm-agilent-parity",
-    "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
-    "created": 1797417404,
-    "expires": 1797431804,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/agilent/reader.rs",
-      "crates/mzlab-core/tests/agilent_same_mzml.rs",
-      "crates/mzlab-lettori/tests/agilent_same_mzml.rs"
-    ],
-    "seen": 1797417404
-  },
   "5583": {
     "branch": "claude/offer-form-simple",
     "checkout": "db465a54f8aa4ee9b9f8138e42a23b26",
