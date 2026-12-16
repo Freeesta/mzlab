@@ -255,11 +255,15 @@ pub fn scan_metadata_with(
                 reaction,
                 params.as_ref().and_then(|p| p.isolation_target_mz()),
             );
-            let iw = params.as_ref().and_then(|p| p.isolation_width_mz());
-            let in_reaction = raw.version >= 66;
-            // version 66 and later: the width of a plain MS2 is in the reaction record (ion traps have none in the trailer)
+            // an older file's plain MS2 without a width of its own: the method's (msconvert's window is half of it on each side)
             let single = event
                 .is_some_and(|e| e.reactions.iter().filter(|r| r.precursor_mz > 0.0).count() == 1);
+            let iw = params
+                .as_ref()
+                .and_then(|p| p.isolation_width_mz())
+                .or(raw.method_ms2_width.filter(|_| single && level == Some(2)));
+            let in_reaction = raw.version >= 66;
+            // version 66 and later: the width of a plain MS2 is in the reaction record (ion traps have none in the trailer)
             let iw_shown = iw.or_else(|| {
                 reaction
                     .map(|r| r.unknown_double)
