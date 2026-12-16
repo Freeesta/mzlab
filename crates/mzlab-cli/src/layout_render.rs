@@ -324,14 +324,13 @@ pub fn run(args: Vec<String>) -> Outcome {
     match render(&j) {
         Ok((t, ok)) => {
             let t = t + "\n";
-            if let (false, Some(out)) = (j.dry, &j.out) {
-                if let Err(e) = std::fs::create_dir_all(out)
+            if let (false, Some(out)) = (j.dry, &j.out)
+                && let Err(e) = std::fs::create_dir_all(out)
                     .and_then(|_| std::fs::write(out.join("render.json"), &t))
-                {
-                    return Outcome::fail_error(
-                        &Error::new("err.cli.out").with("path", format!("{}: {e}", out.display())),
-                    );
-                }
+            {
+                return Outcome::fail_error(
+                    &Error::new("err.cli.out").with("path", format!("{}: {e}", out.display())),
+                );
             }
             let mut o = Outcome::ok(t.into_bytes());
             if !ok {
