@@ -16,29 +16,6 @@
     ],
     "seen": 1797441084
   },
-  "DASH-FREE-TRACES": {
-    "branch": "claude/no-dashed-traces",
-    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
-    "created": 1797441794,
-    "expires": 1797470594,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/transitions.md",
-      "mzlab/web/canali.js",
-      "mzlab/web/dad-mrm.js",
-      "mzlab/web/gradiente.js",
-      "mzlab/web/grafici.js",
-      "mzlab/web/origine.js",
-      "mzlab/web/sim-ui.js",
-      "mzlab/web/uv-spettro.js",
-      "tests_e2e/e2e_sim_ui.py",
-      "tests_e2e/e2e_trace_key.py",
-      "tests_e2e/e2e_trace_key_panels.py",
-      "tests_e2e/e2e_zoom_y_denso.py"
-    ],
-    "seen": 1797441794
-  },
   "DRAW-MENU-INPUT": {
     "branch": "claude/draw-menu-input",
     "checkout": "b032ad5b58a14f7ba2b79e8dbc4c37e1",
