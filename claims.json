@@ -109,6 +109,22 @@
     ],
     "seen": 1797424793
   },
+  "SCALE-FIX-VALUE": {
+    "branch": "claude/scale-fix-value",
+    "created": 1797425297,
+    "expires": 1797439697,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/commands.js",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/scala-valore.js",
+      "tests_e2e/e2e_scala_valore.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797425297
+  },
   "SPEC-STYLE-PICK": {
     "branch": "claude/spec-style-pick",
     "created": 1797424300,
