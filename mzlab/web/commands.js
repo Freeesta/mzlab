@@ -47,6 +47,8 @@ const COMMANDS_TAB = [
   { id: "map.marks", name: "history.marks", module: "mappa.js", where: ["mappa.js", "mappa-tabella.js"], fields: [], params: "add, move, delete, note, reference of a mark", key: "", merge: "a drag is one step", undo: "command" },
   { id: "files.view", name: "history.fields", module: "lista-file.js", where: ["lista-file.js", "lista-file-menu.js", "explore.js"], fields: [], params: "visibility, name, colour, group, order of a file", key: "", merge: "", undo: "command" },
   { id: "samples.meta", name: "history.fields", module: "samples-table.js", where: ["samples-table.js", "qaqc.js"], fields: [], params: "type, replicate, concentration, unit, time; TSV import", key: "", merge: "", undo: "command" },
+  { id: "peaks.modeAll", name: "history.int", module: "area-copia.js", where: ["area-copia.js"], fields: [],
+    params: "automatic integration tool on or off in every chromatogram panel", key: "", merge: "", undo: "command" },
   { id: "peaks.settings", name: "history.fields", module: "picchi.js", where: ["picchi.js", "integrazioni-manuali.js", "integra-parametri.js"], fields: [], params: "peak-finding parameters, options of the integration table", key: "", merge: "", undo: "command" },
   { id: "app.settings", name: "history.fields", module: "settings.js", where: ["settings.js"], fields: [], params: "theme, palette, font, contrast, motion, side by side, tolerance and decimals of the high resolution (the language reloads the page and is not undone)", key: "", merge: "", undo: "command" },
   { id: "flow.plan", name: "history.fields", module: "flow-shell.js", where: ["flow-shell.js", "flow-form.js"], fields: [], params: "steps and parameters of the plan", key: "Ctrl+Z, Ctrl+Y", merge: "one entry per change", undo: "flow" },
