@@ -29,20 +29,6 @@
     ],
     "seen": 1797393202
   },
-  "INT-BATCH-MEASURE": {
-    "branch": "codex/int-batch-measure",
-    "checkout": "4ef12ea93d424f798fd88561f4565d52",
-    "created": 1797395939,
-    "expires": 1797424739,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch-measure.js",
-      "tests_e2e/e2e_integra_batch_measure.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797395939
-  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
