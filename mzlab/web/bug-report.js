@@ -88,6 +88,7 @@ async function raccogli(kind) {
       const det = document.createElement("details"), sum = document.createElement("summary"), gcb = document.createElement("input"), nm = document.createElement("span"), body = document.createElement("div");
       det.className = "bg-g"; gcb.type = "checkbox"; gcb.dataset.g = g.id; nm.textContent = t(/** @type {any} */ (GNAMES)[g.id]); gcb.setAttribute("aria-label", nm.textContent); gcb.title = t("bug.grp.tip");
       gcb.addEventListener("change", () => set(g.fields.map(fl => fl.key), gcb.checked));
+      sum.title = t("bug.info.tip");
       sum.append(gcb, nm); det.append(sum, body); box.append(det); boxes.set(g.id, gcb); into = body;
     }
     for (const fl of g.fields) {
