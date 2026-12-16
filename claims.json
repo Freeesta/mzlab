@@ -169,6 +169,7 @@
   },
   "MENU-PANEL-KIND": {
     "branch": "claude/panel-kind",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797426511,
     "expires": 1797440911,
     "lease": 14400,
