@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 
 use mzlab_core::error::{Error, Result};
+use mzlab_core::idxread::ReadAt;
 use mzlab_core::numarray::ZSTD_ACCESSIONS;
 use mzlab_core::numpress;
 use mzlab_core::readers::Limits;
@@ -51,6 +52,11 @@ fn group<'a>(head: &'a str, id: &str) -> &'a str {
         }
     }
     ""
+}
+
+/// Arrays kept outside the XML (the datasets of an mzMLb): `fill` gives the fragment of one spectrum or chromatogram its arrays inline, as plain base64.
+pub trait Externals {
+    fn fill(&mut self, xml: Vec<u8>) -> Result<Vec<u8>>;
 }
 
 /// `xml` with each `referenceableParamGroupRef` replaced by the terms of its group in `head`, where it stands (as `spechead` replays it; an unknown one adds nothing).
@@ -247,6 +253,25 @@ fn swap_compression(
         out.push_str(&b[bin_f..]);
     }
     out
+}
+
+/// Yes when the last bytes of the file are its closing tag (`</indexedmzML>` or `</mzML>`).
+pub(super) fn closed(data: &mut dyn ReadAt, dim: u64) -> bool {
+    let n = dim.min(64);
+    let mut tail = vec![0u8; n as usize];
+    if data.read_at(dim - n, &mut tail).is_err() {
+        return false;
+    }
+    let tail = tail.trim_ascii_end();
+    tail.ends_with(b"</indexedmzML>") || tail.ends_with(b"</mzML>")
+}
+
+/// The `<mzML ...>` start tag of a header when it names a `version` (the drafts before 1.0 have big-endian arrays); empty otherwise.
+pub(super) fn root_tag(head: &str) -> &str {
+    head.find("<mzML")
+        .and_then(|a| head[a..].find('>').map(|e| &head[a..a + e + 1]))
+        .filter(|t| t.contains("version="))
+        .unwrap_or("")
 }
 
 #[cfg(test)]
