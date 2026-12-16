@@ -144,25 +144,6 @@
     ],
     "seen": 1797421698
   },
-  "UI-LANDING-FORMATS": {
-    "branch": "codex/landing-formats",
-    "checkout": "a09b2817059b407baca164186f511948",
-    "created": 1797418532,
-    "expires": 1797447332,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-files-panel.css",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/index.html",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_carico_pulizia.py",
-      "tests_e2e/e2e_inglese_caricamento.py",
-      "tests_e2e/e2e_primo_disegno.py",
-      "tests_e2e/e2e_sample_compact.py"
-    ],
-    "seen": 1797418532
-  },
   "UI-PHONE-LANG": {
     "branch": "codex/phone-landscape",
     "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
