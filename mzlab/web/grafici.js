@@ -363,8 +363,7 @@ async function drawLines(p) {
   p._a = { x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph * (ymax - ymin) };
   const frame = p._a, trace = sr[0], source = E.files[trace.k], eligible = plainChrom(p, frame);
   const withFondo = sr.some(s => s.cf);
-  if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp);
-  if (!stk && !cas) FONDOPOLY.drawFit(g, sr, X, Y, U, x0, x1v);
+  if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp); if (!stk && !cas) FONDOPOLY.drawFit(g, sr, X, Y, U, x0, x1v);
   if (ibOf(p) && !p._exp) {                                    // grey band(s) of the internal blank, always visible
     const ib = ibOf(p), bands = [ib.a].concat(ib.mode === "line" && ib.b ? [ib.b] : []);      // the text of the blank is a chip outside the plot (ibkLegend), never drawn over the trace
     g.fillStyle = "rgba(120,120,120,.22)"; bands.forEach(b => { const xa = Math.max(X(b[0]), M.l), xb = Math.min(X(b[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }); if (ib.flat) FONDOP.drawGrip(g, ib, X, W);

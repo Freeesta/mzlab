@@ -27,24 +27,25 @@ const FONDOPOLY = (() => {
   }
   /** One field changed: one undo step, then redraw. @param {any} p @param {string} k @param {number} v */
   function set(p, k, v) { pushFields(p, "history.background"); p.fondo = { ...p.fondo, ...fields({ ...p.fondo, [k]: v }) }; draw(p); uiSave(); }
-  /** Number input of the chip; data-num makes the field refuse a value out of range with a message (campi.js), so only a valid value reaches the state. @param {string} k @param {number} v @param {string} step @param {string} lo @param {string} hi */
-  const num = (k, v, step, lo, hi) => `<input type="number" data-ib="${k}" data-num="${k === "po" ? "i" : k === "pt" ? ">0" : "0:100"}" value="${v}" step="${step}" min="${lo}"${hi ? ` max="${hi}"` : ""} style="width:${k === "pt" ? 6.4 : 4.6}em">`;
-  /** The chip above the plot: sentence, three fields, «show fit», remove. @param {any} p @param {HTMLElement} h where the chip goes (command bar of the panel) */
-  function mount(p, h) {
-    const fo = p.fondo, t = (/** @type {string} */ k) => I18N.t(k), lab = (/** @type {string} */ tk, /** @type {string} */ x) => `<label title="${EH(t(tk))}">${x}</label>`;
+  /** Number input of the chip; data-num makes the field refuse a value out of range with a message (campi.js), so only a valid value reaches the state. @param {string} k @param {number} v @param {string} step @param {number} lo @param {number | null} hi */
+  const num = (k, v, step, lo, hi) => raw(h`<input type="number" data-ib="${k}" data-num="${k === "po" ? "i" : k === "pt" ? ">0" : "0:100"}" value="${v}" step="${step}" min="${lo}" ${hi == null ? "" : raw(`max="${hi}"`)} style="width:${k === "pt" ? 6.4 : 4.6}em">`);
+  /** A label with a tooltip around its content. @param {string} tk @param {any} x */
+  const lab = (tk, x) => raw(h`<label title="${I18N.t(tk)}">${x}</label>`);
+  /** The chip above the plot: sentence, three fields, «show fit», remove. @param {any} p @param {HTMLElement} h0 where the chip goes (command bar of the panel) */
+  function mount(p, h0) {
+    const fo = p.fondo, t = (/** @type {string} */ k) => I18N.t(k);
     const chip = document.createElement("span"); chip.className = "ibk ibkp"; chip.setAttribute("role", "group"); chip.setAttribute("aria-label", t("fondo.poly.aria"));
-    chip.innerHTML = `${t("fondo.poly.chip")} ` + lab("fondo.poly.order.title", `${t("fondo.poly.order")} ${num("po", fo.order, "1", String(LIM.order[0]), String(LIM.order[1]))}`) + " "
-      + lab("fondo.poly.below.title", `${num("pb", fo.below, "1", String(LIM.below[0]), String(LIM.below[1]))} ${t("fondo.poly.below")}`) + " "
-      + lab("fondo.poly.tol.title", `${t("fondo.poly.tol")} ${num("pt", fo.tol, "any", "0", "")}`) + " "
-      + lab("fondo.poly.show.title", `<input type="checkbox" data-ib="ps" ${fo.show ? "checked" : ""}> ${t("fondo.poly.show")}`)
-      + ` <button type="button" data-ib="off" title="${EH(t("ibk.off.title"))}">${t("ibk.off")}</button>`;
+    chip.innerHTML = h`${raw(t("fondo.poly.chip"))} ${lab("fondo.poly.order.title", raw(h`${t("fondo.poly.order")} ${num("po", fo.order, "1", LIM.order[0], LIM.order[1])}`))} `
+      + h`${lab("fondo.poly.below.title", raw(h`${num("pb", fo.below, "1", LIM.below[0], LIM.below[1])} ${t("fondo.poly.below")}`))} `
+      + h`${lab("fondo.poly.tol.title", raw(h`${t("fondo.poly.tol")} ${num("pt", fo.tol, "any", 0, null)}`))} `
+      + h`${lab("fondo.poly.show.title", raw(h`<input type="checkbox" data-ib="ps" ${fo.show ? "checked" : ""}> ${t("fondo.poly.show")}`))} <button type="button" data-ib="off" title="${t("ibk.off.title")}">${t("ibk.off")}</button>`;
     const q = (/** @type {string} */ o) => /** @type {HTMLInputElement} */ (chip.querySelector(`[data-ib=${o}]`));
     q("po").onchange = e => set(p, "order", +(/** @type {HTMLInputElement} */ (e.target)).value);
     q("pb").onchange = e => set(p, "below", +(/** @type {HTMLInputElement} */ (e.target)).value);
     q("pt").onchange = e => set(p, "tol", +(/** @type {HTMLInputElement} */ (e.target)).value);
     q("ps").onchange = e => { pushFields(p, "history.background"); p.fondo = { ...fo, show: (/** @type {HTMLInputElement} */ (e.target)).checked }; draw(p); uiSave(); };
     q("off").onclick = () => setFondo(p, "");
-    h.querySelector(".ibk")?.remove(); h.appendChild(chip);
+    h0.querySelector(".ibk")?.remove(); h0.appendChild(chip);
   }
   /** The fitted line over the raw trace (only with «show fit»): dashed, in the colour of the trace. @param {CanvasRenderingContext2D} g @param {any[]} sr @param {(t: number) => number} X @param {(v: number) => number} Y @param {(s: any, v: number) => number} U @param {number} x0 @param {number} x1 */
   function drawFit(g, sr, X, Y, U, x0, x1) {
