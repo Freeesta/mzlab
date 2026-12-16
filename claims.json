@@ -42,6 +42,19 @@
     ],
     "seen": 1797401146
   },
+  "FIGURE-PDF-FONTS": {
+    "branch": "codex/figure-pdf-fonts",
+    "created": 1797402510,
+    "expires": 1797431310,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-formats.md",
+      "tests/test_figure_pdf_fonts.py",
+      "tools/figure_pdf_font_probe.py"
+    ],
+    "seen": 1797402510
+  },
   "INT-BATCH-RESULTS": {
     "branch": "codex/int-batch-results",
     "checkout": "8c7d48143cbd4cd39067f00ecdce0b3b",
