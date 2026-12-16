@@ -1,4 +1,18 @@
 {
+  "FIGURE-VECTOR-PARITY": {
+    "branch": "codex/figure-vector-parity",
+    "created": 1797431968,
+    "expires": 1797460768,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-vector-browser.md",
+      "docs/agenti/index/figure-vector-browser.md",
+      "tests/test_figure_vector_probe.py",
+      "tools/figure_vector_browser_probe.py"
+    ],
+    "seen": 1797431968
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
