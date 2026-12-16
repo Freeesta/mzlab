@@ -96,6 +96,18 @@
     ],
     "seen": 1797420713
   },
+  "PANEL-REDO-CHAIN": {
+    "branch": "claude/panel-redo-chain",
+    "created": 1797424793,
+    "expires": 1797439193,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_redo_after_view_undo.py"
+    ],
+    "seen": 1797424793
+  },
   "SPEC-STYLE-PICK": {
     "branch": "claude/spec-style-pick",
     "created": 1797424300,
