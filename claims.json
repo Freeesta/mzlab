@@ -14,18 +14,5 @@
       "tools/manual_cli.py"
     ],
     "seen": 1797393183
-  },
-  "LIB-PACK-PARTIAL": {
-    "branch": "claude/lib-pack-partial",
-    "checkout": "04034a1b9f8645e9805182ff3df491e0",
-    "created": 1797392700,
-    "expires": 1797407100,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release.yml",
-      "tests/test_ci_pages_lib.py"
-    ],
-    "seen": 1797392700
   }
 }
