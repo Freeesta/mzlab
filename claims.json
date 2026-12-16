@@ -77,6 +77,7 @@
   },
   "MZDATA-READ": {
     "branch": "claude/psi-gaps",
+    "checkout": "21f132912ed644ee8a5703ea8b73d379",
     "created": 1797393611,
     "expires": 1797422411,
     "lease": 28800,
