@@ -58,6 +58,17 @@ fn three_d_opens_the_3d_map_with_no_arguments() {
 }
 
 #[test]
+fn export_presets_carry_the_chosen_format() {
+    let (verb, a) = action("export table csv");
+    assert_eq!(verb, "cmd_export");
+    assert_eq!(a.get("what").and_then(Value::str), Some("table"));
+    assert_eq!(a.get("format").and_then(Value::str), Some("csv"));
+    let (verb, a) = action("Export MzML");
+    assert_eq!(verb, "cmd_export");
+    assert_eq!(a.get("what").and_then(Value::str), Some("mzml"));
+}
+
+#[test]
 fn zoom_on_rt_or_mz() {
     let (verb, a) = action("zoom rt 3-5");
     assert_eq!(verb, "cmd_zoom");
@@ -79,6 +90,9 @@ fn nothing_runs_on_a_guess() {
         "zoom rt 5-3",
         "zoom x 3-5",
         "3d 4",
+        "export table",
+        "export table xlsx",
+        "export mzml csv",
         "2d",
     ] {
         let v = ask(q, SCANS);
@@ -88,7 +102,7 @@ fn nothing_runs_on_a_guess() {
                     r.get("action")
                         .and_then(|a| a.get("verb"))
                         .and_then(Value::str),
-                    Some("cmd_spec" | "cmd_map" | "cmd_zoom" | "cmd_3d")
+                    Some("cmd_spec" | "cmd_map" | "cmd_zoom" | "cmd_3d" | "cmd_export")
                 )
             }),
             "{q}"

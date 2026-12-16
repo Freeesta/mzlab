@@ -185,6 +185,13 @@ async function ricOpen3d() {
   for (let i = 0; i < 200 && !(p && p._a && p._a.f); i++) await new Promise(r => setTimeout(r, 100));
   if (p && p._a && p._a.f && window.MAPPA && MAPPA.open3d) MAPPA.open3d(p, p.el);
 }
+/** `export table csv` / `export mzml`: presses the button the page already has (the CSV of the points table under the active map, the save-all of the converted mzML files); a toast when it is not there. */
+function ricExport(/** @type {any} */ a) {
+  const root = a.what === "table" ? E.active && E.active.el : document;
+  const b = /** @type {HTMLButtonElement | null} */ (root && root.querySelector(a.what === "table" ? '[data-t="csv"]' : "#saveall"));
+  if (!b || b.disabled) { if (typeof window.toast === "function") window.toast(ricT("pal.export.none")); return; }
+  b.click();
+}
 /** `zoom rt 3-5`, `zoom mz 300-310` on the active panel: RT on a chromatogram or map, m/z on a spectrum. */
 function ricZoom(/** @type {any} */ a) {
   const p = E.active; if (!p || !p._a) { if (typeof window.toast === "function") window.toast(ricT("pal.zoom.none")); return; }
@@ -206,6 +213,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
     else if (act.verb === "cmd_map") ricOpenMap(a);
     else if (act.verb === "cmd_zoom") ricZoom(a);
     else if (act.verb === "cmd_3d") ricOpen3d();
+    else if (act.verb === "cmd_export") ricExport(a);
     else if (act.verb === "file_pick") ricPickFile(a.k);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
