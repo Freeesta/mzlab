@@ -1,17 +1,4 @@
 {
-  "FIGURE-TIFF-STARTUP": {
-    "branch": "codex/figure-tiff-startup",
-    "checkout": "60d16a38648947f6ac5560577edae7d3",
-    "created": 1797433638,
-    "expires": 1797462438,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-tiff-browser.md",
-      "tests_e2e/e2e_rotte_lazy.py"
-    ],
-    "seen": 1797433638
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
