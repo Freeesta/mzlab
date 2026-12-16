@@ -234,6 +234,7 @@
   },
   "UI-ABOUT-LAYOUT-FIX": {
     "branch": "codex/about-layout-fix",
+    "checkout": "52e73ee5fdda4e398b20edabd785a4ed",
     "created": 1797382162,
     "expires": 1797410962,
     "lease": 28800,
