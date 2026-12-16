@@ -404,7 +404,10 @@ fn slabs_read_by_parts_give_the_same_bytes_and_read_only_their_rows() {
         let mut got = Vec::new();
         write_table_to(&mut got, &t, &r, &Origin::default(), &mut (&[][..])).unwrap();
         assert!(got == reference, "{mode:?}: different bytes");
-        assert_eq!(p.1, FILES, "{mode:?}: only the survey asks for whole files");
+        assert_eq!(
+            p.1, 0,
+            "{mode:?}: no file is asked for whole, not even by the survey"
+        );
         let size: u64 = of.0.iter().map(|b| b.len() as u64).sum();
         let before = (whole.1 - FILES) as u64 * size / FILES as u64;
         assert!(
@@ -412,6 +415,30 @@ fn slabs_read_by_parts_give_the_same_bytes_and_read_only_their_rows() {
             "{mode:?}: {} bytes read by parts, {before} as whole files",
             p.2.get()
         );
+    }
+}
+
+/// Rows and meta of a stored series (the origin, the estimate) come from the header alone, with the same answer as from whole files.
+#[test]
+fn rows_and_meta_are_read_from_the_header_only() {
+    let of = series();
+    let mut whole = Counting(of.0.clone(), 0);
+    let want = mzlab_feat::slabs::rows_of(&mut whole).unwrap();
+    let mut p = Parts(of.0.clone(), 0, Default::default());
+    let got = mzlab_feat::slabs::rows_of(&mut p).unwrap();
+    assert_eq!(got, want);
+    assert_eq!(p.1, 0, "no whole file");
+    let size: u64 = of.0.iter().map(|b| b.len() as u64).sum();
+    assert!(
+        p.2.get() * 8 < size,
+        "{} bytes read for the rows of {FILES} files of {size}",
+        p.2.get()
+    );
+    for k in 0..FILES {
+        let a = mzlab_feat::slabs::meta_rows_of(&mut whole, k).unwrap();
+        let b = mzlab_feat::slabs::meta_rows_of(&mut p, k).unwrap();
+        assert_eq!(a.1, b.1);
+        assert_eq!(a.0, b.0);
     }
 }
 

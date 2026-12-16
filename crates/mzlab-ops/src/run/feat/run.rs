@@ -22,8 +22,8 @@ use mzlab_feat::series::{align_and_fill, analyse_file_with, source_sha256, weak_
 use mzlab_feat::slabs::{align_and_fill_progress, Stored};
 use mzlab_feat::spill::Spill;
 use mzlab_feat::store::{
-    origin_from_meta, read_file, read_meta_mz, write_file_to, write_table_to,
-    write_table_with_evid, Origin, Slice,
+    origin_from_meta, read_file, write_file_to, write_table_to, write_table_with_evid, Origin,
+    Slice,
 };
 use mzlab_feat::table::{FileFeatures, RowIdent};
 use mzlab_feat::target::{run, TargetParams, TargetResult};
@@ -217,7 +217,7 @@ fn facts_of<R: ReadAt>(
 pub fn origin_of(src: &mut dyn Stored) -> Result<Origin> {
     let mut origin = Origin::default();
     for k in 0..src.count() {
-        let (meta, _) = read_meta_mz(&src.bytes(k)?)?;
+        let (meta, _) = mzlab_feat::slabs::meta_rows_of(src, k)?;
         origin.inputs.extend(origin_from_meta(&meta).inputs);
     }
     Ok(origin)
