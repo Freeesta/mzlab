@@ -109,22 +109,6 @@
     ],
     "seen": 1797424793
   },
-  "SCALE-FIX-VALUE": {
-    "branch": "claude/scale-fix-value",
-    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
-    "created": 1797424888,
-    "expires": 1797439288,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/carica.js",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/scala-valore.js",
-      "tests_e2e/e2e_scala_valore.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797424888
-  },
   "SPEC-STYLE-PICK": {
     "branch": "claude/spec-style-pick",
     "created": 1797424300,
