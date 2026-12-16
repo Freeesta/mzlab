@@ -190,6 +190,28 @@
     ],
     "seen": 1797420713
   },
+  "SPEC-LABEL-FIELDS": {
+    "branch": "claude/spec-label-fields",
+    "created": 1797420854,
+    "expires": 1797435254,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_deconv.rs",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/specdeconv.rs",
+      "crates/mzlab-core/src/specres.rs",
+      "crates/mzlab-core/tests/specdeconv.rs",
+      "docs/agenti/spectrum-deconv.md",
+      "docs/schemi/spec-deconv-1.json",
+      "mzlab/web/commands.js",
+      "mzlab/web/lang/contesto/peaktable.json",
+      "mzlab/web/lang/en/peaktable.js",
+      "mzlab/web/spec-deconv.js",
+      "tests_e2e/e2e_hr_display.py"
+    ],
+    "seen": 1797420854
+  },
   "UI-LANDING-FORMATS": {
     "branch": "codex/landing-formats",
     "checkout": "a09b2817059b407baca164186f511948",
