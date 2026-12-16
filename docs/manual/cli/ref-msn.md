@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json msn`. Every command also has `--json` 
 
 ## `msn graph`
 
-Fragment graph of an MSn infusion.
+MSn infusion fragment graph.
 
 ```
 mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]

@@ -115,7 +115,7 @@ See also: [`spectrum compare`](#spectrum-compare), [`spectrum get`](#spectrum-ge
 
 ## `spectrum match`
 
-MS2 against libraries, by compound.
+MS2 against libraries.
 
 ```
 mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]
@@ -134,7 +134,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--ms-level` | string | MS level, default 1 |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 
 Output: Text, schema `libmatch/1`.
 
@@ -162,7 +162,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--adduct` | string | adduct, signed shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 | `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
 
 Output: Text. With `--json`: JSON.
