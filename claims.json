@@ -62,6 +62,7 @@
   },
   "SCALE-FIX-VALUE": {
     "branch": "claude/chrom-scale-fix",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797429207,
     "expires": 1797443607,
     "lease": 14400,
