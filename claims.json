@@ -53,38 +53,6 @@
     ],
     "seen": 1797461265
   },
-  "DRAW-SUMMARY": {
-    "branch": "codex/draw-summary",
-    "checkout": "b7d62620a42045afb0c041f18c436ee6",
-    "created": 1797459687,
-    "expires": 1797488487,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/carica.js",
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-riepilogo.js",
-      "mzlab/web/disegno-riquadri.js",
-      "mzlab/web/disegno-schema.js",
-      "mzlab/web/disegno-sottostruttura.js",
-      "mzlab/web/disegno-taglio.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_disegno_barra.py",
-      "tests_e2e/e2e_disegno_riquadri.py",
-      "tests_e2e/e2e_disegno_schema.py",
-      "tests_e2e/e2e_draw_sections.py",
-      "tests_e2e/e2e_lingua_disegno.py",
-      "tests_e2e/e2e_strumenti_ketcher.py",
-      "tools/tipi/moduli.json",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797459687
-  },
   "E2E-APERTURA-TIMING": {
     "branch": "claude/e2e-apertura-fuzz",
     "checkout": "c30e80194cf74790a003a0fec26a2729",
