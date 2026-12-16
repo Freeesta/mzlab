@@ -98,6 +98,7 @@
   },
   "LIB-SEARCH-ORDER": {
     "branch": "claude/lib-search-order",
+    "checkout": "d0c1ae3567404175a6158ce925261dde",
     "created": 1797387374,
     "expires": 1797401774,
     "lease": 14400,
