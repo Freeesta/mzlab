@@ -1,0 +1,120 @@
+//! `mzlab-cli method check` on the synthetic `.dam` files of `tools/dam_reference.py` and the synthetic `.wiff` of `tools/wiff_riferimento.py` (a product-ion
+//! sample): the rows, the exit codes (0 match, 1 differs, 4 unreadable method, 2 usage) and the same rows as `methodcheck::check_against`.
+//! Without python3 the tests skip locally; `MZLAB_GOLDEN_STRICT=1`, `CI` or `GITHUB_ACTIONS` make that a failure.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use mzlab_core::json::{parse, Value};
+
+use crate::execute;
+
+fn tool(script: &str, dir: &Path) -> bool {
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    Command::new("python3")
+        .arg(tools.join(script))
+        .arg(dir)
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+/// (the `.wiff`, the folder of the `.dam` files)
+fn fixture() -> Option<(PathBuf, PathBuf)> {
+    let base = std::env::temp_dir().join(format!("mzlab_cli_mcheck_{}", std::process::id()));
+    let (wiff_dir, dam_dir) = (base.join("wiff"), base.join("dam"));
+    let wiff = wiff_dir.join("dispersione.wiff");
+    if wiff.exists() && dam_dir.join("MS2 EPI.dam").exists() {
+        return Some((wiff, dam_dir));
+    }
+    if tool("wiff_riferimento.py", &wiff_dir) && tool("dam_reference.py", &dam_dir) && wiff.exists()
+    {
+        return Some((wiff, dam_dir));
+    }
+    // CI must run these tests: a missing python3 there is a failure, not a skip
+    assert!(
+        ["MZLAB_GOLDEN_STRICT", "CI", "GITHUB_ACTIONS"]
+            .iter()
+            .all(|k| std::env::var(k).is_err()),
+        "python3 not available"
+    );
+    eprintln!("skipped: python3 not available");
+    None
+}
+
+fn run(a: &[&str]) -> crate::Outcome {
+    execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+}
+
+fn check(dam: &Path, name: &str, wiff: &Path) -> crate::Outcome {
+    run(&[
+        "method",
+        "check",
+        &dam.join(name).to_string_lossy(),
+        &wiff.to_string_lossy(),
+    ])
+}
+
+/// The document: with exit 1 the harness wraps it as the `report` of an `error/1` (as `file validate` does).
+fn doc(o: &crate::Outcome) -> Value {
+    let v = parse(&o.stdout)
+        .unwrap_or_else(|e| panic!("not JSON ({e:?}): {}", String::from_utf8_lossy(&o.stdout)));
+    match v.get("report") {
+        Some(r) if v.get("schema").and_then(Value::str) == Some("error/1") => r.clone(),
+        _ => v,
+    }
+}
+
+#[test]
+fn a_method_of_another_type_differs_and_the_rows_say_so() {
+    let Some((wiff, dam)) = fixture() else { return };
+    let o = check(&dam, "MRM prova.dam", &wiff);
+    assert_eq!(o.code, 1, "{}", o.stderr);
+    let d = doc(&o);
+    assert_eq!(
+        d.get("schema").and_then(Value::str),
+        Some("method_check/1"),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    assert_eq!(d.get("status").and_then(Value::str), Some("differs"));
+    let rows = d.get("checks").unwrap().arr()[0].get("rows").unwrap().arr();
+    assert_eq!(
+        rows[0].get("status").and_then(Value::str),
+        Some("diff"),
+        "the first row is the type of experiment"
+    );
+}
+
+#[test]
+fn each_item_of_the_file_is_checked_and_the_count_is_their_sum() {
+    let Some((wiff, dam)) = fixture() else { return };
+    let o = check(&dam, "MS2 EPI.dam", &wiff);
+    let d = doc(&o);
+    let items = d.get("checks").unwrap().arr();
+    let ms2 = items
+        .iter()
+        .find(|c| c.get("kind").and_then(Value::str) == Some("ms2"))
+        .expect("the product-ion item");
+    assert_eq!(
+        ms2.get("rows").unwrap().arr()[0]
+            .get("status")
+            .and_then(Value::str),
+        Some("ok"),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    let sum: f64 = items
+        .iter()
+        .filter_map(|c| c.get("differences").and_then(Value::f64))
+        .sum();
+    assert_eq!(d.get("differences").and_then(Value::f64), Some(sum));
+    assert_eq!(o.code, u8::from(sum > 0.0));
+}
+
+#[test]
+fn a_method_that_cannot_be_read_is_exit_4_and_the_usage_errors_are_exit_2() {
+    let Some((wiff, dam)) = fixture() else { return };
+    assert_eq!(check(&dam, "garbage.dam", &wiff).code, 4);
+    assert_eq!(run(&["method", "check", &wiff.to_string_lossy()]).code, 2);
+    assert_eq!(run(&["method", "check", "--sample"]).code, 2);
+}
