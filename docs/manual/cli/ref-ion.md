@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json ion`. Every command also has `--json` 
 
 ## `ion mz`
 
-M/z of an ion with a signed shift.
+M/z of an ion, signed shift.
 
 ```
 mzlab-cli ion mz TEXT [--adduct A]
@@ -85,7 +85,7 @@ mzlab-cli ion formula MZ [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 | `--ms2` | path | mzML with MS2 scans |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
