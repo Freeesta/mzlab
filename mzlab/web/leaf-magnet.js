@@ -50,7 +50,7 @@ export function magnet(hint, svg, b, h) {
   /** @param {PointerEvent} ev */
   function move(ev) {
     if (!ev.isPrimary) return;
-    if (FRAME.calm() || !h.live()) { refresh(); return; }
+    if (FRAME.calm() || !h.live()) { observer.refresh(); return; }
     if (ev.buttons && ev.pointerType !== "touch") { release(); return; }
     const x = ev.clientX, y = ev.clientY, t = ev.timeStamp, id = ev.pointerId, p = prev;
     if (!p || p.id !== id || ev.type === "pointerdown") { prev = { x, y, t, id }; return; }
@@ -92,7 +92,8 @@ export function magnet(hint, svg, b, h) {
   function end(event) { if (event.isPrimary || event.type === "pointerleave") release(); }
   /** @param {MouseEvent} event */
   function tap(event) { reset(); h.tap(event); }
-  return { ...watch(hint, svg, h, move, end, tap, reset), reset, step };
+  const observer = watch(hint, svg, h, move, end, tap, reset);
+  return { sync: observer.sync, pause: observer.pause, reset, step };
 }
 
 /** @param {HTMLElement} hint @param {SVGSVGElement} svg @param {Hooks} h
@@ -141,5 +142,5 @@ function watch(hint, svg, h, move, end, tap, reset) {
     document.removeEventListener("visibilitychange", refresh);
     listen(false);
   }
-  return { sync, pause };
+  return { sync, pause, refresh };
 }
