@@ -223,7 +223,10 @@ fn a_partial_read_answered_to_out_keeps_exit_3_without_an_error_document() {
         "lib default",
         mk(),
     );
-    assert_eq!((kept.code, kept.stdout.is_empty(), kept.error.is_none()), (3, true, true));
+    assert_eq!(
+        (kept.code, kept.stdout.is_empty(), kept.error.is_none()),
+        (3, true, true)
+    );
     // without --out an empty exit 3 is still a failure document
     let wrapped = crate::contract::finish(
         &args(&["lib", "default", "a.mzML", "--json"]),
