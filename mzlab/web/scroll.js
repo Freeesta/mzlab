@@ -123,12 +123,32 @@ function tipSpot(p, px, py, tw, th) {
   const right = x + gap + tw <= W - 4;
   return [Math.max(2, right ? x + gap : x - gap - tw), Math.max(top, Math.min(bot - th, y - th / 2))];
 }
+// Drive only the other detector's live spectrum. A nearest-MS-scan snap may
+// move the shared line again, but cannot bounce between two MS acquisitions.
+/** @param {Pannello} from @param {Pannello} to @param {number} rt */
+function syncDetectorSpectrum(from, to, rt) {
+  if (from._exp || to._exp || !to._a?.sr?.length || from.tab !== E.tab || fsPanel()) return;
+  const sp = E.panels.find((/** @type {Pannello} */ s) => s.type === "spec" && s.link === to.id);
+  if (!sp || sp.averageWindow || to.sel) return;
+  if (!sp.uv && (from.kind !== "pda" && !isAnalog(from.kind) || to.kind === "pda" || isAnalog(to.kind))) return;
+  // Use the recipient's trace/file, never the source scan index. pushLinked
+  // applies the PDA shift once and drawSoon coalesces repeated cursor moves.
+  const k = nearestFile(to, rt);
+  pushLinked(to, rt - NEAR, rt + NEAR, k, true, { step: true });
+}
+
 // the vertical cursor of a chromatogram: a thin overlay, not part of the canvas, with a dot on top that can be dragged
 function cursorLine(p) {
   const c = p.cl, a = p._a, h = p.ch; if (!c) return;
   if (window.PBAR) PBAR.read(p, undefined);      // the panel bar shows the value under the cursor line (keyboard arrows included)
   // one cursor for the linked chromatograms
-  if (p.tl && p.cur != null && !p._cs && isLine(p)) tabPanels(p.tab).forEach(q => { if (q !== p && q.tl && isLine(q) && q.cur !== p.cur) { q.cur = p.cur; q._cs = true; cursorLine(q); q._cs = false; } });
+  if (p.tl && Number.isFinite(p.cur) && !p._cs && isLine(p)) tabPanels(p.tab).forEach(q => {
+    if (q === p || !q.tl || !isLine(q) || q.cur === p.cur) return;
+    q.cur = p.cur;
+    q._cs = true;
+    try { cursorLine(q); } finally { q._cs = false; }
+    syncDetectorSpectrum(p, q, p.cur);
+  });
   const bar = () => (typeof BARRE === "undefined" ? null : BARRE); if (bar()) bar().sync(p); else if (p.ints.length) loadScript("barre-maniglie.js").then(() => bar() && bar().sync(p));          // loaded when a window exists
   if (!a || !a.X || p.type === "spec" || p.type === "map" || p.cur == null || p.cur < a.x0 || p.cur > a.x1) { c.hidden = true; if (h) h.hidden = true; return; }
   // on the pixel of the axis tick (frame() rounds it): a fractional left put the line up to a pixel off the tick, worse on a 2x screen
