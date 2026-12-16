@@ -236,6 +236,22 @@
     ],
     "seen": 1797395011
   },
+  "VERSION-NEAREST-OTHERS": {
+    "branch": "claude/version-nearest-sciex",
+    "created": 1797395613,
+    "expires": 1797410013,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_wiff.rs",
+      "crates/mzlab-core/src/wiff/reader.rs",
+      "crates/mzlab-core/src/wiff/scan.rs",
+      "crates/mzlab-core/src/wiff/scan_nearest_tests.rs",
+      "crates/mzlab-core/tests/wiff_newer_block_version.rs",
+      "tools/wiff_riferimento.py"
+    ],
+    "seen": 1797395613
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
