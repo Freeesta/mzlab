@@ -81,30 +81,6 @@
     ],
     "seen": 1797435575
   },
-  "UI-EXAMPLES-FIX": {
-    "branch": "claude/examples-compact",
-    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
-    "created": 1797435783,
-    "expires": 1797450183,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-examples.css",
-      "mzlab/web/area-lavoro.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/carica.js",
-      "mzlab/web/esempi-tip.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_carico_pulizia.py",
-      "tests_e2e/e2e_esempi.py",
-      "tests_e2e/e2e_esempi_compatti.py",
-      "tests_e2e/e2e_inglese_caricamento.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797435783
-  },
   "ZENODO-AUTHORS": {
     "branch": "claude/zenodo-authors",
     "checkout": "8d7440087af7456db7440a7ee87dd7b8",
