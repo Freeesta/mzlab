@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the small synthetic mzMLb files of crates/mzlab-lettori/tests/data/hdf5 with h5py (an HDF5 writer that is not ours), values invented by formula.
-Usage: python3 tools/hdf5_fixtures.py [OUT_DIR]   (needs h5py and numpy; the files are committed, this script only regenerates them)."""
+Usage: python3 tests/hdf5_fixtures.py [OUT_DIR]   (needs h5py and numpy; the files are committed, this script only regenerates them)."""
 import sys
 from pathlib import Path
 
