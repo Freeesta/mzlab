@@ -1,4 +1,4 @@
-# "aperti" module: open formats (mzML with numpress, gzip mzML and mzXML, mzXML)
+# "aperti" module: open formats (mzML with numpress, gzip mzML and mzXML, mzXML, mzData, mzML named .xml)
 
 Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `tools/moduli/lettori-aperti.toml`, `.wasm` in `wasm-lettori/aperti/`). Reader contract and on-demand loading: `readers-module.md`, `extending.md`.
 
@@ -56,3 +56,12 @@ Family `aperti` (`crates/mzlab-lettori/src/open/`, feature `aperti`, cap in `too
 - Unpacking is `zstd_hook::unpack`: with the feature `zstd` of `mzlab-lettori` (app, CLI, tests, `bruker`) ruzstd does it; the `aperti` module is built without it and calls `globalThis.mzlabZstd(packed, cap)` (`mzlab-lettori-wasm/src/zstd_call.rs`). With no such function it raises `error.zstdModule`.
 - The module `zstd` (`tools/moduli/lettori-zstd.toml`, feature `zstd` of `mzlab-lettori-wasm`) holds the decoder alone (`zstd_decode`, which throws "limit" above the cap). `lettori-worker.js` loads it on that mark, sets `mzlabZstd` and reads the file again with the `aperti` it already has: a file with no zstd array never downloads it by the conversion worker. The external reader (`lettore-esterno.js`, `prepara` of `aperti`) asks for the decoder best effort on every preparation (4 s at most), because `scan_parts` is synchronous.
 - Tests: `tests/test_lettori_zstd.py` (`aperti` + `zstd` write the values of the file; `aperti` alone stops with the mark), `tests/open_zstd.rs` (with the decoder), `tests/open_zstd_module.rs` (without it).
+
+## mzData 1.05 (`open/mzdata.rs`, `mzdata_scan.rs`; issue #5376)
+- `ENTRY` `id "mzdata"`, `.mzdata` (the registry does not list `.xml`: the Agilent `.D` folders hold many XML files, so a name-based route would send them to this module; the page table and the desktop associations have no `.xml`): `riconosci` wants `<mzData` in the first 4 KB, whatever the extension (the PSI sample is `tiny1.mzData1.05.xml`). One pass finds each `<spectrum>` to `</spectrum>`; a spectrum cut short or holding a NUL byte is left out and counted by `missing` (also the `count` of `<spectrumList>`).
+- Spectrum: level and range from `spectrumInstrument`, time (`TimeInMinutes`, else `TimeInSeconds`), polarity, scan mode (SIM/SRM/MRM go to the filter), `spectrumType` (continuous = profile), precursors (m/z, charge, intensity, `Method`, `CollisionEnergy`, parent id as `scan=N` when the file has it). Arrays: base64, `precision` 32 or 64, `endian` big or little (default little) as each `<data>` says; `length` is checked against `Limits` and against the values found, lengths that differ between m/z and intensity are `err.file.xml`, bad base64 is `err.file.base64`.
+- TIC and BPC are summed from the intensities (the format has no TIC). Input only: mzLab writes mzML.
+- Test: `tests/open_mzdata.rs` (every precision and byte order, name versus content, cut copy, damaged arrays, written mzML).
+
+## mzML named `.xml` (`open/mzml_xml.rs`)
+- The PSI drafts (`tiny1.mzML0.93.xml`, the PDA sample) end in `.xml`. `ENTRY` `id "mzml-xml"` (no extension): `riconosci` wants an mzML or indexedmzML root in the first 4 KB and no `.mzML` member; `open` hands the file to `mzml_numpress::open`, which reads plain arrays too. A spectrum read alone gets the `<mzML version=...>` tag put back in front (`root_tag`), so a big-endian draft is swapped as in the engine. Draft chromatograms read alone do not get it yet.
