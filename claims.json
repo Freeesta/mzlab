@@ -249,5 +249,24 @@
       "tests_e2e/e2e_sample_compact.py"
     ],
     "seen": 1797418532
+  },
+  "VIEW-LAYOUT-RENDER": {
+    "branch": "claude/layout-render",
+    "created": 1797421096,
+    "expires": 1797449896,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/layout.rs",
+      "crates/mzlab-cli/src/layout_render.rs",
+      "crates/mzlab-cli/src/layout_render_tests.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/layout.md",
+      "docs/manual/cli/ref-layout.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/layout-render-1.json"
+    ],
+    "seen": 1797421096
   }
 }
