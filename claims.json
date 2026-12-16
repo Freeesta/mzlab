@@ -1,17 +1,4 @@
 {
-  "5528": {
-    "branch": "claude/wasm-engine-cap-2",
-    "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
-    "created": 1797442887,
-    "expires": 1797457287,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.md",
-      "tools/moduli/motore.toml"
-    ],
-    "seen": 1797442887
-  },
   "ARRAY-WIDTH-ROW": {
     "branch": "claude/array-width-row",
     "checkout": "8ac6e4e6852542a191f6d66816497b08",
