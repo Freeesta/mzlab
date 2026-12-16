@@ -47,6 +47,18 @@
     ],
     "seen": 1797390140
   },
+  "INT-NOISE-HARDEN": {
+    "branch": "claude/int-noise-hardening",
+    "created": 1797394457,
+    "expires": 1797423257,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/eventi.js",
+      "tests/test_noise_pick_detached.py"
+    ],
+    "seen": 1797394457
+  },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
     "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
