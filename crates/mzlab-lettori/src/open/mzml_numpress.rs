@@ -232,17 +232,38 @@ fn closed(data: &mut dyn ReadAt, dim: u64) -> bool {
     tail.ends_with(b"</indexedmzML>") || tail.ends_with(b"</mzML>")
 }
 
+/// The `<mzML ...>` start tag of a header when it names a `version` (the drafts before 1.0 have big-endian arrays); empty otherwise.
+fn root_tag(head: &str) -> &str {
+    head.find("<mzML")
+        .and_then(|a| head[a..].find('>').map(|e| &head[a..a + e + 1]))
+        .filter(|t| t.contains("version="))
+        .unwrap_or("")
+}
+
 impl NumpressReader {
     /// Spectrum `k`: its bytes with the numpress arrays plain, read by the engine's parser; its extra is kept for the writer.
     fn spectrum(&mut self, k: usize) -> Result<Spectrum> {
         let byte = self.byte(k)?;
         let simple = np_rewrite::rewrite(&byte, &self.limits)?;
         let (mut spettro, mut arrays) = (None, Vec::new());
-        mzml::parse(&simple[..], |it| match it {
+        // a pre-1.0 draft says its byte order on the root tag, which a spectrum read alone lacks: the root is put back in front of it
+        let root = root_tag(&self.groups);
+        let whole = [root.as_bytes(), &simple[..]].concat();
+        let losses = mzml::parse_counted(&whole[..], |it| match it {
             Item::Spectrum(s) => spettro = Some(s),
             Item::Extra(e) => arrays.push(e),
             _ => {}
         })?;
+        // arrays the parser could not read (a type the file does not say, wrong lengths) are an error here, never a spectrum with no points
+        if losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED {
+            return Err(Error::new("err.file.xml").with(
+                "detail",
+                format!(
+                    "the arrays of spectrum {} cannot be read",
+                    self.indice[k].id
+                ),
+            ));
+        }
         let mut s = spettro
             .ok_or_else(|| Error::new("err.file.xml").with("detail", "no spectrum in its bytes"))?;
         // a spectrum without an id keeps the one of the index (`index={k}`), or `extra_mzml` would not find its extra
@@ -382,7 +403,11 @@ impl Reader for NumpressReader {
 }
 
 pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let i = fs.find(".mzml").ok_or_else(|| fs.not_accepted())?;
+    // an mzML draft named `.xml` is read by `mzml_xml`, which hands it here
+    let i = fs
+        .find(".mzml")
+        .or_else(|| fs.find(".xml"))
+        .ok_or_else(|| fs.not_accepted())?;
     let refused = fs.not_accepted();
     let m = fs.members.get_mut(i).ok_or(refused)?;
     let name = m

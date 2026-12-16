@@ -129,11 +129,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
-   }
+   "chromatograms": 0
   },
   {
    "name": "tiny1.mzML0.99.0.mzML",
@@ -167,11 +163,7 @@
    "spectra": {
     "2": 2
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
-   }
+   "chromatograms": 0
   },
   {
    "name": "tiny2_SRM.mzML0.99.0.mzML",
@@ -204,11 +196,7 @@
     "1": 1,
     "2": 1
    },
-   "chromatograms": 0,
-   "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
-   }
+   "chromatograms": 0
   },
   {
    "name": "tiny4_LTQ-FT.mzML0.99.0.mzML",
