@@ -98,6 +98,19 @@
     ],
     "seen": 1797427816
   },
+  "LIB-WINDOW-SIMPLE": {
+    "branch": "claude/lib-window-simple",
+    "created": 1797428750,
+    "expires": 1797443150,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js",
+      "tests_e2e/e2e_libreria_scarica.py"
+    ],
+    "seen": 1797428750
+  },
   "LINK-MENU-WHAT": {
     "branch": "claude/link-menu-linked-info",
     "checkout": "2f0c1c99ede041eb943305116c3290a7",
