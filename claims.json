@@ -39,6 +39,26 @@
     ],
     "seen": 1797426210
   },
+  "5619": {
+    "branch": "claude/remove-dont-panic-42",
+    "created": 1797426230,
+    "expires": 1797440630,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/header.md",
+      "mzlab/web/app-cards.css",
+      "mzlab/web/avvio.js",
+      "mzlab/web/eggs.js",
+      "mzlab/web/help.js",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/lang/en/palette.js",
+      "tests_e2e/e2e_avvio_lingua.py",
+      "tests_e2e/e2e_eggs.py",
+      "tests_e2e/e2e_inglese_caricamento.py"
+    ],
+    "seen": 1797426230
+  },
   "FIGURE-DESKTOP-TIFF": {
     "branch": "codex/figure-desktop-tiff",
     "checkout": "2058cc80c7d84addb322dd011596e74a",
