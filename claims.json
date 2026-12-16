@@ -1,6 +1,7 @@
 {
   "LIB-PACK-PARTIAL": {
     "branch": "claude/lib-pack-partial",
+    "checkout": "04034a1b9f8645e9805182ff3df491e0",
     "created": 1797392700,
     "expires": 1797407100,
     "lease": 14400,
