@@ -160,21 +160,6 @@
     ],
     "seen": 1797413238
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-report-convert",
-    "checkout": "2396d84e88aa41f1bf5c2736922a8e9a",
-    "created": 1797412605,
-    "expires": 1797427005,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert_partial_tests.rs",
-      "crates/mzlab-cli/src/convert_report.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "docs/schemi/convert-1.json"
-    ],
-    "seen": 1797412605
-  },
   "REVIEW-4732-CASCADE": {
     "branch": "claude/review-4732-cascade",
     "checkout": "f653673750794435b5ba45c859f0820f",
