@@ -221,6 +221,7 @@
   },
   "VERSION-NEAREST-OTHERS": {
     "branch": "claude/version-nearest-sciex",
+    "checkout": "4fa34ff45dc14ec59795141d95b31930",
     "created": 1797395376,
     "expires": 1797409776,
     "lease": 14400,
