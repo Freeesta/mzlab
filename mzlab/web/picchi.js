@@ -20,6 +20,8 @@ function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
   const c = /** @type {any} */ (window).XICBTN?.chosen?.(p);
   return typeof c === "number" && Math.abs(c - m) < 0.3 ? `<div class="sm">${I18N.t("tip.xicion")}</div>` : "";
 }
+/** the choices of what 100 % is and their text keys (written out: the i18n check looks for whole keys) */
+const NRM_KEYS = /** @type {Record<string, string>} */ ({ auto: "spec.nrm.auto", scan: "spec.nrm.scan", view: "spec.nrm.view", all: "spec.nrm.all" });
 function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify(PK)); } catch (e) { /* no storage */ } }
 // Automatic peak edges. Savitzky-Golay smoothing (quadratic polynomial fitted in a sliding window: keeps height and width of the peak, unlike a
 // moving average) and its first derivative (slope of the same polynomial). The window follows the peak: about 60% of its width at half height
