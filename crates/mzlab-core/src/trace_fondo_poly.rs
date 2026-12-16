@@ -34,11 +34,11 @@ fn polyfit(t: &[f64], y: &[f64], order: usize) -> Option<Vec<f64>> {
             return None;
         }
         a.swap(col, p);
+        let piv = a[col].clone();
         for r in col + 1..m {
             let f = a[r][col] / a[col][col];
-            for c in col..=m {
-                let v = a[col][c];
-                a[r][c] -= f * v;
+            for (x, v) in a[r][col..].iter_mut().zip(&piv[col..]) {
+                *x -= f * v;
             }
         }
     }
@@ -66,14 +66,14 @@ fn pull_down(t: &[f64], y: &[f64], order: usize, tol: f64) -> Option<Vec<f64>> {
         let c = polyfit(t, &work, order)?;
         let next: Vec<f64> = t.iter().map(|&ti| eval(&c, ti)).collect();
         let (mut d, mut s) = (0.0, 0.0);
-        for i in 0..n {
-            d += (next[i] - fit[i]) * (next[i] - fit[i]);
-            s += next[i] * next[i];
+        for (a, b) in next.iter().zip(&fit) {
+            d += (a - b) * (a - b);
+            s += a * a;
         }
         fit = next;
-        for i in 0..n {
-            if work[i] > fit[i] {
-                work[i] = fit[i];
+        for (w, f) in work.iter_mut().zip(&fit) {
+            if *w > *f {
+                *w = *f;
             }
         }
         // The first pass always repeats: `fit` was zeros, so its change says nothing.
