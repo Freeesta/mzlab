@@ -422,6 +422,45 @@ def check_shared_storage(pg):
         other.close()
 
 
+def check_tablet(pg, listing):
+    """Tap measured rows without hover, on the same scan as the desktop checks."""
+    snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
+    viewport = pg.viewport_size
+    session = pg.context.new_cdp_session(pg)
+    try:
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        pg.emulate_media(forced_colors="active")
+        pg.set_viewport_size({"width": 740, "height": 1120})
+        ready(pg)
+        wait_for_js(pg, "matchMedia('(pointer:coarse)').matches && matchMedia('(forced-colors:active)').matches")
+        assert listing.evaluate("""l => l.getBoundingClientRect().top >=
+            l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1""")
+        for index in (0, 1):
+            row = listing.locator("tbody tr").nth(index)
+            button = row.locator("th button")
+            button.evaluate("b => b.scrollIntoView({block:'center'})")
+            frames(pg)
+            box = button.bounding_box()
+            assert box["height"] >= 44 and box["width"] >= 44, box
+            point = {axis: box[axis] + box[dim] / 2 for axis, dim in (("x", "width"), ("y", "height"))}
+            session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
+            session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            row.locator('th button[aria-pressed=true]').wait_for(timeout=5000)
+            assert listing.locator("tbody button[aria-pressed=true]").count() == 1
+            assert row.evaluate("r => parseFloat(getComputedStyle(r).outlineWidth) >= 2")
+            assert pg.evaluate(f"""j => {{
+                const p = {SPEC}, mark = p._pkhi;
+                return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
+            }}""", int(row.get_attribute("data-j")))
+        assert pg.evaluate(f"({SNAPSHOT})({SPEC})") == snapshot
+    finally:
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+        session.detach()
+        pg.emulate_media(forced_colors="none")
+        pg.set_viewport_size(viewport)
+        ready(pg)
+
+
 run = Run(port=9273, wd="/tmp/wd9273")
 try:
     with sync_playwright() as pw:
@@ -454,6 +493,7 @@ try:
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
         switch(page, "both")
         check_filtered_marker(page, listing)
+        check_tablet(page, listing)
         page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
         listing.locator("tbody tr").first.get_by_role("button").focus()
         listing.get_by_role("button", name="Copy list", exact=True).focus()
