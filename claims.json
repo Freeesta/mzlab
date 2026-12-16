@@ -90,19 +90,6 @@
     ],
     "seen": 1797456201
   },
-  "UI-PANEL-ASSERT": {
-    "branch": "codex/ui-panel-assert",
-    "checkout": "df64da12ce9645afa7960eb74676bcae",
-    "created": 1797456679,
-    "expires": 1797485479,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_canali_selettore.py",
-      "tests_e2e/e2e_menu_limpio.py"
-    ],
-    "seen": 1797456679
-  },
   "UI-PANEL-CHIP": {
     "branch": "codex/ui-panel-chip",
     "checkout": "3b762f42658941e39a4f6c35b083b9cc",
