@@ -53,7 +53,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--fields", "JSON field id -> text"),
     ("--min-fragments", "F fragments for PFAS 5b"),
     ("--table", "feature table"),
-    ("--spectrum", "spectrum peaks file (format: see the command)"),
+    ("--spectrum", "peaks file, see the command"),
     ("--request", "request JSON file"),
     ("--read", "result file"),
     ("--from", "window start, min"),
