@@ -21,7 +21,7 @@ def stand_in(tmp_path: Path, size: int = 0):
         "for f in ins:\n"
         "    path, _, cap = f.rpartition('@') if f.rpartition('@')[2].isdigit() else (f, '', '')\n"
         "    t = open(path, encoding='utf-8').read()\n"
-        "    n = t.count('END IONS') or t.count('\\n//')\n"
+        "    n = t.count('END IONS') or t.count('\\n//') or t.count('Num Peaks')\n"
         "    kept.append({'file': path.replace(chr(92), '/').rsplit('/', 1)[-1] + ('@' + cap if cap else ''), 'kept': n}); total += n\n"
         f"open({str(calls)!r}, 'a').write(' '.join(k['file'] for k in kept) + ' | ' + ' '.join(flags) + '\\n')\n"
         "slim = '--slim' in flags\n"
