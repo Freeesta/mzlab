@@ -223,3 +223,25 @@ fn cancel_of_a_running_msn_conversion_is_noted() {
     drop(live);
     assert_eq!(take_events(), (true, false));
 }
+
+/// A build that drops its entry the moment it sees the stop flag must still make `cancel` report the stop.
+#[test]
+fn a_build_finishing_at_the_cancel_still_counts_as_stopped() {
+    let st = crate::engine::State::new();
+    let b = st.indexer().unwrap();
+    for i in 0..300 {
+        let name = format!("race{i}.mzML");
+        let flag = b.stop_flag(&name);
+        let live = crate::idxbuild::ActiveBuild::new(&b, &name);
+        let hit = std::thread::scope(|sc| {
+            sc.spawn(move || {
+                while !flag.load(std::sync::atomic::Ordering::Relaxed) {
+                    std::hint::spin_loop();
+                }
+                drop(live);
+            });
+            b.cancel(&name)
+        });
+        assert!(hit, "cancel {i} missed a build that finished with the flag");
+    }
+}

@@ -48,6 +48,14 @@ impl<'a> ActiveBuild<'a> {
             .or_insert(0) += 1;
         ActiveBuild(b, name.to_string())
     }
+
+    /// As `new`, but also clears `stop` under the same `active` lock `cancel` holds: a «Cancel» is either before the registration (and cleared with the old flag) or after it (and noted).
+    pub(crate) fn begin(b: &'a IdxBuilder, name: &str, stop: &AtomicBool) -> Self {
+        let mut g = b.active.lock().unwrap_or_else(|e| e.into_inner());
+        stop.store(false, Ordering::Relaxed);
+        *g.entry(name.to_string()).or_insert(0) += 1;
+        ActiveBuild(b, name.to_string())
+    }
 }
 
 impl Drop for ActiveBuild<'_> {
