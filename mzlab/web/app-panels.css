@@ -39,7 +39,9 @@ dialog.masscal{max-width:min(96vw,860px)}dialog.masscal .bt{min-width:24px;min-h
  .pnl.spec.ms2c.arrange-can .hd.hd-tight:has(>.pnum:not([hidden])){padding-inline:4px;column-gap:2px}
  .pnl.spec.ms2c.arrange-can .hd.hd-tight:has(>.pnum:not([hidden]))>.arrange-grip{position:absolute;left:0;top:0;width:44px;height:44px}
  .pnl.spec.ms2c.arrange-can .hd.hd-tight>.pnum{margin-inline-end:16px}
- .pnl.spec.ms2c.arrange-can .hd.hd-tight>.tbs{column-gap:2px}
+ /* Keep the 44 px link target inside its own box, away from the move handle. */
+ .pnl.spec.ms2c.arrange-can .hd.hd-tight:has(>.pnum:not([hidden]))>button.ppair{min-width:44px}
+ .pnl.spec.ms2c.arrange-can .hd.hd-tight>.tbs{column-gap:0}
 }
 /* last resort on a phone: the 44 px touch floor can leave a header wider than the card, so it wraps instead of pushing the maximise and close buttons out of reach */
 @media (max-width:480px){.pnl .hd.hd-tight{flex-wrap:wrap;row-gap:2px}.pnl .hd.hd-tight .tbs{margin-left:auto}}
