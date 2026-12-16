@@ -66,28 +66,6 @@
     ],
     "seen": 1797378560
   },
-  "LIB-EI-PACK-MSDIAL": {
-    "branch": "claude/lib-ei-msdial",
-    "checkout": "5c931240537b4a9388fa8882f86d4c16",
-    "created": 1797391398,
-    "expires": 1797420198,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      ".github/workflows/release.yml",
-      "docs/agenti/libraries.md",
-      "tests/librerie_stand_in.py",
-      "tests/test_librerie_ei.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/library_audit.py",
-      "tools/librerie_catalogo.json",
-      "tools/librerie_ei.py",
-      "tools/librerie_extra.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1797391398
-  },
   "MZML-DRAFT-PRECISION": {
     "branch": "claude/mzml-draft-precision",
     "checkout": "04a41426c14d44edaddb632672cb3cc7",
