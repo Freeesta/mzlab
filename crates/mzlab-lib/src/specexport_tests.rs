@@ -123,3 +123,25 @@ fn the_adduct_names_are_in_the_engine_table() {
     }
     assert!((adduct_shift("[M+Na]+").unwrap().0 - 22.98922070).abs() < 1e-6);
 }
+
+#[test]
+fn amdis_writes_nominal_masses_on_a_999_scale() {
+    let s = r#"{"mz":[43.02,43.4,57.07,91.05,0],"it":[500,500,2000,1000,5],"rt":8.25,"sid":7,"file":"gc.mzML","polarity":1}"#;
+    let d = doc("amdis", "{}", s);
+    assert_eq!(
+        text(&d),
+        "Name: gc.mzML_scan_7\nRT: 8.2500\nComments: RT=8.2500 min; EI; nominal mass; base peak 999\nNum Peaks: 3\n43 500; 57 999; 91 500;\n"
+    );
+    assert!(d.get("adduct").unwrap().is_null());
+    let e = doc("amdis", "{}", r#"{"mz":[0],"it":[0]}"#);
+    assert_eq!(text(&e), "");
+    assert_eq!(
+        e.get("warnings")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("key")
+            .and_then(Value::str),
+        Some("warn.export.skipped")
+    );
+}
