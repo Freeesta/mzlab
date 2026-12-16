@@ -58,6 +58,7 @@
   },
   "INT-BATCH-RESULTS": {
     "branch": "codex/int-batch-results",
+    "checkout": "8c7d48143cbd4cd39067f00ecdce0b3b",
     "created": 1797400408,
     "expires": 1797429208,
     "lease": 28800,
