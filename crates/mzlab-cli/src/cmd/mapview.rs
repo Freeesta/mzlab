@@ -6,4 +6,5 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
     "trace cascade",
     "mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z",
     crate::plain::cascade_cmd::run,
-)];
+)
+.exits(&[0, 2, 4, 5])];
