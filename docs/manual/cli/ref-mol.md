@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json mol`. Every command also has `--json` 
 Formula, charge, masses.
 
 ```
-mzlab-cli mol label REQUEST.json|- [--out PATH]
+mzlab-cli mol label REQUEST.json|-
 ```
 
 | Argument | Kind | Required |
@@ -49,7 +49,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Drawing faults.
 
 ```
-mzlab-cli mol check REQUEST.json|- [--out PATH]
+mzlab-cli mol check REQUEST.json|-
 ```
 
 | Argument | Kind | Required |
@@ -133,7 +133,7 @@ See also: [`mol draw`](#mol-draw), `ion mz`, [`mol measure`](#mol-measure).
 
 ## `mol parent-ms2`
 
-Check a card's MS2 scan.
+Card MS2 scan check.
 
 ```
 mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]
@@ -158,7 +158,7 @@ See also: [`mol parent`](#mol-parent), `spectrum get`.
 
 ## `mol hilite`
 
-Atoms an evidence colours.
+Evidence atom colours.
 
 ```
 mzlab-cli mol hilite REQUEST.json|-
@@ -220,7 +220,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol ecosar`
 
-ECOSAR input or result columns.
+ECOSAR input, results.
 
 ```
 mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
@@ -265,10 +265,10 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol draw`
 
-Molfile, KET, CDXML, picture or scene.
+Drawing formats.
 
 ```
-mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]
+mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...]
 ```
 
 | Argument | Kind | Required |
@@ -331,7 +331,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol cut`
 
-Pieces of a bond cut.
+Bond-cut pieces.
 
 ```
 mzlab-cli mol cut MOLFILE|- --set bonds=A-B[,...] [--set NAME=VALUE...]
@@ -352,7 +352,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol mech`
 
-Curved arrows well formed.
+Arrow check.
 
 ```
 mzlab-cli mol mech REQUEST.json|-
@@ -372,10 +372,10 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol find`
 
-Compound by name, formula or mass.
+Compound by name, formula, mass.
 
 ```
-mzlab-cli mol find QUERY [--db FILE] [--out PATH]
+mzlab-cli mol find QUERY [--db FILE]
 ```
 
 | Argument | Kind | Required |
@@ -385,9 +385,9 @@ mzlab-cli mol find QUERY [--db FILE] [--out PATH]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--db` | path | catalogue CSV |
-| `--out` | path | output file |
 | `--user` | path | molecules/1 or CSV |
 | `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
 
 Output: JSON, schema `mol-find/1`.
 
