@@ -1,38 +1,4 @@
 {
-  "5525": {
-    "branch": "claude/origin-fields",
-    "checkout": "167c23d54faf42a0934d8bf8b17e760d",
-    "created": 1797418857,
-    "expires": 1797440457,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/convert.rs",
-      "crates/mzlab-cli/src/convert_help.rs",
-      "crates/mzlab-cli/src/file_info_cmd.rs",
-      "crates/mzlab-cli/src/flow_base.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/agilent/doc.rs",
-      "crates/mzlab-core/src/agilent_ext/doc.rs",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/method.rs",
-      "crates/mzlab-core/src/method_origin.rs",
-      "crates/mzlab-core/src/method_origin_tests.rs",
-      "crates/mzlab-core/src/method_raw.rs",
-      "crates/mzlab-core/src/method_wiff.rs",
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "crates/mzlab-core/src/mzmlwrite/compression.rs",
-      "crates/mzlab-core/src/mzmlwrite/tests.rs",
-      "crates/mzlab-core/src/samples/from_file.rs",
-      "crates/mzlab-core/src/step/core_steps.rs",
-      "docs/agenti/method.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/schemi/steps-1.json",
-      "docs/schemi/tools-1.json",
-      "docs/schemi/tools-demo-1.json"
-    ],
-    "seen": 1797418857
-  },
   "SPEC-LABEL-THRESHOLD": {
     "branch": "claude/spec-label-threshold",
     "checkout": "99d3d3da590941839fd8471aafb75ba2",
