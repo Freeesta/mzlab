@@ -10,7 +10,7 @@ import { toolsHtml, paintLoss, wireTools } from "./ident-specchio.js";
 import { ask as askChecks, idOf, itemOf, purityHtml, isoHtml } from "./ident-controlli.js";
 
 /** What the tab remembers between two draws: the user's switches, the last table, the chosen candidate, whether the list is folded, whether a new spectrum must be searched by itself. */
-const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, key: string, auto: boolean, msg: string, busy: boolean, ign: Ign | null, open: boolean, chrom: string, loss: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, ign: null, open: false, chrom: "", loss: false });
+const S = /** @type {{ ticks: Map<string, boolean>, res: any, pick: number, openG: Set<string>, fold: boolean, pop: boolean, key: string, auto: boolean, msg: string, busy: boolean, seq: number, wait: (() => void) | null, ign: Ign | null, open: boolean, chrom: string, loss: boolean }} */ ({ ticks: new Map(), res: null, pick: 0, openG: new Set(), fold: false, pop: false, key: "", auto: false, msg: "", busy: false, seq: 0, wait: null, ign: null, open: false, chrom: "", loss: false });
 /** The engine's checks of the spectrum (purity chip, as HTML) and of the candidates' formulas (the row and the items asked), set after the answers arrive. */
 const CHK = /** @type {{ pur: string, key: string, iso: any, items: string[], gen: number }} */ ({ pur: "", key: "", iso: null, items: [], gen: 0 });
 /** What the last load left out: files not read (`miss`: [name, why]) and files read with spectra skipped (`part`: [name, why]); `n` = files loaded. */
@@ -141,6 +141,18 @@ const keyOfQ = (/** @type {any} */ q) => (q ? `${q.f && q.f.k}|${q.prec}|${q.rt}
 const CF = { id: /** @type {string | number} */ ("") };
 function fileChrom(/** @type {any} */ q) { const id = q && q.f ? idOf(q.f) : ""; if (q && CF.id !== id) { if (CF.id) S.chrom = ""; CF.id = id; } }
 
+/** «Loaded: n · ignored: m»; the count of ignored files opens the list when there is something to list. */
+const msgHtml = () => {
+  const g = S.ign; if (!g) return h`${S.msg}`;
+  const txt = I18N.t("bn.idn.ignN", { m: g.miss.length });
+  return h`${I18N.t("bn.idn.loadedN", { n: g.n })} · ${raw(g.miss.length + g.part.length ? h`<button type="button" class="lnk" id="idn-ign" aria-expanded="${String(S.open)}" aria-controls="idn-ignl">${txt}</button>` : h`${txt}`)}`;
+};
+const group = (/** @type {string} */ title, /** @type {[string, string][]} */ list) => {
+  const by = new Map(); for (const [n, w] of list) by.set(w, [...(by.get(w) || []), n]);
+  return [...by].map(([w, ns]) => h`<details><summary>${title}: ${w} · ${ns.length}</summary><ul>${raw(ns.slice(0, 200).map((/** @type {string} */ n) => h`<li>${n}</li>`).join(""))}${raw(ns.length > 200 ? h`<li>${I18N.t("bn.idn.ign.more", { n: ns.length - 200 })}</li>` : "")}</ul></details>`).join("");
+};
+const ignHtml = () => (S.ign && S.open ? h`<div class="ign" id="idn-ignl" role="region" aria-label="${I18N.t("bn.idn.ign.title")}">${raw(group(I18N.t("bn.idn.ign.miss"), S.ign.miss))}${raw(group(I18N.t("bn.idn.ign.part"), S.ign.part))}</div>` : "");
+
 export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {() => boolean} */ stale) {
   if (!document.getElementById("idn-css")) { const st = document.createElement("style"); st.id = "idn-css"; st.textContent = css; document.head.appendChild(st); }
   const LIBS = /** @type {any} */ (window).LIB, q = sp && sp.level === 2 ? LIBS.queryOf(sp) : null; fileChrom(q);
@@ -176,17 +188,6 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     drawMirror(b, q, prof, LIBS, sp); wireMute(b, q, () => run(false));
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
-  /** «Loaded: n · ignored: m»; the count of ignored files opens the list when there is something to list. */
-  const msgHtml = () => {
-    const g = S.ign; if (!g) return h`${S.msg}`;
-    const txt = I18N.t("bn.idn.ignN", { m: g.miss.length });
-    return h`${I18N.t("bn.idn.loadedN", { n: g.n })} · ${raw(g.miss.length + g.part.length ? h`<button type="button" class="lnk" id="idn-ign" aria-expanded="${String(S.open)}" aria-controls="idn-ignl">${txt}</button>` : h`${txt}`)}`;
-  };
-  const group = (/** @type {string} */ title, /** @type {[string, string][]} */ list) => {
-    const by = new Map(); for (const [n, w] of list) by.set(w, [...(by.get(w) || []), n]);
-    return [...by].map(([w, ns]) => h`<details><summary>${title}: ${w} · ${ns.length}</summary><ul>${raw(ns.slice(0, 200).map((/** @type {string} */ n) => h`<li>${n}</li>`).join(""))}${raw(ns.length > 200 ? h`<li>${I18N.t("bn.idn.ign.more", { n: ns.length - 200 })}</li>` : "")}</ul></details>`).join("");
-  };
-  const ignHtml = () => (S.ign && S.open ? h`<div class="ign" id="idn-ignl" role="region" aria-label="${I18N.t("bn.idn.ign.title")}">${raw(group(I18N.t("bn.idn.ign.miss"), S.ign.miss))}${raw(group(I18N.t("bn.idn.ign.part"), S.ign.part))}</div>` : "");
   /** Reads what the engine knows (msp, mgf, json, mzlib); the rest of a folder is counted and listed with the reason, never dropped silently. */
   async function load(/** @type {File[]} */ files) {
     /** @type {Ign} */ const g = { n: 0, miss: [], part: [] }, seen = new Set(libs.map((/** @type {any} */ l) => l.file || ""));
@@ -209,11 +210,19 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
     if (user) S.auto = true;
-    const cu = S.chrom; S.busy = true; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
-    try { S.res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); S.res.key = key; S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = S.res.results.length > 0;
-      const res = S.res; if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
-    catch (e) { S.msg = e instanceof Error ? e.message : String(e); }
-    S.busy = false; S.key = key; if (S.chrom !== cu && !stale()) return run(false);
+    const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
+    // each search has a number; only the latest one writes, so a slow older answer never covers a newer peak list
+    let res = null, msg = "";
+    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom }), q, prof.unit); }
+    catch (e) { msg = e instanceof Error ? e.message : String(e); }
+    if (my !== S.seq) return;
+    if (res) { S.res = res; S.res.key = key; S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = res.results.length > 0;
+      if (prof.hr) checksOf(q, true, res).then(() => { if (!stale() && S.res === res) draw(); }); }
+    else S.msg = msg;
+    S.busy = false; S.key = key;
+    const next = /** @type {(() => void) | null} */ (S.wait); S.wait = null;
+    if (next) return next();                               // a scan was picked while this search ran: its automatic search starts now
+    if (S.chrom !== cu && !stale()) return run(false);
     if (!stale()) draw();
   }
   // the purity of the precursor comes from the engine once per spectrum; the chip fills its slot when the answer arrives
@@ -222,6 +231,6 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
   if (q && !CHK.pur) askChecks(q, prof.hr).then(c => { if (CHK.key !== ck) return; CHK.pur = purityHtml(c); const sl = b.querySelector("#idn-pur-slot"); if (sl && !stale()) sl.innerHTML = CHK.pur; });
   draw();
   // the table follows the cell: a new spectrum is searched again by itself once the user has asked for a search (the old table stays until the new one arrives)
-  if (q && S.auto && key !== S.key && !S.busy) run(false);
+  if (q && S.auto && key !== S.key) { if (S.busy) S.wait = () => { if (!stale()) run(false); else draw(); }; else run(false); }
 }
 /** @type {any} */ (window).IDP = { render };
