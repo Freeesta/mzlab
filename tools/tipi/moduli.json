@@ -197,6 +197,7 @@
     "../../mzlab/web/integra-batch-entry.js",
     "../../mzlab/web/integra-batch-live.js",
     "../../mzlab/web/integra-batch-measure.js",
+    "../../mzlab/web/integra-batch-plan.js",
     "../../mzlab/web/integra-batch-restore.js",
     "../../mzlab/web/integra-batch.js",
     "../../mzlab/web/integra-estremi.js",
