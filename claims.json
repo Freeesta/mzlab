@@ -34,6 +34,23 @@
     ],
     "seen": 1797380451
   },
+  "EXAMPLES-ORIGIN-WORDING": {
+    "branch": "claude/examples-origin-wording",
+    "created": 1797382099,
+    "expires": 1797396499,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "LEGAL.md",
+      "README.md",
+      "THIRD-PARTY-LICENSES.md",
+      "docs/agenti/manual.md",
+      "docs/agenti/measurements-machines.md",
+      "docs/agenti/triage.md",
+      "mzlab/web/esempi/LEGGIMI.txt"
+    ],
+    "seen": 1797382099
+  },
   "FIGURE-SVG": {
     "branch": "codex/figure-vector-ui",
     "checkout": "a654774094f148c9b2eb4a89fc90779e",
