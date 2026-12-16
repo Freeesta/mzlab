@@ -60,22 +60,6 @@
     ],
     "seen": 1797426230
   },
-  "INT-BATCH-APPLY": {
-    "branch": "codex/int-batch-apply",
-    "checkout": "be055877bd1a4922b747f90adfc681bc",
-    "created": 1797425843,
-    "expires": 1797454643,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch-entry.js",
-      "mzlab/web/lang/contesto/channels.json",
-      "mzlab/web/lang/en/channels.js",
-      "tests_e2e/e2e_integra_batch_live.py",
-      "tests_e2e/e2e_manint_layout.py"
-    ],
-    "seen": 1797425843
-  },
   "LIB-HOW-BUILT": {
     "branch": "claude/lib-how-built",
     "checkout": "11816e828c4f481d81cdc1d00582aad3",
