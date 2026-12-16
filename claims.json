@@ -194,19 +194,6 @@
       "docs/studies/MS2_MENU_STUDY.md"
     ]
   },
-  "PAGES-LIB-DOWNLOAD-RETRY": {
-    "branch": "claude/pages-lib-download-retry",
-    "checkout": "7bf44c41e9f148b699b0e13eafc76f67",
-    "created": 1797411671,
-    "expires": 1797426071,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_librerie_extra.py",
-      "tools/librerie_extra.py"
-    ],
-    "seen": 1797411671
-  },
   "RAW-OPEN-AUDIT": {
     "branch": "claude/raw-open-audit",
     "created": 1797413238,
@@ -217,18 +204,6 @@
       "docs/agenti/measurements-speed-raw.md"
     ],
     "seen": 1797413238
-  },
-  "RAW-TUNE-ERROR-LOG": {
-    "branch": "claude/project-thread-pxqpjg",
-    "checkout": "cd9300a0b39c4576a836425d1028899a",
-    "created": 1797414663,
-    "expires": 1797429063,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/raw-not-extracted.md"
-    ],
-    "seen": 1797414663
   },
   "READ-REPORT-ONE": {
     "branch": "claude/read-report-convert",
@@ -244,37 +219,6 @@
       "docs/schemi/convert-1.json"
     ],
     "seen": 1797412605
-  },
-  "RELEASE-1.2.0": {
-    "branch": "claude/release-1.2.0",
-    "checkout": "946e4d5b0d2e4d16bf5bfdec75bd113e",
-    "created": 1797411727,
-    "expires": 1797426127,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "CHANGELOG.md",
-      "CITATION.cff",
-      "Cargo.lock",
-      "Cargo.toml",
-      "codemeta.json",
-      "crates/mzlab-cascadefig-wasm",
-      "crates/mzlab-desktop/tauri.conf.json",
-      "crates/mzlab-ion-wasm",
-      "crates/mzlab-ms2annot-wasm",
-      "crates/mzlab-querychk-wasm",
-      "docs/biotools.json",
-      "docs/release",
-      "mzlab/__init__.py",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lr.js",
-      "mzlab/web/version.js",
-      "pyproject.toml",
-      "tests/test_bump_rehearsal.py",
-      "tests/test_updater_manifest.py",
-      "tools/updater_manifest.py"
-    ],
-    "seen": 1797411727
   },
   "REVIEW-4732-CASCADE": {
     "branch": "claude/review-4732-cascade",
@@ -302,21 +246,6 @@
       "crates/mzlab-feat/src/tablediff/text.rs"
     ],
     "seen": 1797413856
-  },
-  "THERMO-PRECURSOR-INTENSITY": {
-    "branch": "claude/precursor-intensity",
-    "checkout": "ac05807e5f2c4da49e626a71c4801327",
-    "created": 1797409667,
-    "expires": 1797438467,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/ddafinestra.rs",
-      "crates/mzlab-core/src/rawreader.rs",
-      "crates/mzlab-core/src/rawreader/extra.rs",
-      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs"
-    ],
-    "seen": 1797409667
   },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
