@@ -150,6 +150,7 @@
   },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
+    "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
     "created": 1797409895,
     "expires": 1797438695,
     "lease": 28800,
