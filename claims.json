@@ -62,6 +62,17 @@
     ],
     "seen": 1797420426
   },
+  "DDA-MARKERS-FIX": {
+    "branch": "claude/dda-markers-fix",
+    "created": 1797421371,
+    "expires": 1797435771,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_banco_barra.py"
+    ],
+    "seen": 1797421371
+  },
   "DDA-MARKERS-STATES": {
     "branch": "claude/dda-markers-states",
     "checkout": "4c0aeb9daaa84cc8a39ae33e6d650383",
