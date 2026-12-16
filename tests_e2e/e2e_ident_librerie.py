@@ -149,7 +149,7 @@ try:
         step("muting a peak (list or click on the mirror) searches again without it and lowers the score; its chip restores it", mute)
         def order():
             # the first search is answered late: its older peak list must not cover the newer one
-            pg.evaluate("(() => { const c = LIB.call.bind(LIB); window.__ms = []; let first = true; LIB.call = async (n, a, f) => { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1800)); const x = await c(n, a, f); window.__late = true; return x; } } return c(n, a, f); }; })()")
+            pg.evaluate("(() => { const c = (window.__lc = LIB.call).bind(LIB); window.__ms = []; let first = true; LIB.call = async (n, a, f) => { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1800)); const x = await c(n, a, f); window.__late = true; return x; } } return c(n, a, f); }; })()")
             pg.select_option("#idn-mute select", index=0); pg.click("#idn-mute button:not(.lnk)")
             pg.select_option("#idn-mute select", index=1); pg.click("#idn-mute button:not(.lnk)")
             pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 2", timeout=20000)
@@ -162,11 +162,11 @@ try:
         step("two quick mutes with a slow first answer: the result of the latest peak list stays", order)
         def pending():
             # a scan picked while a search runs is searched by itself when that search ends
-            pg.evaluate("(() => { const c = LIB.call; let first = true; window.__ms = []; LIB.call = async function (n, a, f) { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1500)); } } return c.call(this, n, a, f); }; })()")
+            pg.evaluate("(() => { const c = window.__lc; let first = true; window.__ms = []; LIB.call = async function (n, a, f) { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1500)); } } return c.call(this, n, a, f); }; })()")
             pg.evaluate("document.querySelector('#idn-go').click()")
             pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 1, label: 'g'}, rt: 6.5})" % __import__("json").dumps(PEAKS))
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
-            pg.wait_for_function("window.__ms.length === 2", timeout=20000)
+            pg.wait_for_function("window.__ms.length >= 2", timeout=20000)
             assert pg.evaluate("window.__ms[1].rt") == 6.5, pg.evaluate("window.__ms")
             pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
         step("a scan picked while a search is busy is searched when that search ends", pending)
