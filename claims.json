@@ -1,16 +1,4 @@
 {
-  "5525": {
-    "branch": "claude/origin-fields",
-    "created": 1797426922,
-    "expires": 1797434122,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "proxy/build-allowlist.mjs",
-      "proxy/test/body.test.mjs"
-    ],
-    "seen": 1797426922
-  },
   "5528": {
     "branch": "claude/wasm-agilent-gate",
     "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
