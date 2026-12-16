@@ -193,6 +193,21 @@
     ],
     "seen": 1797396574
   },
+  "WASM-ENGINE-CDYLIB": {
+    "branch": "claude/engine-lto-cdylib",
+    "created": 1797396757,
+    "expires": 1797411157,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/notte.yml",
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/sito-rust.yml",
+      "docs/agenti/wasm-caps.md"
+    ],
+    "seen": 1797396757
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
