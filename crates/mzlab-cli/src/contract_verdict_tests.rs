@@ -208,6 +208,38 @@ fn a_non_verdict_command_at_exit_3_is_one_error_with_its_document_as_report() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[test]
+fn a_partial_read_answered_to_out_keeps_exit_3_without_an_error_document() {
+    // the whole answer is in the file, stdout is empty: exit 3 is the signal, `--json` must not turn it into error/1
+    let mk = || Outcome {
+        code: 3,
+        stdout: Vec::new(),
+        stderr: "warning: truncated: 2 of 3 spectra read\n".to_string(),
+        error: None,
+    };
+    let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let kept = crate::contract::finish(
+        &args(&["lib", "default", "a.mzML", "--out", "x.json", "--json"]),
+        "lib default",
+        mk(),
+    );
+    assert_eq!((kept.code, kept.stdout.is_empty(), kept.error.is_none()), (3, true, true));
+    // without --out an empty exit 3 is still a failure document
+    let wrapped = crate::contract::finish(
+        &args(&["lib", "default", "a.mzML", "--json"]),
+        "lib default",
+        mk(),
+    );
+    assert!(wrapped.error.is_some());
+    // another command at exit 3 with --out is not a partial read
+    let other = crate::contract::finish(
+        &args(&["flow", "check", "p.json", "--out", "x", "--json"]),
+        "flow check",
+        mk(),
+    );
+    assert!(other.error.is_some());
+}
+
 /// The commands that gained a `--json` form take it (they do not answer `err.cli.json.unsupported`) and fail as one `error/1` with their own code.
 #[test]
 fn flow_command_takes_json() {

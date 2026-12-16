@@ -41,6 +41,9 @@ FAMILIES = {
 }
 
 
+# commands that exit 3 on a partial read (crates/mzlab-cli/src/partial_read.rs, PARTIAL)
+PARTIAL_READ = {"file info", "trace chrom", "trace xic", "spectrum get", "spectrum list", "lib default"}
+
 def catalogue(path: list[str]) -> dict:
     cli = [os.environ["MZLAB_CLI"]] if os.environ.get("MZLAB_CLI") else ["cargo", "run", "-q", "-p", "mzlab-cli", "--locked", "--"]
     r = subprocess.run(cli + ["commands", "--json"] + path, cwd=ROOT, capture_output=True, text=True)
@@ -94,6 +97,8 @@ def command_md(c: dict, meaning: dict, known: set[str]) -> str:
     out += [f"Output: {output}", ""]
     if c.get("exit_codes"):
         out += ["Exit codes: " + ", ".join(f"{k} ({meaning[str(k)]})" for k in c["exit_codes"]) + ".", ""]
+        if c["path"] in PARTIAL_READ and 3 in c["exit_codes"]:
+            out += ["Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).", ""]
     if c.get("see_also"):
         names = [f"[`{s}`](#{s.replace(' ', '-')})" if s in known else f"`{s}`" for s in c["see_also"]]
         out += ["See also: " + ", ".join(names) + ".", ""]
