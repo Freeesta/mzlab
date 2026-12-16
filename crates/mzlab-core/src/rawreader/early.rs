@@ -28,6 +28,10 @@ pub fn early_tic(fs: &mut FileSet) -> Option<(Vec<f64>, Vec<f64>)> {
 
 /// The trace of [`early_tic`] from a head already read.
 pub fn from_head(head: &ScanHead) -> Option<(Vec<f64>, Vec<f64>)> {
+    // a guessed layout is not trusted until `open` has decoded a sample of scans: the head says nothing, and the reader gives the verdict of the full open
+    if head.layout_guessed() {
+        return None;
+    }
     let rows = |named: bool| {
         head.scans().iter().enumerate().map(move |(k, e)| {
             // the level as the index row gives it: 0 when the file does not say it

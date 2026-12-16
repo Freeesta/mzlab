@@ -26,6 +26,10 @@ pub mod zstd_hook;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_NUMPRESS: ReaderEntry = open::mzml_numpress::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
+static ENTRY_MZDATA: ReaderEntry = open::mzdata::ENTRY;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
+static ENTRY_MZML_XML: ReaderEntry = open::mzml_xml::ENTRY;
+#[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZXML: ReaderEntry = open::mzxml::ENTRY;
 #[cfg(any(feature = "aperti", feature = "tutte"))]
 static ENTRY_MZML_GZ: ReaderEntry = open::mzml_gz::ENTRY;
@@ -87,6 +91,10 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZML_NUMPRESS),
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZXML),
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        Some(&ENTRY_MZDATA),
+        #[cfg(any(feature = "aperti", feature = "tutte"))]
+        Some(&ENTRY_MZML_XML),
         #[cfg(any(feature = "aperti", feature = "tutte"))]
         Some(&ENTRY_MZML_GZ),
         #[cfg(any(feature = "aperti", feature = "tutte"))]

@@ -101,6 +101,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -128,6 +129,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -276,6 +278,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -303,6 +306,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -451,6 +455,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -478,6 +483,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table

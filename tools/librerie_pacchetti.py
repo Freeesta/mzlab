@@ -36,6 +36,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import librerie_ei as ei
 import librerie_extra as extra
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -195,6 +196,17 @@ def split(p: Path, out_dir: Path, lib_id: str) -> list[dict]:
     return pieces
 
 
+def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str,
+          spdx: str = "CC-BY-SA-4.0") -> dict:
+    """Catalog entry of a complete `.mzlib` served as it is (no index to rebuild); the merged packages use `merged_entry`."""
+    h = header(mzlib)
+    pieces = split(mzlib, out_dir, lib_id)
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, f"{source} ({link})", version, spdx, h["spectra"], attribution)
+    return {"id": lib_id, "name": name, "version": version, "source": source, "source_url": link, "license": lic_text, "licenses": lics, "contributors": contrib,
+            "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"], "size": mzlib.stat().st_size, "sha256": sha256_file(mzlib),
+            "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+
+
 def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str) -> tuple[Path, Path, dict]:
     """Builds the slim file from `inputs` (path, peak cap) in this order, adds the index to a copy and returns (slim, full, report of the builder).
     The first input stays when two repeat each other, so the order is the order of trust."""
@@ -230,7 +242,7 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
             "license": "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
-            "repeats_left_out": rep["merged"], "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            "repeats_left_out": rep["merged"], **({"optional": True} if lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -329,6 +341,9 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         builder = builder or default_builder()
         completer = completer or default_completer()
         prov = extra.prepare(extra_cache, extra_sources) if extra_cache is not None else {"packages": {}}
+        if extra_cache is not None:
+            local = None if extra_sources is None else {k: extra_sources.get(k, []) for k in ("msdial", "mona")}
+            prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
         n_lab = merged_records(work)
         if out_dir.exists():
             shutil.rmtree(out_dir)

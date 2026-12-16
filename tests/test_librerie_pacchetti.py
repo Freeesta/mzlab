@@ -99,6 +99,7 @@ def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
     ei = by["mzlab-ei"]
     assert ei["spectra"] == 3 and ei["polarity"] == 1 and ei["name"] == "mzLab \u00b7 GC-EI" and ei["source"] == "MassBank Europe"
     assert ei["contributors"] == {"MassBank Europe": 3} and ei["index"] == "rebuild"
+    assert ei["optional"] is True and "optional" not in by["mzlab-pos"] and "optional" not in by["mzlab-neg"]     # the default pick never takes it
     assert by["mzlab-pos"]["contributors"]["MassBank Europe"] == 3 and by["mzlab-neg"]["contributors"]["MassBank Europe"] == 3     # no EI record leaks into the ESI packages
     text = (out / "mzlab-ei" / "LICENSE.txt").read_text(encoding="utf-8")
     assert "GNPS spectra were cut" not in text and "BfG" in text
@@ -107,6 +108,29 @@ def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
     assert src["tech"] == "gc_ei" and src["mode"] == "site" and src["size"] == ei["size"]
     calls = (tmp_path / "calls.txt").read_text().splitlines()
     assert calls[-1] == "ei.txt | --dedup --near --slim"
+
+
+def test_ms_dial_and_mona_gc_ei_records_join_the_massbank_ones_in_one_optional_package(tmp_path, ei_zip_path):
+    ms = tmp_path / "ms-dial.msp"
+    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n\nNAME: B\nRETENTIONINDEX: 950\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
+    mo = tmp_path / "mona.msp"
+    mo.write_text('Name: C\nIon_mode: P\nRetention_index: 1000\nComments: "license=CC0"\nNum Peaks: 1\n50 10\n', encoding="utf-8")
+    cat, out = go(tmp_path, ei_zip_path, extra_cache=tmp_path / "cache", extra_sources={"msnlib": [], "gnps": [], "msdial": [ms], "mona": [mo]})
+    by = {x["id"]: x for x in cat["libraries"]}
+    ei = by["mzlab-ei"]
+    assert ei["contributors"] == {"MassBank Europe": 3, "MS-DIAL public GC-MS library": 2, "MoNA": 1} and ei["spectra"] == 6
+    assert ei["optional"] is True and "MS-DIAL" in ei["attribution"] and "CC BY-SA" in ei["attribution"]
+    assert "ms-dial" not in json.dumps({k: v for k, v in by.items() if k != "mzlab-ei"})          # nothing leaks into the ESI packages
+    assert (tmp_path / "calls.txt").read_text().splitlines()[-1] == "ei.txt msdial-ei.msp mona-ei.msp | --dedup --near --slim"
+    assert "CC BY-SA 4.0" in (out / "mzlab-ei" / "LICENSE.txt").read_text(encoding="utf-8")
+
+
+def test_a_gc_ei_package_is_built_from_ms_dial_alone_when_massbank_has_no_free_ei_record(tmp_path, zip_path):
+    ms = tmp_path / "ms-dial.msp"
+    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
+    cat, _ = go(tmp_path, zip_path, extra_cache=tmp_path / "cache", extra_sources={"msnlib": [], "gnps": [], "msdial": [ms]})
+    ei = {x["id"]: x for x in cat["libraries"]}["mzlab-ei"]
+    assert ei["contributors"] == {"MS-DIAL public GC-MS library": 1} and ei["source"] == "MS-DIAL public GC-MS library"
 
 
 def test_no_gc_ei_record_means_no_gc_ei_package(tmp_path, zip_path):

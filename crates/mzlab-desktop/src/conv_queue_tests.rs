@@ -69,6 +69,9 @@ fn wait(c: &Queue, name: &str, state: &str) {
 
 #[test]
 fn two_files_give_the_bytes_of_the_command_line_and_cancel_stops_the_second() {
+    let _ev = crate::job_signal::EVENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()); // these jobs raise the icon's failure flag
     let d = tempfile::tempdir().unwrap();
     let (a, b) = (d.path().join("a.mzXML"), d.path().join("b.mzXML"));
     mzxml_file(&a, 4);
@@ -129,6 +132,9 @@ fn pending_conversions_count_until_they_end() {
 
 #[test]
 fn a_file_that_cannot_be_converted_fails_with_its_cause() {
+    let _ev = crate::job_signal::EVENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()); // these jobs raise the icon's failure flag
     let d = tempfile::tempdir().unwrap();
     let bad = d.path().join("broken.raw");
     std::fs::write(&bad, b"not a raw file at all").unwrap();
@@ -332,6 +338,9 @@ fn saving_names_each_file_as_the_page_asks_and_never_outside_the_folder() {
 
 #[test]
 fn one_failed_sample_does_not_withhold_the_good_one() {
+    let _ev = crate::job_signal::EVENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()); // these jobs raise the icon's failure flag
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("two.wiff");
     std::fs::write(&root, b"x").unwrap();
@@ -360,7 +369,10 @@ fn one_failed_sample_does_not_withhold_the_good_one() {
 
 #[test]
 fn a_run_with_no_report_fails_the_whole_dataset_with_its_cause() {
-    // a missing input (exit 4) and a plan that is not valid (exit 3) print no convert/1 report: both are failures
+    let _ev = crate::job_signal::EVENTS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()); // these jobs raise the icon's failure flag
+                                             // a missing input (exit 4) and a plan that is not valid (exit 3) print no convert/1 report: both are failures
     let d = tempfile::tempdir().unwrap();
     let e =
         crate::conv_run::convert_fresh(&d.path().join("missing.raw"), &d.path().join("o"), None);

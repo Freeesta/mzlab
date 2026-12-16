@@ -28,6 +28,10 @@ pub trait Sink {
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 static FAILED: AtomicBool = AtomicBool::new(false);
 
+/// Lib tests that read or raise the two flags above hold this, so none of them sees another's events.
+#[cfg(test)]
+pub(crate) static EVENTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The user stopped queued work: the batch ends without a sign.
 pub fn note_cancel() {
     CANCELLED.store(true, Ordering::SeqCst);

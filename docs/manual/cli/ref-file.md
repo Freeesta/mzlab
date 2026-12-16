@@ -47,6 +47,8 @@ Output: JSON, schema `file_info/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
 
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
+
 See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file method`](#file-method).
 
 ## `file index`
@@ -326,7 +328,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress coding |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
-| `--spectrum` | string | JSON {mz, y} |
+| `--spectrum` | string | peaks file, see the command |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
 | `--report` | path | features-report/1 |
