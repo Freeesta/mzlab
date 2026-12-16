@@ -228,6 +228,7 @@ fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {
 
 #[test]
 fn a_trailer_value_no_instrument_writes_is_left_out_and_named() {
+    // the fields come in the order of the map `scan_extras_with` gives (by key), which the marker keeps
     let all = [
         ("opentfraw.agc", "true"),
         ("opentfraw.trailer.Elapsed_Scan_Time_(sec)", "NaN"),
@@ -250,7 +251,7 @@ fn a_trailer_value_no_instrument_writes_is_left_out_and_named() {
     );
     assert_eq!(
         got.last().unwrap().1,
-        "trailer.Conversion_Parameter_B,trailer.Elapsed_Scan_Time_(sec),trailer.Tiny"
+        "trailer.Elapsed_Scan_Time_(sec),trailer.Conversion_Parameter_B,trailer.Tiny"
     );
     // a clean scan gets no marker
     let clean = screen([("opentfraw.agc".to_string(), "false".to_string())].into_iter());

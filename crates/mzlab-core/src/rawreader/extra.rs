@@ -198,7 +198,7 @@ pub(super) fn impossible(text: &str) -> bool {
 }
 
 /// The userParams of a scan without the values that cannot be real: each such field is left out and the scan carries `mzLab damaged header` with
-/// the names of the fields (sorted, `opentfraw.` removed), so a damaged trailer is no longer read as true.
+/// the names of the fields (in the key order of the map they come from, `opentfraw.` removed), so a damaged trailer is no longer read as true.
 fn screen(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> {
     let (mut kept, mut bad) = (Vec::new(), Vec::new());
     for (k, v) in all {
@@ -209,7 +209,6 @@ fn screen(all: impl Iterator<Item = (String, String)>) -> Vec<(String, String)> 
         }
     }
     if !bad.is_empty() {
-        bad.sort_unstable();
         kept.push((DAMAGED_HEADER.to_string(), bad.join(",")));
     }
     kept
