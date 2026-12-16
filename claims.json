@@ -124,19 +124,6 @@
     ],
     "seen": 1797420713
   },
-  "PANEL-REDO-CHAIN": {
-    "branch": "claude/panel-redo-chain",
-    "checkout": "b3c2d1023d0946a4a96a01c607574c86",
-    "created": 1797424793,
-    "expires": 1797439193,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lista-file.js",
-      "tests_e2e/e2e_redo_after_view_undo.py"
-    ],
-    "seen": 1797424793
-  },
   "SCALE-FIX-VALUE": {
     "branch": "claude/scale-fix-value",
     "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
