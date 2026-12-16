@@ -75,6 +75,9 @@ try:
             ypct = pg.evaluate(f"{SPEC}._a.ymax"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"specRel({SPEC}) === false && {SPEC}._a.ymax !== {ypct}"); ready(pg); assert pg.evaluate(f"specRel({SPEC})") is False
             bar(pg, ".pnl.spec", "par"); pg.wait_for_selector(".pnl.spec .sp-pop")
             pg.select_option(".sp-pop [data-s=dec]", "2"); frames(pg, 2)
+            pg.select_option(".sp-pop [data-s=dec]", "0"); frames(pg, 2)      # the peak table of the same panel follows the panel decimals
+            assert pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).body.every(r => !String(r[0]).includes('.') && !String(r[0]).includes(','))"), "table m/z has no decimals"
+            pg.select_option(".sp-pop [data-s=dec]", "2"); frames(pg, 2)
             pg.click(".sp-pop [data-s=reset]"); wait_for_js(pg, f"{SPEC}.thr === 5")
             assert pg.evaluate(f"{SPEC}.thr") == 5
             pg.keyboard.press("Escape"); pg.mouse.click(5, 300) if False else None
