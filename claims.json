@@ -1,4 +1,25 @@
 {
+  "BASELINE-FIT": {
+    "branch": "claude/baseline-fit",
+    "created": 1797414464,
+    "expires": 1797443264,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/background_flag.rs",
+      "crates/mzlab-cli/src/trace_cmd.rs",
+      "crates/mzlab-cli/src/trace_xic_help.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/lib.rs",
+      "crates/mzlab-core/src/peakq/page_kernels.rs",
+      "crates/mzlab-core/src/trace_fondo.rs",
+      "crates/mzlab-core/src/trace_fondo_poly.rs",
+      "crates/mzlab-core/src/trace_fondo_spec.rs",
+      "mzlab/web/qualita.js",
+      "tests/test_trace_fondo_wasm.py"
+    ],
+    "seen": 1797414464
+  },
   "FIGURE-TIFF-BROWSER-PROBE": {
     "branch": "codex/figure-tiff-browser-probe",
     "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
