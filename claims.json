@@ -13,19 +13,6 @@
     ],
     "seen": 1797374214
   },
-  "DRAW-SCHEME-CI": {
-    "branch": "codex/draw-scheme-ci",
-    "checkout": "b7997bdbe059493b82f1791c18efc25b",
-    "created": 1797390125,
-    "expires": 1797418925,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_disegno_menu.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797390125
-  },
   "FIGURE-SVG": {
     "branch": "codex/figure-vector-ui",
     "checkout": "a654774094f148c9b2eb4a89fc90779e",
