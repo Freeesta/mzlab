@@ -121,5 +121,17 @@
       "tests_e2e/spectrum_list_csv.py"
     ],
     "seen": 1797435575
+  },
+  "UI-EXAMPLES-FIX": {
+    "branch": "claude/examples-compact",
+    "created": 1797435702,
+    "expires": 1797450102,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-examples.css",
+      "mzlab/web/carica.js"
+    ],
+    "seen": 1797435702
   }
 }
