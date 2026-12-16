@@ -96,6 +96,7 @@
   },
   "LIB-RT-HINT-ID-TEST": {
     "branch": "claude/lib-rt-hint-id-test",
+    "checkout": "59aeed1dd1a542d38c57730861c6d2f5",
     "created": 1797413260,
     "expires": 1797434860,
     "lease": 21600,
