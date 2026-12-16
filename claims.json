@@ -1,4 +1,24 @@
 {
+  "AMDIS-EXPORT": {
+    "branch": "claude/amdis-export",
+    "created": 1797414692,
+    "expires": 1797443492,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_export.rs",
+      "crates/mzlab-desktop/tests/parity_spectrum_export.rs",
+      "crates/mzlab-lib/src/specexport.rs",
+      "crates/mzlab-lib/src/specexport/amdis.rs",
+      "crates/mzlab-lib/src/specexport/text.rs",
+      "crates/mzlab-lib/src/specexport_tests.rs",
+      "docs/agenti/for-agents.md",
+      "docs/manual/cli/ref-spectrum.md",
+      "docs/schemi/spectrum-export-1.json",
+      "docs/schemi/spectrum-export-options-1.json"
+    ],
+    "seen": 1797414692
+  },
   "BASELINE-FIT": {
     "branch": "claude/baseline-fit",
     "checkout": "20d3042132b647ff885951b4c54442bd",
