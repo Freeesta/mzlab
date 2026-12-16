@@ -39,6 +39,7 @@
   },
   "SPEC-LIST-NORM": {
     "branch": "codex/spec-list-norm",
+    "checkout": "cb2b02098e3c40d29888f7481ebe945b",
     "created": 1797433597,
     "expires": 1797462397,
     "lease": 28800,
