@@ -97,6 +97,7 @@
   },
   "UI-PANEL-CHIP": {
     "branch": "codex/ui-panel-chip",
+    "checkout": "3b762f42658941e39a4f6c35b083b9cc",
     "created": 1797457432,
     "expires": 1797486232,
     "lease": 28800,
