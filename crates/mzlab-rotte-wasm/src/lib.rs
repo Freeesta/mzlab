@@ -197,3 +197,84 @@ fn write_figure(
     }
     Ok(offset)
 }
+
+// Coalesce the small TIFF directory fields and split strips to the same 64 KiB
+// callback contract as the vector formats. Never retry a failed write on drop.
+struct TiffSink {
+    sink: FigureSink,
+    pending: Vec<u8>,
+    offset: usize,
+}
+
+impl std::io::Write for TiffSink {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        let n = data.len().min(64 * 1024 - self.pending.len());
+        self.pending.extend_from_slice(&data[..n]);
+        if self.pending.len() == 64 * 1024 {
+            self.flush()?;
+        }
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        use mzlab_core::budget::WriteAt;
+        if !self.pending.is_empty() {
+            self.sink
+                .write_at(self.offset as u64, &self.pending)
+                .map_err(std::io::Error::other)?;
+            self.offset += self.pending.len();
+            self.pending.clear();
+        }
+        Ok(())
+    }
+}
+
+/// Frozen straight RGBA8, top row first, with no row padding. Use a Uint8Array
+/// view of the exact pixel range. Discard all chunks if the synchronous sink fails.
+#[wasm_bindgen]
+pub fn figure_tiff(
+    rgba: &JsValue,
+    width: f64,
+    height: f64,
+    dpi: f64,
+    write: js_sys::Function,
+) -> Result<usize, JsValue> {
+    use mzlab_core::figure_tiff::{Layout, TiffError};
+    use std::io::Write;
+
+    let invalid = |reason: &str| {
+        error_json(&mzlab_core::Error::new("err.export.invalid").with("reason", reason))
+    };
+    // A u32 export would truncate fractional dimensions or wrap a large JS Number.
+    let integer = |n: f64| {
+        if n == f64::from(n as u32) {
+            n as u32
+        } else {
+            0
+        }
+    };
+    let layout =
+        Layout::new(integer(width), integer(height), integer(dpi)).map_err(|e| match e {
+            TiffError::Resolution => invalid("resolution"),
+            TiffError::StripLimit => invalid("strip_limit"),
+            _ => invalid("dimensions"),
+        })?;
+    // &[u8] would copy the whole input at the binding boundary, before validation.
+    let pixels = rgba
+        .dyn_ref::<js_sys::Uint8Array>()
+        .filter(|a| a.length() as usize == layout.pixel_bytes())
+        .ok_or_else(|| invalid("pixel_length"))?;
+    let allocate = |n| mzlab_core::budget::try_vec(n).map_err(|e| error_json(&e));
+    let mut buffer = allocate(layout.pixel_bytes())?;
+    buffer.resize(layout.pixel_bytes(), 0);
+    pixels.copy_to(&mut buffer);
+    let mut out = TiffSink {
+        sink: FigureSink(write),
+        pending: allocate(64 * 1024)?,
+        offset: 0,
+    };
+    let failed = || error_json(&mzlab_core::Error::new("error.io"));
+    layout.write(&buffer, &mut out).map_err(|_| failed())?;
+    out.flush().map_err(|_| failed())?;
+    Ok(out.offset)
+}
