@@ -57,6 +57,8 @@ pub(super) struct Part {
     /// (the engine reads MRM dense only): the module reads it.
     #[cfg(feature = "sciex")]
     other_version: bool,
+    /// The highest scan block version no real file verified that was read with the nearest layout (0: none): told in `method/1.warnings`.
+    pub(super) guessed: usize,
     /// `scans` and `indice` are built (`open_solo` builds only the injection it is asked for; the others on their first use).
     ready: bool,
 }
@@ -73,6 +75,7 @@ impl Part {
             cycles: Default::default(),
             bpc: Vec::new(),
             bpc_seen: 0,
+            guessed: 0,
             #[cfg(feature = "sciex")]
             other_version: false,
             ready: false,
@@ -268,9 +271,10 @@ fn dad_chrom(dad: Option<&super::dad::DadData>, id: &str) -> Option<Chromatogram
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> { with_method(self, c).map(Some) }
     fn table_header(&mut self, c: usize) -> Result<Option<Header>> { file_header(self, c).map(Some) }
     fn method(&mut self, c: usize) -> Result<String> {
+        let guessed = self.ready(c).map_or(0, |p| p.guessed);
         let w = &self.part(c)?.w;
         let sample = w.sample;
-        Ok(crate::method_wiff::from_wiff(&self.ole, w.inferred_from.unwrap_or(sample), &source(self, sample)))
+        Ok(crate::method_wiff::from_wiff_noted(&self.ole, w.inferred_from.unwrap_or(sample), &source(self, sample), guessed))
     }
 }
 
@@ -487,6 +491,7 @@ fn blocks(p: &mut Part, scan: &mut Box<dyn ReadAt>, scan_len: u64, member: u16) 
         });
         scans.push(i);
     }
+    p.guessed = tally.guessed;
     (p.scans, p.indice, p.counts, p.damaged, p.ready) =
         (scans, index, counts, tally.check()?, true);
     #[cfg(feature = "sciex")]

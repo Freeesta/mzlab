@@ -4,6 +4,7 @@ after the lift; a tap on a label of the map's side spectrum shows its S/N. Real 
 # covers: mzlab/web/touch.js, mzlab/web/tocco-controlli.js, mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_add import click_add
 steps = []
 def step(name, fn):
     try: fn(); steps.append((name, "ok"))
@@ -94,8 +95,7 @@ try:
             pg.keyboard.press("Escape"); frames(pg, 6)
         step("a long press on a file group header opens its menu", group_menu)
         def map_label():
-            if pg.is_visible("#np-add-panel"): pg.click("#np-add-panel"); pg.click("#stmenu [data-cmd=map]")      # the add buttons fold into one menu when the bar is narrow
-            else: pg.click("#np-map")
+            click_add(pg, "#np-map", "map")      # the add buttons fold into one menu when the bar is narrow
             ready(pg); frames(pg, 20)
             pg.evaluate(MP + ".el.scrollIntoView({block:'center'})"); pg.evaluate(MP + ".cv.focus()"); pg.keyboard.press("f"); wait(900); ready(pg)
             c = pg.evaluate(f"(() => {{ const r = {MP}.cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})()")

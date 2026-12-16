@@ -1,0 +1,13 @@
+{
+  "lw.review.open": "Local annotation dialog for the selected spectral library candidate. Annotate…",
+  "lw.review.title": "Local annotation dialog for the selected spectral library candidate. Annotation",
+  "lw.review.status": "Local annotation dialog for the selected spectral library candidate. Review status",
+  "lw.review.provisional": "Local annotation dialog for the selected spectral library candidate. Provisional",
+  "lw.review.reviewed": "Local annotation dialog for the selected spectral library candidate. Reviewed",
+  "lw.review.notes": "Local annotation dialog for the selected spectral library candidate. Notes",
+  "lw.review.save": "Local annotation dialog for the selected spectral library candidate. Save",
+  "lw.review.close": "Local annotation dialog for the selected spectral library candidate. Close",
+  "lw.review.local": "Local annotation dialog for the selected spectral library candidate. Saved on this device only.",
+  "lw.review.error": "Local annotation dialog for the selected spectral library candidate. Local storage unavailable. Check your browser settings.",
+  "lw.review.changed": "Local annotation dialog for the selected spectral library candidate. Annotation changed. Reopen it before saving."
+}

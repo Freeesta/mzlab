@@ -32,6 +32,10 @@ thread_local! {
 
 /// Records the read of `name` when it was partial; `printed` tells that `Losses::report` already went to stderr.
 pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
+    // a read that lost nothing (only the width notice) is not a partial read: exit 0
+    if !lost.partial() {
+        return;
+    }
     if let Some(message) = lost.report(Path::new(name)) {
         add(Partial {
             declared: lost.declared,

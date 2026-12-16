@@ -15,6 +15,8 @@ pub(crate) mod tests_damaged;
 mod tests_head;
 #[cfg(test)]
 mod tests_resync;
+#[cfg(test)]
+mod tests_width;
 use crate::numarray::Num;
 use crate::spechead::{self, tags::local};
 pub use help::courier::{Corriere, Decodificatore};
@@ -111,6 +113,9 @@ pub enum Item {
     Damaged {
         chromatogram: bool,
     },
+    /// The spectrum just after has an array whose label (32 or 64 bit) disagrees with its bytes, which hold exactly the declared count at the other
+    /// width (the 0.99 drafts): it was read at the width the bytes prove. Counted by `parse` into `Losses::rewidth`, never handed to the caller.
+    Rewidth,
 }
 
 /// The ion mobility of one spectrum: `unit` is `k0` (inverse reduced mobility, V·s/cm²), `ms` (drift time) or `` (an array the CV does not name more precisely).
@@ -150,7 +155,7 @@ pub fn read<R: Read>(reader: R) -> Result<Run> {
         Item::Spectrum(s) => run.spectra.push(s),
         Item::Chromatogram(c) => run.chromatograms.push(c),
         Item::Analyzer(n) => run.analyzers.push(n.to_lowercase()),
-        Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } => {}
+        Item::Mobility(_) | Item::Extra(_) | Item::Damaged { .. } | Item::Rewidth => {}
     })?;
     run.losses = losses;
     Ok(run)
