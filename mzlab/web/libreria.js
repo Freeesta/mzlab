@@ -129,33 +129,6 @@ const LIB = (() => {
 })();
 window.LIB = LIB;
 
-// Only the built-in lists. A foreground open shares each module's pending read.
-// Cancel queued work on navigation, never abort a read the panel may now need.
-function scheduleLibraryLists() {
-  const page = /** @type {Window & { LEGGERA?: { on(): boolean, known: Promise<void> }, MZLAB_DESKTOP?: boolean }} */ (window);
-  const nav = /** @type {Navigator & { connection?: { saveData?: boolean } }} */ (navigator);
-  let gone = false;
-  let cancel = () => {};
-  const allowed = () => !gone && !document.hidden && nav.onLine && !nav.connection?.saveData && !page.LEGGERA?.on();
-  const warm = () => {
-    if (!allowed()) return;
-    // Fail independently. The panel still offers the normal foreground controls.
-    import("./libreria-contaminanti.js").then(m => { if (allowed()) return m.prepare(); }).catch(() => {});
-    if (!page.MZLAB_DESKTOP) import("./libreria-normative.js").then(m => { if (allowed()) return m.prepare(); }).catch(() => {});
-  };
-  const schedule = async () => {
-    try { await page.LEGGERA?.known; } catch (_) { return; }
-    if (!allowed()) return;
-    const idle = typeof window.requestIdleCallback === "function" && typeof window.cancelIdleCallback === "function";
-    const id = idle ? window.requestIdleCallback(warm) : window.setTimeout(warm, 2000);
-    cancel = () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
-  };
-  window.addEventListener("pagehide", () => { gone = true; cancel(); }, { once: true });
-  if (document.readyState === "complete") schedule();
-  else window.addEventListener("load", schedule, { once: true });
-}
-if (typeof document !== "undefined" && typeof window.addEventListener === "function") scheduleLibraryLists();
-
 // «MS2 at RT…» on a total trace of a DDA file: the MS2 scan nearest in time goes to the MS2 panel (hidden when the file has no MS2)
 function libraryMs2Rows(/** @type {Bag} */ c) {
   const f = E.files[c.k]; if (!f || f.kind !== ESP.full || !window.DDA || !DDA.trio(f) || !DDA.ms2Item(f) || c.x == null) return [];

@@ -1,7 +1,7 @@
 """The «Contaminant lists» section of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: one row per built-in list with its
 tooltip (source, licence, version), the checkbox that is the panel's own switch (the stored map `lists.active`, or LISTE.toggleListActive when the panel is loaded),
 the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo. A screenshot goes to $MZLAB_SHOTS when set."""
-# covers: mzlab/web/libreria.js, mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
+# covers: mzlab/web/liste.js, mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
 import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -24,7 +24,7 @@ HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="
 <script src="lang/libraries.js"></script><script src="lang/normative.js"></script><script src="lang/user-list.js"></script>
 <script type="module">import * as m from "./libreria-contaminanti.js"; window.LC = m; Promise.all([m.prepare(), m.mount(document.getElementById("lib-cont"))]).then(() => { window.LC_READY = 1; });</script></body></html>"""
 (tmp / "index.html").write_text(HOST)
-shutil.copy(ROOT / "mzlab/web/libreria.js", tmp / "libreria.js")
+shutil.copy(ROOT / "mzlab/web/liste.js", tmp / "liste.js")
 (tmp / "idle.html").write_text(HOST.split('<script type="module">')[0] + """
 <script>
 window.MZLAB_DESKTOP = true;
@@ -33,7 +33,7 @@ window.cancelIdleCallback = id => { window.cancelled = id; };
 const read = window.fetch;
 window.reads = 0;
 window.fetch = (...a) => { window.reads++; return window.reads === 1 ? Promise.reject(new Error("offline")) : read(...a); };
-</script><script src="libreria.js"></script></body></html>""")
+</script><script src="liste.js"></script></body></html>""")
 DOC = json.loads((ROOT / "mzlab/web/contaminanti.json").read_text(encoding="utf-8"))
 port = free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(tmp)], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)

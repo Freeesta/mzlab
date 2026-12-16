@@ -1,7 +1,7 @@
 """The «Regulatory lists» section of the Library window (mzlab/web/libreria-normative.js) on an invented package served next to it: nothing installed offers the
 download; after it, one row per list with jurisdiction, status, version and coverage; proposals and drafts start unticked; ticking writes the `lists` and `include`
 parameters of the steps; «Check for updates» says the lists are current; the disclaimer is the report's; keyboard and axe-core clean. No site build, no cargo."""
-# covers: mzlab/web/libreria.js, mzlab/web/normative, mzlab/web/libreria-normative.js, flow/lazy/flow-form.js, mzlab/web/lang/en/normative.js
+# covers: mzlab/web/liste.js, mzlab/web/normative, mzlab/web/libreria-normative.js, flow/lazy/flow-form.js, mzlab/web/lang/en/normative.js
 import sys, os, json, hashlib, zlib, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 
@@ -14,7 +14,7 @@ def step(name, fn):
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:1500]))
 
 tmp = Path(tempfile.mkdtemp(prefix="np_"))
-for f in ("libreria.js", "libreria-contaminanti.js", "contaminanti.json", "libreria-normative.js", "normative-scarica.js", "normative-importa.js"): shutil.copy(ROOT / "mzlab/web" / f, tmp / f)
+for f in ("nomi.js", "liste.js", "libreria-contaminanti.js", "contaminanti.json", "libreria-normative.js", "normative-scarica.js", "normative-importa.js"): shutil.copy(ROOT / "mzlab/web" / f, tmp / f)
 shutil.copy(ROOT / "flow/lazy/flow-form.js", tmp / "flow-form.js")
 (tmp / "lang").mkdir(); shutil.copy(ROOT / "mzlab/web/lang/en/normative.js", tmp / "lang/normative.js")
 # an invented package: the panel reads only the catalogue; the raw bytes stand in for the .mzsus
@@ -39,7 +39,7 @@ HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="
 (tmp / "index.html").write_text(HOST)
 (tmp / "idle.html").write_text(HOST.split('<script type="module">')[0] + """
 <script>window.requestIdleCallback = fn => { window.task = fn; return 1; };</script>
-<script src="libreria.js"></script></body></html>""")
+<script src="nomi.js"></script><script src="liste.js"></script></body></html>""")
 port = free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(tmp)], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
 try:
