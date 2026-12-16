@@ -1,26 +1,4 @@
 {
-  "5617": {
-    "branch": "claude/offer-file-link",
-    "checkout": "474d1cabe5144d2ea8a83ae924a1c7cd",
-    "created": 1797426899,
-    "expires": 1797441299,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/DISCUSSION_TEMPLATE/offer-files.yml",
-      ".github/ISSUE_TEMPLATE/file-offer.yml",
-      "CONTRIBUTING.md",
-      "LEGAL.md",
-      "crates/mzlab-cli/src/error_next_step_tests.rs",
-      "crates/mzlab-cli/src/error_text.rs",
-      "docs/users/send-files.md",
-      "mzlab/web/lang/contesto/help-header.json",
-      "mzlab/web/lang/en/help-header.js",
-      "tests/test_issue_forms.py",
-      "tests_e2e/e2e_header.py"
-    ],
-    "seen": 1797426899
-  },
   "5619": {
     "branch": "claude/remove-dont-panic-42",
     "checkout": "cd89c5f34efd49fdbd63335e6df1a716",
