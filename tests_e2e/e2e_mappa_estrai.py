@@ -4,6 +4,7 @@ in low resolution nothing is labelled by the program. LR example files."""
 # covers: mzlab/web/mappa-margini.js, mzlab/web/mappa.js, mzlab/web/mappa-estrai.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_add import click_add
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
 def step(name, fn):
@@ -30,7 +31,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg)
+        click_add(pg, "#np-map", "map"); ready(pg)
         pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")      # the invitation to the tour would cover the page
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
         box = lambda: pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()")
