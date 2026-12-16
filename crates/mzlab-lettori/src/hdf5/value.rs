@@ -112,44 +112,7 @@ pub(crate) fn parse_type(m: &[u8], osz: usize, depth: usize) -> Result<(Ty, usiz
         3 => Ty::Str { size },
         6 => {
             let n = u16::from_le_bytes([bits[0], bits[1]]) as usize;
-            let mut members = Vec::new();
-            for _ in 0..n {
-                let name = {
-                    let rest = m.get(c.p..).ok_or_else(|| bad("compound cut short"))?;
-                    let end = rest
-                        .iter()
-                        .position(|&b| b == 0)
-                        .ok_or_else(|| bad("member name"))?;
-                    let s = String::from_utf8_lossy(&rest[..end]).into_owned();
-                    c.skip(if version >= 3 {
-                        end + 1
-                    } else {
-                        (end + 1).div_ceil(8) * 8
-                    })?;
-                    s
-                };
-                let off = if version >= 3 {
-                    c.uint(if size < 256 {
-                        1
-                    } else if size < 65536 {
-                        2
-                    } else {
-                        4
-                    })?
-                } else {
-                    c.uint(4)?
-                } as usize;
-                if version == 1 {
-                    c.skip(4 + 4 + 4 + 16)?; // dimensionality, permutation, reserved, sizes
-                }
-                let rest = m.get(c.p..).ok_or_else(|| bad("compound cut short"))?;
-                let (t, used) = parse_type(rest, osz, depth + 1)?;
-                c.skip(used)?;
-                if off.checked_add(t.size(osz)).is_none_or(|e| e > size) {
-                    return Err(bad("compound member outside its record"));
-                }
-                members.push((name, off, t));
-            }
+            let members = compound_members(m, &mut c, n, (size, version), osz, depth)?;
             Ty::Rec { size, members }
         }
         9 => {
@@ -168,6 +131,56 @@ pub(crate) fn parse_type(m: &[u8], osz: usize, depth: usize) -> Result<(Ty, usiz
         k => return Err(bad(format!("datatype class {k}"))),
     };
     Ok((ty, c.p))
+}
+
+/// The `n` members of a compound datatype (`size` bytes, message `version`), read from `c`.
+fn compound_members(
+    m: &[u8],
+    c: &mut Cur,
+    n: usize,
+    (size, version): (usize, u8),
+    osz: usize,
+    depth: usize,
+) -> Result<Vec<(String, usize, Ty)>> {
+    let mut members = Vec::new();
+    for _ in 0..n {
+        let name = {
+            let rest = m.get(c.p..).ok_or_else(|| bad("compound cut short"))?;
+            let end = rest
+                .iter()
+                .position(|&b| b == 0)
+                .ok_or_else(|| bad("member name"))?;
+            let s = String::from_utf8_lossy(&rest[..end]).into_owned();
+            c.skip(if version >= 3 {
+                end + 1
+            } else {
+                (end + 1).div_ceil(8) * 8
+            })?;
+            s
+        };
+        let off = if version >= 3 {
+            c.uint(if size < 256 {
+                1
+            } else if size < 65536 {
+                2
+            } else {
+                4
+            })?
+        } else {
+            c.uint(4)?
+        } as usize;
+        if version == 1 {
+            c.skip(4 + 4 + 4 + 16)?; // dimensionality, permutation, reserved, sizes
+        }
+        let rest = m.get(c.p..).ok_or_else(|| bad("compound cut short"))?;
+        let (t, used) = parse_type(rest, osz, depth + 1)?;
+        c.skip(used)?;
+        if off.checked_add(t.size(osz)).is_none_or(|e| e > size) {
+            return Err(bad("compound member outside its record"));
+        }
+        members.push((name, off, t));
+    }
+    Ok(members)
 }
 
 impl File {

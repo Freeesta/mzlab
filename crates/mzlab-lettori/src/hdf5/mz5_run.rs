@@ -68,46 +68,7 @@ impl Tables {
         });
         let ins = Self::rows(file, "InstrumentConfiguration")?;
         self.list(o, "instrumentConfiguration", &ins, |c| {
-            let mut x = format!("<instrumentConfiguration id=\"{}\"", esc(c.text("id")));
-            x.push_str(&attr(&settings, "scanSettingsRef", c.get("refScanSetting")));
-            x.push('>');
-            x.push_str(&self.p(c.get("params")));
-            let parts: Vec<(&str, &Val)> = ["sources", "analyzers", "detectors"]
-                .into_iter()
-                .flat_map(|k| {
-                    c.get("components")
-                        .and_then(|c| c.get(k))
-                        .map(|l| l.list().iter().map(move |r| (k, r)).collect::<Vec<_>>())
-                        .unwrap_or_default()
-                })
-                .collect();
-            if !parts.is_empty() {
-                let _ = write!(x, "<componentList count=\"{}\">", parts.len());
-                for (k, r) in parts {
-                    let tag = match k {
-                        "sources" => "source",
-                        "analyzers" => "analyzer",
-                        _ => "detector",
-                    };
-                    let _ = write!(
-                        x,
-                        "<{tag} order=\"{}\">{}</{tag}>",
-                        r.num("order"),
-                        self.p(r.get("paramList"))
-                    );
-                }
-                x.push_str("</componentList>");
-            }
-            x.push_str(
-                &attr(&soft, "ref", c.get("refSoftware"))
-                    .replacen(" ref", "<softwareRef ref", 1)
-                    .replace('"', "\""),
-            );
-            if x.ends_with('"') {
-                x.push_str("/>");
-            }
-            x.push_str("</instrumentConfiguration>");
-            x
+            self.instrument(c, &settings, &soft)
         });
         let dps = Self::rows(file, "DataProcessing")?;
         self.list(o, "dataProcessing", &dps, |d| {
@@ -125,6 +86,45 @@ impl Tables {
             x
         });
         Ok(())
+    }
+
+    /// One `instrumentConfiguration`: parameters, components (sources, analyzers, detectors) and the software.
+    fn instrument(&self, c: &Val, settings: &[Val], soft: &[Val]) -> String {
+        let mut x = format!("<instrumentConfiguration id=\"{}\"", esc(c.text("id")));
+        x.push_str(&attr(settings, "scanSettingsRef", c.get("refScanSetting")));
+        x.push('>');
+        x.push_str(&self.p(c.get("params")));
+        let parts: Vec<(&str, &Val)> = [
+            ("sources", "source"),
+            ("analyzers", "analyzer"),
+            ("detectors", "detector"),
+        ]
+        .into_iter()
+        .flat_map(|(k, tag)| {
+            c.get("components")
+                .and_then(|c| c.get(k))
+                .map(|l| l.list().iter().map(move |r| (tag, r)).collect::<Vec<_>>())
+                .unwrap_or_default()
+        })
+        .collect();
+        if !parts.is_empty() {
+            let _ = write!(x, "<componentList count=\"{}\">", parts.len());
+            for (tag, r) in parts {
+                let _ = write!(
+                    x,
+                    "<{tag} order=\"{}\">{}</{tag}>",
+                    r.num("order"),
+                    self.p(r.get("paramList"))
+                );
+            }
+            x.push_str("</componentList>");
+        }
+        let sw = attr(soft, "ref", c.get("refSoftware"));
+        if !sw.is_empty() {
+            let _ = write!(x, "<softwareRef{sw}/>");
+        }
+        x.push_str("</instrumentConfiguration>");
+        x
     }
 
     fn p(&self, v: Option<&Val>) -> String {
