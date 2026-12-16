@@ -52,7 +52,9 @@ try:
         def panic():
             pg.evaluate("document.querySelector('header .hq[data-help=header]').click()")      # the header may have moved it under «⋯»: the click reaches help.js all the same
             wait_for_js(pg, "!!document.querySelector('#helppop [data-egg=panic]')")
-            pg.evaluate("document.querySelector('#helppop [data-egg=panic]').click()"); wait_for_js(pg, "document.querySelector('#helppop [data-egg=panic]').textContent === '42'")
+            assert pg.is_hidden("#helppop [data-egg=panic]")
+            pg.evaluate("document.documentElement.setAttribute('data-logo-gold','')")
+            pg.click("#helppop [data-egg=panic]"); wait_for_js(pg, "document.querySelector('#helppop [data-egg=panic]').textContent === '42'")
         step("About: «Don't panic» shows 42", panic)
 finally:
     r.close()

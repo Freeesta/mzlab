@@ -21,7 +21,7 @@ html[data-logo-gold] img.logo{filter:sepia(1) saturate(3.5) hue-rotate(-12deg) b
 @media (prefers-color-scheme:dark){html[data-logo-gold]:not([data-theme=light]) img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}}
 html[data-theme=dark][data-logo-gold] img.logo{filter:sepia(1) saturate(3) hue-rotate(-12deg) brightness(2.3) drop-shadow(0 0 3px var(--gold))}
 img.logo{cursor:pointer;border-radius:4px}img.logo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#lg-fx{position:fixed;z-index:6100;pointer-events:none;overflow:visible}#lg-fx svg{position:absolute;left:0;top:0;overflow:visible}
+#lg-fx{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}#lg-fx svg{position:absolute;left:0;top:0;overflow:visible}
 #lg-fx .lg-cr{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}#lg-fx .lg-cr.on{opacity:1}
 #lg-fx .lg-ck1{stroke:var(--panel);stroke-width:2.6}#lg-fx .lg-ck2{stroke:var(--ink);stroke-width:1.1}
 #lg-fx .lg-pk{position:absolute;transform-origin:100% 100%;opacity:0}#lg-fx .lg-pk svg{position:static}
@@ -38,14 +38,14 @@ img.logo{cursor:pointer;border-radius:4px}img.logo:focus-visible{outline:2px sol
 
   let stage = 0, fx = null, healT = 0;
   function overlay() {
-    const r = logo.getBoundingClientRect(), s = r.width / 26, pad = 14 * s;
+    // Anchor to the logo wrapper so the cracks scroll with the dialog and stay above its background.
+    const width = logo.offsetWidth, s = width / 26, pad = 14 * s;
     if (!fx) {
       fx = document.createElement("div"); fx.id = "lg-fx"; fx.setAttribute("aria-hidden", "true");
-      fx.innerHTML = `<svg viewBox="0 0 26 26" width="${r.width}" height="${r.height}">${CRACKS.map(d => `<g class="lg-cr"><path class="lg-ck1" d="${d}"/><path class="lg-ck2" d="${d}"/></g>`).join("")}</svg><span class="lg-pk">${PICK}</span>`;
-      document.body.appendChild(fx);
+      fx.innerHTML = `<svg viewBox="0 0 26 26" width="100%" height="100%">${CRACKS.map(d => `<g class="lg-cr"><path class="lg-ck1" d="${d}"/><path class="lg-ck2" d="${d}"/></g>`).join("")}</svg><span class="lg-pk">${PICK}</span>`;
+      logo.after(fx);
     }
-    fx.style.left = r.left + "px"; fx.style.top = r.top + "px"; fx.style.width = r.width + "px"; fx.style.height = r.height + "px";
-    const pk = fx.querySelector(".lg-pk"); pk.style.left = (r.width - 4 * s) + "px"; pk.style.top = (-pad * 0.55) + "px";
+    const pk = fx.querySelector(".lg-pk"); pk.style.left = (width - 4 * s) + "px"; pk.style.top = (-pad * 0.55) + "px";
     return fx;
   }
   function showStage(n) {
@@ -77,11 +77,21 @@ img.logo{cursor:pointer;border-radius:4px}img.logo:focus-visible{outline:2px sol
       g.appendChild(im); svg.appendChild(g); pieces.push([g, pts]);
     });
     logo.style.opacity = "0"; clearTimeout(healT); stage = 0;
-    let done = 0;
+    // Closing or rebuilding About can detach the shards before their animations finish.
+    let done = 0, finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true; clearTimeout(fallback);
+      f.remove(); fx = null; logo.style.opacity = "";
+      gold();
+      if (logo.isConnected && logo.offsetWidth && !still()) logo.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.6 }, { opacity: 1, transform: "scale(1)" }], { duration: 400 });
+    }
+    const fallback = setTimeout(finish, 1000);
     pieces.forEach(([g, pts], i) => {
       const c = pts.split(" ").map(p => p.split(",").map(Number)), cx = c.reduce((a, p) => a + p[0], 0) / c.length - 13, cy = c.reduce((a, p) => a + p[1], 0) / c.length - 13, d = Math.hypot(cx, cy) || 1;
       const a = g.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${cx / d * 16}px,${cy / d * 16 + 6}px)`, opacity: 0 }], { duration: 650 + i * 40, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
-      a.onfinish = () => { if (++done === pieces.length) { f.remove(); fx = null; gold(); logo.style.opacity = ""; logo.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.6 }, { opacity: 1, transform: "scale(1)" }], { duration: 400 }); } };
+      a.onfinish = () => { if (++done === pieces.length) finish(); };
+      a.oncancel = finish;
     });
   }
   const adminOn = () => { try { return localStorage.getItem(ADMIN_KEY) === "1"; } catch (_) { return false; } };
@@ -94,13 +104,21 @@ img.logo{cursor:pointer;border-radius:4px}img.logo:focus-visible{outline:2px sol
     return null;
   }
   function hit() {
-    // the shards are flying: wait for the logo to be whole again
-    if (logo.style.opacity === "0") return;
     const n = stage + 1;
     if (n >= HITS) { shatter(!root.hasAttribute("data-logo-gold"), flipAdmin()); return; }
     showStage(n); swing();
   }
-  const pick = (/** @type {EventTarget | null} */ t) => { const l = /** @type {HTMLImageElement | null} */ (t && /** @type {Element} */ (t).closest ? /** @type {Element} */ (t).closest("#helppop img.logo") : null); if (l) logo = l; return !!l; };
+  function pick(/** @type {EventTarget | null} */ target) {
+    if (!(target instanceof HTMLImageElement) || !target.matches("#helppop img.logo")) return false;
+    // Keep ownership of the old logo until its shards settle, even if About reopens.
+    if (logo?.style.opacity === "0") return false;
+    if (target !== logo) {
+      clearTimeout(healT); stage = 0;
+      if (fx) { fx.remove(); fx = null; }
+      logo = target;
+    }
+    return true;
+  }
   document.addEventListener("click", ev => { if (pick(ev.target)) hit(); }, true);
-  document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && pick(ev.target)) { ev.preventDefault(); hit(); } });
+  document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && pick(ev.target)) { ev.preventDefault(); if (!ev.repeat) hit(); } });
 })();
