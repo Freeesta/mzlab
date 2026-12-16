@@ -138,6 +138,7 @@
     "../../mzlab/web/msngrafo-immagine.js",
     "../../mzlab/web/lr-map.js",
     "../../mzlab/web/lr-method.js",
+    "../../mzlab/web/lr-meth.js",
     "../../mzlab/web/lr-origin.js",
     "../../mzlab/web/lr-sessione.js",
     "../../mzlab/web/lr.js",

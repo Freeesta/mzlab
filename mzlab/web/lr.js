@@ -236,7 +236,7 @@ export function createLr({ rb, notify = () => {} }) {
       }
       if (method !== "POST") return null;
       if (path === "/api/warm") { const wn = safeName(u.searchParams.get("name") || ""); return init.body instanceof Blob ? json(wn && /\.mzml$/i.test(wn) && !files.has(wn) ? await warmRun(rpc, wn, init.body) : { skipped: "loaded" }) : null; }
-      if (path === "/api/upload") return init.body instanceof Blob ? await upload(u.searchParams.get("name") || "", init.body) : null;
+      if (path === "/api/upload") return init.body instanceof Blob ? (u.searchParams.get("as") === "method" && (await mr.uploadMeth(u.searchParams.get("name") || "", init.body, () => json({ files: sorted(), methods: mr.list() }))) || await upload(u.searchParams.get("name") || "", init.body)) : null;
       const t = text();
       if (path === "/api/spazio") return { status: 200, text: (await rpc({ op: "lr_space", free: u.searchParams.get("derivati") ? "derived" : true })).info };
       if (t === null) return null;
@@ -246,7 +246,7 @@ export function createLr({ rb, notify = () => {} }) {
       { const r = await mr.post(path, body); if (r !== undefined) return r; }
       if (path === "/api/explore") return await explore(body);
       if (path === "/api/meta") return meta(body);
-      if (path === "/api/remove") return await remove(body);
+      if (path === "/api/remove") return (await mr.removeMeth(body.name, () => json({ files: sorted(), methods: mr.list() }))) || await remove(body);
       if (path === "/api/new") return await fresh(body);
       return null;
     } catch (e_) { const e = /** @type {Lanciato} */ (e_);

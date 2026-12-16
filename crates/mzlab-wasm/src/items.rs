@@ -23,6 +23,12 @@ impl Engine {
             .push((Lab::read(name, data.to_vec()), data.len() as u64));
     }
 
+    /// Loads (or replaces) the Thermo method `name` (`.meth`) from its `method/1` document, read from the file by the readers module.
+    pub fn lab_put_doc(&mut self, name: &str, doc: &[u8], size: f64) {
+        self.labs.retain(|(l, _)| l.name != name);
+        self.labs.push((Lab::read_doc(name, doc), size as u64));
+    }
+
     /// `App.methods()`: `[{name, size, info}]`, oldest first.
     pub fn lab_list(&self) -> String {
         let mut o = Out::default();
