@@ -64,6 +64,7 @@
   },
   "DAD-XIC-STALE": {
     "branch": "codex/dad-xic-stale",
+    "checkout": "b2ca94109afb4a179acfc38171d869d0",
     "created": 1797421446,
     "expires": 1797450246,
     "lease": 28800,
