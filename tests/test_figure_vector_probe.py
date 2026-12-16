@@ -45,3 +45,53 @@ def test_pdf_checks_physical_size_and_path_direction(monkeypatch):
     for bad in [pdf.replace(b"172.8", b"172.9"), pdf.replace(b"40 290 m", b"40 290 l"), pdf + b"/Subtype /Image"]:
         with pytest.raises(AssertionError):
             probe.check_pdf(bad, SCENE)
+
+
+def test_only_memory_mode_isolates_each_measurement():
+    scenes = {"m/z": AXES, "RT": TRACE}
+    standard, = probe.batches(scenes, False)
+    assert standard == (None, scenes.items(), ("svg", "pdf"))
+    groups = list(probe.batches(scenes, True))
+    assert len(groups) == 8
+    assert all(len(items) == len(formats) == 1 for _, items, formats in groups)
+    assert {(size, items[0][0], formats[0]) for size, items, formats in groups} == {
+        (size, label, fmt) for size in ((1440, 900), (820, 1180))
+        for label in scenes for fmt in ("svg", "pdf")
+    }
+
+
+def test_measurement_surrounds_the_first_and_only_module_load():
+    events, requests = [], []
+    binding, wasm = probe.MODULE + ".js", probe.MODULE + "_bg.wasm"
+
+    def measure():
+        events.append("sample")
+        return len(events)
+
+    class Page:
+        def evaluate(self, script, args):
+            assert script == probe.ENCODE and args == ["pdf", "body"]
+            events.append("encode")
+            requests.extend([binding, wasm])
+            return {"bytes": [1]}
+
+    assert probe.encode(Page(), "pdf", "body", measure, requests) == (
+        {"bytes": [1]}, {"renderer_hwm_kib": [1, 3]}
+    )
+    assert events == ["sample", "encode", "sample"]
+    with pytest.raises(AssertionError):
+        probe.encode(Page(), "pdf", "body", measure, requests)
+    assert len(events) == 3
+
+
+@pytest.mark.parametrize("suffixes", [[], [".js"], [".js", "_bg.wasm", "_bg.wasm"]])
+def test_reject_incomplete_or_repeated_module_loads(suffixes):
+    requests = []
+
+    class Page:
+        def evaluate(self, script, args):
+            requests.extend(probe.MODULE + suffix for suffix in suffixes)
+            return {}
+
+    with pytest.raises(AssertionError):
+        probe.encode(Page(), "svg", "body", lambda: 100, requests)

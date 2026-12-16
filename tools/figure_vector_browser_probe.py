@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,14 +95,28 @@ def check_pdf(data, spec):
     assert subprocess.check_output(["pdftotext", "-", "-"], input=data).decode().strip() == scene["primitives"][-1]["Label"]["text"]
 
 
-def compare(page, cli, fmt, spec, png):
+def encode(page, fmt, body, measure=None, requests=None):
+    # Include binding load, WASM startup and transfer of the result, but exclude
+    # rasterisation of the vector output and all subsequent rejection checks.
+    if measure:
+        assert not requests, requests
+        baseline = measure()
+    web = page.evaluate(ENCODE, [fmt, body])
+    if not measure:
+        return web, {}
+    peak = measure()
+    assert sorted(requests) == [MODULE + ".js", MODULE + "_bg.wasm"], requests
+    return web, {"renderer_hwm_kib": [baseline, peak]}
+
+
+def compare(page, cli, fmt, spec, png, measure=None, requests=None):
     from PIL import Image
     from figure_formats_probe import bounds
 
     body = json.dumps(spec)
     data = native(cli, fmt, body)
     assert data == native(cli, fmt, body)
-    web = page.evaluate(ENCODE, [fmt, body])
+    web, stats = encode(page, fmt, body, measure, requests)
     assert data == bytes(web.pop("bytes"))
     if fmt == "pdf":
         check_pdf(data, spec)
@@ -124,7 +139,56 @@ def compare(page, cli, fmt, spec, png):
         trace = bounds(rendered.convert("RGBA"))
     ref = bounds(png)
     assert ref and ref[3] > 290 and trace and max(abs(a - b) for a, b in zip(trace, ref)) <= 1
-    return dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), bounds=trace, wasm_memory_bytes=web)
+    return dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest(), bounds=trace, wasm_memory_bytes=web, **stats)
+
+
+def batches(scenes, renderer_peak):
+    formats = ("svg", "pdf")
+    if not renderer_peak:
+        yield None, scenes.items(), formats
+        return
+    # A renderer high-water mark cannot be reset between scenes or encoders.
+    for size in ((1440, 900), (820, 1180)):
+        for item in scenes.items():
+            for fmt in formats:
+                yield size, [item], [fmt]
+
+
+def run(browser, args, assets, hashes, size, scenes, formats):
+    from figure_formats_probe import AXES, BLUE, W, H, DPI, preview
+
+    requests, measure, metadata = [], None, {}
+    page = browser.new_page(service_workers="block", viewport=dict(zip(("width", "height"), size)) if size else None,
+                            has_touch=bool(size and size[0] == 820))
+    if size:
+        from figure_tiff_browser_probe import renderer_peak
+
+        def observe(request):
+            name = urlsplit(request.url).path.rsplit("/", 1)[-1]
+            if name.startswith(MODULE):
+                requests.append(name)
+
+        page.on("request", observe)
+        def measure():
+            return renderer_peak(browser)
+
+        metadata = dict(viewport=size, module_bytes=assets[MODULE + "_bg.wasm"].stat().st_size)
+    page.route("**/*", lambda route: route.abort())
+    page.route("http://localhost/", lambda route: route.fulfill(content_type="text/html", body="<html></html>"))
+    for name in assets:
+        page.route("http://localhost/" + name, lambda route:
+                   route.fulfill(path=assets[route.request.url.split("/")[-1]]))
+    page.goto("http://localhost/")
+    for label, points in scenes:
+        png = preview(page, label, points)
+        spec = request(label, [AXES, points], W, H, DPI, BLUE)
+        result = {fmt: compare(page, args.cli, fmt, spec, png, measure, requests) for fmt in formats}
+        print(json.dumps(dict(label=label, binaries=hashes, **metadata, **result)))
+    for fmt in formats:
+        refusal(page, args.cli, fmt, "{}", "invalid_scene")
+    if "pdf" in formats:
+        unsupported = request("Δ", [AXES, AXES], W, H, DPI, BLUE)
+        refusal(page, args.cli, "pdf", json.dumps(unsupported), "unsupported_text")
 
 
 def main():
@@ -133,10 +197,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, default=ROOT / "target/release/mzlab-cli")
     parser.add_argument("--rotte", type=Path, default=ROOT / "site/static/wasm-feat/rotte")
+    parser.add_argument("--renderer-peak", action="store_true",
+                        help="measure Linux Chromium renderer VmHWM per fixture, format and viewport")
     args = parser.parse_args()
     args.cli = args.cli.resolve()
     from playwright.sync_api import sync_playwright
-    from figure_formats_probe import AXES, BLUE, W, H, DPI, SCENES, WEB, preview
+    from figure_formats_probe import SCENES, WEB
 
     assets = {name: WEB / name for name in ("figure-preview.js", "figure-scene.js", "png-meta.js")}
     for name in (MODULE + ".js", MODULE + "_bg.wasm"):
@@ -144,24 +210,12 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
               for path in (args.cli, assets[MODULE + "_bg.wasm"])}
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM"))
-        page = browser.new_page(service_workers="block")
-        page.route("**/*", lambda route: route.abort())
-        page.route("http://localhost/", lambda route: route.fulfill(content_type="text/html", body="<html></html>"))
-        for name in assets:
-            page.route("http://localhost/" + name, lambda route:
-                       route.fulfill(path=assets[route.request.url.split("/")[-1]]))
-        page.goto("http://localhost/")
-        for label, points in SCENES.items():
-            png = preview(page, label, points)
-            spec = request(label, [AXES, points], W, H, DPI, BLUE)
-            result = {fmt: compare(page, args.cli, fmt, spec, png) for fmt in ("svg", "pdf")}
-            print(json.dumps(dict(label=label, binaries=hashes, **result)))
-        for fmt in ("svg", "pdf"):
-            refusal(page, args.cli, fmt, "{}", "invalid_scene")
-        unsupported = request("Δ", [AXES, AXES], W, H, DPI, BLUE)
-        refusal(page, args.cli, "pdf", json.dumps(unsupported), "unsupported_text")
-        browser.close()
+        for size, scenes, formats in batches(SCENES, args.renderer_peak):
+            browser = pw.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM"))
+            try:
+                run(browser, args, assets, hashes, size, scenes, formats)
+            finally:
+                browser.close()
 
 
 if __name__ == "__main__":
