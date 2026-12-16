@@ -108,6 +108,31 @@ try:
             pg.wait_for_function(f"(() => {{ const c = document.querySelectorAll('#hri-list .r.cur'); return c.length === 1 && c[0].dataset.i === '{i}'; }})()", timeout=5000)
             assert pg.evaluate("document.querySelectorAll('#hri-list .r.cur').length") == 1 and pg.evaluate(f"document.querySelector('#hri-list .r.cur').dataset.i") == i, "the click on a row (delegated) marks it"
         step("list of the scans: rows rebuilt only when the interval changes, the click works through the delegated handler", lst_scroll)
+        def scan_keys():
+            pg.add_style_tag(content="#dfiles{width:340px!important;min-width:340px!important}")
+            frames(pg, 3)
+            grid = pg.locator("#hri-list table")
+            assert pg.evaluate("document.querySelector('#hri-list').scrollWidth <= document.querySelector('#hri-list').clientWidth + 1")
+            grid.focus()
+            grid.press("Home")
+            grid.press("ArrowDown")
+            grid.press("Enter")
+            assert pg.locator("#hri-list .r.cur").get_attribute("data-i") == "1"
+            assert pg.locator(".hri-foot dd").nth(1).inner_text() == pg.locator("#hri-list .r.cur td").nth(4).text_content()
+            grid.press("End")
+            assert pg.evaluate("""() => {
+                const g = document.querySelector('#hri-list table'), row = document.getElementById(g.getAttribute('aria-activedescendant'));
+                return row && +row.getAttribute('aria-rowindex') === +g.getAttribute('aria-rowcount') && document.activeElement === g;
+            }""")
+            pg.locator("#hri-list th button").nth(3).press("Enter")
+            assert pg.locator("#hri-list th[aria-sort=ascending] [data-c=tic]").count() == 1
+            pg.locator(".hri-foot summary").click()
+            box = pg.locator(".hri-foot input[value=bpmz]")
+            box.check()
+            assert pg.locator("#hri-list th").nth(4).is_visible()
+            box.press("Escape")
+            assert pg.locator(".hri-foot summary:focus").count() == 1
+        step("compact scans: keyboard selection, details, virtual focus, sorting and columns", scan_keys)
         assert not [e for e in r.errs if e[0] != "console.warning"], r.errs[:5]
     r.close()
 except Exception as e:

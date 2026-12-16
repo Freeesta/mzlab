@@ -1,5 +1,6 @@
 """Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
 # covers: mzlab/web/figure-scene.js, mzlab/web/picchi.js
+import re
 import xml.etree.ElementTree as ET
 
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
@@ -123,6 +124,7 @@ def export_svg(page, labels, touch):
     dialog = page.locator("dialog.figure-preview")
     form = dialog.locator("[name=format]")
     assert form.input_value() == "png"
+    assert not form.locator('option[value=pdf]').count()
     form.select_option("svg")
     image = dialog.locator("img")
     image.wait_for()
@@ -151,6 +153,39 @@ def export_svg(page, labels, touch):
     dialog.wait_for(state="detached")
 
 
+def export_pdf(page, labels, touch):
+    page.evaluate("""async () => {
+        const url = new URL(location.href);
+        url.searchParams.set("figurepdf", "1");
+        history.replaceState(history.state, "", url);
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const p = E.panels.find(q => q.type === 'spec');
+        openSpectrumFigure(p, (blob,name)=>{window.savedPdf={blob,name}}, .01);
+    }""")
+    dialog = page.locator("dialog.figure-preview")
+    dialog.locator("[name=format]").select_option("pdf")
+    dialog.locator("summary").click()
+    note = dialog.locator("textarea")
+    note.fill("Δ")
+    dialog.locator("output").filter(has_text="ASCII").wait_for()
+    save = dialog.get_by_role("button", name="Save PDF")
+    assert save.is_disabled()
+    note.fill("Note 123")
+    image = dialog.locator("img")
+    image.wait_for()
+    raw = image.evaluate("async img => (await fetch(img.src)).text()")
+    assert ET.fromstring(raw).tag == "{http://www.w3.org/2000/svg}svg"
+    assert "Helvetica" in dialog.locator("output").inner_text()
+    save.tap() if touch else save.press("Enter")
+    assert page.evaluate("[savedPdf.name, savedPdf.blob.type]") == ["figure.pdf", "application/pdf"]
+    body = page.evaluate("savedPdf.blob.text()")
+    assert body.startswith("%PDF-1.4") and "/MediaBox" in body
+    texts = [bytes.fromhex(s).decode("ascii") for s in re.findall(r"<([0-9A-F]+)> Tj", body)]
+    assert all(label in texts for label in labels)
+    assert "Note 123" in "".join(texts)
+    dialog.wait_for(state="detached")
+
+
 with sync_playwright() as pw:
     for width, touch in ((1440, False), (820, True)):
         run = Run(port=free_port(), wd="/tmp/wd_figure_scene")
@@ -163,6 +198,7 @@ with sync_playwright() as pw:
             full = page.evaluate(CHECK, False)
             zoomed = page.evaluate(CHECK, True)
             export_svg(page, zoomed[2], touch)
+            export_pdf(page, zoomed[2], touch)
             assert full[0] > zoomed[0] > 0, (full, zoomed)
             assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
             print("OK centroid scene", width, full[:2], zoomed[:2])

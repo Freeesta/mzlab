@@ -3,6 +3,7 @@
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
 import { candidateFields, copyCss } from "./libreria-copia.js";
+import { reviewButton } from "./libreria-review.js";
 import { smilesSvg } from "./mol-svg.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -165,7 +166,7 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
   };
 }
 
-/** @typedef {{ peaks: number[][], prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
+/** @typedef {{ peaks: number[][], sid?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
 /** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void, pics: Map<string, Promise<string | null>> }} View */
 const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 
@@ -246,6 +247,7 @@ function showDetail(/** @type {View} */ V) {
     <div class="lw-plot"><canvas id="lw-cv"></canvas><div class="lw-tip" hidden></div></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
+  reviewButton($(".lw-meta"), V, r);
   $("#lw-more").ontoggle = () => { st.more = $("#lw-more").open; };
   const cv = $("#lw-cv");
   L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
@@ -381,6 +383,7 @@ function showQuery(q, ctx) {
 /** «What is it?» of the MS2 spectrum of the panel `p`, or of the peaks `q0` (the remainder of «A − B», spettro-residuo.js) with `p` = `{k}` of the file. */
 async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
   const q = q0 || LIB().queryOf(p);
+  if (q && !q0 && !p.avg?.length) q.sid = p.sid ?? p._a?.data?.[0]?.d?.scan?.sid;
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
   if (await noLibrary()) return;
   showQuery(q, q0 ? { k: p.k } : { p });
@@ -483,7 +486,7 @@ async function identifyAll(/** @type {number} */ k) {
         if (!qq) return;
         const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
         DK.mark(null);
-        showQuery({ peaks: qq.peaks, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+        showQuery({ peaks: qq.peaks, sid: qq.key, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = async (/** @type {HTMLElement} */ tr) => {

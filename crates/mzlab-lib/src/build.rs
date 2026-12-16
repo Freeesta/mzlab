@@ -73,6 +73,9 @@ struct Key {
     len: u32,
 }
 
+/// The longest chromatography name (characters); the page input uses the same limit.
+pub const MAX_CHROM_CHARS: usize = 200;
+
 pub struct Builder<T: Scratch> {
     store: ExtentStore<T>,
     keys: Vec<Key>,
@@ -110,9 +113,15 @@ impl<T: Scratch> Builder<T> {
     }
 
     /// States the chromatography the retention times were measured with (column, mobile phase, gradient); written to the library info.
-    pub fn set_chrom(&mut self, chrom: &str) {
+    /// A name longer than [`MAX_CHROM_CHARS`] is refused, never cut: a cut name would no longer match the one a query states.
+    pub fn set_chrom(&mut self, chrom: &str) -> crate::error::Result<()> {
+        let c = chrom.trim();
         // a name, not a document: bounded so the library info always stays far below the reader's section limit
-        self.chrom = chrom.trim().chars().take(200).collect();
+        if c.chars().count() > MAX_CHROM_CHARS {
+            return Err(crate::error::Error::too_large("chrom"));
+        }
+        self.chrom = c.to_string();
+        Ok(())
     }
 
     /// Keeps at most `n` peaks (the highest) of the spectra added from now on (`CleanOpts::max_peaks`): a merged package cuts the noisy GNPS spectra to 30

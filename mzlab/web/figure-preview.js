@@ -8,6 +8,7 @@ import { pngWithMeta, softwareFields } from "./png-meta.js";
  * @param {Record<string, number>} [values] */
 const t = (key, values) => I18N.t(`figure.${key}`, values);
 const areaLimit = 16777216;
+class PdfTextError extends Error {}
 
 /** @param {number} width
  * @param {number} height */
@@ -68,26 +69,27 @@ function captionLines(g, text, width) {
 
 // One worker per open vector preview. Reuse its verified Rust module across edits.
 // An in-flight job must be cancelled before the next request can own its reply.
-function svgRenderer() {
+function vectorRenderer() {
   /** @type {Worker | null} */ let worker = null;
   /** @type {(() => void) | null} */ let cancel = null;
   function dispose() {
     worker?.terminate(); worker = null;
     cancel?.(); cancel = null;
   }
-  /** @param {ReturnType<typeof svgScene>} scene @returns {Promise<Blob>} */
-  function render(scene) {
+  /** @param {ReturnType<typeof svgScene>} scene @param {number} pdfDpi @returns {Promise<{blob:Blob, pdf:Blob|null}>} */
+  function render(scene, pdfDpi) {
     return new Promise((resolve, reject) => {
       const w = worker ||= new Worker(new URL("./figure-scene.js", import.meta.url), {type:"module"});
       cancel = () => reject(new Error());
       w.onerror = w.onmessageerror = dispose;
       w.onmessage = ({ data }) => {
         if (w !== worker) return;
-        if (!(data instanceof Blob) || data.type !== "image/svg+xml") return dispose();
+        if (!(data?.blob instanceof Blob) || data.blob.type !== "image/svg+xml") return dispose();
+        if (pdfDpi && (!(data.pdf instanceof Blob) || data.pdf.type !== "application/pdf")) return dispose();
         cancel = null;
         resolve(data);
       };
-      w.postMessage(JSON.stringify({dpi:96, scene}));
+      w.postMessage({pdf: !!pdfDpi, input: JSON.stringify({dpi:pdfDpi || 96, scene})});
     });
   }
   return {render, dispose, interrupt() { if (cancel) dispose(); }};
@@ -95,12 +97,13 @@ function svgRenderer() {
 
 /** @param {ReturnType<typeof snapshotPanel>} snap
  * @param {{scale?:number, transparent?:boolean} & Record<string, number|boolean>} [options]
- * @param {{source:NonNullable<ReturnType<typeof captureSpectrum>>, encoder:ReturnType<typeof svgRenderer>}} [vector] */
+ * @param {{source:NonNullable<ReturnType<typeof captureSpectrum>>, encoder:ReturnType<typeof vectorRenderer>, pdf:boolean}} [vector] */
 export async function renderFigure(snap, { scale = 1, transparent = false, ...include } = {}, vector) {
   if (![1, 2].includes(scale)) throw new RangeError(t("limit"));
   const keys = include.legend ? snap.keys : undefined;
+  const separator = vector?.pdf ? " | " : "  ·  ";
   const header = Object.entries(snap.fields).filter(([k, v]) =>
-    include[k] && v && !(keys && ["legend", "file", "sample"].includes(k))).map(([, v]) => v).join("  ·  ");
+    include[k] && v && !(keys && ["legend", "file", "sample"].includes(k))).map(([k, v]) => vector?.pdf && k === "details" ? String(v).replaceAll(" · ", " | ").replaceAll("–", "-") : v).join(separator);
   const labels = keys?.map(key => [key.label, include.file && key.file, include.sample && key.sample]
     .filter(Boolean).join(" · ")) || [];
   const text = [header, ...labels].filter(Boolean).join("  ·  ");
@@ -120,8 +123,10 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   if (width * height > areaLimit) throw new RangeError(t("limit"));
   if (vector) {
     const scene = svgScene(vector.source, {scale, top, lines, pad, step, font, paper:snap.paper, transparent});
-    const blob = await vector.encoder.render(scene);
-    return {blob, width:scene.width, height:scene.height, text};
+    if (vector.pdf && scene.primitives.some(p => p.Label && /[^ -~]/.test(p.Label.text))) throw new PdfTextError();
+    const dpi = vector.pdf ? Math.round(96 * snap.ratio) : 0;
+    const {blob, pdf} = await vector.encoder.render(scene, dpi);
+    return {blob, pdf, dpi, width:scene.width, height:scene.height, text};
   }
   const c = g.canvas;
   try {
@@ -195,7 +200,10 @@ function figureDialog(snap, allowSvg = false) {
   const save = /** @type {HTMLButtonElement} */ (el("button[type=button]")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
   save.textContent = t("save");
   const options = el(".figure-options"), fields = el(".figure-fields");
-  const format = allowSvg ? control(options, "format", [["png", "PNG"], ["svg", "SVG"]]) : null;
+  const formats = [["png", "PNG"], ["svg", "SVG"]];
+  // Study only until Unicode and embedded font support are validated (#4900).
+  if (new URLSearchParams(location.search).get("figurepdf") === "1") formats.push(["pdf", "PDF"]);
+  const format = allowSvg ? control(options, "format", formats) : null;
   const scale = control(options, "scale", [["1", "1×"], ["2", "2×"]]);
   scale.autofocus = true;
   const bg = control(options, "background", [["solid", t("solid")], ["transparent", t("transparent")]]);
@@ -299,7 +307,7 @@ export function openSpectrumFigure(p, saveBlob, step) {
 export function openFigure(panel, labels, saveBlob, source = null) {
   const snap = snapshotPanel(panel, labels);
   const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source);
-  const encoder = svgRenderer();
+  const encoder = vectorRenderer();
   let version = 0, timer = 0, url = "";
   /** @type {Blob | undefined} */ let current;
   function invalidate() {
@@ -316,10 +324,10 @@ export function openFigure(panel, labels, saveBlob, source = null) {
   }
   async function update() {
     invalidate();
-    const request = version, svg = source && format?.value === "svg";
-    save.textContent = t(svg ? "saveSvg" : "save");
-    if (!svg) encoder.dispose();
-    else output.textContent = t("svgLoading");
+    const request = version, pdf = format?.value === "pdf", vector = source && (pdf || format?.value === "svg");
+    save.textContent = t(pdf ? "savePdf" : vector ? "saveSvg" : "save");
+    if (!vector) encoder.dispose();
+    else output.textContent = t(pdf ? "pdfLoading" : "svgLoading");
     try {
       const flags = Object.fromEntries([...fields.querySelectorAll("input")].map(f => [f.name, f.checked]));
       // Keep the text in this export only. Never copy a panel annotation into this field.
@@ -328,20 +336,22 @@ export function openFigure(panel, labels, saveBlob, source = null) {
       if (annotation) flags.annotation = true;
       // Keep included identifiers visible even after collapsing the disclosure.
       disclosure.textContent = ["file", "sample", "annotation"].filter(k => flags[k]).map(k => t(k)).join(" · ");
-      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, svg ? {source, encoder} : undefined);
+      const result = await renderFigure(view, { ...flags, scale: Number(scale.value), transparent: bg.value === "transparent" }, vector ? {source, encoder, pdf} : undefined);
       if (request !== version || !d.open) return;
       url = URL.createObjectURL(result.blob);
       img.src = url;
       await img.decode();
       if (request !== version || !d.open) return;
-      current = result.blob;
-      img.alt = [t(svg ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
+      current = ("pdf" in result && result.pdf) || result.blob;
+      img.alt = [t(pdf ? "pdfPreview" : vector ? "svgPreview" : "preview"), result.text].filter(Boolean).join(" · ");
       img.hidden = false;
       paper.classList.toggle("alpha", bg.value === "transparent");
-      output.textContent = t(svg ? "svgSize" : "size", { w: result.width, h: result.height });
+      output.textContent = "pdf" in result && result.pdf
+        ? t("pdfSize", {w: Math.round(result.width*254/result.dpi)/10, h: Math.round(result.height*254/result.dpi)/10})
+        : t(vector ? "svgSize" : "size", { w: result.width, h: result.height });
       save.disabled = false;
     } catch (e) {
-      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : svg ? "svgError" : "error");
+      if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : pdf ? (e instanceof PdfTextError ? "pdfText" : "pdfError") : vector ? "svgError" : "error");
     }
   }
   // Invalidate any in-flight preview immediately, but avoid re-encoding on every keystroke.
@@ -356,7 +366,7 @@ export function openFigure(panel, labels, saveBlob, source = null) {
   };
   save.onclick = () => {
     if (!d.open || !current || save.disabled) return;
-    saveBlob(current, current.type === "image/svg+xml" ? "figure.svg" : "figure.png");
+    saveBlob(current, current.type === "application/pdf" ? "figure.pdf" : current.type === "image/svg+xml" ? "figure.svg" : "figure.png");
     d.close();
   };
   d.onclose = () => {

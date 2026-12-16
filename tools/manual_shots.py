@@ -103,7 +103,29 @@ def shot_tools(pg) -> None:
     pg.screenshot(path=str(OUT / "search.png"))
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools}
+def side(pg, tab: str, name: str) -> None:
+    """Screenshot of the side panel with the tool `tab` open (the panel and the charts beside it)."""
+    pg.evaluate("t => BARRA.show(t)", tab)
+    ready(pg)
+    pg.mouse.move(2, 2)                      # no tooltip of a chart over the picture
+    pg.wait_for_function("!document.querySelector('.tip.on, #tip.on')")
+    pg.screenshot(path=str(OUT / name))
+
+
+def shot_side(pg) -> None:
+    load(pg, FULL[:1])
+    click_at_rt(pg, apex(pg))
+    side(pg, "lists", "contaminants.png")
+    side(pg, "addloss", "calculator.png")
+
+
+def shot_scans(pg) -> None:
+    load(pg, HR[:1])
+    click_at_rt(pg, apex(pg))
+    side(pg, "lst", "scan-list.png")
+
+
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans}
 
 
 def main(names: list[str]) -> int:
