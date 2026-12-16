@@ -219,29 +219,6 @@
     ],
     "seen": 1797418532
   },
-  "UI-PHONE-LANDSCAPE": {
-    "branch": "codex/phone-landscape",
-    "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
-    "created": 1797410159,
-    "expires": 1797438959,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-phone.css",
-      "mzlab/web/lang/en/phone.js",
-      "mzlab/web/leggera.js",
-      "mzlab/web/telefono-scheda.js",
-      "mzlab/web/telefono.js",
-      "tests_e2e/e2e_flow_tablet.py",
-      "tests_e2e/e2e_menu_viewport.py",
-      "tests_e2e/e2e_ms2links_slot_page.py",
-      "tests_e2e/e2e_pillars_slot_page.py",
-      "tests_e2e/e2e_telefono.py",
-      "tests_e2e/e2e_telefono_intestazioni.py",
-      "tests_e2e/e2e_telefono_tabelle.py"
-    ],
-    "seen": 1797410159
-  },
   "VIEW-LAYOUT-UI": {
     "branch": "claude/view-layout-ui",
     "checkout": "233a780c894f403eb3151e8cb85c528b",
