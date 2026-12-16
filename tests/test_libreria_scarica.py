@@ -130,13 +130,17 @@ try { await S.downloadPackage({ dir: dir2, pkg: pk.pkg, base: "http://x/", fetch
 // no engine: a slim package cannot be installed
 const dir3 = dirMem(), sv3 = server(pk); let e3 = null;
 try { await S.downloadPackage({ dir: dir3, pkg: pk.pkg, base: "http://x/", fetchFn: sv3.fetchFn }); } catch (e) { e3 = e.key; }
+// Cancel pressed while the index is built: nothing is installed, the staged file goes and the verified pieces stay for a retry
+const dir4 = dirMem(), sv4 = server(pk), ac = new AbortController(); let e4 = null;
+try { await S.downloadPackage({ dir: dir4, pkg: pk.pkg, base: "http://x/", fetchFn: sv4.fetchFn, signal: ac.signal, complete: async (d, rel, p) => { ac.abort(); await complete(d, rel, p); } }); } catch (e) { e4 = e.key; }
 // the catalog of the page: the state of the installed file goes by `full`
 const cat = { format: "libraries/2", libraries: [pk.pkg] }, voci = (await CARTELLA.scan(dir, cat)).voci || (await CARTELLA.scan(dir, cat));
-return { ev, same: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.full.sha256, side: [side.sha256 === pk.pkg.full.sha256, side.size], e2, left2: Object.keys(dir2.files).sort(), e3, left3: Object.keys(dir3.files).filter(k => !k.endsWith(".piece")),
+return { ev, same: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.full.sha256, side: [side.sha256 === pk.pkg.full.sha256, side.size], e2, left2: Object.keys(dir2.files).sort(), e3, left3: Object.keys(dir3.files).filter(k => !k.endsWith(".piece")), e4, left4: Object.keys(dir4.files).sort(),
   state: (Array.isArray(voci) ? voci : voci.voci).map(v => v.stato) };""")
     assert r["ev"][-1] == "index" and r["same"] and r["side"] == [True, 3000]
     assert r["e2"] == ["lib.dl.err.hash", "massbank-pos index"] and not [k for k in r["left2"] if not k.endswith(".piece")]
     assert r["e3"] == "lib.err.needWasm" and r["left3"] == []
+    assert r["e4"] == "lib.dl.err.cancelled" and r["left4"] and all(k.endswith(".piece") for k in r["left4"]), r["left4"]
     assert r["state"] == ["pronta"], r["state"]
 
 

@@ -132,9 +132,10 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
     if files.is_empty() {
         return Err(bad("lib"));
     }
+    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done or fails;
+    // declared before `libs`, so the libraries are closed before their files are removed
+    let mut copies = Copies(Vec::new());
     let mut libs = Vec::with_capacity(files.len());
-    // a slim file (no Flash index: a package as downloaded, copied by hand) is completed in a copy of its own, removed when the search is done
-    let mut copies: Vec<std::path::PathBuf> = Vec::new();
     for (n, f) in files.iter().enumerate() {
         let open = |p: &std::path::Path| -> Result<Library<ReadSeekSource<std::fs::File>>> {
             let file = std::fs::File::open(p)
@@ -153,41 +154,49 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
             "mzlab-slim-{}-{serial}-{n}.mzlib",
             std::process::id()
         ));
-        let done = (|| -> Result<()> {
-            std::fs::copy(f, &copy)
-                .map_err(|_| Error::new("lib.err.io").with("path", f.display()))?;
-            let io = crate::io::FileIo::new(
-                std::fs::File::options()
-                    .read(true)
-                    .write(true)
-                    .open(&copy)
-                    .map_err(|_| Error::new("lib.err.io"))?,
-            );
-            let scratch = std::fs::File::options()
-                .read(true)
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .open(copy.with_extension("scratch"))
-                .map_err(|_| Error::new("lib.err.io"))?;
-            let slim = Library::open(io.clone(), CACHE_BYTES / 4)?;
-            let r = crate::build::complete_index(
-                &slim,
-                &mut io.clone(),
-                crate::io::FileIo::new(scratch),
-            );
-            let _ = std::fs::remove_file(copy.with_extension("scratch"));
-            r.map(|_| ())
-        })();
-        copies.push(copy.clone());
-        done?;
+        copies.0.push(copy.clone());
+        complete_copy(f, &copy)?;
         libs.push(open(&copy)?);
     }
-    let result = match_set(libs, &files, request);
-    for c in &copies {
-        let _ = std::fs::remove_file(c);
+    match_set(libs, &files, request)
+}
+
+/// The temporary files of `match_files` (each copy and its scratch file), removed when dropped.
+#[cfg(not(target_arch = "wasm32"))]
+struct Copies(Vec<std::path::PathBuf>);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for Copies {
+    fn drop(&mut self) {
+        for c in &self.0 {
+            let _ = std::fs::remove_file(c);
+            let _ = std::fs::remove_file(c.with_extension("scratch"));
+        }
     }
-    result
+}
+
+/// A new file that only its owner can use (it holds data of a private library) and that never replaces an existing one or follows a link.
+#[cfg(not(target_arch = "wasm32"))]
+fn private_new(p: &std::path::Path) -> std::io::Result<std::fs::File> {
+    let mut o = std::fs::File::options();
+    o.read(true).write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    o.open(p)
+}
+
+/// Copies the slim file `from` to the new file `copy` and adds the Flash index there; `from` is never written.
+#[cfg(not(target_arch = "wasm32"))]
+fn complete_copy(from: &std::path::Path, copy: &std::path::Path) -> Result<()> {
+    use crate::io::FileIo;
+    let io_err = || Error::new("lib.err.io").with("path", from.display());
+    let mut dst = private_new(copy).map_err(|_| io_err())?;
+    let mut src = std::fs::File::open(from).map_err(|_| io_err())?;
+    std::io::copy(&mut src, &mut dst).map_err(|_| io_err())?;
+    let io = FileIo::new(dst);
+    let scratch = private_new(&copy.with_extension("scratch")).map_err(|_| io_err())?;
+    let slim = crate::read::Library::open(io.clone(), crate::read::CACHE_BYTES / 4)?;
+    crate::build::complete_index(&slim, &mut io.clone(), FileIo::new(scratch)).map(|_| ())
 }
 
 #[cfg(not(target_arch = "wasm32"))]

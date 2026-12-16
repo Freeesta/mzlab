@@ -39,7 +39,7 @@ def libraries(tmp_path):
             name = f"{key}/{i:03}.bin"
             (tmp_path / name).write_bytes(data)
             pieces.append({"file": name, **metadata(data)})
-        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, **metadata(b"".join(chunks))})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
 
@@ -60,6 +60,21 @@ def test_missing_file(tmp_path, libraries, name):
 ])
 def test_corrupt_or_unexpected_file(tmp_path, libraries, name, data):
     (tmp_path / name).write_bytes(data)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("change", ["no_gnps", "gnps_empty", "no_contributors", "full_not_a_dict"])
+def test_bundle_built_without_a_source_is_not_reused(tmp_path, libraries, change):
+    lib = libraries[0]
+    if change == "no_gnps":
+        del lib["contributors"]["GNPS"]
+    elif change == "gnps_empty":
+        lib["contributors"]["GNPS"] = 0
+    elif change == "no_contributors":
+        del lib["contributors"]
+    else:
+        lib["full"] = [1]
+    save(tmp_path, libraries)
     assert not ci.valid(tmp_path)
 
 
