@@ -165,6 +165,20 @@
     ],
     "seen": 1797411727
   },
+  "REVIEW-4732-CASCADE": {
+    "branch": "claude/review-4732-cascade",
+    "created": 1797413171,
+    "expires": 1797427571,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mapview.rs",
+      "mzlab/web/lang/en/m3d.js",
+      "mzlab/web/mappa-cascade.js",
+      "tests_e2e/e2e_mappa_cascade.py"
+    ],
+    "seen": 1797413171
+  },
   "THERMO-PRECURSOR-INTENSITY": {
     "branch": "claude/precursor-intensity",
     "checkout": "ac05807e5f2c4da49e626a71c4801327",
