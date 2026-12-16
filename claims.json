@@ -13,24 +13,6 @@
     ],
     "seen": 1797374214
   },
-  "FIGURE-SVG": {
-    "branch": "codex/figure-vector-ui",
-    "checkout": "a654774094f148c9b2eb4a89fc90779e",
-    "created": 1797376988,
-    "expires": 1797405788,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_preview.py",
-      "tests_e2e/e2e_figure_scene.py",
-      "tools/figure_formats_probe.py"
-    ],
-    "seen": 1797376988
-  },
   "FIGURE-TIFF": {
     "branch": "codex/figure-tiff-transport",
     "checkout": "dd74b4c4dc50400b8ca51806c3b056ef",
