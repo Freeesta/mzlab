@@ -102,6 +102,38 @@
     ],
     "seen": 1797375928
   },
+  "MAP-CASCADE-FIGURE-SITE": {
+    "branch": "claude/map-cascade-site",
+    "created": 1797380055,
+    "expires": 1797408855,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/mzlab-cascadefig-wasm/Cargo.toml",
+      "crates/mzlab-cascadefig-wasm/src/lib.rs",
+      "crates/mzlab-core/src/mapcascade.rs",
+      "crates/mzlab-core/src/mapcascade/figure_json.rs",
+      "crates/mzlab-core/src/mapcascade/figure_json_tests.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/tests/parity_cascade_figure.rs",
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/wasm-caps.md",
+      "mzlab/web/lr-map.js",
+      "mzlab/web/mappa-cascade.js",
+      "mzlab/web/rust-lease-plan.js",
+      "mzlab/web/rust-worker.js",
+      "tests/rotte_wasm_node.js",
+      "tests/test_moduli_dati.py",
+      "tests/test_parita_rotte_app.py",
+      "tests_e2e/e2e_mappa_cascade_svg.py",
+      "tools/ci_prebuilt.py",
+      "tools/moduli/cascadefig.toml",
+      "tools/prepara_sito.py"
+    ],
+    "seen": 1797380055
+  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "created": 1797378603,
