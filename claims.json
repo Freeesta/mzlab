@@ -96,6 +96,7 @@
   },
   "GUIDE-NO-POINTER": {
     "branch": "claude/guide-no-pointer-word",
+    "checkout": "13b043461f4e47409ef2a032a1165a26",
     "created": 1797420638,
     "expires": 1797507038,
     "lease": 86400,
