@@ -83,3 +83,30 @@ def test_probe_reports_both_hashes_after_matching_builds(monkeypatch):
     assert row["ink_pt"] == [1, 2, 3, 4]
     assert row["subset_sha256"] == hashlib.sha256(b"subset").hexdigest()
     assert row["pdf_sha256"] == hashlib.sha256(b"document").hexdigest()
+
+
+def test_dejavu_rejects_unreviewed_binary_before_decoding(tmp_path):
+    path = tmp_path / "DejaVuSans.ttf"
+    path.write_bytes(b"unreviewed")
+    with pytest.raises(ValueError, match="Unexpected local DejaVu"):
+        probe.measure(path, dejavu=True)
+
+
+def test_dejavu_terms_are_separate_from_the_bundled_ofl_check(monkeypatch):
+    terms = "Bitstream Vera and Arev fixture"
+    monkeypatch.setattr(probe, "DEJAVU_TERMS_SHA256", hashlib.sha256(terms.encode()).hexdigest())
+    probe.check_dejavu(0, terms)
+    for flags, text in [(0, ""), (0, "SIL Open Font License, Version 1.1"),
+                        (0, terms + " changed"), (8, terms), (256, terms)]:
+        with pytest.raises(ValueError, match="Bitstream Vera and Arev"):
+            probe.check_dejavu(flags, text)
+    with pytest.raises(ValueError):
+        probe.check_embedding(0, "Copyright " + terms, terms)
+
+
+def test_fallback_fixture_includes_all_scientific_signs_and_distinct_micro_symbols():
+    assert set("₊₋⁺⁻μµ") <= set(probe.TARGET)
+    cmap = {ord(char): "glyph" for char in probe.TARGET}
+    assert not probe.missing(cmap, probe.TARGET)
+    del cmap[ord("⁻")]
+    assert probe.missing(cmap, probe.TARGET) == "⁻"

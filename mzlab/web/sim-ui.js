@@ -2,7 +2,7 @@
 "use strict";
 // SIM files in the interface (engine side: data-channels.md). A SIM file opens as an MRM-kind file whose transitions have a Q1 and no Q3; this module tells the two apart
 // (f.sim = number of ions, 0 for MRM), colours overlaid traces by sample and builds the entries of the ion menu of the chromatogram. Only glue: every number comes from the engine.
-// Classic helpers used by name: E, J, I18N, PAL, fdash, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
+// Classic helpers used by name: E, J, I18N, PAL, fwidth, getMrm, shownFor, ctl, draw, uiSave, COMMANDS, addPanel, reveal, openWithUndo, renderFiles, renderFileList, toolbar.
 (() => {
   /** @typedef {{ key: string, name: string, sim: boolean }} Ione */
   /** transitions of a file, read once, by the file object itself (never by its position k: moving a file in the list renumbers k) @type {WeakMap<object, Ione[]>} */
@@ -72,7 +72,7 @@
    * each round of the palette (ion 9, 10... take the colours again) shifts the factor by one, so (colour, width) stays distinct for 48 ions. A lone ion keeps the colour of its sample; with one sample the first ion takes the file colour.
    * @param {any} f the file @param {number} ci place of the ion among all of the panel @param {number} nCh ions of the panel @param {number} [rank] sample rank (0 = the swatch of the list: the solid line) */
   function style(f, ci, nCh, rank = rankOf(f)) {
-    if (nCh <= 1) return { color: f.color, dash: [], w: 1 };
+    if (nCh <= 1) return { color: f.color, dash: [], w: fwidth(f) };
     const col = PAL[ci % PAL.length], alone = E.files.filter((/** @type {any} */ x) => isTr(x) && !x.gone).length === 1;
     // a single sample: its first ion takes the colour of the file; the ion whose palette slot is the file's colour takes the first slot instead
     return { color: alone ? (ci === 0 ? f.color : col === f.color ? PAL[0] : col) : col, dash: [], w: WIDTHS[((rank % 4) + Math.floor(ci / PAL.length)) % WIDTHS.length] };

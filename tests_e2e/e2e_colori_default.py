@@ -31,12 +31,12 @@ try:
             pg.evaluate("E.files.forEach(f => { f.time = null; f.colorSet = false; }); E.files[0].type = 'standard'; paintFiles()")
             cols = pg.evaluate("E.files.map(f => f.color.toLowerCase())")
             assert len(set(cols)) == len(cols) and not set(cols) & set(eval(GREY)), cols
-            assert pg.evaluate("E.files.every(f => fdash(f).length === 0)"), "a TIC must be a continuous line"
+            assert pg.evaluate("E.files.every(f => fwidth(f) === 1)"), "a TIC must be a plain line"
         step("a Full Scan standard without a time: own colour, continuous line", per_file)
         def by_time_no_time():
             pg.evaluate("UIP.palAuto = false; setPal('time'); paintFiles()")
             cols = pg.evaluate("E.files.map(f => f.color.toLowerCase())")
-            assert not set(cols) & set(eval(GREY)) and pg.evaluate("E.files.every(f => fdash(f).length === 0)"), cols
+            assert not set(cols) & set(eval(GREY)) and pg.evaluate("E.files.every(f => fwidth(f) === 1)"), cols
         step("«by time» without times falls back to a colour per file", by_time_no_time)
         def migrate():
             pg.evaluate("localStorage.setItem('mzlab.prefs', JSON.stringify({theme: 'auto', pal: 'time', merge: true}))"); pg.reload(); wait_for_js(pg, "typeof UIP !== 'undefined' && E.files !== undefined")

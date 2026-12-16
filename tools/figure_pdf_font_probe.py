@@ -1,4 +1,5 @@
 """Offline coverage and searchable PDF experiment. No production imports or user input."""
+import argparse
 import hashlib
 import io
 import json
@@ -9,7 +10,18 @@ FONTS = Path(__file__).resolve().parents[1] / "mzlab/web/fonts"
 COMMON = "m/z 123.4567 · MS² – MS³ −1 ±2 ×3 Δ μ é"
 CHEM = "H₂O → CO₂ αβγ λ µ"
 # Do not normalize: micro sign and Greek small mu are separate scientific inputs.
-TARGET = COMMON + CHEM + "₀₁₂₃₄₅₆₇₈₉₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻"
+TARGET = " ".join((COMMON, CHEM, "₀₁₂₃₄₅₆₇₈₉₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻"))
+
+
+# Only the reviewed local DejaVu Sans Book 2.37 fixture and its embedded
+# Bitstream Vera and Arev terms. A different build requires a fresh review.
+DEJAVU_SHA256 = "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e"
+DEJAVU_TERMS_SHA256 = "f1d7e97481cf4ac81f2d3ab8b14a483fb34b0b4824a3f8d2b1c70a6fa86a3b08"
+
+
+def check_dejavu(flags, metadata):
+    if flags != 0 or hashlib.sha256(metadata.encode("utf-8")).hexdigest() != DEJAVU_TERMS_SHA256:
+        raise ValueError("Review this DejaVu build and its Bitstream Vera and Arev terms")
 
 
 def missing(cmap, text):
@@ -35,31 +47,48 @@ def sample(data, text):
         return doc.tobytes(no_new_id=True, deflate=True)
 
 
-def build(path):
+def build(path, *, dejavu=False):
+    data = path.read_bytes()
+    if dejavu and hashlib.sha256(data).hexdigest() != DEJAVU_SHA256:
+        raise ValueError("Unexpected local DejaVu font. Review a new version before opening it.")
     from fontTools import subset
     from fontTools.ttLib import TTFont
 
-    notice = path.with_name("OFL-" + path.stem.split("-")[0] + ".txt")
-    with TTFont(path, recalcTimestamp=False) as font:
+    with TTFont(io.BytesIO(data), recalcTimestamp=False) as font:
         flags = font["OS/2"].fsType
-        check_embedding(flags, notice.read_text(encoding="utf-8"), font["name"].getDebugName(13) or "")
+        terms = font["name"].getDebugName(13) or ""
         cmap = font.getBestCmap()
         gaps = missing(cmap, TARGET)
-        if missing(cmap, COMMON):
-            raise ValueError("Missing a required fixture glyph")
-        text = COMMON if missing(cmap, CHEM) else COMMON + " " + CHEM
+        if dejavu:
+            check_dejavu(flags, terms)
+            if gaps:
+                raise ValueError("Missing scientific fallback glyphs")
+            text = TARGET
+            notice_name = "name ID 13"
+            source = {"ttf": len(data), "font_sha256": DEJAVU_SHA256,
+                      "terms_sha256": DEJAVU_TERMS_SHA256}
+        else:
+            notice = path.with_name("OFL-" + path.stem.split("-")[0] + ".txt")
+            check_embedding(flags, notice.read_text(encoding="utf-8"), terms)
+            if missing(cmap, COMMON):
+                raise ValueError("Missing a required fixture glyph")
+            text = COMMON if missing(cmap, CHEM) else COMMON + " " + CHEM
+            notice_name = notice.name
+            source = {"woff2": len(data)}
         font.flavor = None
         raw = io.BytesIO()
         font.save(raw)
-        selection = subset.Subsetter()
+        options = subset.Options()
+        if dejavu:
+            options.drop_tables.append("FFTM")  # FontForge timestamps
+        selection = subset.Subsetter(options=options)
         selection.populate(text=text)
         selection.subset(font)
         buf = io.BytesIO()
         font.save(buf)
-    return {
-        "font": path.name, "notice": notice.name, "fsType": flags,
-        "missing": gaps, "woff2": path.stat().st_size, "sfnt": raw.tell(),
-    }, text, buf.getvalue(), sample(buf.getvalue(), text)
+    row = {"font": path.name, "notice": notice_name, "fsType": flags, "missing": gaps,
+           **source, "sfnt": raw.tell()}
+    return row, text, buf.getvalue(), sample(buf.getvalue(), text)
 
 
 def check_bounds(box, width, height):
@@ -84,10 +113,10 @@ def inspect_text(blob, text):
         return {"page_pt": [page.rect.width, page.rect.height], "ink_pt": box}
 
 
-def measure(path):
+def measure(path, **options):
     # Reopen the original font for each pass. Reusing a subset would mask drift.
-    row, text, subset, blob = build(path)
-    _, _, second_subset, second_pdf = build(path)
+    row, text, subset, blob = build(path, **options)
+    _, _, second_subset, second_pdf = build(path, **options)
     if subset != second_subset or blob != second_pdf:
         raise ValueError(f"Non-deterministic subset or PDF for {path.name}")
     extracted = subprocess.check_output(
@@ -119,9 +148,15 @@ def verify(row):
 
 
 if __name__ == "__main__":
-    rows = [measure(p) for p in sorted(FONTS.glob("*.woff2"))]
-    if len(rows) != 4:
-        raise ValueError("Expected four bundled fonts")
-    for row in rows:
-        verify(row)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dejavu", type=Path, help="probe only the pinned local DejaVu Sans TTF")
+    args = parser.parse_args()
+    if args.dejavu:
+        rows = [measure(args.dejavu, dejavu=True)]
+    else:
+        rows = [measure(p) for p in sorted(FONTS.glob("*.woff2"))]
+        if len(rows) != 4:
+            raise ValueError("Expected four bundled fonts")
+        for row in rows:
+            verify(row)
     print(json.dumps(rows, ensure_ascii=False, indent=2))

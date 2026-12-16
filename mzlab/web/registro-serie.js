@@ -117,7 +117,7 @@ async function series(/** @type {any} */ p, /** @type {any[]} */ files) {
   const out = await Promise.all(files.filter(f => (LISTS.get(f) || []).some(x => x.id === v.id)).map(f =>
     memo(`reg${f.k}|${v.id}`, () => J(`api/registro?k=${f.k}&id=${encodeURIComponent(v.id)}`)).then((/** @type {any} */ d) => {
       const r = decimate(d.time, d.intensity);
-      return { x: r.t, y: r.y, color: f.color, dash: fdash(f), name: f.label, k: f.k, key: `r|${f.k}|${v.id}`, ion: v.name, time: f.time, unit: d.unit || v.unit || "" };
+      return { x: r.t, y: r.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `r|${f.k}|${v.id}`, ion: v.name, time: f.time, unit: d.unit || v.unit || "" };
     })));
   return out.filter(s => s.x.length);
 }
