@@ -152,18 +152,6 @@
     ],
     "seen": 1797392656
   },
-  "UI-LANDING-GREEN": {
-    "branch": "codex/landing-green",
-    "created": 1797392676,
-    "expires": 1797421476,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_banco_info.py",
-      "tests_e2e/e2e_carica_cartella.py"
-    ],
-    "seen": 1797392676
-  },
   "UI-PALETTE-GLYPHS": {
     "branch": "codex/palette-glyphs",
     "created": 1797392666,
