@@ -98,6 +98,22 @@
     ],
     "seen": 1797441870
   },
+  "LIB-PACK-SLIM-FOLLOWUP": {
+    "branch": "claude/lib-pack-slim-import",
+    "created": 1797442163,
+    "expires": 1797456563,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "mzlab/web/libreria-scarica.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_libreria_scarica.py",
+      "tools/ci_pages_lib.py"
+    ],
+    "seen": 1797442163
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
