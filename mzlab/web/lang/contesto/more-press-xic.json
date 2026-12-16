@@ -46,6 +46,7 @@
   "spec.par.sty.stick": "Plotting style of the spectrum: one vertical bar per peak.",
   "spec.par.sty.line": "Plotting style of the spectrum: a line through the peaks.",
   "spec.par.sty.fill": "Plotting style of the spectrum: a line through the peaks with the area under it shaded.",
+  "spec.par.count": "Status line of the spectrum parameters popover; {shown} = labels drawn, {total} = candidate peaks (numbers).",
   "spec.scanLine.one": "{of} = \"/N\" (total number) or empty.",
   "spec.scanLine.avg": "Line above the spectrum when the average of several scans is shown; {n} = number of scans.",
   "spec.scanLine.ce": "Line above the spectrum: collision energy; {ce} = value in eV.",

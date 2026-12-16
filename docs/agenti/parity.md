@@ -28,6 +28,7 @@ Rule (`AGENTS.md`): every function exists in the site (`.wasm` + OPFS) and in th
 | Copyable command, short line (`lr_flow_command`, `flow/line`) | `.wasm` `rotte` | `rpc_lr.rs`, `flow/line` | `flow run` | `parity_flow_command.rs` |
 | Step defaults, `step-params/1` (`lr_flow_defaults`) | `.wasm` `rotte` | `rpc_lr.rs` | `flow defaults` | `parity_flow_defaults.rs` |
 | Series union, `union/1` (`lr_union`) | `.wasm` `rotte` (`union_tables`) | `rpc_lr.rs` | `quant union` | `parity_union.rs` |
+| Panel layout check, `layout_check/1` (`lr_layout_check`) | `.wasm` `rotte` (`layout_check`) | `rpc_lr.rs` | `layout check [--data]` | `parity_layout.rs` |
 | Flow step `tp.suspects@1` | `.wasm` `interp` (`flow_suspects`) | `flow run` | `flow run` | `test_flowsuspects_wasm.py` |
 | Flow step `features.pair@1`, `table pair` (`pair/1`) | `.wasm` `flowtab` (`flow_pair`) | `flow run` | `flow run`, `table pair` | `test_flowtab_pair_wasm.py` |
 | Polarity proof `polpair/1` (`cross_polarity`) | `.wasm` `table` (`cross_polarity`) | `feat/polpair` | `table polpair` | `test_polpair_wasm.py`, `feat_polpair_tests.rs`, golden `mzlab-feat/tests/data/polpair` |

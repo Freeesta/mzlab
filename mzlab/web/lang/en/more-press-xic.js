@@ -134,6 +134,7 @@ I18N.add("en", {
   "spec.par.sty.stick": "Sticks",
   "spec.par.sty.line": "Line",
   "spec.par.sty.fill": "Shaded line",
+  "spec.par.count": "{shown} of {total} labels shown",
   "spec.par.reset.title": "Back to the default values",
   "spec.par.reset": "Reset to defaults",
   "spec.scanLine.one": "scan {i}{of}",

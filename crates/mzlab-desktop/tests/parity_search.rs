@@ -16,6 +16,7 @@ fn calc_cases() -> Vec<(&'static str, Value, bool)> {
         ("spectrum 4.2", Value::Null, false),
         ("spectrum 4.1-4.3", Value::Null, false),
         ("map 250-400", Value::Null, false),
+        ("3d", Value::Null, false),
         ("zoom rt 3-5", Value::Null, false),
         ("zoom mz 300-310.5", Value::Null, false),
         ("map 400-250", Value::Null, false),

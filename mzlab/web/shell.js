@@ -448,15 +448,6 @@ function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ 
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));
   FILETAB.flush(true);ST.methods=d.methods||[];renderMethods()}
 function showStart(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();mergeFiles(d.files||[]);ST.methods=d.methods||[];renderMethods();ST.files.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));applyView()}
-// A short selection from the startup reader registry, independent of the picker filter.
-loadScript("m:lettori-famiglie.js").then(()=>{
-  const {aperti,thermo,sciex}=window.LETTORI_FAM;
-  const mzml=aperti.ext.find((/** @type {string} */ ext)=>ext===".mzml");
-  const raw=thermo.ext.find((/** @type {string} */ ext)=>ext===".raw");
-  const pair=sciex.ext.filter((/** @type {string} */ ext)=>ext===".wiff"||ext===".wiff.scan").sort();
-  const formats=[mzml?.slice(1).replace(/ml$/,"ML"),raw,pair.length===2?pair.join(" + "):null];
-  $("#reader-formats").textContent=formats.filter(Boolean).join("  ·  ");
-}).catch(()=>{}); // A reader load failure must not block file selection.
 $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported()||CartPP.S.native))CartPunt.choose();else $("#pickdir").click()};$("#pickdir").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{CartCarica.fromInput(e.target.files);e.target.value=""};
 // Chromium: the picker that gives file handles, so a .wiff / .wiff.scan alone can open the folder dialog in its own folder (wiff-pair.js); automated browsers and the others use the input
 async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFilePicker||!(g.MZLAB_FS_PICKER??!navigator.webdriver)){$("#pick").click();return}

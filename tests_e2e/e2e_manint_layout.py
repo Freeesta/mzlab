@@ -2,7 +2,7 @@
 chart panel (no reserved gap) and its table is as tall as its rows (header + one line per integration) up to 60 % of the viewport, then scrolls inside;
 closed it stays one compact line; the chart does not move when a row is added. Checked with 1, 5 and 30 rows, at 1500 px and 390 px, and in full screen.
 MZLAB_SHOTS=<dir> also saves a screenshot per case. Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_manint_layout.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/app.css
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-batch-entry.js, mzlab/web/app.css
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,6 +73,35 @@ try:
             need(units == ["number of detector counts"] * 3, units)      # the unit the WIFF reader reports now
             pg.keyboard.press("Escape")
             pg.wait_for_selector("#batch-preview", state="detached")
+            # Edit a raw trace in place or add a manual target while the follow request is outstanding.
+            # Neither changes file identity, transition metadata or the source window.
+            for edit in ("trace", "manual"):
+                pg.evaluate("""async edit => {
+                    const p = E.panels.find(q => q.type === 'mrm' && q.ints?.length);
+                    const src = p.ints[0], dst = E.files.find(f => f.k !== src.k);
+                    const from = (await getMrm(src.k)).find(t => src.key === 'm|' + src.k + '|' + t.id);
+                    const trace = (await getMrm(dst.k)).find(t => t.q1 === from.q1 && t.q3 === from.q3);
+                    const original = window.fetch;
+                    window.fetch = (url, init) => {
+                        if (!String(url).startsWith("api/manfollow?")) return original(url, init);
+                        window.fetch = original;
+                        if (edit === "trace") {
+                            const old = trace.y[0];
+                            trace.y[0] = old + 1;
+                            window.undoPreviewEdit = () => { trace.y[0] = old; };
+                        } else {
+                            const item = {...src, k:dst.k, key:'m|' + dst.k + '|' + trace.id};
+                            p.ints.push(item);
+                            window.undoPreviewEdit = () => { p.ints.splice(p.ints.indexOf(item), 1); };
+                        }
+                        return original(url, init);
+                    };
+                }""", edit)
+                pg.locator("#manint [data-batch]").first.click(timeout=8000)
+                pg.wait_for_selector('#batch-preview:has-text("Preview unavailable")', timeout=8000)
+                pg.evaluate("() => { window.undoPreviewEdit(); delete window.undoPreviewEdit; }")
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#batch-preview", state="detached")
             # the reader now reports the detector-count unit of a WIFF (INT-BATCH-UNIT): drop it from the loaded transitions to keep the
             # «unit absent» case this step guards
             pg.evaluate("""async () => { for (const f of E.files) for (const t of await getMrm(f.k)) delete t.intensity_unit; }""")

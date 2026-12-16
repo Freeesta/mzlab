@@ -20,7 +20,7 @@ mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--t
 |---|---|---|
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--probe` | string | scans read |
-| `--offset-ion` | string | known ion for offset |
+| `--offset-ion` | string | offset ion |
 | `--tic` | bool | TIC |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |

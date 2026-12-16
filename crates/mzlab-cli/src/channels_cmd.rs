@@ -23,6 +23,16 @@ fn read(c: &Request, sample: Option<u32>, tmp: &std::path::Path) -> Result<(Stri
     Ok((s.routes.canali().json(), s.note))
 }
 
+/// The `channels/1` text of the first sample of `file` (what `layout check --data` asks of each file).
+pub(crate) fn first_sample_json(file: &std::path::Path) -> Result<String> {
+    let c = Request {
+        file: file.to_path_buf(),
+        sample: None,
+        out: None,
+    };
+    crate::extract::with_tmp("canali", |tmp| read(&c, None, tmp).map(|(t, _)| t))
+}
+
 pub fn run(args: Vec<String>) -> Outcome {
     let c = match crate::extract::sample_request(args, "channels", false) {
         Ok(Some(a)) => a,

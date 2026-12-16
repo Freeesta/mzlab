@@ -78,7 +78,7 @@ STATE = """(i => {
   const T = window.__tk, row = document.querySelectorAll('#tk-fix .can-row')[i], ck = row.querySelector('.can-ck'), on = row.getAttribute('aria-selected') === 'true', cs = getComputedStyle(ck), a = getComputedStyle(ck, '::after'), b = getComputedStyle(ck, '::before');
   const rowBg = T.rgb(getComputedStyle(row).backgroundColor, T.panel()), panel = T.rgb(T.panel()), border = T.rgb(cs.borderTopColor, T.panel()), key = T.rgb(ck.dataset.tc), ink = T.rgb(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#000');
   return { c: ck.dataset.tc, d: ck.dataset.td, on, bstyle: cs.borderTopStyle, bw: parseFloat(cs.borderTopWidth), border, key, panel, shadow: cs.boxShadow, fill: T.rgb(cs.backgroundColor, T.panel()), rowBg,
-    keyVsPanel: T.ratio(key, panel), borderVsRow: T.ratio(border, rowBg), borderVsPanel: T.ratio(border, panel), tick: on ? T.ratio(T.rgb(a.borderRightColor), T.rgb(cs.backgroundColor, T.panel())) : null,
+    keyVsPanel: T.ratio(key, panel), borderVsRow: T.ratio(border, rowBg), borderVsPanel: T.ratio(border, panel), tick: on ? T.ratio(T.rgb(a.backgroundColor), T.rgb(cs.backgroundColor, T.panel())) : null,
     ringOn: on && ck.dataset.td ? { style: b.borderTopStyle, content: b.content, ratio: T.ratio(T.rgb(b.borderTopColor), T.rgb(cs.backgroundColor, T.panel())) } : null, ink };
 })"""
 

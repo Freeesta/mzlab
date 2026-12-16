@@ -222,6 +222,7 @@
     "../../mzlab/web/integrazioni-tracce.js",
     "../../mzlab/web/carryover.js",
     "../../mzlab/web/sequence-window.js",
+    "../../mzlab/web/view-layout.js",
     "../../mzlab/web/rust-nativo.js",
     "../../mzlab/web/rust-ahead-slots.js",
     "../../mzlab/web/rust-index-ahead.js",
