@@ -179,6 +179,7 @@
   },
   "RAW-PEAK-MEMORY": {
     "branch": "claude/raw-peak-memory",
+    "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
     "created": 1797420100,
     "expires": 1797434500,
     "lease": 14400,
