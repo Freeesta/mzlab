@@ -270,3 +270,46 @@ fn bad_requests_are_named_errors() {
     let e = route(&request(&[("C8H10N", 1.0)], r#","ref":{"index":9}"#)).unwrap_err();
     assert_eq!(e.key, "err.ms2annot.ref");
 }
+
+#[test]
+fn malformed_requests_are_errors_not_empty_answers() {
+    for bad in [
+        r#"{"formula":"C2H6","peaks":{}}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1e999]]}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1]],"tol":"x"}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1]],"dbe":[0,"bad"]}"#,
+    ] {
+        assert!(route(bad).is_err(), "{bad}");
+    }
+    assert!(route(r#"{"formula":"C2H6","peaks":[]}"#).is_ok());
+}
+
+#[test]
+fn an_adduct_in_the_formula_text_is_kept_without_the_default() {
+    let out = route(r#"{"formula":"C2H6 [M-H]-","peaks":[[29.039,100]]}"#).unwrap();
+    assert!(out.contains(r#""adduct":"[M-H]-""#), "{out}");
+}
+
+#[test]
+fn a_minimum_the_precursor_cannot_supply_leaves_no_candidate() {
+    let p = format!("{}", mz("C2H5"));
+    for elements in ["C:3-4", "N:1"] {
+        let r = format!(r#"{{"formula":"C2H6","peaks":[[{p},100]],"elements":"{elements}"}}"#);
+        let d = doc(&r);
+        let peak = d.get("peaks").unwrap().at(0).unwrap();
+        assert_eq!(
+            peak.get("status").unwrap().str(),
+            Some("unassigned"),
+            "{elements}"
+        );
+    }
+}
+
+#[test]
+fn an_absurd_precursor_answers_at_once() {
+    let t = std::time::Instant::now();
+    let d = doc(r#"{"formula":"C1000000000H2","adduct":"[M]+","peaks":[[10.0,100]]}"#);
+    assert!(t.elapsed().as_secs() < 5);
+    let peak = d.get("peaks").unwrap().at(0).unwrap();
+    assert_eq!(peak.get("status").unwrap().str(), Some("unassigned"));
+}

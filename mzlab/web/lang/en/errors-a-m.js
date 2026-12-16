@@ -121,6 +121,7 @@ I18N.add("en", {
   "err.ms2links.decision": "A manual MS2 link or unlink is not valid: {field} ({detail}). A decision needs op link or unlink, a row id of 1 or more, a file and a precursor m/z.",
   "err.ms2links.table": "The MS2 links file does not belong to this table: {field} ({detail}). Give the ms2links/1 that features.ms2_link wrote for this same table.",
   "err.ms2annot.query": "The MS2 annotation request could not be read: give the precursor formula, the adduct and the peaks as pairs of numbers.",
+  "err.ms2annot.load": "The MS2 annotation module could not be loaded. Check the connection and try again.",
   "err.ms2annot.ref": "The reference of the losses is not one of the peaks of the spectrum.",
   "err.mol.draw.request": "The drawing request is incomplete: it needs a SPEC (a SMILES, a molfile, a name or an InChIKey).",
   "err.mol.draw.binary": "A PNG is a binary file: ask for its bytes, or add json to get it as base64 in draw-image/1.",

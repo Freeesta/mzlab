@@ -43,7 +43,7 @@ impl Default for Request {
     fn default() -> Self {
         Request {
             formula: String::new(),
-            adduct: "[M+H]+".into(),
+            adduct: String::new(),
             peaks: Vec::new(),
             tol: None,
             lr: false,
@@ -91,7 +91,10 @@ impl Request {
         if let Some(a) = text(v.get("adduct"))? {
             r.adduct = a;
         }
-        for p in v.get("peaks").ok_or_else(bad)?.arr() {
+        let Some(Value::Arr(list)) = v.get("peaks") else {
+            return Err(bad());
+        };
+        for p in list {
             let (mz, y) = (p.at(0).and_then(Value::f64), p.at(1).and_then(Value::f64));
             match (mz, y) {
                 (Some(a), Some(b)) if a.is_finite() && b.is_finite() && a > 0.0 => {
@@ -351,9 +354,31 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
 }
 
 /// The `ms2-annot/1` document of a request.
+/// The shared guard of both entry points: finite numbers, sane bounds.
+fn valid(r: &Request) -> bool {
+    let finite = |x: f64| x.is_finite();
+    let mz_ok = match r.reference {
+        Reference::Mz(m) => finite(m),
+        _ => true,
+    };
+    mz_ok
+        && r.peaks.len() <= MAX_PEAKS
+        && r.peaks
+            .iter()
+            .all(|&(a, b)| finite(a) && finite(b) && a > 0.0)
+        && r.max <= 20
+        && finite(r.sn)
+        && finite(r.minrel)
+        && r.sn >= 0.0
+        && r.minrel >= 0.0
+        && finite(r.dbe.0)
+        && finite(r.dbe.1)
+        && r.dbe.0 <= r.dbe.1
+        && r.tol.is_none_or(|(t, _)| finite(t))
+}
+
 pub fn run(r: &Request) -> Result<String> {
-    if r.peaks.len() > MAX_PEAKS || r.max > 20 || r.sn < 0.0 || r.minrel < 0.0 || r.dbe.0 > r.dbe.1
-    {
+    if !valid(r) {
         return Err(bad());
     }
     let ion = read_ion(&r.formula, &r.adduct)?;

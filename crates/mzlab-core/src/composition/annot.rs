@@ -9,6 +9,8 @@ use crate::formula_any::mono_any;
 
 /// Candidates kept while searching one peak (a low-resolution window on a big formula can fit thousands); past it `Peak::truncated` is set.
 const SEARCH_CAP: usize = 5000;
+/// Search calls allowed per peak: a hard bound on the work of one request.
+const WORK_CAP: u64 = 2_000_000;
 
 /// Electron parity wanted for the fragments.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -184,6 +186,8 @@ struct Search {
     win: (f64, f64),
     found: Vec<(Vec<u64>, u64)>,
     cap: bool,
+    /// Calls left before the search gives up (the answer is then marked truncated).
+    work: u64,
 }
 
 impl Search {
@@ -191,6 +195,11 @@ impl Search {
         if self.cap || acc + self.lo[i] > self.win.1 || acc + self.hi[i] < self.win.0 {
             return;
         }
+        if self.work == 0 {
+            self.cap = true;
+            return;
+        }
+        self.work -= 1;
         if i == self.els.len() {
             let m = self.h.mass;
             let a = (((self.win.0 - acc) / m).ceil().max(self.h.lo as f64)) as u64;
@@ -206,8 +215,17 @@ impl Search {
             }
             return;
         }
-        let (m, lo, hi) = (self.els[i].mass, self.els[i].lo, self.els[i].hi);
+        let (m, mut lo, mut hi) = (self.els[i].mass, self.els[i].lo, self.els[i].hi);
+        if m > 0.0 {
+            // Only counts that can still land in the window.
+            let (rl, rh) = (self.lo[i + 1], self.hi[i + 1]);
+            lo = lo.max(((self.win.0 - acc - rh) / m).ceil().max(0.0) as u64);
+            hi = hi.min(((self.win.1 - acc - rl) / m).floor().max(0.0) as u64);
+        }
         for n in lo..=hi {
+            if self.cap {
+                return;
+            }
             cur.push(n);
             self.run(i + 1, acc + n as f64 * m, cur);
             cur.pop();
@@ -225,7 +243,7 @@ fn elements_for(ion: &Ion, o: &Opts) -> (Vec<El>, El) {
         El {
             name: e.clone(),
             mass: mono_any(e).unwrap_or(0.0),
-            lo: lo.min(hi),
+            lo,
             hi,
         }
     };
@@ -255,6 +273,14 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
         o.tol * 1e-3
     };
     let target = mz * zz + f64::from(ion.z) * ELECTRON;
+    // A requested minimum that the precursor cannot supply leaves no candidate.
+    let short = o
+        .limits
+        .iter()
+        .any(|l| l.1 > ion.counts.iter().find(|c| c.0 == l.0).map_or(0, |c| c.1));
+    if short {
+        return (Vec::new(), false);
+    }
     let (els, h) = elements_for(ion, o);
     let n = els.len();
     let (mut lo, mut hi) = (
@@ -273,6 +299,7 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
         win: (target - tol_mz * zz, target + tol_mz * zz),
         found: Vec::new(),
         cap: false,
+        work: WORK_CAP,
     };
     s.run(0, 0.0, &mut Vec::new());
     let mut out: Vec<Cand> = Vec::new();
@@ -291,12 +318,13 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
             continue;
         }
         let dbe = twice_dbe(&f);
-        let ee = even_electron(&f, ion.z).unwrap_or(true);
+        let known = even_electron(&f, ion.z);
+        let ee = known.unwrap_or(true);
         let ok = dbe.is_none_or(|t| t as f64 / 2.0 >= o.dbe.0 && t as f64 / 2.0 <= o.dbe.1)
             && match o.parity {
                 Parity::All => true,
-                Parity::Even => ee,
-                Parity::Odd => !ee,
+                Parity::Even => known.is_none_or(|e| e),
+                Parity::Odd => known.is_none_or(|e| !e),
             };
         if !ok {
             continue;

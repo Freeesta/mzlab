@@ -6,7 +6,8 @@ Owner request (15 Dec 2026): the menu of the MS2 panel and of the spectrum is co
 - Scan and spectrum: Average spectrum of interval, Spectrum at RT, Open MS² scan, Extract MS2 scan, Scan markers, Freeze spectrum, Relink to chromatogram.
 - Peak: Copy value, Extract XIC of m/z, Overlay on XIC, Annotate peak… (a free-text note), Generate formula (m/z)…
 - Isotopes and charge: Isotope pattern of formula…, Isotope comparison table, Mirror and Overlay isotope pattern, Remove isotope pattern, Deconvolve charges.
-- Contaminants: Check contaminant, Search contaminant lists…, Add to lab contaminants…, Remove contaminants.
+- Contaminants: Check contaminant, Add to lab contaminants…. "Search contaminant lists…" and "Remove contaminants" are display-panel controls (registered with `menu: false` in `liste.js` and `visualizza.js`), not right-click entries.
+- Chromatogram menu (high-resolution files only): "MSn tree of file…" (an MS2 file) and "Check calibration (contaminants)…" (an MS1 file), registered in `composizione.js`.
 - Libraries: "Search libraries…" (low resolution, `ctx.libSearch`), "Identify in libraries" (high resolution, `ctx.libWhat`), and the toolbar button "MS² search" (`cmd.idn`, "MS² search with the libraries"). All three do the same job (search the MS2 in the loaded libraries; the scores are shown, the decision is the chemist's) under three names and different icons.
 - View and export: Amplify region…, Remove amplification, Export as .mgf, .msp, MassBank record, SIRIUS .ms.
 
@@ -22,7 +23,7 @@ Owner request (15 Dec 2026): the menu of the MS2 panel and of the spectrum is co
 2. **Formulas**: Annotate formulas (MS2 panel: formulas under the peaks, precursor formula in the header), Generate formula (m/z)…, Isotope pattern of formula… (with its mirror, overlay, table and removal as a sub-menu), Deconvolve charges.
 3. **Losses from reference** (MS2 panel): Losses from precursor (default), Use this peak as reference, Clear reference. Only a loss with a formula and the precursor's charge is written as a chemical loss (−CO2); any other difference is a mass difference and stays unlabelled.
 4. **Peak and view**: Extract XIC of m/z, Overlay on XIC…, Add note to peak… (the old "Annotate peak…", renamed so that "Annotate formulas" is unique), Amplify region… (Remove amplification when on), Scan markers, Freeze spectrum, Relink to chromatogram.
-5. **Scan**: Open MS² scan, Extract MS2 scan, Average spectrum of interval, Spectrum at RT.
+5. **Scan** (in the chromatogram menu also MSn tree of file… and Check calibration (contaminants)…, kept as they are): Open MS² scan, Extract MS2 scan, Average spectrum of interval, Spectrum at RT.
 6. **Copy and export**: Copy value, Export as… (one sub-menu: .mgf, .msp, MassBank, SIRIUS .ms).
 - Rule: the same group order in the MS1 spectrum, the MS2 panel and the chromatogram menu; an entry that does not apply is greyed with its reason (`pulsanti-grigi.md`), not removed, so the menu keeps its shape.
 - One name and one icon for the library search everywhere: "Identify in library" in the toolbar button (replacing "MS² search"), the right-click entry (replacing "Search libraries…" and "Identify in libraries") and the panel title. Codex picks the icon; the magnifier with bars of the toolbar button is the candidate.

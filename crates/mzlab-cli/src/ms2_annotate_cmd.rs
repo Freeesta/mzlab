@@ -10,7 +10,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ms2 annotate: the formula of every peak of an MS2 spectrum, as JSON (candidates and evidence, never an identification).
 
-usage: mzlab-cli ms2 annotate FORMULA --spectrum FILE|- [--adduct A] [options] [--json] [--out PATH]
+usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--tol N] [--unit ppm|mda] [--res hr|lr] [--max N] [--elements L] [--dbe A,B] [--ee all|even|odd] [--sn N] [--minrel P] [--ref R] [--ref-formula F] [--tag TEXT] [--json] [--out PATH]
 
   FORMULA        the neutral formula of the precursor (`C13H21NO3`; `\"C13H21NO3 [M+H]+\"` is read too)
   --spectrum F   the MS2 peaks, one `mz intensity` pair per line (- = standard input), at most 5000
@@ -96,8 +96,11 @@ fn set(r: &mut Request, name: &str, v: String) -> Result<bool, Outcome> {
         "--max" => r.max = number(name, v)? as usize,
         "--elements" => r.elements = v,
         "--dbe" => {
-            let p: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-            let [lo, hi] = p[..] else {
+            let p: Result<Vec<f64>, _> = v.split(',').map(|x| x.trim().parse()).collect();
+            let Some((lo, hi)) = p.ok().and_then(|p| match p[..] {
+                [lo, hi] => Some((lo, hi)),
+                _ => None,
+            }) else {
                 return Err(Outcome::fail("--dbe needs MIN,MAX"));
             };
             r.dbe = (lo, hi);

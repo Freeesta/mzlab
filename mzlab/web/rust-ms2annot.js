@@ -8,5 +8,8 @@ import { load } from "./rust-msngrafo.js";
 /** The request object as JSON text → the `ms2-annot/1` document; a failure is thrown as the JSON string `{error_key, params}` of the module.
  * @param {string} body */
 export async function ms2Annotate(body) {
-  return (await load("ms2annot")).ms2_annotate(body);
+  let m;
+  // A module that cannot be fetched is an answer of this request, not a fault that restarts the engine.
+  try { m = await load("ms2annot"); } catch { throw JSON.stringify({ error_key: "err.ms2annot.load", params: {} }); }
+  return m.ms2_annotate(body);
 }
