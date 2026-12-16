@@ -1,15 +1,1 @@
-{
-  "MS2-KEEP-REFERENCE": {
-    "branch": "codex/ms2-keep-reference",
-    "checkout": "2a26cf11d22841d496917086fc6b4b5c",
-    "created": 1797421487,
-    "expires": 1797450287,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/ms2-annotations.js",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1797421487
-  }
-}
+{}
