@@ -56,7 +56,8 @@ def encode(points) -> bytes:
     return bytes(nibs[i] << 4 | nibs[i + 1] for i in range(0, len(nibs), 2))
 
 
-RANGES = {1: [HEAD[:4]], 2: [HEAD[:4], HEAD[4:]], 3: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0]]}  # the ranges of the block versions (the 3200 writes 2)
+RANGES = {1: [HEAD[:4]], 2: [HEAD[:4], HEAD[4:]], 3: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0]],
+          4: [HEAD[:4], HEAD[4:], [320.02, 500.0, 0.06, 100000.0], [450.02, 800.0, 0.06, 150000.0]]}  # 4: a version no real file verified (one more range)  # the ranges of the block versions (the 3200 writes 2)
 
 
 def scan_block(points, version=2) -> bytes:
@@ -227,10 +228,11 @@ def main():
     variante, refusals = variants(out)
     total = full_tic(out)
     blocchi = blocks_v13(out)
+    nuova = newer_block_version(out)
     ms3 = ms3_file(out)
     dad = dad_method(out)
     ida = ida_file(out)
-    (out / "riferimento.json").write_text(json.dumps({"dispositivi": wiff_dispositivi.devices_file(out, Writer, header), "ida": ida, "dadmetodo": dad, "one": one, "two": two, "serie": big, "energia": energia, "dispersione": dispersione, "transizioni": transizioni, "programmati": programmati, "variante": variante, "rifiuti": refusals, "totale": total, "blocchi": blocchi, "ms3": ms3}))
+    (out / "riferimento.json").write_text(json.dumps({"dispositivi": wiff_dispositivi.devices_file(out, Writer, header), "ida": ida, "dadmetodo": dad, "one": one, "two": two, "serie": big, "energia": energia, "dispersione": dispersione, "transizioni": transizioni, "programmati": programmati, "variante": variante, "rifiuti": refusals, "totale": total, "blocchi": blocchi, "nuova": nuova, "ms3": ms3}))
 
 
 def ida_file(out: Path):
@@ -443,6 +445,14 @@ def blocks_v13(out: Path):
     w.sample(1, blocks, ex)
     w.save(out, "blocchi")
     return {"polarity": [1, -1, 1], "spectra": want}
+
+
+def newer_block_version(out: Path):
+    """A sample whose scan blocks are version 4 (a head with four ranges, never seen on a real file): read with the nearest layout; the expected spectra."""
+    w = Writer()
+    w.sample(1, [("scan", FULL, 100.0 * k, float(sum(c for _, c in FULL)), 4) for k in range(3)], {"Experiment0/ExperimentHeader": header(15, 30.0)}, log="QTRAP 5500")
+    w.save(out, "nuova")
+    return {"spectra": [spectrum(f"sample=1 period=1 cycle={k + 1} experiment=1", 1, None, 100.0 * k, FULL, 4) for k in range(3)]}
 
 
 def ms3_file(out: Path):
