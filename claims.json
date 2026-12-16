@@ -107,6 +107,7 @@
   },
   "PAGES-LIB-DOWNLOAD-RETRY": {
     "branch": "claude/pages-lib-download-retry",
+    "checkout": "7bf44c41e9f148b699b0e13eafc76f67",
     "created": 1797411671,
     "expires": 1797426071,
     "lease": 14400,
