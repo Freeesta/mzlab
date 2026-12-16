@@ -280,6 +280,7 @@
   },
   "UI-LANDING-GREEN": {
     "branch": "codex/landing-green",
+    "checkout": "d3610dd92f9e4fb1b532c3fb5141f36f",
     "created": 1797380542,
     "expires": 1797409342,
     "lease": 28800,
