@@ -1,7 +1,7 @@
 """«Integrate every peak shown» (the ▾ menu next to the automatic tool, integra-tutti.js) on touch tablets, landscape 1024x768 and portrait 768x1024, on the jagged 3200 QTRAP-like MRM file
 (tools/synthetic_data_jagged.py: three touching peaks, two valleys): the menu opens by a tap and stays inside the viewport, each entry is a finger-sized target, a tap on «every peak shown» gives
 the three adjacent records split at the valleys with no overlap, one undo removes them all, and the draft handles of a record stay inside the panel. Synthetic file only (INT-EDIT, #4951)."""
-# covers: mzlab/web/integra-tutti.js, mzlab/web/integra-estremi.js, mzlab/web/lib_barra.js
+# covers: mzlab/web/integra-tutti.js, mzlab/web/integra-estremi.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
