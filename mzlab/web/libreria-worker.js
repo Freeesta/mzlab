@@ -211,7 +211,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
       try { lib.verify(); } catch (e) { throw bad("crc"); } finally { try { lib.free(); } catch (e) { /* gone */ } }
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
-      await FOLD.dir.write(key, file);
+      await SCARICA.engine.importer({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root })(FOLD.dir, key, file, bad);      // a slim package imported by hand gets its index first: nothing searchable is replaced by a file that is not
       await FOLD.dir.remove(M + "/" + key + ".pkg.json");   // the sidecar of the old file would mark this one damaged
       const v = (await foldRefresh()).voci.find((/** @type {LibVoce} */ x) => x.nome === key);
       if (!v || v.stato === "danneggiata") throw bad();

@@ -188,14 +188,14 @@ pub fn match_files(paths: &[std::path::PathBuf], request: &str) -> Result<String
             "mzlab-slim-{}-{serial}-{n}.mzlib",
             std::process::id()
         ));
-        copies.0.push(copy.clone());
-        complete_copy(f, &copy)?;
+        complete_copy(f, &copy, &mut copies)?;
         libs.push(open(&copy)?);
     }
     match_set(libs, &files, request)
 }
 
-/// The temporary files of `match_files` (each copy and its scratch file), removed when dropped.
+/// The temporary files of `match_files` that this run created (a path is added only after `private_new` made it, so a file that was already there is never removed),
+/// removed when dropped. The scratch file of a completion is removed as soon as the completion ends: the disk holds the largest scratch, not their sum.
 #[cfg(not(target_arch = "wasm32"))]
 struct Copies(Vec<std::path::PathBuf>);
 
@@ -204,7 +204,6 @@ impl Drop for Copies {
     fn drop(&mut self) {
         for c in &self.0 {
             let _ = std::fs::remove_file(c);
-            let _ = std::fs::remove_file(c.with_extension("scratch"));
         }
     }
 }
@@ -221,16 +220,23 @@ fn private_new(p: &std::path::Path) -> std::io::Result<std::fs::File> {
 
 /// Copies the slim file `from` to the new file `copy` and adds the Flash index there; `from` is never written.
 #[cfg(not(target_arch = "wasm32"))]
-fn complete_copy(from: &std::path::Path, copy: &std::path::Path) -> Result<()> {
+fn complete_copy(from: &std::path::Path, copy: &std::path::Path, owned: &mut Copies) -> Result<()> {
     use crate::io::FileIo;
     let io_err = || Error::new("lib.err.io").with("path", from.display());
     let mut dst = private_new(copy).map_err(|_| io_err())?;
+    owned.0.push(copy.to_path_buf());
     let mut src = std::fs::File::open(from).map_err(|_| io_err())?;
     std::io::copy(&mut src, &mut dst).map_err(|_| io_err())?;
     let io = FileIo::new(dst);
-    let scratch = private_new(&copy.with_extension("scratch")).map_err(|_| io_err())?;
+    let scratch_path = copy.with_extension("scratch");
+    let scratch = private_new(&scratch_path).map_err(|_| io_err())?;
+    owned.0.push(scratch_path.clone());
     let slim = crate::read::Library::open(io.clone(), crate::read::CACHE_BYTES / 4)?;
-    crate::build::complete_index(&slim, &mut io.clone(), FileIo::new(scratch)).map(|_| ())
+    let done =
+        crate::build::complete_index(&slim, &mut io.clone(), FileIo::new(scratch)).map(|_| ());
+    // the scratch handle is gone with the call: its file is not needed any more, on success and on error
+    let _ = std::fs::remove_file(&scratch_path);
+    done
 }
 
 #[cfg(not(target_arch = "wasm32"))]
