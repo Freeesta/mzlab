@@ -84,13 +84,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "lettori_hdf5"
-path = "fuzz_targets/lettori_hdf5.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "lettori_thermo"
 path = "fuzz_targets/lettori_thermo.rs"
 test = false
