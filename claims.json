@@ -13,22 +13,6 @@
     ],
     "seen": 1797374214
   },
-  "DRAW-SCHEME": {
-    "branch": "codex/draw-scheme",
-    "created": 1797390112,
-    "expires": 1797418912,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/disegno-menu.js",
-      "mzlab/web/disegno-schema.js",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_disegno_schema.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797390112
-  },
   "DRAW-SCHEME-CI": {
     "branch": "codex/draw-scheme-ci",
     "checkout": "b7997bdbe059493b82f1791c18efc25b",
