@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "method_check/1",
+  "title": "method_check/1: a method against a data file, `mzlab-cli method check`",
+  "description": "Compares a loaded acquisition method with each item of a data file. `checks[].rows` are the rows of the Method window (`what`, `method`, `data`, `status` ok|diff|na). `differences` counts the rows with status diff over all items; the command exits 1 when it is above zero. Code: crates/mzlab-cli/src/method_check_cmd.rs, crates/mzlab-core/src/methodcheck.rs.",
+  "type": "object",
+  "required": ["schema", "method", "file", "checks", "differences", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "method_check/1" },
+    "method": { "type": "string" },
+    "file": { "type": "string" },
+    "differences": { "type": "integer", "minimum": 0 },
+    "status": { "enum": ["match", "differs"] },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["item", "kind", "differences", "rows"],
+        "properties": {
+          "item": { "type": "string" },
+          "kind": { "type": "string" },
+          "differences": { "type": "integer", "minimum": 0 },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["what", "method", "data", "status"],
+              "properties": {
+                "what": { "type": "string" },
+                "method": { "type": "string" },
+                "data": { "type": "string" },
+                "status": { "enum": ["ok", "diff", "na"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

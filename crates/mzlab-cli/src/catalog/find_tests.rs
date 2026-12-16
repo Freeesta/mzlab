@@ -37,6 +37,10 @@ pub(crate) const TASKS: &[(&str, &str)] = &[
     ),
     ("sample name differs from the method precursor", "file method"),
     (
+        "list the vials and raw file names of a Thermo sequence sld file",
+        "file sequence",
+    ),
+    (
         "convert wiff files to mzML with their sample names",
         "file convert",
     ),

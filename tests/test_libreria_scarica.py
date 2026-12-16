@@ -113,3 +113,39 @@ def test_the_catalog_is_accepted_with_its_sources_and_defaults_them_to_empty():
 const pk = mk(7, "2"), v2 = S.parseCatalog(JSON.stringify({ format: "libraries/2", libraries: [pk.pkg], sources: [{ id: "massbank-pos", mode: "site" }] })), none = S.parseCatalog(JSON.stringify({ format: "libraries/2", libraries: [] }));
 return { sources: v2.sources.length, none: none.sources.length };""")
     assert r == {"sources": 1, "none": 0}
+
+
+def test_a_slim_package_is_completed_before_the_swap_and_recorded_as_the_full_file():
+    r = run(SETUP + """
+const pk = mk(7, "2026.12"), dir = dirMem(), sv = server(pk), ev = [];
+// the engine of the page is replaced by a function that appends 500 bytes: the catalog names the file it must give
+const done = new Uint8Array(3000); done.set(pk.w, 0); done.fill(9, 2500);
+pk.pkg.index = "rebuild"; pk.pkg.reader_min = 3; pk.pkg.full = { size: 3000, sha256: hex(done) };
+const complete = async (d, rel, p) => { const b = new Uint8Array(await (await d.file(rel)).arrayBuffer()), o = new Uint8Array(3000); o.set(b, 0); o.fill(9, 2500); await d.write(rel, o); };
+await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", onProgress: e => ev.push(e.phase || e.piece), fetchFn: sv.fetchFn, complete });
+const side = JSON.parse(new TextDecoder().decode(dir.files[".mzlab/massbank-pos.mzlib.pkg.json"]));
+// a completion that gives something else: nothing is installed
+const dir2 = dirMem(), sv2 = server(pk); let e2 = null;
+try { await S.downloadPackage({ dir: dir2, pkg: pk.pkg, base: "http://x/", fetchFn: sv2.fetchFn, complete: async (d, rel) => { await d.write(rel, new Uint8Array(3000)); } }); } catch (e) { e2 = [e.key, e.params.what]; }
+// no engine: a slim package cannot be installed
+const dir3 = dirMem(), sv3 = server(pk); let e3 = null;
+try { await S.downloadPackage({ dir: dir3, pkg: pk.pkg, base: "http://x/", fetchFn: sv3.fetchFn }); } catch (e) { e3 = e.key; }
+// Cancel pressed while the index is built: nothing is installed, the staged file goes and the verified pieces stay for a retry
+const dir4 = dirMem(), sv4 = server(pk), ac = new AbortController(); let e4 = null;
+try { await S.downloadPackage({ dir: dir4, pkg: pk.pkg, base: "http://x/", fetchFn: sv4.fetchFn, signal: ac.signal, complete: async (d, rel, p) => { ac.abort(); await complete(d, rel, p); } }); } catch (e) { e4 = e.key; }
+// the catalog of the page: the state of the installed file goes by `full`
+const cat = { format: "libraries/2", libraries: [pk.pkg] }, voci = (await CARTELLA.scan(dir, cat)).voci || (await CARTELLA.scan(dir, cat));
+return { ev, same: hex(dir.files["massbank-pos.mzlib"]) === pk.pkg.full.sha256, side: [side.sha256 === pk.pkg.full.sha256, side.size], e2, left2: Object.keys(dir2.files).sort(), e3, left3: Object.keys(dir3.files).filter(k => !k.endsWith(".piece")), e4, left4: Object.keys(dir4.files).sort(),
+  state: (Array.isArray(voci) ? voci : voci.voci).map(v => v.stato) };""")
+    assert r["ev"][-1] == "index" and r["same"] and r["side"] == [True, 3000]
+    assert r["e2"] == ["lib.dl.err.hash", "massbank-pos index"] and not [k for k in r["left2"] if not k.endswith(".piece")]
+    assert r["e3"] == "lib.err.needWasm" and r["left3"] == []
+    assert r["e4"] == "lib.dl.err.cancelled" and r["left4"] and all(k.endswith(".piece") for k in r["left4"]), r["left4"]
+    assert r["state"] == ["pronta"], r["state"]
+
+
+def test_the_catalog_check_refuses_a_slim_entry_without_its_full_file():
+    r = run(SETUP + """
+const pk = mk(7, "1"); const bad = (x) => { try { S.parseCatalog(JSON.stringify({ format: "libraries/2", libraries: [{ ...pk.pkg, ...x }] })); return null; } catch (e) { return e.key; } };
+return { noFull: bad({ index: "rebuild" }), badKind: bad({ index: "other", full: { size: 3, sha256: "a".repeat(64) } }), badSha: bad({ index: "rebuild", full: { size: 3, sha256: "zz" } }), ok: bad({ index: "rebuild", full: { size: 3, sha256: "a".repeat(64) } }) };""")
+    assert r == {"noFull": "lib.dl.err.catalog", "badKind": "lib.dl.err.catalog", "badSha": "lib.dl.err.catalog", "ok": None}

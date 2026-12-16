@@ -1,13 +1,22 @@
 // @ts-strict
 // One shared fetch of wasm-feat/manifest.json per JS context (page or worker): every optional module asks here instead of fetching it again;
 // `featModule` starts one of them after checking its bytes.
-// A missing manifest (the e2e site builds none of the modules) is answered once, quietly, as an empty table.
+// A missing manifest (404: the e2e site builds none of the modules) is answered once, quietly, as an empty table; a network error, a server
+// error or an unreadable body is not remembered, so the next request fetches again.
 
 /** @type {Promise<Record<string, any>> | null} */ let manifest = null;
 
 /** the parsed manifest, `{}` when it cannot be had @param {URL | string} base the wasm-feat/ folder */
 export function featManifest(base) {
-  if (!manifest) manifest = fetch(new URL("manifest.json", base)).then(r => (r.ok ? r.json() : {}), () => ({})).catch(() => ({}));
+  if (!manifest) {
+    /** @type {Promise<Record<string, any>>} */ const q = fetch(new URL("manifest.json", base))
+      .then(r => (r.ok ? r.json() : r.status === 404 ? {} : Promise.reject(new Error("manifest " + r.status))))
+      .catch(() => {
+        if (manifest === q) manifest = null;
+        return {};
+      });
+    manifest = q;
+  }
   return manifest;
 }
 

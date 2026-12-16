@@ -5,6 +5,8 @@
 /** @typedef {{ view: string, [k: string]: any }} Ctx */
 window.PANELMENU = (() => {
   const MAX_ROWS = 12;
+  // A live tab can have an older spectrum script when this lazy menu arrives.
+  const ms2 = (/** @type {Ctx} */ c) => c?.view === "spec" && c.p?.level === 2 && !c.p.uv && typeof ms2MenuRows === "function";
   /** the bar tools the menu repeats (one registry, two views): [short menu label, icon]; the ones that open a popover on their own button stay in the bar */
   const MENU = /** @type {Record<string, [string, string]>} */ ({
     izoom: ["ctx.panel.izoom", "fit"], iauto: ["ctx.panel.iauto", "area"], iman: ["ctx.panel.iman", "measure"], idel: ["ctx.panel.idel", "trash"], tlink: ["ctx.panel.tlink", "link"],
@@ -18,7 +20,7 @@ window.PANELMENU = (() => {
     if (!["point", "panel"].includes(a.scope ||= "point")) throw new Error("AZIONI: unknown scope " + a.scope + " of " + a.id);
     const m = a.id.startsWith("panel.") && MENU[a.id.slice(6)];
     if (!m) return;
-    const lab = () => T(m[0]);
+    const lab = (/** @type {Ctx} */ c) => T(a.id === "panel.dl" && ms2(c) ? "ctx.spec.export" : m[0]);
     Object.assign(a, { menu: true, menuLabel: lab, aria: lab, tip: () => T(a.ti), iconKey: m[1] });
     if (a.id === "panel.dl") a.run = dlAt;
   };
@@ -38,7 +40,7 @@ window.PANELMENU = (() => {
     }).sort((x, y) => x.b - y.b);
     const out = /** @type {any[]} */ ([]);
     rows.forEach((r, i) => { if (i && r.sec !== rows[i - 1].sec) out.push("-"); out.push(r.it); });
-    return out;
+    return ms2(c) ? ms2MenuRows(out, c.has ? c.lab : "") : out;
   };
   const clean = A.clean;
   A.clean = (/** @type {any[]} */ items) => {
@@ -55,7 +57,7 @@ window.PANELMENU = (() => {
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
     for (const it of out) if (move.has(it)) sub.push(it); else rest.push(it);
     // «More» is always the last row: a grey row moved from the top must not push it above the usable entries
-    rest.push("-", { id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", check: x.check, key: x.key, run: () => x.fn() }))) });
+    rest.push("-", { id: "menu.more", scope: "panel", label: name, aria: name, icon: AZIONI_ICONE.svg("list"), check: null, dim: false, off: false, fn: () => {}, sub: () => sub.flatMap(m => parts(m).map(x => ({ id: x.id, name: x.label, aria: x.aria, tip: x.tip, dis: x.dim ? x.tip : "", ...(x.check == null ? {} : { check: x.check }), key: x.key, run: () => x.fn() }))) });
     return clean(rest);
   };
   return { MENU, MAX_ROWS };

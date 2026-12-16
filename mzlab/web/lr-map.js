@@ -68,9 +68,13 @@ export async function statRoute(path, body, { rpc }) {
   if (path === "/api/oplog") return { status: 200, text: (await rpc({ op: "lr_oplog", body })).info };
   if (path === "/api/ricerca") return { status: 200, text: (await rpc({ op: "lr_ricerca", body })).info };
   if (path === "/api/cmd_fuzzy") return { status: 200, text: (await rpc({ op: "lr_cmd_fuzzy", body })).info };
+  // the SVG figure of a cascade answer the page holds (lazy module `cascadefig`; MAP-CASCADE-FIGURE-SITE)
+  if (path === "/api/cascade_figure") return { status: 200, text: (await rpc({ op: "lr_cascade_figure", body })).info };
   // the whole answer of the search box (search/1): groups of rows with their action verbs
   if (path === "/api/search") return { status: 200, text: (await rpc({ op: "lr_search", body })).info };
   if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
+  // the formulas of the peaks of an MS2 spectrum, losses against a reference (ms2-annot/1)
+  if (path === "/api/ms2annot") return { status: 200, text: (await rpc({ op: "lr_ms2annot", body })).info };
   if (path === "/api/reflist") return { status: 200, text: (await rpc({ op: "lr_reflist", body })).info };
   if (path === "/api/reflist_match") return { status: 200, text: (await rpc({ op: "lr_reflist_match", body })).info };
   if (path === "/api/flow/command") {

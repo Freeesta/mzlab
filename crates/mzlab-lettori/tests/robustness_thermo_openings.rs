@@ -1,6 +1,6 @@
 #![cfg(feature = "thermo")]
 //! The Thermo reader on files that are not as the format says, built here (`comune/thermo.rs`, invented numbers): cut files open up to the last whole scan,
-//! a version no real file has verified is refused with its number, an unreadable stream does not stop the scans, and what cannot be opened says why.
+//! a version no real file has verified is read with the nearest layout when the file bears it out and refused with its number and the failed check when not, an unreadable stream does not stop the scans, and what cannot be opened says why.
 //! Not checked against RawFileReader: these are constructed files (docs/agenti/readers-module.md).
 mod common;
 
@@ -22,7 +22,7 @@ fn refused(b: &[u8]) -> Error {
 
 #[test]
 fn the_built_file_opens_whole_and_gives_its_peaks() {
-    for v in [57, 63] {
+    for v in [57, 60, 62, 63] {
         let b = Raw::tsq(v, 10).bytes();
         let r = open(&b).unwrap_or_else(|e| panic!("v{v}: {e}"));
         assert_eq!((r.num_scans, r.version), (10, v));
@@ -121,25 +121,61 @@ fn an_index_cut_in_the_middle_keeps_the_entries_that_are_whole() {
     );
 }
 
-/// TH-15: the layouts of 60 and 62 are written as the format documents them, yet no real file verified them; they and every other number stay refused.
+/// The reader names the version and the check that failed when the layout it guessed does not fit.
+fn guess_refusal(b: &[u8], declared: u32) -> String {
+    match open(b) {
+        Err(Error::VersionGuess { found, check, .. }) => {
+            assert_eq!(found, declared);
+            assert!(!check.is_empty());
+            check
+        }
+        Err(e) => panic!("v{declared}: {e}"),
+        Ok(_) => panic!("v{declared} opened a layout it does not have"),
+    }
+}
+
+/// TH-15: 60 and 62 are verified (a real LTQ and LTQ FT file each); another number is read with the nearest verified layout, and a file that is built as
+/// another one is refused with its number and the check that failed.
 #[test]
 fn an_unverified_version_is_refused_with_its_number_whatever_layout_follows() {
-    for (layout, declared) in [
-        (60, 60),
-        (62, 62),
-        (63, 59),
-        (63, 61),
-        (63, 65),
-        (57, 8),
-        (57, 47),
-    ] {
+    for (layout, declared) in [(63, 59), (63, 65)] {
         let mut raw = Raw::tsq(layout, 50);
         raw.declared_version = declared;
-        match open(&raw.bytes()) {
-            Err(Error::UnsupportedVersion(v)) => assert_eq!(v, declared),
-            Err(e) => panic!("v{declared}: {e}"),
-            Ok(_) => panic!("v{declared} opened"),
+        guess_refusal(&raw.bytes(), declared);
+    }
+}
+
+/// RAW-VERSION-NEAREST: a file of a version nobody verified, built in the layout of the nearest verified one, opens with the same scans, one warning that names
+/// both numbers, and a sample of scans checked.
+#[test]
+fn an_unverified_version_in_the_nearest_layout_opens_with_the_same_scans_and_says_so() {
+    for (layout, declared) in [(57, 58), (57, 59), (57, 47), (57, 8)] {
+        let mut raw = Raw::tsq(layout, 120);
+        let whole = raw.bytes();
+        let reference = open(&whole).unwrap_or_else(|e| panic!("v{layout}: {e}"));
+        raw.declared_version = declared;
+        let b = raw.bytes();
+        let r = open(&b).unwrap_or_else(|e| panic!("v{declared} as v{layout}: {e}"));
+        assert_eq!(r.version_found(), declared);
+        assert_eq!(r.num_scans, reference.num_scans, "v{declared}");
+        for n in [1, 60, 120] {
+            assert_eq!(
+                peaks(&b, &r, n),
+                peaks(&whole, &reference, n),
+                "v{declared}"
+            );
         }
+        let guessed: Vec<_> = r
+            .warnings
+            .iter()
+            .filter(|w| matches!(w, Warning::VersionGuessed { .. }))
+            .collect();
+        assert_eq!(guessed.len(), 1, "{:?}", r.warnings);
+        let text = guessed[0].text();
+        assert!(
+            text.contains(&declared.to_string()) && text.contains("sampled scans"),
+            "{text}"
+        );
     }
 }
 
@@ -149,7 +185,10 @@ fn an_undocumented_version_with_another_layout_keeps_the_error_with_the_number()
         let mut raw = Raw::tsq(63, 50);
         raw.declared_version = declared;
         match open(&raw.bytes()) {
+            // a number no Xcalibur wrote has no layout
             Err(Error::UnsupportedVersion(v)) => assert_eq!(v, declared),
+            // any other is guessed and the guess fails on a v63 body
+            Err(Error::VersionGuess { found, .. }) => assert_eq!(found, declared),
             Err(e) => panic!("v{declared}: {e}"),
             Ok(_) => panic!("v{declared} opened a v63 layout"),
         }
@@ -236,7 +275,10 @@ fn describe_lists_the_structures_and_the_result() {
     let mut raw = Raw::tsq(63, 20);
     raw.declared_version = 65;
     let t = RawFileReader::describe(Cursor::new(raw.bytes()));
-    assert!(t.contains("FileHeader: unsupported version: 65"), "{t}");
+    assert!(
+        t.contains("FileHeader: v65 (not verified, read as v64)"),
+        "{t}"
+    );
 }
 
 use mzlab_core::readers::{FileSet, Limits, Member};

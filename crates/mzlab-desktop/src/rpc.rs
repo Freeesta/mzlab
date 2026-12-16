@@ -383,8 +383,8 @@ impl State {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
-                p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).for_each(|n| b.cancel(n));
-                crate::job_signal::note_cancel();                                           // the stop is the user's: the batch ends without a sign
+                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| b.cancel(n) | a);
+                if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine
@@ -418,7 +418,7 @@ impl State {
         }
         let mut guard = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         let eng = &mut *guard;
-        let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 6] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab];
+        let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 7] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab, State::op_metodo];
         for t in tries {
             match t(self, eng, op, p) {
                 Err(e) if e.key == "rpc.unknown" => {}
@@ -495,6 +495,8 @@ pub struct Eng {
     pub(crate) next_lr: u32,
     pub(crate) labs: Vec<(Lab, u64)>,
     pub(crate) labs_sig: Option<String>,
+    /// mzML name -> `method/1` of the sample of the `.wiff` it was made from (`rpc_metodo.rs`)
+    pub(crate) wiff_docs: HashMap<String, String>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
 }

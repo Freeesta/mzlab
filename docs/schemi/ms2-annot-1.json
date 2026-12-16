@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ms2-annot/1",
+  "title": "ms2-annot/1: formulas of the peaks of an MS2 spectrum",
+  "description": "The answer of `mzlab-cli ms2 annotate` and of the site and app route `ms2annot`: each peak gets the sub-formulas of the precursor ion that fit its m/z within the limits, sorted by error, with the neutral loss against a reference (the precursor or a picked peak). A peak under the noise cuts is `noise`; a peak no sub-formula explains is `unassigned` and has no label. Candidates and evidence, never an identification. Code: crates/mzlab-core/src/composition/annot.rs and annot_route.rs.",
+  "type": "object",
+  "required": ["schema", "key", "precursor", "ref", "settings", "counts", "peaks"],
+  "properties": {
+    "schema": { "const": "ms2-annot/1" },
+    "tag": { "description": "The `tag` of the request, returned untouched." },
+    "key": { "type": "string", "description": "FNV-1a hash (16 hex digits) of the canonical request: equal requests give the same key." },
+    "precursor": {
+      "type": "object",
+      "required": ["ion", "neutral", "adduct", "charge", "mz", "dbe", "ee"],
+      "properties": {
+        "ion": { "type": "string", "description": "Formula of the ion, adduct atoms included." },
+        "neutral": { "type": "string" },
+        "adduct": { "type": "string" },
+        "charge": { "type": "integer" },
+        "mz": { "type": "number" },
+        "dbe": { "type": ["number", "null"] },
+        "ee": { "type": "boolean", "description": "Even-electron ion." }
+      }
+    },
+    "ref": {
+      "type": "object",
+      "required": ["kind", "index", "mz", "formula"],
+      "properties": {
+        "kind": { "enum": ["precursor", "peak"] },
+        "index": { "type": ["integer", "null"] },
+        "mz": { "type": "number" },
+        "formula": { "type": ["string", "null"] }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "required": ["tol", "unit", "dbe", "ee", "sn", "minrel", "max", "elements"],
+      "properties": {
+        "tol": { "type": "number" },
+        "unit": { "enum": ["ppm", "mda"] },
+        "dbe": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "ee": { "enum": ["all", "even", "odd"] },
+        "sn": { "type": "number" },
+        "minrel": { "type": "number" },
+        "max": { "type": "integer" },
+        "elements": { "type": "string" }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["peaks", "noise", "assigned", "unassigned"],
+      "properties": {
+        "peaks": { "type": "integer" },
+        "noise": { "type": "integer" },
+        "assigned": { "type": "integer" },
+        "unassigned": { "type": "integer" }
+      }
+    },
+    "peaks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["i", "mz", "y", "status", "truncated", "delta", "hint", "cands"],
+        "properties": {
+          "i": { "type": "integer", "description": "Index of the peak in the request." },
+          "mz": { "type": "number" },
+          "y": { "type": "number" },
+          "status": { "enum": ["ok", "noise", "unassigned"] },
+          "truncated": { "type": "boolean", "description": "More than 5000 sub-formulas fit: the list is cut." },
+          "delta": { "type": ["number", "null"], "description": "Neutral mass between the reference and this peak (Da); null for a peak at or above the reference. A mass difference, not a loss." },
+          "hint": { "type": ["string", "null"], "description": "A common loss within tolerance of `delta`, for a peak without a formula." },
+          "cands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["formula", "mz", "err_ppm", "err_mda", "dbe", "ee", "loss"],
+              "properties": {
+                "formula": { "type": "string" },
+                "mz": { "type": "number" },
+                "err_ppm": { "type": "number" },
+                "err_mda": { "type": "number" },
+                "dbe": { "type": ["number", "null"] },
+                "ee": { "type": "boolean" },
+                "loss": {
+                  "type": ["object", "null"],
+                  "description": "The neutral formula the reference loses to give this candidate; null when the candidate is not a sub-formula of the reference.",
+                  "required": ["formula", "mass", "err_mda", "known", "radical"],
+                  "properties": {
+                    "formula": { "type": "string" },
+                    "mass": { "type": "number" },
+                    "err_mda": { "type": "number" },
+                    "known": { "type": "boolean", "description": "A common neutral loss (H2O, CO2, NH3, ...)." },
+                    "radical": { "type": "boolean", "description": "An odd-electron loss." }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

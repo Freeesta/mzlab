@@ -163,10 +163,27 @@ pub fn clock(secs: f64) -> Option<String> {
     ))
 }
 
+/// The version the file writes, and the layout it was read with when no real file verified that number.
+fn version_fields(h: &opentfraw::header::FileHeader) -> Vec<Field> {
+    let mut v = vec![Field::new(
+        "thermo-raw:FileHeader",
+        "Version",
+        h.found_version,
+    )];
+    if h.found_version != h.version {
+        v.push(Field::new(
+            "thermo-raw:FileHeader",
+            "Version read as",
+            h.version,
+        ));
+    }
+    v
+}
+
 /// The fixed places of the container.
 fn container(raw: &RawFileReader) -> Vec<Field> {
     let (h, s, i) = (&raw.header, &raw.seq_row, &raw.seq_row.injection);
-    let mut v = vec![Field::new("thermo-raw:FileHeader", "Version", h.version)];
+    let mut v = version_fields(&raw.header);
     for (tag, a) in [("AuditStart", &h.audit_start), ("AuditEnd", &h.audit_end)] {
         let from = format!("thermo-raw:FileHeader/{tag}");
         let when = clock(a.time).unwrap_or_default();

@@ -148,7 +148,7 @@ function attach(p) {
     if (p.type === "map" && !d.alt && window.MAPPA && (Math.abs(d.x - d.x0) > 4 || Math.abs(d.y - d.y0) > 4)) { MAPPA.boxZoom(p, d.x0, d.y0, d.x, d.y); return; }   // mappa.js: box = zoom
     if (p.type === "map" && window.MAPPA && MAPPA.click(p, d.x0, d.y0)) return;       // mappa.js: «Segna» adds a point; a click on a point chooses it
     if (p._pickNoise && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {          // the noise stretch for S/N of an integration
-      const it = p._pickNoise; p._pickNoise = null; p.sel = null; pushIh(p, intSnap(p)); const nzz = [Math.min(x0, x1), Math.max(x0, x1)]; INTOPT.sn = true; it.nz = { z: nzz, scope: "file" }; /** @type {any} */ (window).NOISEINFO?.facts.delete(it.id); loadScript("noise-info.js").then(() => { nearMsg(NOISEINFO.line(p, it)); draw(p); }).catch(() => { /* the pick stays; only its description is missing */ }); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
+      const armed = p._pickNoise; p._pickNoise = null; const it = (p.ints || []).find(i => i.id === armed.id); if (!it) { draw(p); return; } p.sel = null; pushIh(p, intSnap(p)); const nzz = [Math.min(x0, x1), Math.max(x0, x1)]; INTOPT.sn = true; it.nz = { z: nzz, scope: "file" }; /** @type {any} */ (window).NOISEINFO?.facts.delete(it.id); loadScript("noise-info.js").then(() => { nearMsg(NOISEINFO.line(p, it)); draw(p); }).catch(() => { /* the pick stays; only its description is missing */ }); E.panels.filter(q => q.ints && q.ints.length).forEach(q => draw(q)); uiSave(); /** @type {any} */ (window).MANINT?.sync(); return;
     }
     if (p._pickIbk && p.type !== "spec" && p.type !== "map" && Math.abs(d.x - d.x0) > 4) {            // "Subtract the background of a stretch": the stretch the student just dragged
       p._pickIbk = false; p.sel = null; ibkSet(p, "mean", [Math.min(x0, x1), Math.max(x0, x1)]); ctl(p); return;
@@ -474,7 +474,7 @@ async function showMethod(sel) {
   const expTbl = `<table>${row(I18N.t("method.row.polarity"), pol)}${scanLike ? row(I18N.t("method.row.massRange"), m.scan_window ? `m/z ${N(m.scan_window[0])}-${N(m.scan_window[1])}` : "") : ""}${row(I18N.t("method.row.duration"), m.rt_max > 0 ? `${N(m.rt_min)}-${N(m.rt_max)} min` : "")}${scanLike ? row(I18N.t("method.row.scans"), m.scans || "") + row(I18N.t("method.row.cycle"), m.cycle_s ? N(m.cycle_s) + " s" : "") : ""}${m.kind === "ms2" ? row(I18N.t("method.row.precursors"), m.precursors.map(N).join(", ")) + row(I18N.t("method.row.ce"), m.ce.length ? m.ce.map(N).join(", ") + " eV" : "") : ""}</table>`;
   const labName = x => x.sample ? I18N.t("method.name", { n: x.sample }) : x.name;       // «Metodo 1»: the .dam holds several methods, one per sample
   const trTbl = (window.SIMUI && SIMUI.methodTable(m.transitions)) ?? (m.transitions.length ? `<table><tr><th>${I18N.t("method.tr.name")}</th><th class="num">Q1 (m/z)</th><th class="num">Q3 (m/z)</th><th class="num">CE (eV)</th><th class="num">Dwell (ms)</th></tr>${m.transitions.map(t => `<tr><td>${EH(t.name || "")}</td><td class="num">${EH(t.q1 == null ? "—" : N(t.q1))}</td><td class="num">${EH(t.q3 == null ? "—" : N(t.q3))}</td><td class="num">${EH(t.ce == null ? "" : N(t.ce))}</td><td class="num">${t.dwell != null ? Math.round(t.dwell * 1000) : ""}</td></tr>`).join("")}</table>` : "");
-  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.loadDam")}</button>`}</div><div class="mgrid">`;
+  h += `<div class="msub"><span class="tag">${kindOf(f)}</span> <b>${EH(f.label)}</b> <span class="muted">· ${EH(m.instrument)} (${EH(m.serial)})</span>${labs.length || sp ? "" : ` <button type="button" class="go" id="m-load">${I18N.t("method.load")}</button>`}</div><div class="mgrid">`;
   h += sec(I18N.t("method.sec.experiment"), `${expTbl}${trTbl}`);
   if (window.HR && HR.isHr(f, f.lv)) {       // high resolution: what the file says about itself and its instrument (the same body as the Flow Explore «File and instrument» tab)
     const fi = await J(`api/fileinfo?k=${f.k}`).catch(() => null);
@@ -508,7 +508,7 @@ async function showMethod(sel) {
   Q("#bigtt").textContent = I18N.t("method.dialog.title"); Q("#bigbody").innerHTML = h;
   {
     const sl = Q("#m-sel"); if (sl) sl.onchange = () => showMethod(+sl.value);
-    const ld = Q("#m-load"); if (ld) ld.onclick = loadDam;
+    const ld = Q("#m-load"); if (ld) ld.onclick = loadMethod;
     METODO_DOC.bind(f);
   }
 }
@@ -517,19 +517,32 @@ async function showHeldMethods(note) {
   const d = Q("#bigdlg"); if (d.open) d.close();
   big(I18N.t("method.dialog.title"), (note ? `<div class="sm">${note}</div>` : "") + (await METODO_M.html()).replace(/m\/z/g, "<i>m/z</i>"));
 }
-// the method (.dam) can also be loaded here, without going back to the start screen
-function loadDam() {
-  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".dam,.DAM";
+// a method can also be loaded here, without going back to the start screen; the picker takes the formats the program reads (METHOD_FORMATS, shell.js)
+function loadMethod() {
+  const inp = document.createElement("input"); inp.type = "file";
+  inp.accept = (typeof METHOD_FORMATS !== "undefined" ? METHOD_FORMATS.map(x => x.ext) : [".dam"]).flatMap(x => [x, x.toUpperCase()]).join(",");
   inp.onchange = async () => {
     const fl = /** @type {FileList} */ (inp.files)[0]; if (!fl) return;
     try {
       const j = await (await fetch("api/upload?name=" + encodeURIComponent(fl.name), { method: "POST", body: fl })).json();
       if (j.error) throw I18N.err(j);
       if (typeof ST !== "undefined") { ST.methods = j.methods || ST.methods; renderMethods(); }
-      methodWarn(); showMethod();
+      await methodWarn(await methodMismatch(fl.name)); showMethod();
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); info(I18N.t("method.error", { message: EH(e.message) })); }
   };
   inp.click();
+}
+// the method just loaded against the open sample: the engine's check rows (instrument, type, mass range, transitions...) that differ, as the text of a notice (methodWarn shows it); the load is never blocked
+async function methodMismatch(/** @type {string} */ name) {
+  const f = E.files[E.cur]; if (!f) return null;
+  try {
+    const m = await J("api/method?k=" + f.k), labs = m.lab || [], lab = labs.findLast((/** @type {any} */ x) => x.name === name) || labs[m.lab_pick ?? 0];       // the method just uploaded, not the one preselected for the file
+    const mtx = (/** @type {any} */ x) => x && x.key ? I18N.t(x.key, x.params) : String(x ?? "");
+    const diffs = lab && lab.check ? lab.check.filter((/** @type {any} */ r) => r.status === "diff") : [];
+    if (!diffs.length) return null;
+    const what = [...new Set(diffs.map((/** @type {any} */ r) => mtx(r.what)))].slice(0, 4).join(", ") + (diffs.length > 4 ? "…" : "");
+    return { method: lab.name, note: I18N.t("method.load.mismatch", { method: EH(lab.name), file: EH(f.label), what: EH(what) }), typeOnly: diffs.every((/** @type {any} */ r) => r.what && r.what.key === "chk.type") };
+  } catch (_) { return null; /* no method answer: the Method window says why */ }
 }
 Q("#np-method").onclick = () => showMethod();
 // the reads of the window start when the pointer or the focus reaches the button: the answers are kept (lr-method.js), the click finds them ready or under way

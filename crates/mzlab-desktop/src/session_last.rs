@@ -86,6 +86,17 @@ fn name(p: &Path) -> String {
     )
 }
 
+/// The folder of a dataset whose members are named from it (`x.D/AcqData/MSScan.bin` at `/s/x.D/AcqData/MSScan.bin` is the folder `/s/x.D`): reopened as a
+/// folder, it keeps its grouping and its names. `None` for a dataset of plain files (its members have one-part names).
+fn dataset_root(members: &[(String, PathBuf)]) -> Option<PathBuf> {
+    let (name, path) = members.first()?;
+    let depth = name.split('/').filter(|c| !c.is_empty()).count();
+    if depth < 2 {
+        return None;
+    }
+    path.ancestors().nth(depth - 1).map(Path::to_path_buf)
+}
+
 /// The files a run held, in the order they were registered, from the store's listing: a native sample counts by all its member files, a file the app made itself
 /// (`own`, conversions and unpacked archives) is left out (it goes with the session), and the same path is kept once.
 pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Path) -> Vec<PathBuf> {
@@ -95,7 +106,10 @@ pub fn paths_of(mut entries: Vec<(String, crate::store::Entry, bool)>, own: &Pat
     for (_, e, _) in entries {
         let all: Vec<PathBuf> = e.nat.as_ref().map_or_else(
             || vec![e.path.clone()],
-            |n| n.members.iter().map(|(_, p)| p.clone()).collect(),
+            |n| match dataset_root(&n.members) {
+                Some(root) => vec![root],
+                None => n.members.iter().map(|(_, p)| p.clone()).collect(),
+            },
         );
         for p in all {
             if !p.starts_with(own)

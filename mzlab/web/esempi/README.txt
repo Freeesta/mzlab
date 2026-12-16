@@ -5,6 +5,9 @@ Three low-resolution groups and one high-resolution group come from LC-MS runs (
 Each group is offered under "Try example files" on the start page, sorted by technique and resolution: LC (low resolution, high
 resolution) and GC. Only the group you pick is downloaded.
 
+THE STORY. One experiment, four views: Full Scan to see, MS2 to identify, MRM to quantify, HRMS to confirm. The three low-resolution groups
+follow one pesticide (flufenacet) irradiated on TiO2; the high-resolution group follows a second compound (timolol) under the same treatment.
+
 LC, LOW RESOLUTION (SCIEX 3200 QTRAP, unit resolution): one solution degraded by photocatalysis with TiO2. The three groups tell one story.
 
 FULL SCAN: five files, sampled at 0, 5, 10, 15 and 30 minutes of treatment.
@@ -30,8 +33,9 @@ MRM: four standards of rising concentration (calibration curve) and five samples
 
 LC, HIGH RESOLUTION: two Orbitrap files (ESI positive, DDA) of one compound degraded on TiO2, at 0 and 10 minutes of treatment.
 Full Scan (only the m/z zone of the compound, its isotopes and its products) plus the MS2 of the precursors of the compound and its
-products (centroids), cut to the RT window 4.9-6.1 min (tools/crop_mzml.py). Research data, published as an example with the
-author's permission. They open in the high-resolution mode.
+products (centroids), cut to the RT window 4.9-6.1 min (tools/crop_mzml.py). They are cuts of a laboratory series of the project
+author, also deposited in full on Zenodo (DOI 10.5281/zenodo.22798554, CC BY 4.0). The two cuts here are CC0 1.0 like the other
+laboratory files. They open in the high-resolution mode.
 
   HRMS-0min.mzML        time 0 min   (before irradiation)
   HRMS-10min.mzML       time 10 min
@@ -49,5 +53,5 @@ fragments (m/z 43, 57, 71, 85 ...) and a weak molecular ion. Good for the retent
 The number before "min" in a file name is the treatment time in minutes and the number before "ppm" is the concentration: mzLab reads
 them by itself.
 The groups open with the "Try example files" button of the start page, or you can download the files and drag them into the page
-(https://mzcommons.github.io/mzlab/). The LC low-resolution groups are real laboratory data, published as a teaching example
+(https://mzcommons.github.io/mzlab/). The LC groups are laboratory example files of the project, published as a teaching example
 (mzML converted with ProteoWizard MSConvert).

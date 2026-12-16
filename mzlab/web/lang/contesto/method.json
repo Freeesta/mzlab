@@ -1,4 +1,5 @@
 {
+  "method.load.mismatch": "Notice after loading a method that differs from the open sample; {method} = method file name, {file} = sample name, {what} = list of what differs (escaped); contains <b> markup.",
   "method.check.bad": "{another} = « (you can choose another one)» or empty.",
   "method.source.pick": "Line above the source table when there are several methods; {select} = drop-down menu (HTML).",
   "method.source.from": "{name} = name of the .dam (protected).",

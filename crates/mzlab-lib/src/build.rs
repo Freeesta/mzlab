@@ -15,9 +15,12 @@ use mzlab_picchi::sortc;
 #[path = "build_parts/index.rs"]
 mod index;
 pub(crate) use index::read_meta_record;
-use index::{chunk_dir_bytes, copy_stream, entry_bytes, write_index};
+use index::{chunk_dir_bytes, copy_stream, entry_bytes, write_index_sections};
+#[path = "build_parts/complete.rs"]
+mod complete;
 #[path = "build_parts/dedup.rs"]
 mod dedup;
+pub use complete::{complete_bytes, complete_index, Completed};
 #[path = "build_parts/record.rs"]
 mod record;
 use record::{quantise_into, record_into};
@@ -43,6 +46,11 @@ pub struct BuildOpts {
     pub declared: Declared,
     /// Leaves out a spectrum that repeats one already added (`build_parts/dedup.rs`); off for user imports, on for the public packages.
     pub dedup: bool,
+    /// Also leaves out a near-repeat: the same compound, polarity and precursor (0.001) as an earlier spectrum and a spectral entropy similarity of at least
+    /// `dedup::NEAR_SIMILARITY` (0.9) with it. Native packages builder only (as `dedup`, which it needs on).
+    pub near_dup: bool,
+    /// Writes the library without the two Flash index sections (a «slim» file: about a third of the size, no search until `complete_index` has added them).
+    pub slim: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -64,6 +72,9 @@ struct Key {
     off: u32,
     len: u32,
 }
+
+/// The longest chromatography name (characters); the page input uses the same limit.
+pub const MAX_CHROM_CHARS: usize = 200;
 
 pub struct Builder<T: Scratch> {
     store: ExtentStore<T>,
@@ -92,7 +103,7 @@ impl<T: Scratch> Builder<T> {
             next_orig: 0,
             emptied: 0,
             merged: 0,
-            dedup: opts.dedup.then(dedup::Dedup::default),
+            dedup: (opts.dedup || opts.near_dup).then(|| dedup::Dedup::new(opts.near_dup)),
             detect: Detect::default(),
             q_buf: Vec::new(),
             rec_buf: Vec::new(),
@@ -102,9 +113,21 @@ impl<T: Scratch> Builder<T> {
     }
 
     /// States the chromatography the retention times were measured with (column, mobile phase, gradient); written to the library info.
-    pub fn set_chrom(&mut self, chrom: &str) {
+    /// A name longer than [`MAX_CHROM_CHARS`] is refused, never cut: a cut name would no longer match the one a query states.
+    pub fn set_chrom(&mut self, chrom: &str) -> crate::error::Result<()> {
+        let c = chrom.trim();
         // a name, not a document: bounded so the library info always stays far below the reader's section limit
-        self.chrom = chrom.trim().chars().take(200).collect();
+        if c.chars().count() > MAX_CHROM_CHARS {
+            return Err(crate::error::Error::too_large("chrom"));
+        }
+        self.chrom = c.to_string();
+        Ok(())
+    }
+
+    /// Keeps at most `n` peaks (the highest) of the spectra added from now on (`CleanOpts::max_peaks`): a merged package cuts the noisy GNPS spectra to 30
+    /// and leaves the others whole. `n` is limited to the format's `MAX_PEAKS`.
+    pub fn set_max_peaks(&mut self, n: usize) {
+        self.opts.clean.max_peaks = n.clamp(1, crate::clean::MAX_PEAKS);
     }
 
     /// States where the library comes from (catalogue id, version, SHA-256 of the source file); written to the library info.
@@ -297,6 +320,9 @@ impl<T: Scratch> Builder<T> {
             self.store.append(S_TABLE, &rec.to_bytes())?;
             self.store.append(S_IK, &buf[24..32])?;
             for j in 0..n_pk {
+                if self.opts.slim {
+                    break;
+                }
                 let q = ((p[j] / scale as f64) * INT_MAX)
                     .round()
                     .clamp(1.0, INT_MAX) as u16;
@@ -420,26 +446,22 @@ impl<T: Scratch> Builder<T> {
             crc: crc32c(&dir),
         });
 
-        // ---- Flash indexes: fragments, then neutral losses
-        for (kind, base) in [(SEC_FRAG, S_FRAG), (SEC_NL, S_NL)] {
-            let off = align8(cursor);
-            let (len, dir) = write_index(&self.store, base, out, off)?;
-            sections.push(SectionEntry {
-                kind,
-                offset: off,
-                length: len,
-                dir_len: dir.len() as u32,
-                crc: crc32c(&dir),
-            });
-            cursor = off + len;
-        }
-
         cursor = self.write_extras(out, &mut sections, cursor)?;
 
+        // ---- Flash indexes, last so that a slim file only lacks its tail: fragments, then neutral losses (`complete_index` adds them in the same place)
+        if !self.opts.slim {
+            cursor = write_index_sections(&self.store, out, &mut sections, cursor)?;
+        }
+
         // ---- header and section table
+        let (ver, min_reader) = if self.opts.slim {
+            (SLIM_VERSION, SLIM_VERSION)
+        } else {
+            (FULL_VERSION, MIN_READER)
+        };
         let hdr = Header {
-            version: VERSION,
-            min_reader: MIN_READER,
+            version: ver,
+            min_reader,
             n_spectra: n,
             n_sections: sections.len() as u32,
             n_peaks,

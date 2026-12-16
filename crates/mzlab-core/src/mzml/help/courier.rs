@@ -35,6 +35,10 @@ impl Decodificatore {
     pub fn decode(&mut self, job: &[u8]) -> Option<Vec<u8>> {
         let (len, arrays) = read_job(job)?;
         let p = decode_peaks(arrays.into_iter(), len, &mut self.0).ok()?;
+        // the notice of a re-read array has no place in the answer: the parser decodes that spectrum itself and counts it
+        if p.rewidth {
+            return None;
+        }
         write_peaks(&p)
     }
 }
@@ -161,6 +165,7 @@ fn read_peaks(b: &[u8]) -> Option<Peaks> {
         wide,
         mob,
         extra: Vec::new(),
+        rewidth: false,
     })
 }
 

@@ -81,7 +81,7 @@ jobs:
       - name: Build the WASM engine, the libraries and the readers (only in the published site, never committed)
         run: |
           mkdir -p site/static
-          tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
+          MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
           wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
           tools/wasm_opt.sh site/static/wasm/mzlab_wasm_bg.wasm "$(python3 tools/moduli.py --cap motore)" engine @motore
           tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm
@@ -289,7 +289,7 @@ jobs:
       - name: Fingerprint the package builder, inputs and locked dependencies
         id: bundle
         run: |
-          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
+          key="${{ hashFiles('tools/librerie_pacchetti.py', 'tools/librerie_extra.py', 'tools/librerie_ei.py', 'tools/librerie_catalogo.json', 'crates/mzlab-lib/**', 'crates/mzlab-picchi/**', 'tests/golden/librerie/massbank_unito/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'vendor/**') }}"
           test -n "$key"
           # GNPS URLs are mutable. Refresh both the filtered sources and the finished bundle each ISO week.
           epoch=$(date -u +%G-W%V)

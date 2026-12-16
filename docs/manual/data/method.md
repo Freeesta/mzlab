@@ -6,6 +6,8 @@
 
 ## Scan header and scan list
 
+![The list of the scans of a high-resolution file beside its chromatogram and spectrum](../img/scan-list.png)
+
 Search lists three views under «Scan»:
 
 - Header of the scan: everything the file says about the scan under the cursor.

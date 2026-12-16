@@ -6,7 +6,7 @@ from lib import *
 TRACE = """window.__first = null; window.__cls = 0;
 new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput && (e.sources || []).some(x => x.node && x.node.closest && x.node.closest('#tools'))) window.__cls += e.value; }).observe({type: 'layout-shift', buffered: true});
 const geo = () => { const t = document.getElementById('tools'), v = document.getElementById('v-data'); if (!t || !v || v.hidden || getComputedStyle(t).visibility !== 'visible') return null; const r = t.getBoundingClientRect();
-  return JSON.stringify({left: Math.round(r.left), top: Math.round(r.top), h: Math.round(r.height), ready: !!window.qqReady,
+  return JSON.stringify({left: Math.round(r.left), top: Math.round(r.top), h: Math.round(r.height), display: getComputedStyle(t).display, ready: !!window.qqReady,
     btn: [...t.querySelectorAll('button,select')].map(e => (e.hidden || !e.offsetWidth) ? 0 : Math.round(e.getBoundingClientRect().width))}); };
 window.__geo = geo;
 const loop = () => { if (!window.__first) { const g = geo(); if (g) window.__first = g; } requestAnimationFrame(loop); };
@@ -20,7 +20,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz(f) for f in FILES[:2]]); ready(pg)
-        pg.click("text=Load data"); ready(pg)
+        open_first(pg); ready(pg)
         pg.click("#np-chrom"); ready(pg)
         pg.add_init_script(TRACE)
         pg.context.new_cdp_session(pg).send("Emulation.setCPUThrottlingRate", {"rate": 4})
@@ -33,6 +33,7 @@ try:
                 pg.reload(); pg.wait_for_function("window.qqReady === true", timeout=120000); ready(pg); frames(pg, 20)
                 first = json.loads(pg.evaluate("window.__first")); last = json.loads(pg.evaluate("window.__geo()"))
                 assert not first["ready"], "the work area must be drawn before the engine is ready: " + str(first)
+                assert first["display"] == last["display"] != "none", (first, last)
                 assert first["left"] == last["left"] and first["top"] == last["top"] and first["h"] == last["h"], f"row moved or resized: {first} -> {last}"
                 assert all(abs(a - b) <= 4 for a, b in zip(first["btn"], last["btn"])) and len(first["btn"]) == len(last["btn"]), f"buttons changed: {first} -> {last}"
                 assert sum(1 for x in first["btn"] if x) >= 4, f"the row is missing at first paint: {first}"

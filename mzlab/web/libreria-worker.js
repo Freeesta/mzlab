@@ -76,7 +76,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   /** @type {any} */ let W = null; // the wasm-bindgen module: generated, not in the tree
   let wasmTried = false, allowWasm = false, migrated = false, engineError = "";
   // keys the engine can answer with (the page translates them)
-  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "error.memoryBudget"];
+  const MZLIB_ERRORS = ["lib.err.corrupt", "lib.err.version", "lib.err.tooLarge", "lib.err.io", "lib.err.needWasm", "lib.err.unsupported", "lib.err.unknown", "lib.err.noSpectrum", "lib.err.noIndex", "error.memoryBudget"];
   // null where WebAssembly or the file is not there (old browser, local development server): the commands then answer `lib.err.needWasm` (see needWasm)
   const needWasm = () => Object.assign(new Error("the library engine is not available"), { key: "lib.err.needWasm", params: { detail: engineError || "not started" } });
   async function wasm() {
@@ -204,10 +204,11 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
-      const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
+      const bad = (/** @type {string} */ what = "header") => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what } });
       if (!(await CARTELLA.readHead(file))) throw bad();
-      // the whole package: the engine opens it (directory and sections) before it replaces anything
-      try { w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)).free(); } catch (e) { throw bad(); }
+      // the whole package: the engine opens it (directory and sections) and checks every block against its CRC before it replaces anything
+      let lib; try { lib = w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)); } catch (e) { throw bad(); }
+      try { lib.verify(); } catch (e) { throw bad("crc"); } finally { try { lib.free(); } catch (e) { /* gone */ } }
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
       await FOLD.dir.write(key, file);
@@ -249,22 +250,22 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   // the packages the user ticked, one after the other; a failure of one does not stop the others (a cancel does)
   async function downloadCmd(/** @type {LibMsg} */ m, /** @type {unknown} */ reqId) {
     if (!FOLD.dir || !FOLD.cat) throw Object.assign(new Error("no catalog"), { key: "lib.dl.err.nocatalog" });
-    DL.abort = new AbortController(); const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
+    DL.abort = new AbortController(); /** @type {Lanciato | null} */ let stop = null; const done = [], failed = [], base = new URL("librerie/", self.location.href).href;
     try {
       for (const id of m.ids) {
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
-          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }),
+          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
             beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
           failed.push({ id, key: e.key || "lib.dl.err.io", params: e.params || { detail: String(e && e.message || e) } });
-          if (e.key === "lib.dl.err.cancelled") break;
+          if (e.key === "lib.dl.err.cancelled" || e.key === "lib.err.needWasm") { stop = e; break; }
         }
       }
     } finally { DL.abort = null; }
-    const s = await foldRefresh();
+    if (stop && stop.key === "lib.err.needWasm") throw stop; const s = await foldRefresh();     // engine down: the page restart handler runs
     return { done, failed, avail: FOLD.cat.libraries.map((/** @type {LibPkg} */ p) => ({ id: p.id, stato: SCARICA.stateOf(p, s.voci) })) };
   }
   // a source stays in the folder (only its index goes); a package or an imported index is removed

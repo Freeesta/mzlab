@@ -10,6 +10,14 @@ def step(name, fn):
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 D = Path(tempfile.mkdtemp(prefix="cartgo_e2e_")); synth.write_full(D / "a.mzML", 5, seed=1); synth.write_full(D / "b.mzML", 15, seed=3)
 A = base64.b64encode((D / "a.mzML").read_bytes()).decode(); B = base64.b64encode((D / "b.mzML").read_bytes()).decode()
+# Both custom browser contexts need the same first-visit guard as Run.page:
+# a service worker navigation during the OPFS write destroys the page context.
+PREFS = """try {
+  sessionStorage.setItem('mzlab.coiReload', new URLSearchParams(location.search).get('ripn') || '1');
+  localStorage.setItem('mzlab.tour.lr', JSON.stringify({state:'skipped'}));
+  localStorage.setItem('mzlab.bar.hint', '1');
+  localStorage.setItem('mzlab.panels.side_by_side.hint', '1');
+} catch (_) {}"""
 INIT = """(() => { window.showDirectoryPicker = async () => { const r = await navigator.storage.getDirectory(); return r.getDirectoryHandle('provago', { create: true }); }; })()"""
 PUT = """async ([path, b64]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('provago', { create: true });
   const w = await (await d.getFileHandle(path, { create: true })).createWritable(); await w.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await w.close(); }"""
@@ -19,7 +27,7 @@ try:
     with sync_playwright() as p:
         r.b = p.chromium.launch_persistent_context(tempfile.mkdtemp(prefix="cartgo_prof_"), viewport={"width": 1280, "height": 1400}, reduced_motion="reduce")
         pg = r.b.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}"); pg.add_init_script(INIT)
+        pg.add_init_script(PREFS); pg.add_init_script(INIT)
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_selector("#cartpick", timeout=60000)
         pg.evaluate(PUT, ["a.mzML", A]); pg.evaluate(PUT, ["b.mzML", B])
         def button():
@@ -31,16 +39,20 @@ try:
             assert pg.get_attribute("#cartbody .cpone >> nth=0", "aria-label") == "Load a.mzML"
             pg.click("#cartbody .cpone >> nth=0"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
             pg.wait_for_function("document.querySelectorAll('#cartbody .cpone').length===1")        # the loaded one has no button any more
+            # Before a session exists, + opens the file picker instead of the Files panel.
+            pg.wait_for_function("!!S.sess && !S.opening && document.querySelector('#v-workspace').dataset.work === 'panels'", timeout=90000)
             pg.click("#addf"); pg.wait_for_selector("#cartgo", state="visible")      # the file is shown: «+» brings the loading screen back
             pg.click("#cartgo"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===2", timeout=90000)
             pg.wait_for_function("!document.querySelector('#cartgo') && !document.querySelector('#cartbody .cpone')")
             assert count(pg) == 2, count(pg)
         step("each file has its own «Load», «Load all» is under the folder, nothing is loaded twice", button)
-        br2 = p.chromium.launch(); pg2 = br2.new_page(viewport={"width": 1280, "height": 1400}); pg2.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        r.b.close()  # The folder case is complete. Use a fresh browser for the duplicate checks.
+        br2 = p.chromium.launch(); pg2 = br2.new_page(viewport={"width": 1280, "height": 1400}); pg2.add_init_script(PREFS)
         pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-        pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_selector("#drop", timeout=60000); pg2.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
+        pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_selector("#drop", timeout=60000); pg2.wait_for_function("window.MZLAB_LR !== undefined && window.qqReady === true && !!document.querySelector('#pick').onchange", timeout=60000)
         def twice():
             pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
+            pg2.wait_for_function("!!S.sess && !S.opening && document.querySelector('#v-workspace').dataset.work === 'panels'", timeout=90000)
             # the row flash lasts 1.8 s: record that it happened instead of racing it on a slow runner
             pg2.evaluate("window.__dupflash = false; new MutationObserver(() => { if (document.querySelector('#flist tr.dupflash')) window.__dupflash = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] })")
             pg2.click("#addf"); pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelector('#cartinfo') && /already loaded/.test(document.querySelector('#cartinfo').textContent)", timeout=30000)
@@ -62,9 +74,9 @@ try:
             pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelector('#cartinfo') && /already loaded/.test(document.querySelector('#cartinfo').textContent)", timeout=30000)
             pg2.evaluate("OPENNOW.idle()"); assert count(pg2) == 1, count(pg2)      # nothing is left queued to open: a duplicate row would be there by now
         step("picked again right after its row appears, before the engine has opened it: same notice, no duplicate", opening)
-        r.b.close()
+        br2.close()
 finally:
-    pass
+    r.close()
 for s in steps: print(s)
 print("ERRORS", r.errs)
 assert steps and all(s[1] == "ok" for s in steps) and not r.errs

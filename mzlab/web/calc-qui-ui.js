@@ -15,7 +15,7 @@
   const views = /** @type {CqView[]} */ ([]);
   const prune = () => { for (let i = views.length - 1; i >= 0; i--) if (!(views[i].cfg.controls ? views[i].cfg.ctl : views[i].cfg.out)?.isConnected) views.splice(i, 1); };      // a panel redrawn leaves its old view behind
   const memo = /** @type {Map<string, number>} */ (new Map());
-  const mass = (/** @type {string} */ f) => { const c = memo.get(f); if (c != null) return c; const m = QQQRef.massOf(f); memo.set(f, m); return m; };
+  const mass = (/** @type {string} */ f) => { const c = memo.get(f); if (c != null) return c; const m = QQQRef.massOf(f); if (!Number.isNaN(m)) memo.set(f, m); return m; };
 
   // resolution and polarity follow the files shown (negative only = ESI-, both kinds = both); a file is high resolution when its profile says so, and the instrument names the reason
   const files = () => (typeof E !== "undefined" ? E.files.filter((/** @type {any} */ f) => !f.gone) : []);

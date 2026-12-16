@@ -7,8 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from librerie_extra import PACKAGES
-from librerie_pacchetti import CATALOG_FORMAT
+from librerie_pacchetti import CATALOG_FORMAT, OPTIONAL_IDS, PACKAGE_IDS
 
 
 def trusted_run(run: dict, repo: str) -> bool:
@@ -19,9 +18,12 @@ def trusted_run(run: dict, repo: str) -> bool:
             and (run.get("head_repository") or {}).get("full_name") == repo)
 
 
+REQUIRED_SOURCES = ("MassBank Europe", "MSnLib", "GNPS")
+
+
 def valid(root: Path) -> bool:
     """Check all packages, including the optional downloads, before reusing a bundle."""
-    expected = {"massbank-pos", "massbank-neg", "unito-standard", *(p[0] for p in PACKAGES)}
+    expected = set(PACKAGE_IDS)
     files = {"catalogo.json"}
     try:
         if root.is_symlink() or any(p.is_symlink() for p in root.rglob("*")):
@@ -30,12 +32,21 @@ def valid(root: Path) -> bool:
         if catalog["format"] != CATALOG_FORMAT:
             return False
         libs = catalog["libraries"]
-        if len(libs) != len(expected) or {lib["id"] for lib in libs} != expected:
+        ids = {lib["id"] for lib in libs}
+        if len(ids) != len(libs) or not expected <= ids or not ids <= expected | set(OPTIONAL_IDS):
             return False
         for lib in libs:
             name = lib["id"]
             license_file = f"{name}/LICENSE.txt"
             if lib["license_file"] != license_file or not (root / license_file).read_bytes().strip():
+                return False
+            full = lib.get("full")
+            if lib.get("index") != "rebuild" or not isinstance(full, dict) or not full.get("size") or len(str(full.get("sha256"))) != 64:
+                return False
+            # a bundle built while a source was missing (a failed download) is published but never reused
+            contributors = lib.get("contributors")
+            required = ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI has no MSnLib or GNPS input
+            if not isinstance(contributors, dict) or any(not contributors.get(src) for src in required):
                 return False
             files.add(license_file)
             digest = hashlib.sha256()

@@ -6,6 +6,7 @@ fn pkg(id: &str, polarity: i64, size: u64) -> Pkg {
         name: id.into(),
         polarity,
         size,
+        optional: false,
     }
 }
 
@@ -162,4 +163,20 @@ fn an_integer_that_does_not_fit_i64_is_not_a_polarity() {
         .map(|p| p.id)
         .collect();
     assert_eq!(ids, ["y"]);
+}
+
+#[test]
+fn an_optional_package_is_never_in_a_default_pick_and_is_read_from_the_catalogue() {
+    let cat = r#"{"format":"libraries/2","libraries":[
+        {"id":"mzlab-pos","name":"p","polarity":1,"size":10},
+        {"id":"mzlab-ei","name":"e","polarity":1,"size":3,"optional":true},
+        {"id":"x","name":"x","polarity":1,"size":1,"optional":"yes"}]}"#;
+    let pkgs = packages_of(cat).unwrap();
+    assert_eq!(
+        pkgs.iter().map(|p| p.optional).collect::<Vec<_>>(),
+        [false, true, false]
+    );
+    for c in [counts(0, 0, 0), counts(1, 5, 0), counts(1, 5, 5)] {
+        assert!(!ids(&pick(&c, &pkgs)).contains(&"mzlab-ei"));
+    }
 }

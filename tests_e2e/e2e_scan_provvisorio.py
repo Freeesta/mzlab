@@ -10,7 +10,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
 d = tempfile.mkdtemp(prefix="scanprov_"); f = os.path.join(d, "scan_first.raw")
-subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", f, "--scans", "1500", "--peaks", "400"], cwd=ROOT, check=True, capture_output=True)
+subprocess.run(["cargo", "run", "--release", "--locked", "-q", "-p", "mzlab-lettori", "--example", "thermo_synthetic", "--", f, "--scans", "1500", "--peaks", "400"], cwd=ROOT, check=True)
 HOLD = """async () => { const rb = await window.MZLAB_RUST_READY, rpc = rb.rpc; window.__gate = new Promise(r => { window.__go = r; }); window.__held = false;
   rb.rpc = async (m, onp) => { if (m && m.op === 'lr_index') { window.__held = true; await window.__gate; } return rpc.call(rb, m, onp); }; }"""
 # the TIC of the panel, its first highest point, and the scan shown
@@ -22,12 +22,24 @@ def apex_then_cursor():
     try:
         with sync_playwright() as p:
             pg = r.page(p)
-            pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+            wait_for_js(pg, """() => {
+              const start = document.querySelector('#start:not([hidden])');
+              return window.qqReady === true && !!document.querySelector('#pick')?.onchange &&
+                !!start?.clientWidth && !!start.clientHeight && getComputedStyle(start).visibility === 'visible';
+            }""", 60000)
             pg.evaluate(HOLD)
             pg.set_input_files("#pick", [f])
-            wait_for_js(pg, "!!window.TICPROV && !!TICPROV.scan()", 120000)
+            # The worker may deliver the apex before the provisional panel has painted its first series.
+            wait_for_js(pg, """() => {
+              const canvas = document.querySelector('#scanprov canvas[aria-label]');
+              return !!window.TICPROV && !!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length &&
+                !!canvas?.clientWidth && !!canvas.clientHeight && getComputedStyle(canvas).visibility === 'visible';
+            }""", 120000)
+            # The early scan can arrive while lr_put is still copying. Observe the
+            # actual blocked index request before testing either scan at the gate.
+            wait_for_js(pg, "window.__held === true")
             st = pg.evaluate(STATE)
-            assert st and st["box"] and not st["sess"], f"the scan must show under the provisional TIC before the file opens: {st}"
+            assert st and st["box"] and st["held"] and not st["sess"], f"the scan must show under the provisional TIC before the file opens: {st}"
             h = st["h"]
             assert h["schema"] == "early_scan/1" and h["level"] == 1 and h["n"] > 0 and h["scans"] > len(st["rt"]) - 1, f"a survey scan with points: {h}"
             assert h["rt"] == st["apex"], f"the first scan shown is the one at the apex of the TIC: {h['rt']} vs {st['apex']}"

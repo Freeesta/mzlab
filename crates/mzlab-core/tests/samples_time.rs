@@ -46,6 +46,10 @@ fn time_points_in_sample_names() {
         "S 2h2o",
         "xt5y",
         "S th3",
+        "S_20261213_1",
+        "S 5mM",
+        "S H2O2 2",
+        "QC infusion",
     ] {
         assert_eq!(one(name, "").time_min, None, "{name}");
     }

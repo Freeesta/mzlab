@@ -76,6 +76,7 @@ pub struct Stats {
     pub damaged: usize,
     /// Chromatograms of an mzML whose own data did not decode.
     pub damaged_traces: usize,
+    pub rewidth: usize, // spectra read at the width their bytes prove (`Losses::rewidth`)
 }
 
 pub(crate) trait Num: Copy + Default + Send {
@@ -991,6 +992,7 @@ pub(crate) fn build_after(
         missing: table.declared.saturating_sub(n_scans),
         damaged: 0,
         damaged_traces: 0,
+        rewidth: 0,
     })
 }
 

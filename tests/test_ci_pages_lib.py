@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_pages_lib as ci  # noqa: E402
 
-IDS = ("massbank-pos", "massbank-neg", "unito-standard", "msnlib-pos", "msnlib-neg", "gnps-pos", "gnps-neg")
+IDS = ("mzlab-pos", "mzlab-neg")
 REPO = "mzCommons/mzlab"
 RUN = {"path": ".github/workflows/pages.yml", "head_repository": {"full_name": REPO},
        "head_branch": "main", "event": "push", "conclusion": "success", "id": 17}
@@ -26,10 +26,12 @@ def save(root, libraries):
     (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
 
 
-@pytest.fixture
-def libraries(tmp_path):
+OPTIONAL = ("mzlab-ei",)                 # the GC-EI package holds MassBank records only
+
+
+def build(tmp_path, ids):
     libs = []
-    for key in IDS:
+    for key in ids:
         (tmp_path / key).mkdir()
         license_file = f"{key}/LICENSE.txt"
         (tmp_path / license_file).write_text("Synthetic license", encoding="utf-8")
@@ -39,27 +41,57 @@ def libraries(tmp_path):
             name = f"{key}/{i:03}.bin"
             (tmp_path / name).write_bytes(data)
             pieces.append({"file": name, **metadata(data)})
-        libs.append({"id": key, "license_file": license_file, "pieces": pieces, **metadata(b"".join(chunks))})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(("MassBank Europe",) if key in OPTIONAL else ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
+
+
+@pytest.fixture
+def libraries(tmp_path):
+    return build(tmp_path, IDS)
+
+
+def test_the_gc_ei_package_is_optional_and_nothing_else_is(tmp_path):
+    build(tmp_path, IDS + ("mzlab-ei",))
+    assert ci.valid(tmp_path)
+
+
+def test_an_unknown_package_is_refused(tmp_path):
+    build(tmp_path, IDS + ("mzlab-unknown",))
+    assert not ci.valid(tmp_path)
 
 
 def test_complete_tree(tmp_path, libraries):
     assert ci.valid(tmp_path)
 
 
-@pytest.mark.parametrize("name", ["catalogo.json", "gnps-neg/001.bin", "unito-standard/LICENSE.txt"])
+@pytest.mark.parametrize("name", ["catalogo.json", "mzlab-neg/001.bin", "mzlab-pos/LICENSE.txt"])
 def test_missing_file(tmp_path, libraries, name):
     (tmp_path / name).unlink()
     assert not ci.valid(tmp_path)
 
 
 @pytest.mark.parametrize("name,data", [
-    ("catalogo.json", b"{"), ("catalogo.json", b"[]"), ("massbank-pos/001.bin", b"bad"),
-    ("msnlib-neg/LICENSE.txt", b""), ("extra.txt", b"x"), ("gnps-pos/002.bin", b"x"),
+    ("catalogo.json", b"{"), ("catalogo.json", b"[]"), ("mzlab-pos/001.bin", b"bad"),
+    ("mzlab-neg/LICENSE.txt", b""), ("extra.txt", b"x"), ("mzlab-pos/002.bin", b"x"),
 ])
 def test_corrupt_or_unexpected_file(tmp_path, libraries, name, data):
     (tmp_path / name).write_bytes(data)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("change", ["no_gnps", "gnps_empty", "no_contributors", "full_not_a_dict"])
+def test_bundle_built_without_a_source_is_not_reused(tmp_path, libraries, change):
+    lib = libraries[0]
+    if change == "no_gnps":
+        del lib["contributors"]["GNPS"]
+    elif change == "gnps_empty":
+        lib["contributors"]["GNPS"] = 0
+    elif change == "no_contributors":
+        del lib["contributors"]
+    else:
+        lib["full"] = [1]
+    save(tmp_path, libraries)
     assert not ci.valid(tmp_path)
 
 
@@ -91,7 +123,7 @@ def test_incomplete_catalog(tmp_path, libraries, case):
 @pytest.mark.parametrize("field", ["file", "license_file"])
 def test_traversal_even_when_bytes_match(tmp_path, libraries, field):
     entry = libraries[0]["pieces"][0] if field == "file" else libraries[0]
-    entry[field] = "gnps-pos/../" + entry[field]
+    entry[field] = "mzlab-pos/../" + entry[field]
     save(tmp_path, libraries)
     assert not ci.valid(tmp_path)
 
