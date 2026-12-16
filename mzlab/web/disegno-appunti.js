@@ -179,3 +179,23 @@ export function initAppunti(d, K, fr, deps = {}) {
   w.__tpAppunti = api;
   return api;
 }
+
+// Copy as PNG uses the system clipboard only. It must not arm Ketcher's paste tool.
+export function pngSupported() {
+  return typeof ClipboardItem === "function" && typeof navigator.clipboard?.write === "function" &&
+    (typeof ClipboardItem.supports !== "function" || ClipboardItem.supports("image/png"));
+}
+
+export async function copyImage(/** @type {() => Promise<Blob>} */ generate) {
+  let ok = false;
+  try {
+    // Safari needs the write in the original tap. Pass the content as a promise.
+    const png = generate().then(blob => {
+      if (!blob.size || blob.type !== "image/png") throw new Error("PNG required");
+      return new Blob([blob], { type: blob.type });  // the source Blob belongs to the editor iframe
+    });
+    await clipboardCopy({ "image/png": png });
+    ok = true;
+  } catch (_) { /* failed generation or refused clipboard */ }
+  if (window.toast) toast(I18N.t(ok ? "draw.copy.done" : "draw.copy.fail"));
+}

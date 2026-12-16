@@ -37,8 +37,30 @@ pub(super) fn is_analog_run_header(rh: &RunHeader) -> bool {
         || rh.data_addr.checked_add(16 * n) == Some(rh.own_addr)
 }
 
-/// Steps 1 to 8 of `open`: same reads, same errors and warnings.
+/// Steps 1 to 8 of `open`: same reads, same errors and warnings. A version no real file verified is read with the nearest layout; when that guess fails
+/// on a structure or on a check, the file is refused with the number and the failed check (`Error::VersionGuess`).
 pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
+    match read_layout(r) {
+        Err(
+            e @ (Error::Io(_)
+            | Error::BadMagic(_)
+            | Error::BadSignature(_)
+            | Error::UnsupportedVersion(_)
+            | Error::VersionGuess { .. }),
+        ) => Err(e),
+        Err(e) => match super::guess::guessed(r) {
+            Some((found, read_as)) => Err(Error::VersionGuess {
+                found,
+                read_as,
+                check: e.to_string(),
+            }),
+            None => Err(e),
+        },
+        ok => ok,
+    }
+}
+
+fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     let file_len = r.length()?;
     let mut warnings: Vec<Warning> = Vec::new();
 
@@ -229,13 +251,45 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         }
     }
 
+    // a guessed layout holds only when the index it reads is one a real run could write
+    if !robust::is_verified(header.found_version, version) {
+        robust::plausible_index(
+            &scan_index,
+            (
+                run_header.sample_info.start_time,
+                run_header.sample_info.end_time,
+            ),
+            run_header.data_addr,
+            file_len,
+        )
+        .map_err(|check| Error::VersionGuess {
+            found: header.found_version,
+            read_as: version,
+            check,
+        })?;
+        warnings.push(Warning::VersionGuessed {
+            found: header.found_version,
+            read_as: version,
+            sampled: 0,
+        });
+    }
+
     // Flat-peak (TSQ/SRM) layout: a run without scan events, or a first record too small to be a packet.
-    let flat_peaks = run_header.ntrailer == 0
-        || scan_index
-            .first()
-            .map(|e| e.data_size < 100)
-            .unwrap_or(false);
-    let scan_format = crate::scan_format::ScanDataFormat::detect(version, flat_peaks);
+    let lcq = header.found_version == crate::scan_legacy::VERSION;
+    let flat_peaks = !lcq
+        && (run_header.ntrailer == 0
+            || scan_index
+                .first()
+                .map(|e| {
+                    e.data_size < 100
+                        && !super::guess::packet_header_fits(r, run_header.data_addr, e)
+                })
+                .unwrap_or(false));
+    let scan_format = if lcq {
+        crate::scan_format::ScanDataFormat::FixedPointV50
+    } else {
+        crate::scan_format::ScanDataFormat::detect(version, flat_peaks)
+    };
 
     // Scans whose data the file does not hold whole (a copy or an acquisition that stopped early) are left out of the index.
     let streams = [
@@ -284,6 +338,12 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
     let num_scans = scan_index.len() as u32;
 
     // 8. Scan event trailer. Without it the scans keep their index (time, size) and lose level, polarity and filter.
+    // the first LCQ files (50) share the container of 57 but write their scan events in a layout of their own
+    let events_version = if lcq {
+        crate::scan_legacy::VERSION
+    } else {
+        version
+    };
     let events_start = r.seek_to(run_header.scan_trailer_addr).and_then(|()| {
         if version >= 64 {
             // v64+: first u32 is a preamble (not count); use ntrailer from RunHeader
@@ -318,7 +378,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
     //   Dependent event: 344 bytes total (preamble 136 + body 208)
     // Confirmed empirically across Orbitrap Eclipse (EThcD) and Fusion Lumos
     // (DIA, MS3) files.
-    let preamble_size = ScanEventPreamble::size_for_version(version);
+    let preamble_size = ScanEventPreamble::size_for_version(events_version);
     let stream_bytes = run_header
         .scan_params_addr
         .saturating_sub(run_header.scan_trailer_addr)
@@ -351,7 +411,7 @@ pub(super) fn read<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> 
         Ok(()) => {
             scan_events = ScanEventTable::with_capacity(n_events as usize);
             for _ in 0..n_events {
-                match ScanEvent::read(r, version, sizes) {
+                match ScanEvent::read(r, events_version, sizes) {
                     Ok(ev) => scan_events.push(ev),
                     Err(e) => {
                         skipped(&mut warnings, "ScanEvents", r.position(), &e);

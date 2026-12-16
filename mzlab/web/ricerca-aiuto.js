@@ -40,7 +40,8 @@ const RICHELP = (() => {
   function rows(q, esc, chip, icon, copy) {
     const rs = [];
     if (isCite(q)) {
-      const text = I18N.t("help.header.cite.text", { version: window.MZLAB_VERSION || "?", lb: "{", rb: "}" });
+      const doiUrl = "https://doi.org/10.5281/zenodo.24946752"; // concept DOI in CITATION.cff
+      const text = `${I18N.t("help.header.cite.text")} ${doiUrl}\nmzLab ${window.MZLAB_VERSION || "?"}`;
       rs.push({ ic: icon, chip, html: `<span class="pal-d">${esc(I18N.t("pal.help.cite"))}</span>`, detail: strip(String(text)).slice(0, 140), run: () => copy(text) });
     }
     if (words(q).length < 2) return rs;

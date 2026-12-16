@@ -1,5 +1,6 @@
 /* shared panel bar (pbar.js): one row under the header, the tools of the selected panel; the tool groups of every panel header are hidden (expand and close stay) */
-#pbar{position:sticky;top:var(--hh,40px);z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;white-space:nowrap}
+/* Above every panel: front() in pannelli.js raises a panel's z-index by one per click (up to 5000 before it renumbers) and the bar must never slide under it. Below the header (6000). */
+#pbar{position:sticky;top:var(--hh,40px);z-index:5500;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;white-space:nowrap}
 #pbar[hidden]{display:none}
 #pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
 #pbar .pbread{flex:none;box-sizing:content-box;width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
