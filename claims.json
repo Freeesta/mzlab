@@ -36,19 +36,6 @@
     ],
     "seen": 1797428888
   },
-  "SILENT-DAMAGE-CHECKS": {
-    "branch": "claude/index-nan-row",
-    "checkout": "3466d1c3aed343c8b408102242ffaa74",
-    "created": 1797459816,
-    "expires": 1797474216,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/readers_finite.rs",
-      "crates/mzlab-core/src/readers_finite_tests.rs"
-    ],
-    "seen": 1797459816
-  },
   "UI-PANEL-CHIP": {
     "branch": "codex/ui-panel-chip",
     "checkout": "3b762f42658941e39a4f6c35b083b9cc",
