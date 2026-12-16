@@ -67,10 +67,10 @@ impl DeviceFamily {
         }
     }
 
-    /// The decimals of an m/z in a scan filter: 2 on the LTQ family (checked on LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar included).
+    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families (checked on an LCQ Deca XP Plus, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar included).
     pub fn filter_decimals(self) -> usize {
         match self {
-            Self::LtqIonTrap | Self::LtqFt | Self::LtqOrbitrap => 2,
+            Self::LcqIonTrap | Self::LtqIonTrap | Self::LtqFt | Self::LtqOrbitrap => 2,
             _ => 4,
         }
     }

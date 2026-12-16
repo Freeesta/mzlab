@@ -39,10 +39,19 @@ const FILE: &[Entry] = &[
     Entry::Sub(
         "Try Example Files",
         &[
-            page("file.example.full", "Full scan series", None),
-            page("file.example.ms2", "MS2 spectra", None),
-            page("file.example.mrm", "MRM standards", None),
-            page("file.example.hrms", "High-resolution series", None),
+            Entry::Sub(
+                "LC · Low Resolution",
+                &[
+                    page("file.example.full", "Full scan series", None),
+                    page("file.example.ms2", "MS2 spectra", None),
+                    page("file.example.mrm", "MRM standards", None),
+                ],
+            ),
+            Entry::Sub(
+                "LC · High Resolution",
+                &[page("file.example.hrms", "High-resolution series", None)],
+            ),
+            Entry::Sub("GC", &[page("file.example.gc", "GC-MS (EI) run", None)]),
         ],
     ),
     Entry::Sep,

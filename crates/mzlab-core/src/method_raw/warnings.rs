@@ -30,6 +30,7 @@ pub(super) fn skipped_warnings(warnings: &[opentfraw::Warning]) -> Vec<Option<V>
         .map(|w| {
             let key = match w {
                 opentfraw::Warning::Truncated { .. } => "meta.truncated",
+                opentfraw::Warning::VersionGuessed { .. } => "meta.versionGuessed",
                 opentfraw::Warning::Skipped { .. } => "meta.notDecoded",
             };
             obj(vec![

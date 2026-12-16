@@ -32,7 +32,7 @@ try:
         assert abs(height - pg.locator("#dfiles").bounding_box()["height"]) <= 2
         if not pg.is_visible("#demochoice"): pg.click("#demobtn")
         assert pg.get_attribute("#demobtn", "aria-expanded") == "true"
-        assert pg.locator("#demochoice [data-demo]").count() == 4
+        assert pg.locator("#demochoice [data-demo]").count() == 5
         title = pg.locator("#demobtn").bounding_box()
         first = pg.locator("#demochoice [data-demo]").first.bounding_box()
         assert first["x"] > title["x"] and first["y"] >= title["y"] + title["height"], (first, title)
