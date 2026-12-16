@@ -1,6 +1,7 @@
 {
   "DRAW-CUT-HCAP": {
     "branch": "claude/draw-hcap",
+    "checkout": "0a9db09dd4c84f3a9096c546492ca484",
     "created": 1797456668,
     "expires": 1797471068,
     "lease": 14400,
