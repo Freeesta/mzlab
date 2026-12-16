@@ -85,6 +85,7 @@
   },
   "UI-LEAF-MAGNET": {
     "branch": "codex/leaf-magnet",
+    "checkout": "0a8c3521fe4c4669a7837fb3dc9ac68b",
     "created": 1797398755,
     "expires": 1797427555,
     "lease": 28800,
