@@ -29,8 +29,8 @@ def fresh_start(pg):
 
 
 def example_tour(pg):
-    """Starts «Take tour» from the gear on the empty start screen and waits for its first step."""
-    pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
+    """Starts «Take tour» from Info on the empty start screen and waits for its first step."""
+    pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#uip-tour", timeout=5000)
     assert pg.inner_text("#uip-tour").strip() == "Take tour"
     pg.click("#uip-tour")
     pg.wait_for_selector("#tour-dialog", timeout=60000)
@@ -53,7 +53,7 @@ def to_the_end(pg):
 
 def settings(pg):
     """Every stored value but the tour's own marker and the bookkeeping of the saved session (a flag, the pending notebook write, the visit counter): what the tour must not change."""
-    return pg.evaluate("Object.fromEntries(Object.keys(localStorage).filter(k => !['mzlab.tour.lr', 'mzlab.session', 'mzlab.nbpending', 'mzlab.launches'].includes(k)).sort().map(k => [k, localStorage.getItem(k)]))")
+    return pg.evaluate("Object.fromEntries(Object.keys(localStorage).filter(k => !['mzlab.tour.lr', 'mzlab.session', 'mzlab.nbpending', 'mzlab.launches', 'mzlab.opening.imported'].includes(k)).sort().map(k => [k, localStorage.getItem(k)]))")
 
 
 def diff(a, b):
@@ -86,6 +86,7 @@ with sync_playwright() as p:
 
     def keep():
         example_tour(pg)
+        wait_for_js(pg, "localStorage.getItem('mzlab.opening.imported') === '1'")
         to_the_end(pg)
         pg.click("#tour-btn-fine")
         asked(pg)
@@ -99,7 +100,7 @@ with sync_playwright() as p:
         # fully usable: the file opens from the list and its plots appear
         pg.click("#flst .fl[data-k] .nm"); wait_for_js(pg, "document.querySelector('.pnl.chrom')")
         assert pg.evaluate("document.querySelector('#v-workspace').dataset.work") == "panels"
-        pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
+        pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#uip-tour", timeout=5000)
         assert "Replay tour" in pg.inner_text("#uip-tour"), "afterwards the file is an ordinary one: the tour is a replay"
         pg.keyboard.press("Escape")
     step("Keep exploring: the example stays loaded, no overlay or forced state is left, the app is usable, settings unchanged", keep)
@@ -155,7 +156,7 @@ with sync_playwright() as p:
         fresh_start(pg)
         stage(pg, [OWN]); ready(pg)
         pg.evaluate("localStorage.setItem('mzlab.tour.lr', JSON.stringify({state:'skipped'}))")
-        pg.click("#np-set"); pg.wait_for_selector("#uip-tour", timeout=5000)
+        pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#uip-tour", timeout=5000)
         assert "Replay tour" in pg.inner_text("#uip-tour")
         pg.click("#uip-tour"); pg.wait_for_selector("#tour-dialog", timeout=10000)
         pg.click("#tour-btn-skip")

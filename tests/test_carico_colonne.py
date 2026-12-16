@@ -2,11 +2,13 @@
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 
 def test_last_column_fits_its_buttons():
-    css = (WEB / "app.css").read_text(encoding="utf-8")
+    css = app_css(WEB)
     act = int(re.search(r"\.ldtab col\.c-act\{width:(\d+)px\}", css).group(1))
     assert act >= 112, "download icon + move + × need about 108 px"
     assert "position:sticky;right:0" in css, "the actions stay in view when the table scrolls sideways"

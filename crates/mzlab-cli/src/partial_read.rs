@@ -13,6 +13,7 @@ pub(crate) const PARTIAL: &[&str] = &[
     "trace xic",
     "spectrum get",
     "spectrum list",
+    "lib default",
 ];
 
 /// What one read left out, with the stderr line that says it and whether that line was already printed.

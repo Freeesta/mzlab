@@ -8,8 +8,10 @@ use std::io::{Read, Seek};
 pub struct FileHeader {
     pub magic: u16,
     pub signature: String,
-    /// The version written in the file, one of `robust::VERIFIED_VERSIONS`.
+    /// The layout the file is read with: the version written in it when `robust::VERIFIED_VERSIONS` holds it, else the nearest verified one.
     pub version: u32,
+    /// The number the file writes (the same as `version` for a verified one).
+    pub found_version: u32,
     pub audit_start: AuditTag,
     pub audit_end: AuditTag,
     pub tag: String,
@@ -33,10 +35,11 @@ impl FileHeader {
         // unknown_long[1..4]: 4 × u32 = 16 bytes
         r.skip(16)?;
 
-        let version = r.read_u32()?;
-        if !crate::robust::VERIFIED_VERSIONS.contains(&version) {
-            return Err(Error::UnsupportedVersion(version));
-        }
+        let found_version = r.read_u32()?;
+        // a number no real file verified is read with the nearest layout; `open` checks that guess against the file (`robust::plausible_index`)
+        let Some(version) = crate::robust::layout_for(found_version) else {
+            return Err(Error::UnsupportedVersion(found_version));
+        };
 
         // AuditTag start (112 bytes)
         let audit_start = AuditTag::read(r)?;
@@ -56,6 +59,7 @@ impl FileHeader {
             magic,
             signature,
             version,
+            found_version,
             audit_start,
             audit_end,
             tag,
@@ -67,6 +71,7 @@ impl FileHeader {
 mod tests {
     use super::*;
     use crate::error::Error;
+    use crate::robust;
     use crate::test_util::file_header_bytes;
     use std::io::Cursor;
 
@@ -86,15 +91,27 @@ mod tests {
     }
 
     #[test]
-    fn every_verified_version_parses_and_no_other() {
+    fn a_version_nobody_verified_is_read_with_the_nearest_verified_layout() {
         for v in 0..=200u32 {
             match read(file_header_bytes(v)) {
-                Ok(hdr) => assert!([57, 63, 64, 66].contains(&v) && hdr.version == v, "v{v}"),
-                Err(e) => assert!(
-                    matches!(e, Error::UnsupportedVersion(n) if n == v),
-                    "v{v}: {e}"
-                ),
+                Ok(hdr) => {
+                    assert_eq!(hdr.found_version, v, "v{v}");
+                    assert_eq!(hdr.version, robust::layout_for(v).unwrap(), "v{v}");
+                }
+                Err(e) => assert!(v == 0 || v > 100, "v{v}: {e}"),
             }
+        }
+        for (found, layout) in [
+            (8, 57),
+            (50, 57),
+            (58, 57),
+            (61, 60),
+            (65, 64),
+            (67, 66),
+            (100, 66),
+        ] {
+            let hdr = read(file_header_bytes(found)).unwrap();
+            assert_eq!((hdr.found_version, hdr.version), (found, layout));
         }
     }
 

@@ -21,7 +21,9 @@ def covers() -> list[tuple[str, str]]:
     for f in sorted(E2E.glob("e2e*.py")):
         head = "\n".join(f.read_text(encoding="utf-8").split("\n", 40)[:40])
         out += [(p.strip(), f.stem) for m in COVERS.finditer(head) for p in m.group(1).split(",") if p.strip()]
-    return out
+    # the app style sheet is split by area (app-<area>.css, tests/test_css_areas.py): a test that covers app.css covers all its parts
+    parts = [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "mzlab" / "web").glob("app-*.css"))]
+    return out + [(part, n) for pre, n in out if pre == "mzlab/web/app.css" for part in parts]
 
 DOCS = (".md", ".txt", "LICENSE", ".github/", ".gitignore", ".gitattributes", "pyproject.toml")
 

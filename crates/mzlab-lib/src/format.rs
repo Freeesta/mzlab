@@ -3,7 +3,12 @@
 use crate::util::{crc32c, le_f32, le_f64, le_u16, le_u32, le_u64};
 
 pub const MAGIC: [u8; 4] = *b"MZLB";
-pub const VERSION: u16 = 2;
+/// The highest format version this reader opens.
+pub const VERSION: u16 = 3;
+/// The version a complete file says (v2: retention index, library info, InChIKey hashes).
+pub const FULL_VERSION: u16 = 2;
+/// The version of a slim file (no Flash index sections, `BuildOpts::slim`): a reader that does not know it refuses the file by its `min_reader`.
+pub const SLIM_VERSION: u16 = 3;
 /// A reader older than this cannot read the file.
 pub const MIN_READER: u16 = 1;
 pub const HEADER_LEN: usize = 36;

@@ -17,10 +17,10 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""
-        def selection_smiles(mol, want):                                # draw, select every atom, open the right-click menu and wait for the SMILES of «Copy SMILES (…)» to match `want` (a JS test on s)
+        def selection_smiles(mol, want):                                # draw, select every atom, open the right-click menu and wait for the SMILES of «SMILES (…)» to match `want` (a JS test on s)
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             pg.evaluate(f"(() => {{ const K = {KJ}; K.editor.selection({{ atoms: [...K.editor.struct().atoms.keys()] }}); }})()")
-            get = "(() => { const m = document.querySelector('#ctx'), r = m && !m.hidden && m.querySelector('[data-row=copy-smiles]'), x = r && /^Copy SMILES \\((.*)\\)$/.exec(r.textContent.trim()); return x ? x[1] : ''; })()"
+            get = "(() => { const m = document.querySelector('#ctx'), r = m && !m.hidden && m.querySelector('[data-row=copy-smiles]'), x = r && /^SMILES \\((.*)\\)$/.exec(r.textContent.trim()); return x ? x[1] : ''; })()"
             for _ in range(40):                                         # under load Ketcher may need a moment before the menu answers
                 pg.evaluate("document.querySelector('#ctx').hidden = true"); pg.evaluate(OPEN)
                 try: pg.wait_for_function("(() => { const s = " + get + "; return s && (" + want + "); })()", timeout=1500); break

@@ -94,11 +94,22 @@ fn sweep(base: &Path) {
     }
 }
 
+/// The start of the folder name the members of a `.zip` are unpacked into (inside the system temp dir): the last session leaves them out.
+pub(crate) const ZIP_DIR: &str = "mzlab-zip-";
+
+/// True for a file unpacked from a `.zip` by `pick_zip`.
+pub(crate) fn is_unpacked(p: &Path, temp: &Path) -> bool {
+    p.strip_prefix(temp)
+        .ok()
+        .and_then(|r| r.components().next())
+        .is_some_and(|c| c.as_os_str().to_string_lossy().starts_with(ZIP_DIR))
+}
+
 impl State {
     /// Inflates the `.zip` at `zip` and registers its files: `(number, name, size)`, each named as `zipread::display_name` says (a file of a `.d` folder
     /// from the folder on, any other by its own name). Errors are the `err.zip.*` keys.
     pub fn pick_zip(&self, zip: &Path) -> Result<Vec<(u32, String, u64)>> {
-        let base = std::env::temp_dir().join(format!("mzlab-zip-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("{ZIP_DIR}{}", std::process::id()));
         // one number per call, taken once: two picks at the same moment must not share (and then remove) a folder
         let n = COUNT.fetch_add(1, Ordering::Relaxed) + 1;
         if n == 1 {

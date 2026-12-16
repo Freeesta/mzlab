@@ -16,13 +16,13 @@ def step(name, fn):
 tmp = Path(tempfile.mkdtemp(prefix="lc_"))
 shutil.copy(ROOT / "mzlab/web/libreria-contaminanti.js", tmp / "libreria-contaminanti.js"); shutil.copy(ROOT / "mzlab/web/contaminanti.json", tmp / "contaminanti.json")
 (tmp / "lang").mkdir()
-for f in ("libraries.js", "user-list.js"): shutil.copy(ROOT / "mzlab/web/lang/en" / f, tmp / "lang" / f)
+for f in ("libraries.js", "user-list.js", "normative.js"): shutil.copy(ROOT / "mzlab/web/lang/en" / f, tmp / "lang" / f)
 HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>host</title>
 <style>:root{--ink:#1a1a1a;--line:#999}body{background:#fff;color:var(--ink);margin:8px;font:14px sans-serif}.sm{font-size:12px}.muted{color:#555}input{min-width:24px;min-height:24px}</style></head>
 <body><main><fieldset id="lib-cont" aria-label="Contaminant lists"></fieldset></main>
 <script>window.NOMI = { KEY: k => "mzlab." + k }; window.I18N = { d: {}, add(l, o) { Object.assign(this.d, o); }, t(k, p) { let s = this.d[k] ?? k; for (const [a, b] of Object.entries(p || {})) s = s.split("{" + a + "}").join(String(b)); return s; } };</script>
-<script src="lang/libraries.js"></script><script src="lang/user-list.js"></script>
-<script type="module">import * as m from "./libreria-contaminanti.js"; window.LC = m; m.mount(document.getElementById("lib-cont")).then(() => { window.LC_READY = 1; });</script></body></html>"""
+<script src="lang/libraries.js"></script><script src="lang/normative.js"></script><script src="lang/user-list.js"></script>
+<script type="module">import * as m from "./libreria-contaminanti.js"; window.LC = m; Promise.all([m.prepare(), m.mount(document.getElementById("lib-cont"))]).then(() => { window.LC_READY = 1; });</script></body></html>"""
 (tmp / "index.html").write_text(HOST)
 DOC = json.loads((ROOT / "mzlab/web/contaminanti.json").read_text(encoding="utf-8"))
 port = free_port()
@@ -44,6 +44,14 @@ try:
             on = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.every(x => x.checked)")
             assert on, "every list starts on"
         step("one row per built-in list, all on at first", rows)
+        def batch():
+            assert pg.evaluate("performance.getEntriesByType('resource').filter(r => r.name.endsWith('/contaminanti.json')).length") == 1
+            pg.get_by_role("button", name="Disable all").click()
+            assert pg.locator("input[data-cont]:checked").count() == 0
+            pg.get_by_role("button", name="Enable all").click()
+            assert pg.locator("input[data-cont]:checked").count() == len(DOC["lists"])
+            pg.evaluate("localStorage.removeItem('mzlab.lists.active')")
+        step("idle and open share the request, bulk switch works", batch)
         def tooltip():
             tip = pg.get_attribute("#lib-cont td[title*='Plastics']", "title")
             assert "Licence: chemical data" in tip and "Version: mzLab 2026-12" in tip and "never an identification" in tip, tip
@@ -63,6 +71,7 @@ try:
         def links():
             a = pg.eval_on_selector_all("#lib-cont a", "e => e.map(x => [x.href, x.rel])")
             assert len(a) == len(DOC["links"]) and all(h.startswith("https://") and "noopener" in r for h, r in a), a
+            pg.get_by_text("Published reference tables", exact=True).click()
             t = pg.inner_text("#lib-cont")
             assert "cannot be copied here" in t and "never an identification" in t, t
         step("the tables that cannot be copied are links, with the candidate note", links)

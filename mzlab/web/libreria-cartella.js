@@ -185,7 +185,7 @@ const CARTELLA = (() => {
   // The state of every entry. `cat` = the catalog (or null). Returns { voci: [{ nome, tipo, id, size, mtime, stato, info, nuova }] } sorted by name.
   async function scan(/** @type {LibDir} */ dir, /** @type {{ libraries?: LibPkg[] } | null} */ cat) {
     const top = await dir.list(""), sub = await dir.list(META), subSize = new Map(sub.map(f => [f.name, f.size]));
-    const catBy = new Map(((cat && cat.libraries) || []).map(e => [e.id, e])), voci = /** @type {LibVoce[]} */ ([]), seen = new Set();
+    const catBy = new Map(((cat && cat.libraries) || []).map(e => [e.id, e.full ? { ...e, sha256: e.full.sha256 } : e])), voci = /** @type {LibVoce[]} */ ([]), seen = new Set(); // slim package: the sidecar holds the hash of the complete file (`full`)
     for (const f of top) {
       if (f.name.startsWith(".")) continue;
       if (SRC.test(f.name)) {

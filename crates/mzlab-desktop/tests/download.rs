@@ -1,69 +1,16 @@
 //! The download of the packages against a local HTTP server: pieces checked one by one, a wrong piece fetched again, an interruption resumed from the first
 //! missing piece, the whole file checked, the old file kept until the new one is verified, the external sources only through the allow-list.
 
-use std::collections::HashMap;
-use std::io::{Read, Write};
-use std::net::TcpListener;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mzlab_desktop::download::*;
 use mzlab_desktop::libraries::Folder;
 use mzlab_desktop::update::{sha256_hex, Http};
 
-enum Reply {
-    Body(Vec<u8>),
-    Drop,
-    Status(u16),
-}
-
-type Behave = Box<dyn Fn(&str, usize) -> Reply + Send + Sync>;
-
-struct Server {
-    port: u16,
-    hits: Arc<Mutex<HashMap<String, usize>>>,
-}
-
-fn serve(behave: Behave) -> Server {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = l.local_addr().unwrap().port();
-    let hits: Arc<Mutex<HashMap<String, usize>>> = Arc::default();
-    let h2 = hits.clone();
-    std::thread::spawn(move || {
-        for mut c in l.incoming().flatten() {
-            let mut buf = [0u8; 4096];
-            let n = c.read(&mut buf).unwrap_or(0);
-            let req = String::from_utf8_lossy(&buf[..n]).to_string();
-            let path = req.split(' ').nth(1).unwrap_or("/").to_string();
-            let hit = {
-                let mut m = h2.lock().unwrap();
-                let e = m.entry(path.clone()).or_insert(0);
-                *e += 1;
-                *e
-            };
-            match behave(&path, hit) {
-                Reply::Body(b) => {
-                    let _ = c.write_all(
-                        format!(
-                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                            b.len()
-                        )
-                        .as_bytes(),
-                    );
-                    let _ = c.write_all(&b);
-                }
-                Reply::Status(s) => {
-                    let _ = c.write_all(
-                        format!("HTTP/1.1 {s} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-                            .as_bytes(),
-                    );
-                }
-                Reply::Drop => {}
-            }
-        }
-    });
-    Server { port, hits }
-}
+#[allow(dead_code)] // each test file uses part of it
+mod dl_serve;
+use dl_serve::*;
 
 /// A package of three pieces (a header of the format, then bytes) and its catalog.
 fn package(version: &str, fill: u8) -> (Package, Vec<Vec<u8>>) {
@@ -82,6 +29,8 @@ fn package(version: &str, fill: u8) -> (Package, Vec<Vec<u8>>) {
         spectra: 7,
         peaks: 70,
         polarity: 1,
+        index: None,
+        full: None,
         pieces: pieces
             .iter()
             .enumerate()
@@ -95,28 +44,10 @@ fn package(version: &str, fill: u8) -> (Package, Vec<Vec<u8>>) {
     (pkg, pieces)
 }
 
-fn no_cancel() -> AtomicBool {
-    AtomicBool::new(false)
-}
-
 fn run(folder: &Folder, port: u16, pkg: &Package) -> Result<usize, DlError> {
     let src = Http::with_base(&format!("http://127.0.0.1:{port}/"));
     let mut events = 0;
     download_package(folder, &src, pkg, &no_cancel(), &mut |_| events += 1).map(|_| events)
-}
-
-fn pieces_of(pkg: &Package, bodies: Vec<Vec<u8>>) -> Behave {
-    let map: HashMap<String, Vec<u8>> = pkg
-        .pieces
-        .iter()
-        .zip(bodies)
-        .map(|(p, b)| (format!("/static/librerie/{}", p.file), b))
-        .collect();
-    Box::new(move |path, _| {
-        map.get(path)
-            .cloned()
-            .map_or(Reply::Status(404), Reply::Body)
-    })
 }
 
 #[test]

@@ -145,3 +145,42 @@ fn table_match_in_the_libraries_gives_the_bytes_of_the_cli() {
     assert_eq!(web, made);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A slim `.mzlib` (no Flash index yet, as the site ships it) is completed in memory: the step answers with the bytes it gives for the complete file.
+#[test]
+fn match_with_a_slim_mzlib_gives_the_bytes_of_the_complete_one() {
+    use mzlab_lib::build::{build_in_memory, BuildOpts};
+    let dir = mix_fixture("web_match_slim");
+    let (q, l) = (
+        std::fs::read(dir.join("q.mgf")).unwrap(),
+        std::fs::read(dir.join("lib.msp")).unwrap(),
+    );
+    let spectra = crate::flow_match::read_spectra(("lib.msp", &l)).unwrap();
+    let build = |slim| {
+        build_in_memory(
+            &spectra,
+            BuildOpts {
+                slim,
+                ..BuildOpts::default()
+            },
+        )
+        .unwrap()
+        .0
+    };
+    let (full, slim) = (build(false), build(true));
+    assert!(slim.len() < full.len());
+    let plan = crate::flow_ident_tests::plan("spectral_entropy", "{}");
+    let params = resolved(&plan, "m");
+    let run = |bytes: &[u8]| {
+        mzlab_lib::flowmatch::match_json(
+            "spectra.match",
+            "spectral_entropy",
+            &params,
+            ("q.mgf", &q),
+            ("lib.mzlib", bytes),
+        )
+        .unwrap()
+    };
+    assert_eq!(run(&slim), run(&full));
+    let _ = std::fs::remove_dir_all(&dir);
+}

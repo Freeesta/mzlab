@@ -17,21 +17,27 @@ usage: mzlab-cli lib default FILE... --catalog PATH|URL [--out PATH]
   FILE...         the open files: their MS2 scans (level 2 and up, with a precursor) decide the polarity; only positive: ESI+, only negative: ESI-,
                   both: both; no file, or none with a known polarity: both. A ChemStation GC/MS file (DATA.MS) only: no LC package (`gc_ei`)
   --catalog PATH  `static/librerie/catalogo.json` of the site (a file, or an https address that is read with one GET and nothing else sent)
-  --dry-run       accepted: this command only says what would be downloaded, it downloads and writes nothing (the download is the button's)
+  --dry-run       this command only says what would be downloaded; with it nothing is written, not even --out (the answer goes to stdout)
   --out PATH      write there instead of the standard output
-exit codes: 0 answered, 2 usage, 4 a file or the catalogue is missing, not readable or not a libraries/2 catalogue, 6 --out not writable";
+exit codes: 0 answered, 2 usage, 3 a file was read only in part (the answer is still whole on stdout), 4 a file or the catalogue is missing, not readable or not a libraries/2 catalogue, 6 --out not writable";
 
 const VALUES: &[&str] = &["--catalog", "--out"];
 const FLAGS: &[&str] = &["--dry-run"];
 
-/// A ChemStation GC/MS file or a `.D` folder with one: electron ionisation without a precursor, for which no LC package helps.
+/// A ChemStation GC/MS file (type bytes 01 32 like the reader checks) or a `.D` folder with one: electron ionisation without a precursor, for which no LC package helps.
 fn is_gc(f: &Path) -> bool {
-    let named = |p: &Path| {
+    let data_ms = |p: &Path| {
         p.file_name()
             .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("data.ms"))
+            && std::fs::File::open(p).is_ok_and(|mut f| {
+                use std::io::Read;
+                let mut head = [0u8; 2];
+                f.read_exact(&mut head).is_ok() && head == [0x01, 0x32]
+            })
     };
-    named(f)
-        || (f.is_dir() && std::fs::read_dir(f).is_ok_and(|d| d.flatten().any(|e| named(&e.path()))))
+    data_ms(f)
+        || (f.is_dir()
+            && std::fs::read_dir(f).is_ok_and(|d| d.flatten().any(|e| data_ms(&e.path()))))
 }
 
 /// The MS2 scans of one file by polarity: (positive, negative, unknown).
@@ -56,17 +62,35 @@ fn ms2_scans(f: &Path) -> Result<(u64, u64, u64)> {
     })
 }
 
+fn catalogue_error(what: &str, e: impl std::fmt::Display) -> Error {
+    Error::new("err.file.index").with("detail", format!("{what}: {e}"))
+}
+
+/// The catalogue text: a file, or one GET of an https address with a time limit (not on WASI, which has no network client).
 fn catalogue(what: &str) -> Result<String> {
     if what.starts_with("https://") {
-        let r = ureq::get(what)
-            .call()
-            .map_err(|e| Error::new("err.file.index").with("detail", format!("{what}: {e}")))?;
-        return r
-            .into_string()
-            .map_err(|e| Error::new("err.file.index").with("detail", format!("{what}: {e}")));
+        return remote(what);
     }
-    std::fs::read_to_string(what)
-        .map_err(|e| Error::new("err.file.index").with("detail", format!("{what}: {e}")))
+    std::fs::read_to_string(what).map_err(|e| catalogue_error(what, e))
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn remote(what: &str) -> Result<String> {
+    let r = ureq::AgentBuilder::new()
+        .timeout(std::time::Duration::from_secs(60))
+        .build()
+        .get(what)
+        .call()
+        .map_err(|e| catalogue_error(what, e))?;
+    r.into_string().map_err(|e| catalogue_error(what, e))
+}
+
+#[cfg(target_family = "wasm")]
+fn remote(what: &str) -> Result<String> {
+    Err(catalogue_error(
+        what,
+        "an https catalogue needs the native build; give a file",
+    ))
 }
 
 fn counts_of(files: &[PathBuf]) -> Result<Counts> {
@@ -85,7 +109,7 @@ fn counts_of(files: &[PathBuf]) -> Result<Counts> {
         c.neg += n;
         c.unknown += u;
     }
-    c.gc_ei = gc > 0;
+    c.gc_ei = gc > 0 && gc == files.len();
     Ok(c)
 }
 
@@ -117,7 +141,11 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     match run_with(&p) {
         Err(e) => crate::sample_select::fail(&e),
-        Ok(doc) => crate::emit(doc + "\n", &p.out()),
+        // a dry run writes nothing: the answer goes to the standard output even with --out
+        Ok(doc) => crate::emit(
+            doc + "\n",
+            &if p.flag("--dry-run") { None } else { p.out() },
+        ),
     }
 }
 

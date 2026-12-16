@@ -10,6 +10,7 @@ import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
 import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
+import { labelMenu, copyRows } from "./disegno-copia.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
 import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
 /** @type {any} */ let OCL = null;                         // OpenChemLib module (vendor bundle, untyped)
@@ -182,7 +183,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       const st = K && K.editor && K.editor.struct();
       const blank = !st || st.isBlank();
       if (!st || (blank && !AP.has())) return;                           // an empty canvas has a menu only to paste what was copied
-      const hl = blank ? null : labelHit(ev); if (hl) { ev.preventDefault(); ev.stopPropagation(); labelMenu(ev, hl, fr, kbd); return; }      // right click on the label under a molecule
+      const hl = blank ? null : labelHit(ev); if (hl) { ev.preventDefault(); ev.stopPropagation(); labelMenu(ev, hl, massOf(hl), fr, kbd); return; }      // right click on the label under a molecule
       ev.preventDefault();
       ev.stopPropagation();
       const gen = ++ctxGen;                                              // the newest right click wins: an older one still waiting for Indigo neither fills nor shows the menu
@@ -194,7 +195,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       (sel.bonds || []).forEach((/** @type {number} */ id) => { const b = st.bonds.get(id); if (b) { set.add(b.begin); set.add(b.end); } });
       /** @type {any} */ let smi = "";
       if (set.size) { try { smi = await pieceSmiles([...set]); } catch (_) {} }
-      if (!smi && !blank) { try { smi = plainSmiles(await indigo(() => K.getSmiles())); } catch (_) {} }
+      if (!set.size && !smi && !blank) { try { smi = plainSmiles(await indigo(() => K.getSmiles())); } catch (_) {} }
       const frRect = fr.getBoundingClientRect();
       const mx = frRect.left + ev.clientX, my = frRect.top + ev.clientY;
       const m = Q("#ctx"); if (!m || gen !== ctxGen) return;
@@ -379,16 +380,23 @@ menuAdd({ id: "paste", order: 4, blank: true, label: (/** @type {any} */ c) => I
   run: (/** @type {any} */ c) => { if (c.whole) AP.pasteHere(c.ev.clientX, c.ev.clientY); else if (c.touch) AP.arm(); else AP.pasteAttached(c.ev.clientX, c.ev.clientY); } });
 menuAdd({ id: "delete", when: "selection", order: 5, label: "draw.ctx.delete", title: "draw.ctx.delete.title", run: () => AP.del() });
 // built-in rows of the canvas menu (disegno-menu.js registry; other modules add theirs with TPDraw.menu.add, between these orders)
-const shortSmi = (/** @type {string} */ s) => s.length > 24 ? s.slice(0, 21) + "…" : s;
 // SMILES, InChI and the database links name ONE isomer: with a variable bond in what the menu acts on they stay, grey, with the reason
 const varWhy = (/** @type {any} */ c) => variablesOf(K, c.whole ? null : c.atoms).length ? I18N.t("draw.var.why") : "";
-menuAdd({ id: "copy-smiles", order: 10, why: varWhy, label: (/** @type {any} */ c) => c.smiles && !varWhy(c) ? I18N.t("draw.ctx.copySmilesOf", { smiles: shortSmi(c.smiles) }) : I18N.t("draw.ctx.copySmiles"), run: (/** @type {any} */ c) => { if (c.smiles) copyText(c.smiles); } });
-const ctxMolfile = (/** @type {any} */ c) => pieceMolfile(c.whole ? [...K.editor.struct().atoms.keys()] : [...c.atoms]), convertOf = (/** @type {string} */ mf, /** @type {string} */ f) => indigo(() => K.structService.convert({ struct: mf, output_format: f }, {})).then((/** @type {any} */ r) => String(r.struct));
+const ctxMolfile = (/** @type {any} */ c) => pieceMolfile(c.whole ? [...K.editor.struct().atoms.keys()] : [...c.atoms]), convertOf = (/** @type {string} */ mf, /** @type {string} */ f) => indigo(() => K.structService.convert({ struct: mf, output_format: f }, {})).then((/** @type {any} */ r) => String(r.struct || "").trim());
+const ctxInchi = (/** @type {any} */ c, /** @type {string} */ mf) => c._inchi ??= convertOf(mf, "chemical/x-inchi");
+menuAdd({ id: "copy-values", order: 10, why: varWhy, rows: (/** @type {any} */ c) => {
+  if (varWhy(c)) return [{ id: "copy-smiles", text: I18N.t("draw.ctx.copySmiles") }];
+  const mf = ctxMolfile(c) || "";
+  return copyRows({ molfile: mf, part: !c.whole, smiles: c.smiles || "",
+    mass: l => formatDrawMass({ ...l, q: l.charge, mz: l.mz ?? null }, precision(), rh),
+    convert: f => f === "chemical/x-inchi" ? ctxInchi(c, mf) : convertOf(mf, f),
+    image: typeof K.generateImage !== "function" ? undefined : () => indigo(() => K.generateImage(mf, { outputFormat: "png", backgroundColor: "255,255,255" })) });
+} });
 menuAdd({ id: "info", order: 15, why: varWhy, label: "draw.ctx.info", title: "draw.ctx.info.title", run: (/** @type {any} */ c) => {   // formula, masses, rings, InChI (disegno-selezione.js)
   const mf = ctxMolfile(c);
   if (!mf) { if (window.toast) toast(I18N.t("draw.info.none")); return; }
   import("./disegno-selezione.js").then(m => m.infoOpen({ molfile: mf, part: !c.whole, smiles: c.smiles || "", esc: EH, big: window.big, convert: (/** @type {string} */ f) => convertOf(mf, f) })); } });
-menuAdd({ id: "links", order: 17, why: varWhy, rows: (/** @type {any} */ c) => !c.smiles ? [] : import("./disegno-link.js").then(m => m.linkRows(c.smiles, !c.whole, () => { const mf = ctxMolfile(c); return mf ? convertOf(mf, "chemical/x-inchi") : Promise.resolve(""); })) });   // PubChem, ChEBI, BioTransformer: a new tab only on a click (disegno-link.js)
+menuAdd({ id: "links", order: 17, why: varWhy, rows: (/** @type {any} */ c) => !c.smiles ? [] : import("./disegno-link.js").then(m => m.linkRows(c.smiles, !c.whole, () => { const mf = ctxMolfile(c); return mf ? ctxInchi(c, mf) : Promise.resolve(""); })) });   // PubChem, ChEBI, BioTransformer: a new tab only on a click (disegno-link.js)
 menuAdd({ id: "center", order: 20, label: "draw.ctx.center", run: () => { if (typeof K.editor.centerStruct === "function") { K.editor.centerStruct(); drawLabels(); } } });
 menuAdd({ id: "partials", order: 50, rows: (/** @type {any} */ c) => partialItems(K, c.ev, c.atoms, fragHelpers).catch(() => []) });     // brackets with a delta (disegno-parziali.js)
 menuAdd({ id: "fragments", order: 60, why: varWhy, rows: (/** @type {any} */ c) => fragmentItems(K, c.ev, fragHelpers).catch(() => []) });          // the two pieces of the bond, all cuts
@@ -779,18 +787,6 @@ function labelHit(/** @type {MouseEvent} */ ev) {
     const b = labelBoxes().find(b => u.x >= b.x0 && u.x <= b.x1 && u.y >= b.y0 && u.y <= b.y1);
     return b ? b.d : null;
   } catch (_) { return null; }
-}
-// formula as the student can paste it in the Data view: Hill formula, then the charge (C10H14N+, C6H5O2-)
-const formulaText = (/** @type {DrawStruct} */ d) => d.text;   // [C3H2O4]2-: the charge count is not read as a subscript
-const massText = (/** @type {DrawStruct} */ d) => massOf(d);
-function labelMenu(/** @type {any} */ ev, /** @type {DrawStruct} */ d, /** @type {HTMLElement} */ fr, /** @type {boolean} */ kbd = false) {
-  const m = Q("#ctx"); if (!m) return;
-  const fr0 = fr.getBoundingClientRect();
-  m.innerHTML = "";
-  const item = (/** @type {string} */ label, /** @type {string} */ text) => ctxRow(m, label, () => { copyText(text); m.hidden = true; });
-  item(I18N.t("draw.ctx.copyFormula", { formula: formulaText(d) }), formulaText(d));
-  item(I18N.t(d.q ? "draw.ctx.copyMassMz" : "draw.ctx.copyMass", { mass: massText(d) }), massText(d));
-  ctxShow(m, fr0.left + ev.clientX, fr0.top + ev.clientY, 270, kbd);
 }
 // ------------------------------------------------------------------ side cards: hide / show (more room to draw), remembered in this browser
 const SKEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.boxes") : "qqq.draw.boxes";
