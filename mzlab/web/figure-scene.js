@@ -1,4 +1,4 @@
-// Capture a single absolute-intensity MS1 spectrum for SVG. Add the numeric
+// Capture a single absolute-intensity MS1 spectrum for vector export. Add the numeric
 // frame and requested captions separately from the transparent centroid layer.
 // Externally tagged variants follow mzlab-core/src/figure_scene.rs.
 const MAX_PRIMITIVES = 4096;
@@ -141,17 +141,24 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
 // canvas pixels, live traces or unselected identifiers across the boundary.
 if (typeof document === "undefined" && typeof self !== "undefined") {
   const ready = import("./feat-manifesto.js").then(m => m.featModule(new URL("./wasm-feat/", import.meta.url), "rotte"));
+  /** @param {any} encode @param {string} input @param {string} type */
+  function encodeBlob(encode, input, type) {
+    /** @type {BlobPart[]} */ const chunks = [];
+    let written = 0;
+    const total = encode(input, (/** @type {number} */ offset, /** @type {Uint8Array} */ bytes) => {
+      if (!(bytes.buffer instanceof ArrayBuffer) || offset !== written || written + bytes.length > 8388608) throw new RangeError();
+      chunks.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); written += bytes.length;
+    });
+    if (!written || written !== total) throw new Error();
+    return new Blob(chunks, {type});
+  }
   self.onmessage = async ({data}) => {
     try {
       const mod = await ready;
-      /** @type {BlobPart[]} */ const chunks = [];
-      let written = 0;
-      const total = mod.figure_svg(data, (/** @type {number} */ offset, /** @type {Uint8Array} */ bytes) => {
-        if (!(bytes.buffer instanceof ArrayBuffer) || offset !== written || written + bytes.length > 8388608) throw new RangeError();
-        chunks.push(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)); written += bytes.length;
-      });
-      if (!written || written !== total) throw new Error();
-      self.postMessage(new Blob(chunks, {type:"image/svg+xml"}));
+      // SVG is only a visual proxy. Both encoders receive the same immutable input.
+      const blob = encodeBlob(mod.figure_svg, data.input, "image/svg+xml");
+      const pdf = data.pdf ? encodeBlob(mod.figure_pdf, data.input, "application/pdf") : null;
+      self.postMessage({blob, pdf});
     } catch { self.postMessage(null); }
   };
 }
