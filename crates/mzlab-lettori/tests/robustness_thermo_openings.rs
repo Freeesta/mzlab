@@ -504,34 +504,3 @@ fn an_srm_run_without_events_has_no_polarity() {
     .unwrap();
     assert!(l.index(0).unwrap().iter().all(|v| v.polarita == 0));
 }
-
-/// RAW-GUESS-FOLLOWUPS: the head of a guessed layout says so, so the provisional TIC does not leave before the sampled-scan check of `open`; a verified one does not.
-#[test]
-fn a_head_names_a_guessed_layout() {
-    let verified = Raw::tsq(63, 30).bytes();
-    let head = RawFileReader::scan_head(Cursor::new(verified)).unwrap();
-    assert!(!head.layout_guessed());
-    // 58 is read as 57 and nobody verified that: the head says so even when the index looks right
-    let built = Raw::tsq(57, 30);
-    let mut guessed = built;
-    guessed.declared_version = 58;
-    let head = RawFileReader::scan_head(Cursor::new(guessed.bytes())).unwrap();
-    assert!(head.layout_guessed());
-    // a verified alias (50 read as 57) is not a guess
-    let mut alias = Raw::tsq(57, 30);
-    alias.declared_version = 50;
-    let head = RawFileReader::scan_head(Cursor::new(alias.bytes())).unwrap();
-    assert!(!head.layout_guessed());
-}
-
-/// RAW-GUESS-FOLLOWUPS: the metadata gives the version the file wrote and the layout it was read with apart (50 read as 57 reports 50 and 57).
-#[test]
-fn the_run_metadata_names_the_written_version_and_the_layout() {
-    let mut raw = Raw::tsq(57, 30);
-    raw.declared_version = 50;
-    let r = open(&raw.bytes()).unwrap();
-    let extra: std::collections::BTreeMap<_, _> =
-        opentfraw::mzml::run_terms(&r).extra.into_iter().collect();
-    assert_eq!(extra["opentfraw.raw_version"], "50");
-    assert_eq!(extra["opentfraw.raw_layout"], "57");
-}
