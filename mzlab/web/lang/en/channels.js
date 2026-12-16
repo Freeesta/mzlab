@@ -120,6 +120,8 @@ I18N.add("en", {
   "canali.manint.nm.aria": "Name of the integration",
   "canali.manint.h.origin": "Origin",
   "canali.batch.open": "Preview",
+  "canali.batch.area": "Area (unit × s)",
+  "canali.batch.bounds": "Bounds only · custom line",
   "canali.batch.aria": "Preview {ch} from {s} across shown samples",
   "canali.batch.title": "Window preview · {ch} · {s}",
   "canali.batch.error": "Preview unavailable",

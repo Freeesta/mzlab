@@ -11,6 +11,9 @@ use crate::formula_any::mono_any;
 const SEARCH_CAP: usize = 5000;
 /// Search calls allowed per peak: a hard bound on the work of one request.
 const WORK_CAP: u64 = 2_000_000;
+/// Search calls allowed for the whole request: the per-peak cap alone lets thousands of peaks hold the worker or the engine lock for minutes.
+/// Peaks reached after it is spent come back truncated, with no candidates.
+const REQUEST_CAP: u64 = 100_000_000;
 /// Da added to both sides of the search window against rounding of the bounds.
 const WINDOW_SLACK: f64 = 1e-6;
 
@@ -199,7 +202,7 @@ struct Search {
 
 impl Search {
     /// The search of the window; None when a requested minimum is more than the precursor holds.
-    fn new(ion: &Ion, o: &Opts, win: (f64, f64)) -> Option<Search> {
+    fn new(ion: &Ion, o: &Opts, win: (f64, f64), work: u64) -> Option<Search> {
         let short = o
             .limits
             .iter()
@@ -225,7 +228,7 @@ impl Search {
             win,
             found: Vec::new(),
             cap: false,
-            work: WORK_CAP,
+            work,
         })
     }
 
@@ -304,6 +307,11 @@ fn elements_for(ion: &Ion, o: &Opts) -> (Vec<El>, El) {
 
 /// The candidates of one m/z, sorted by error (ties: even-electron first, then the formula text).
 pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
+    candidates_within(ion, mz, o, &mut REQUEST_CAP.clone())
+}
+
+/// `candidates` that draws its search calls from `budget` (at most `WORK_CAP` for this peak): a spent budget gives no candidates and `truncated`.
+fn candidates_within(ion: &Ion, mz: f64, o: &Opts, budget: &mut u64) -> (Vec<Cand>, bool) {
     let zz = f64::from(ion.z.abs());
     let tol_mz = if o.ppm {
         mz * o.tol * 1e-6
@@ -316,10 +324,12 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
         target - tol_mz * zz - WINDOW_SLACK,
         target + tol_mz * zz + WINDOW_SLACK,
     );
-    let Some(mut s) = Search::new(ion, o, (a, b)) else {
+    let grant = (*budget).min(WORK_CAP);
+    let Some(mut s) = Search::new(ion, o, (a, b), grant) else {
         return (Vec::new(), false);
     };
     s.run(0, 0.0, &mut Vec::new());
+    *budget -= grant - s.work;
     let mut out: Vec<Cand> = Vec::new();
     for (c, hn) in &s.found {
         let mut f: Formula = s
@@ -373,9 +383,15 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
 
 /// Every peak of `peaks` (m/z, intensity): noise by the cuts, then its candidates.
 pub fn annotate(ion: &Ion, peaks: &[(f64, f64)], o: &Opts) -> Vec<Peak> {
+    annotate_within(ion, peaks, o, REQUEST_CAP)
+}
+
+/// `annotate` with `budget` search calls for the whole request (`REQUEST_CAP` in the routes).
+pub fn annotate_within(ion: &Ion, peaks: &[(f64, f64)], o: &Opts, budget: u64) -> Vec<Peak> {
     let mut ys: Vec<f64> = peaks.iter().map(|p| p.1).filter(|y| *y > 0.0).collect();
     let med = crate::sortc::select_median(&mut ys).unwrap_or(0.0);
     let base = peaks.iter().map(|p| p.1).fold(0.0, f64::max);
+    let mut budget = budget;
     peaks
         .iter()
         .map(|&(mz, y)| {
@@ -389,7 +405,7 @@ pub fn annotate(ion: &Ion, peaks: &[(f64, f64)], o: &Opts) -> Vec<Peak> {
                     truncated: false,
                 };
             }
-            let (cands, truncated) = candidates(ion, mz, o);
+            let (cands, truncated) = candidates_within(ion, mz, o, &mut budget);
             let status = if cands.is_empty() {
                 Status::Unassigned
             } else {
