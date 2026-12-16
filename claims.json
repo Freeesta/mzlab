@@ -59,6 +59,7 @@
   },
   "MS2-ANNOT-REVIEW": {
     "branch": "claude/review-ms2-annot-minors",
+    "checkout": "a73b74b2b26c4f3db8eff23f572f092c",
     "created": 1797401809,
     "expires": 1797416209,
     "lease": 14400,
