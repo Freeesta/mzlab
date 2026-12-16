@@ -75,6 +75,22 @@ try:
               return { sha: await SHA(r.table), tried: r.tried, found: r.found, ms: Math.round(performance.now() - t0) }; }""", [idx, RECIPE])
             assert r["sha"] == native["series_evid.mzfeat"], (r, native["series_evid.mzfeat"]); print("   proofs", r["ms"], "ms;", r["tried"], "tried,", r["found"], "found")
         step("hypotheses and graph of the proofs: the .mzfeat with the evid section is the native one", proofs)
+        def one_copy():
+            # a subview with a nonzero offset gives the same bytes as the full-span table, and a worker killed in the middle of a call leaves the caller's input intact
+            r = pg.evaluate("""async ([names, recipe]) => {
+              const rules = new Uint8Array(await (await fetch("data/regole_tp_3.json")).arrayBuffer());
+              const minutes = names.map(n => { const m = /_t(\\d+)min/.exec(n); return m ? +m[1] : null; });
+              const args = t => ({ table: t, stored: STORED, paths: names.map(n => "idx/" + n), rules, parent: "C21H32N2O2", parentRt: 1.0, minutes, parentMz: 345.253655, recipe });
+              const big = new Uint8Array(TABLE.length + 4096); big.set(TABLE, 1000);
+              const sub = await POOL.proofs(args(big.subarray(1000, 1000 + TABLE.length)));
+              const before = await SHA(TABLE), pr = POOL.proofs(args(TABLE));
+              const hit = await new Promise(res => { const t = setInterval(() => { const n = POOL._killBusy(); if (n) { clearInterval(t); res(n); } }, 1); pr.then(() => { clearInterval(t); res(0); }, () => { clearInterval(t); res(0); }); });
+              const again = await pr;
+              return { sub: await SHA(sub.table), again: await SHA(again.table), same: before === await SHA(TABLE), len: TABLE.length, off: TABLE.byteOffset, hit }; }""", [idx, RECIPE])
+            assert r["sub"] == native["series_evid.mzfeat"] and r["again"] == native["series_evid.mzfeat"], r
+            assert r["same"] and r["off"] == 0, r
+            print("   one copy: subview ok, input intact after", "a kill" if r["hit"] else "a run without kill (job ended first)")
+        step("one copy per call: a subview with an offset and a retry after a worker death give the native bytes", one_copy)
         def family():
             r = pg.evaluate("""async ([n, recipe]) => { const rec = await POOL.family({ name: n, path: "idx/" + n }, recipe);
               const bad = await POOL.family({ name: n, path: "idx/" + n }, "{not json").then(() => "", e => e.key); return { schema: rec.schema, n: rec.families.length, arcs: rec.families.every(f => Array.isArray(f.arcs)), bad }; }""", [idx[0], RECIPE])
