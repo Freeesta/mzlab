@@ -19,10 +19,12 @@ use crate::recipe::{Mode, Recipe};
 use crate::rtmap::{RtMap, RtParams};
 use crate::series::{finish, StrongFile};
 pub(crate) use crate::slab_cuts::cuts;
+use crate::slab_route::meta_mz_of;
+pub use crate::slab_route::meta_rows_of;
 pub use crate::slab_route::{dropped_lobes, rows_of, stima, Stima, Via};
 use crate::slab_route::{route, CELL, TABLE_ROW};
 use crate::spill::Spill;
-use crate::store::{read_file_from, read_meta_mz, Slice, Want};
+use crate::store::{read_file_from, Slice, Want};
 use crate::table::{Aligned, FileFeatures};
 use crate::trace_base::filled;
 
@@ -111,7 +113,12 @@ fn survey(src: &mut dyn Stored, budget: &MemBudget) -> Result<Survey> {
         sorted: true,
     };
     for k in 0..src.count() {
-        let (_, mut mz) = read_meta_mz(&src.bytes(k)?)?;
+        // the room is reserved before the column is read, with checked arithmetic (a count that overflows is a refusal, not a wrap)
+        let all = &mut s.all;
+        let (_, mut mz) = meta_mz_of(src, k, |n| {
+            let est = all.len().saturating_add(n).saturating_mul(8);
+            all.try_reserve(n).map_err(|_| budget.refuse("align", est))
+        })?;
         crate::lrscreen_offset::correct(&mut mz, src.shift(k));
         s.sorted &= mz.windows(2).all(|w| w[0] <= w[1]);
         s.all

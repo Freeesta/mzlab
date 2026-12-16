@@ -66,19 +66,15 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         Box::new(bytes),
         dim,
         limits,
-        Some((
-            Box::new(Fill {
-                file,
-                sets: HashMap::new(),
-            }),
-            "mzmlb",
-        )),
+        Some((Box::new(Fill::new(file)), "mzmlb")),
     )
 }
 
-struct Fill {
+pub(super) struct Fill {
     file: File,
     sets: HashMap<String, Dataset>,
+    /// Datasets stored as differences within each array (mz5 `deltaMZ`): summed back on reading.
+    deltas: Vec<String>,
 }
 
 const EXTERNAL: [&str; 3] = ["MS:1002841", "MS:1002842", "MS:1002843"];
@@ -132,6 +128,18 @@ impl Externals for Fill {
 }
 
 impl Fill {
+    pub(super) fn new(file: File) -> Fill {
+        Fill {
+            file,
+            sets: HashMap::new(),
+            deltas: Vec::new(),
+        }
+    }
+
+    pub(super) fn deltas<const N: usize>(&mut self, names: [&str; N]) {
+        self.deltas = names.iter().map(|n| n.to_string()).collect();
+    }
+
     /// One `<binaryDataArray>` of the XML with its array read from the dataset it names.
     fn array(&mut self, block: &str) -> Result<String> {
         let name = cv_value(block, EXTERNAL[0])
@@ -155,7 +163,10 @@ impl Fill {
             .get_mut(&name)
             .ok_or_else(|| Error::new("error.badIndex"))?;
         let t = ds.dtype;
-        let bytes = self.file.read_le(ds, first, count)?;
+        let mut bytes = self.file.read_le(ds, first, count)?;
+        if self.deltas.contains(&name) {
+            sum_back(&mut bytes, t.size);
+        }
         let mut b = block.to_string();
         for acc in EXTERNAL.iter().chain(&[ZLIB]) {
             b = drop_term(&b, acc);
@@ -234,4 +245,20 @@ fn drop_term(block: &str, acc: &str) -> String {
         out.replace_range(start..start + e + 1, "");
     }
     out
+}
+
+/// Running sum of little-endian floats of `size` bytes (4 or 8): the values of a delta-coded array back to what they were.
+fn sum_back(b: &mut [u8], size: usize) {
+    let mut acc = 0f64;
+    match size {
+        8 => b.chunks_exact_mut(8).for_each(|c| {
+            acc += f64::from_le_bytes(c.try_into().unwrap_or([0; 8]));
+            c.copy_from_slice(&acc.to_le_bytes());
+        }),
+        4 => b.chunks_exact_mut(4).for_each(|c| {
+            acc += f64::from(f32::from_le_bytes(c.try_into().unwrap_or([0; 4])));
+            c.copy_from_slice(&(acc as f32).to_le_bytes());
+        }),
+        _ => {}
+    }
 }
