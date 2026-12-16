@@ -72,6 +72,71 @@ try:
             with pg.expect_download() as dl: pg.click("#manint [data-xlsx]")
             assert dl.value.suggested_filename.endswith(".xlsx"), dl.value.suggested_filename
         step("the card exports its tables to Excel", excel)
+        def trace_changes():
+            # Reuse the same arrays and trace key so object identity cannot mask a stale measurement.
+            pg.evaluate("""async () => {
+                const p = E.panels.find(p => p.type === 'xic' && p.ints.length);
+                const it = p.ints[0], series = p._a.sr, saved = p.ints;
+                const s = {key: it.key, x: [0, 1, 2], y: [0, 1, 0]};
+                const check = async expected => {
+                    if (!await MANTR.sync()) throw Error('Reused a stale trace');
+                    const [head, ...rows] = MANINT.rows(MANTR.csv());
+                    const row = rows.find(r => r[0] === 'shape check');
+                    if (!row || +row[head.indexOf('area')] !== expected) throw Error('Expected area ' + expected);
+                    if (await MANTR.sync() !== false) throw Error('Unchanged trace missed the cache');
+                };
+                try {
+                    p.ints = [{...it, a:0, b:2, bm:'zero', ion:'shape check'}];
+                    p._a.sr = [s];
+                    await check(60);
+                    s.y.splice(0, 2, 1, 0);
+                    await check(30);
+                    s.x[1] = 0.5;
+                    await check(15);
+                } finally {
+                    p.ints = saved; p._a.sr = series;
+                    await MANTR.sync();
+                }
+            }""")
+        step("same-sum edits and changes to RT refresh the measured area", trace_changes)
+        def late_body():
+            # Let the first response arrive, but hold its body until a newer
+            # measurement (or removal of all windows) has finished.
+            pg.evaluate("""async () => {
+                const panels = E.panels.filter(p => p.ints?.length && !ESP.mrm(p));
+                const saved = panels.map(p => p.ints);
+                const it = saved[0][0], ion = it.ion, original = window.fetch;
+                for (const clear of [false, true]) {
+                    let entered, release;
+                    const reading = new Promise(resolve => { entered = resolve; });
+                    const body = new Promise(resolve => { release = resolve; });
+                    try {
+                        it.ion = 'old trace';
+                        window.fetch = (url, ...args) => {
+                            if (url !== 'api/mantraces') return original(url, ...args);
+                            window.fetch = original;
+                            return Promise.resolve({ ok: true, text() { entered(); return body; } });
+                        };
+                        const pending = MANTR.sync();
+                        await Promise.race([reading, pending.then(() => { throw Error('No body read'); })]);
+                        if (clear) panels.forEach(p => { p.ints = []; });
+                        else it.ion = 'new trace';
+                        await MANTR.sync();
+                        const latest = MANTR.csv();
+                        if (clear ? latest !== '' : !latest.includes('new trace')) throw Error('Bad control');
+                        release('obsolete response');
+                        const changed = await pending;
+                        if (MANTR.csv() !== latest || changed !== false) throw Error('Stale trace result');
+                    } finally {
+                        window.fetch = original;
+                        release('');
+                        panels.forEach((p,i) => { p.ints = saved[i]; });
+                        it.ion = ion;
+                        await MANTR.sync();
+                    }
+                }
+            }""")
+        step("late trace bodies cannot overwrite a newer table or revive deleted windows", late_body)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:
