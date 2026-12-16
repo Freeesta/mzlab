@@ -107,6 +107,35 @@
     ],
     "seen": 1797393424
   },
+  "MZ5-READ": {
+    "branch": "claude/hdf5-mz5-b",
+    "created": 1797405320,
+    "expires": 1797434120,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/tauri.conf.json",
+      "crates/mzlab-lettori/src/hdf5/data.rs",
+      "crates/mzlab-lettori/src/hdf5/mod.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5.rs",
+      "crates/mzlab-lettori/src/hdf5/mz5_run.rs",
+      "crates/mzlab-lettori/src/hdf5/mzmlb.rs",
+      "crates/mzlab-lettori/src/hdf5/value.rs",
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/tests/data/hdf5/synth.mz5",
+      "crates/mzlab-lettori/tests/data/hdf5/synth_plain.mz5",
+      "crates/mzlab-lettori/tests/hdf5_mz5.rs",
+      "docs/agenti/readers-hdf5.md",
+      "docs/agenti/wasm-caps-log.md",
+      "mzlab/web/bug-report-testo.js",
+      "mzlab/web/formati-noti.js",
+      "mzlab/web/lettori-famiglie.js",
+      "tests/hdf5_fixtures.py",
+      "tests/test_lettori_parita.py",
+      "tools/moduli/lettori-hdf5.toml"
+    ],
+    "seen": 1797405320
+  },
   "THERMO-PRECURSOR-INTENSITY": {
     "branch": "claude/precursor-intensity",
     "checkout": "ac05807e5f2c4da49e626a71c4801327",
