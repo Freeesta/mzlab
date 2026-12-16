@@ -1,6 +1,6 @@
 """The engine .wasm (crates/mzlab-wasm, `parent_ms2_native`, what the Flow parent card asks the engine worker for a vendor file) gives the `parentms2/1`
 of a synthetic reference MS2 recorded in a vendor file byte for byte like `mzlab-cli mol parent-ms2`: each sample of the two-sample SCIEX `prodotto.wiff`
-(tools/wiff_riferimento.py), an Agilent `.D` (tools/agilent_sintetico.py) and a Thermo `.raw` (example `synthetic` of mzlab-lettori) read through the
+(tools/wiff_riferimento.py), an Agilent `.D` (tools/agilent_sintetico.py, read through the `agilent` readers module) and a Thermo `.raw` (example `synthetic` of mzlab-lettori) read through the
 `thermo` readers module as the site reads it. The app leg is crates/mzlab-desktop/tests/parent_ms2_vendor.rs. A scan or sample the file does not hold is
 a keyed error. Skipped without cargo, wasm-bindgen or node on a local machine only; in CI the wasm leg fails instead."""
 import json
@@ -30,6 +30,9 @@ def work(tmp_path_factory):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "pkg"), "target/wasm32-unknown-unknown/release/mzlab_wasm.wasm")
     thermo = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "thermo")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "thermo"), str(thermo))
+    # the engine carries no Agilent reader either (core feature `agilent-d` off): a `.D` is opened on the `agilent` module, as the site does
+    agilent = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "agilent")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "agilent"), str(agilent))
     build("-p", "mzlab-cli")
     run(sys.executable, str(ROOT / "tools/wiff_riferimento.py"), str(d / "in"))
     run(sys.executable, str(ROOT / "tools/agilent_sintetico.py"), str(d / "in"), "synt.D", "30")
@@ -39,7 +42,7 @@ def work(tmp_path_factory):
 
 def site(work, ds: Path, scan, sample=None, sha=None):
     plan = work / "plan.json"
-    plan.write_text(json.dumps({"pkg": str(work / "pkg"), "thermo": str(work / "thermo"), "file": ds.name, "scan": scan, "sample": sample, "sha": sha,
+    plan.write_text(json.dumps({"pkg": str(work / "pkg"), "thermo": str(work / "thermo"), "agilent": str(work / "agilent"), "file": ds.name, "scan": scan, "sample": sample, "sha": sha,
                                 "members": [{"name": n, "path": str(f)} for n, f in members(ds)]}), encoding="utf-8")
     return subprocess.run(["node", str(ROOT / "tests/parent_ms2_vendor_node.js"), str(plan)], cwd=ROOT, capture_output=True, encoding="utf-8")
 
