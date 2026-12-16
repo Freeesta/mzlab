@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json ms2`. Every command also has `--json` 
 
 ## `ms2 annotate`
 
-Formula of each MS2 peak, losses.
+MS2 peak formulas, losses.
 
 ```
 mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]
@@ -18,7 +18,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks file, see the command |
+| `--spectrum` | path | peaks file |
 | `--adduct` | string | adduct, signed shift |
 | `--request` | path | request JSON file |
 | `--out` | path | output file |

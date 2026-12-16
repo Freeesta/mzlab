@@ -45,7 +45,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `db normative listings`
 
-Built regulatory lists (native).
+Regulatory lists (native).
 
 ```
 mzlab-cli db normative listings ...

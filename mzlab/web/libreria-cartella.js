@@ -214,6 +214,6 @@ const CARTELLA = (() => {
   const blobPath = (/** @type {LibVoce} */ voce) => (voce.tipo === "pacchetto" ? voce.nome : META + "/" + voce.nome + ".mzlib");
   const metaOf = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ mtime, /** @type {string} */ sha, /** @type {LibInfo | null | undefined} */ info, /** @type {number} */ bytes) => ({ v: 1, origin: { name, size, mtime, sha256: sha }, info, bytes, date: Date.now() });
 
-  return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, META, SRC, STATI };
+  return { Sha256, sha256Of, readHead, statoSorgente, statoPacchetto, scan, handleDir, nativeDir, idOf, nameOfId, isFolderId, stem, safeRel, blobPath, metaOf, MAX_SIDE, META, SRC, STATI };
 })();
 if (typeof module !== "undefined") module.exports = CARTELLA;

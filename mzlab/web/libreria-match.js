@@ -12,6 +12,6 @@ export async function runMatch(m, h) {
   const set = w.MatchSet.open(readers, Float64Array.from(blobs, b => b.size), w.total_cache_budget(h.smallDevice()) / Math.max(1, wIds.length)), [mz, it] = h.arrays(m.peaks);
   try {
     const text = set.matchText(JSON.stringify({ prec: m.prec, pol: m.pol, mz: [...mz], it: [...it], tol: m.tol.v, tol_unit: h.ppmOf(m.tol) ? "ppm" : "da", frag_da: m.frag, top: m.top || 15, rt: typeof m.rt === "number" ? m.rt : null, chrom: m.chrom || "", names: wIds.map((/** @type {string} */ id) => byId.get(id).name) }));
-    return { text, libs: ids.length };
+    return { text, libs: ids.length, ids: wIds };    // `ids` in the order of the document's `libraries`: the page matches a library by id, not by its name
   } finally { set.free(); }
 }
