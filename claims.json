@@ -151,6 +151,20 @@
     ],
     "seen": 1797398790
   },
+  "WASM-ENGINE-CAP-DOWN": {
+    "branch": "claude/engine-cap-lower",
+    "created": 1797399347,
+    "expires": 1797413747,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/wasm-caps-log.md",
+      "docs/agenti/wasm-potential.md",
+      "tools/cargo_wasm.sh",
+      "tools/moduli/motore.toml"
+    ],
+    "seen": 1797399347
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
