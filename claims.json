@@ -12,19 +12,6 @@
     ],
     "seen": 1797433638
   },
-  "INT-BATCH-TRANSITION": {
-    "branch": "codex/int-batch-transition",
-    "checkout": "49058167156c4285a080f87eb6069985",
-    "created": 1797433613,
-    "expires": 1797462413,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-batch-entry.js",
-      "tests_e2e/e2e_integra_batch_live.py"
-    ],
-    "seen": 1797433613
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
