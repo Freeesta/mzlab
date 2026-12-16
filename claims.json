@@ -219,5 +219,43 @@
       "tests_e2e/e2e_sample_compact.py"
     ],
     "seen": 1797418532
+  },
+  "VIEW-LAYOUT-UI": {
+    "branch": "claude/view-layout-ui",
+    "created": 1797420369,
+    "expires": 1797449169,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/channels_cmd.rs",
+      "crates/mzlab-cli/src/cmd/layout.rs",
+      "crates/mzlab-cli/src/layout_cmd.rs",
+      "crates/mzlab-cli/src/layout_cmd_tests.rs",
+      "crates/mzlab-core/src/viewlayout.rs",
+      "crates/mzlab-core/src/viewlayout_tests.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/tests/parity_layout.rs",
+      "crates/mzlab-rotte-wasm/src/lib.rs",
+      "docs/agenti/layout.md",
+      "docs/agenti/parity.md",
+      "docs/manual/cli/ref-layout.md",
+      "docs/manual/data/chromatograms.md",
+      "docs/schemi/layout-check-1.json",
+      "mzlab/web/app-panels.css",
+      "mzlab/web/lang/contesto/view-layout.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/view-layout.js",
+      "mzlab/web/rust-lease-plan.js",
+      "mzlab/web/rust-worker.js",
+      "mzlab/web/view-layout.js",
+      "tests/rotte_wasm_node.js",
+      "tests/settings_kept.json",
+      "tests/test_parita_rotte_app.py",
+      "tests_e2e/e2e_view_layout.py",
+      "tools/tipi/moduli.json",
+      "tools/verifica.py"
+    ],
+    "seen": 1797420369
   }
 }
