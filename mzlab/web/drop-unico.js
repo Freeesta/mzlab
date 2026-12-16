@@ -2,6 +2,13 @@
 // The overlay is lazy. Read the drag store during the event, even while the app shell is still loading.
 "use strict";
 
+/** a Thermo sequence file (.sld) is not a sample: its rows go to the Sequence window (sequence-window.js); the other files are returned */
+function withoutSequences(/** @type {File[]} */ files) {
+  const sld = files.filter(f => /\.sld$/i.test(f.name));
+  if (sld.length) loadScript("m:sequence-window.js").then(() => /** @type {any} */ (window).SEQUENCE.open(sld)).catch(() => {});
+  return sld.length ? files.filter(f => !/\.sld$/i.test(f.name)) : files;
+}
+
 const DROP = (() => {
   const has = (/** @type {DragEvent} */ e) => {
     const dt = e.dataTransfer;
@@ -28,7 +35,8 @@ const DROP = (() => {
     if (!dt || e.defaultPrevented || !has(e)) return;
     e.preventDefault(); e.stopPropagation();
     keep(dt);
-    const files = [...dt.files];
+    const files = withoutSequences([...dt.files]);
+    if (!files.length && [...dt.files].length) { reset(); return; }
     // CartCarica.fromDrop reads entries, not just Files: a directory's File is only a placeholder.
     const items = [...dt.items || []].filter(i => i.kind === "file").map(i => {
       const entry = i.webkitGetAsEntry?.();

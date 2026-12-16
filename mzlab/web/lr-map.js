@@ -72,6 +72,8 @@ export async function statRoute(path, body, { rpc }) {
   if (path === "/api/cascade_figure") return { status: 200, text: (await rpc({ op: "lr_cascade_figure", body })).info };
   // the whole answer of the search box (search/1): groups of rows with their action verbs
   if (path === "/api/search") return { status: 200, text: (await rpc({ op: "lr_search", body })).info };
+  // the rows of a Thermo sequence file (sequence/1): the body is {name, data} with the bytes in base64 (lazy .wasm `sequence`, op `sequence` of the app; SLD-SURFACES)
+  if (path === "/api/sequence") { const b = JSON.parse(body); return { status: 200, text: (await rpc({ op: "sequence", name: String(b.name || ""), data: String(b.data || "") })).info }; }
   if (path === "/api/read") return { status: 200, text: (await rpc({ op: "lr_read", body })).info };
   // the formulas of the peaks of an MS2 spectrum, losses against a reference (ms2-annot/1)
   if (path === "/api/ms2annot") return { status: 200, text: (await rpc({ op: "lr_ms2annot", body })).info };

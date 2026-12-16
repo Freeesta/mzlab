@@ -3014,6 +3014,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-sequence-wasm"
+version = "1.1.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-specdeconv-wasm"
 version = "1.1.0"
 dependencies = [
