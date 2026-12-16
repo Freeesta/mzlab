@@ -94,22 +94,6 @@
     ],
     "seen": 1797378560
   },
-  "LIB-EI-OPTIONAL": {
-    "branch": "claude/lib-ei-optional",
-    "checkout": "5c931240537b4a9388fa8882f86d4c16",
-    "created": 1797383617,
-    "expires": 1797412417,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/pick.rs",
-      "crates/mzlab-lib/src/pick_tests.rs",
-      "docs/agenti/libraries.md",
-      "tests/test_librerie_pacchetti.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1797383617
-  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
