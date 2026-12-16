@@ -190,19 +190,6 @@
     ],
     "seen": 1797420713
   },
-  "SPEC-LABEL-DECIMALS": {
-    "branch": "claude/spec-label-decimals",
-    "checkout": "99d3d3da590941839fd8471aafb75ba2",
-    "created": 1797420392,
-    "expires": 1797449192,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/tabella-picchi.js",
-      "tests_e2e/e2e_spettro.py"
-    ],
-    "seen": 1797420392
-  },
   "SPEC-LABEL-FIELDS": {
     "branch": "claude/spec-label-fields",
     "created": 1797420153,
