@@ -1,4 +1,6 @@
 {
+  "draw.group.fragments": "Draw sidebar tab for bond cuts and fragments.",
+  "draw.group.scheme": "Draw sidebar tab for the reaction mechanism.",
   "draw.scheme.pick": "With several reaction arrows the editor needs a single selected arrow. The neutral mass display is independent of this selection.",
   "draw.labels.auto": "Drawing mass precision selector. {digits} is the automatic number of decimal places for the active source.",
   "draw.labels.autoSource": "Source of automatic precision in Drawing. {source} is the analyzer class and {level} is the MS level.",
