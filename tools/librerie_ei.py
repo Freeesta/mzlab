@@ -19,8 +19,7 @@ MSDIAL_URL = "https://zenodo.org/records/10951913/files/GCMS%20DB-Public-KovatsR
 MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "3"                                            # raise when a rule below changes: the CI cache starts again
-LICENCE_LINE = re.compile(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=][ \t]*(.+?)[ \t]*$", re.M | re.I)
+RULES = "4"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
 LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
 KEY = re.compile(r"[A-Za-z][A-Za-z0-9 _\-#]*")                                                                 # a header key as the engine accepts it
@@ -30,7 +29,8 @@ PRECURSOR_KEYS = ("precursormz", "precursor", "pepmass", "precursorm/z")
 RI_KEYS = ("ri", "retentionindex", "kovats", "kovatsri", "kovatsretentionindex")             # the engine reads the first of these that is present
 ION_KEYS = ("ionization", "ionizationtype", "ionisation", "spectrumtype")       # the engine reads the first of these that is present
 MODE_KEYS = ("ionmode", "polarity", "ionizationmode")
-ADDUCT_KEYS = ("precursortype", "adduct")
+ADDUCT_KEYS = ("precursortype", "adduct", "ionadduct")                        # the engine reads the first of these that is present
+DENIAL = re.compile(r"\b(not|no|non|never|without|except|only|unless|restrict\w*|exclud\w*|forbid\w*|prohibit\w*|permission|commercial|derivativ\w*|redistribut\w*|nc|nd)\b", re.I)
 
 
 def classify(text: str | None) -> str:
@@ -54,11 +54,23 @@ def classify(text: str | None) -> str:
     return "other: " + text.strip()[:40]
 
 
+def licence_lines(rec: str) -> list[str]:
+    """The values of the `License`/`Licence` header lines (keys read as the engine reads them: `LI_CENSE` is one too), peaks excluded."""
+    out = []
+    for line in rec.splitlines():
+        kv = key_value(line)
+        if kv and kv[0] == "numpeaks":
+            break
+        if kv and kv[0] in ("license", "licence"):
+            out.append(kv[1])
+    return out
+
+
 def licence_values(rec: str) -> list[str]:
-    """Every licence text a record names, in order and without repeats: its `LICENSE:`/`LICENCE:` lines, then a `license=` inside another field
+    """Every licence text a record names, in order and without repeats: its `License`/`Licence` header lines, then a `license=` inside another field
     (MoNA writes `"license=CC BY-SA 4.0"` in the comments; a quoted value is read to its closing quote, so a restriction after a comma is kept)."""
     out: list[str] = []
-    for v in [m.group(1) for m in LICENCE_LINE.finditer(rec)] + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
+    for v in licence_lines(rec) + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
         v = v.strip()
         if v and v not in out:
             out.append(v)
@@ -117,12 +129,21 @@ def number(v: str | None) -> float:
         return 0.0
 
 
+NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?")
+
+
 def has_peaks(rec: str) -> bool:
+    """True when a line after `Num Peaks` gives a usable peak: the first two numbers of a `;` segment, both finite and positive (what the engine keeps)."""
     lines = rec.splitlines()
     for i, line in enumerate(lines):
         kv = key_value(line)
         if kv and kv[0] == "numpeaks":
-            return any(s.strip()[:1].isdigit() for s in lines[i + 1:])
+            for rest in lines[i + 1:]:
+                for seg in rest.split(";"):
+                    nums = [float(x.replace(",", ".")) for x in NUMBER.findall(seg)[:2]]
+                    if len(nums) == 2 and all(n > 0 for n in nums):
+                        return True
+            return False
     return False
 
 
@@ -142,25 +163,25 @@ def is_ei(h: dict[str, str]) -> bool:
 def affirmative(text: str | None) -> bool:
     """True when the licence text is a bare grant: CC0, CC BY, CC BY-SA or public domain, with a version, «International» or «licence» at most, and a
     parenthesised credit or a link. Anything else («pending», «Not public domain», «CC BY, non-commercial») is not a grant."""
+    if any(DENIAL.search(g) for g in re.findall(r"\(([^)]*)\)", text or "")):        # a credit may be in brackets, a restriction may not
+        return False
     t = re.sub(r"\([^)]*\)|https?://\S+", " ", text or "")
     return bool(GRANT.fullmatch(re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()))
 
 
 def polarity(h: dict[str, str]) -> int:
-    """+1, -1 or 0 (unknown) as the engine reads it: the mode field, else the adduct, else the sign of the charge."""
-    for k in MODE_KEYS:
-        v = h.get(k, "").strip().lower()
-        if v[:3] in ("pos", "p") or v == "+":
-            return 1
-        if v[:3] in ("neg", "n") or v == "-":
-            return -1
-    for k in (*ADDUCT_KEYS, "charge"):
-        v = h.get(k, "").strip()
-        if v.endswith("+"):
-            return 1
-        if v.endswith("-"):
-            return -1
-    return 0
+    """+1, -1 or 0 (unknown) exactly as the engine's `pol_from`: the first letter of the mode field, else an adduct ending in `]+` or `]-` (a count
+    allowed), else the first sign in the charge."""
+    mode = (first_present(h, MODE_KEYS) or "").strip()
+    if mode.startswith(("p", "P")):
+        return 1
+    if mode.startswith(("n", "N")):
+        return -1
+    adduct = (first_present(h, ADDUCT_KEYS) or "").rstrip()
+    if adduct[-1:] in ("+", "-") and adduct[:-1].rstrip("0123456789").endswith("]"):
+        return 1 if adduct[-1] == "+" else -1
+    sign = next((c for c in first_present(h, ("charge",)) or "" if c in "+-"), "")
+    return {"+": 1, "-": -1}.get(sign, 0)
 
 
 def licence_verdict(rec: str) -> tuple[str, str | None, str | None]:
@@ -197,7 +218,7 @@ def verdict(rec: str) -> tuple[str, str | None, str | None]:
 
 def with_licence(rec: str, text: str) -> str:
     """The record, with a `LICENSE:` line carrying the licence text it names when it had none of its own (MoNA: only in the comments)."""
-    if LICENCE_LINE.search(rec):
+    if licence_lines(rec):
         return rec
     lines = rec.splitlines()
     for i, line in enumerate(lines):

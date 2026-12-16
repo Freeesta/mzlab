@@ -167,3 +167,33 @@ def test_records_are_split_where_the_engine_splits_them(tmp_path):
     assert len(list(ei.split_msp(one))) == 2
     prov, cache = run(tmp_path, "msdial", one)
     assert prov["msdial-ei"]["records"] == 1 and "Na_me: b" not in (cache / "msdial-ei.msp").read_text(encoding="utf-8")
+
+
+def test_a_licence_key_is_read_as_the_engine_reads_it(tmp_path):
+    text = (msdial("a", extra="LI_CENSE: CC BY-NC 4.0\n", lic="CC0") + msdial("b", extra="Li-cence: CC BY 4.0\n", lic="CC BY 4.0"))
+    prov, _ = run(tmp_path, "msdial", text)
+    assert prov["msdial-ei"]["records"] == 1 and prov["msdial-ei"]["left_out"] == {"licence NC": 1}
+
+
+def test_a_peak_must_have_a_positive_mass_and_a_positive_intensity(tmp_path):
+    def rec(name, peaks):
+        return f"NAME: {name}\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC0\nNum Peaks: 1\n{peaks}\n\n"
+    text = rec("zero", "50 0") + rec("negative", "50 -3") + rec("ok", "50 10") + rec("semicolons", "0 0; 60 7") + rec("comma", "50,5 10,5") + rec("none", "")
+    prov, _ = run(tmp_path, "msdial", text)
+    assert prov["msdial-ei"]["records"] == 3 and prov["msdial-ei"]["left_out"] == {"no peaks": 3}
+
+
+def test_a_restriction_in_brackets_is_not_a_credit(tmp_path):
+    for bad in ("CC BY 4.0 (not for redistribution)", "CC BY 4.0 (non-commercial use only)", "CC0 (permission needed)"):
+        assert not ei.affirmative(bad), bad
+    for good in ("CC BY-SA 4.0 (Kazusa)", "CC BY 4.0 (RIKEN, Japan)", "CC0 (https://creativecommons.org/publicdomain/zero/1.0/)"):
+        assert ei.affirmative(good), good
+
+
+def test_the_polarity_follows_the_engine_rule(tmp_path):
+    def pol(**kv):
+        return ei.polarity({k.lower().replace("_", ""): v for k, v in kv.items()})
+    assert pol(Ion_mode="N-", Precursor_type="[M]+") == -1          # the mode field comes first, by its first letter
+    assert pol(Ion_adduct="[M]-", Charge="1+") == -1                # the adduct before the charge
+    assert pol(Charge="+1") == 1 and pol(Charge="2-") == -1 and pol() == 0
+    assert pol(Precursor_type="[M+2H]2+") == 1 and pol(Precursor_type="M+H") == 0
