@@ -6,7 +6,7 @@ const TRACE_LW = 1.6, TRACE_LW_DENSE = 1.3, lwk = () => !EXPORTING && (window.de
 // gives one level or a line (p.fondo.ib = { mode: "mean" | "median" | "line", a: [t0, t1], b: second stretch of a line }), subtracted from each trace on its own.
 const ibkRange = (a, d = 1) => `${+a[0].toFixed(d)}-${+a[1].toFixed(d)} min`;
 const ibkRanges = ib => ib.mode === "line" && ib.b ? I18N.t("ibk.and", { a: ibkRange(ib.a), b: ibkRange(ib.b) }) : ibkRange(ib.a);
-const fondoText = p => (ibOf(p) ? ibkText(ibOf(p)) : p.fondo && p.fondo.mode === "auto" ? I18N.t("fondo.auto.text", { w: p.fondo.w }) : ibkText(null));
+const fondoText = p => (ibOf(p) ? ibkText(ibOf(p)) : p.fondo && p.fondo.mode === "auto" ? I18N.t("fondo.auto.text", { w: p.fondo.w }) : FONDOPOLY.is(p.fondo) ? I18N.t("fondo.poly.text", p.fondo) : ibkText(null));
 const corrText = p => { const r = window.SUBREF ? SUBREF.text(p) : "", f = p.fondo && p.fondo.mode !== "none"; return r ? (f ? fondoText(p) + " · " : "") + r : fondoText(p); };
 const ibkStat = ib => I18N.t(`ibk.${ib.mode}`);
 const ibkText = ib => !ib ? I18N.t("ibk.no") : I18N.t("ibk.yes", { ranges: ibkRanges(ib), stat: ibkStat(ib), clip: "" });
@@ -47,8 +47,8 @@ async function corrected(p, all) {
       if (d && d.rt.length) { x = d.rt; y = d.y; note.push(I18N.t(p.bk !== "" && p.bk != null && E.files[+p.bk] ? "corr.note.blank" : "corr.note.sub")); cb = true; }
     }
     if (!out.length && FONDOP.wants(fo)) await FONDOP.auto(fo, x, y); const r = window.QUALITA && QUALITA.fondoOn(fo) ? await QUALITA.fondo(x, y, fo) : null, yraw = y;
-    if (r) { y = r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : "corr.note.baseline")); }
-    out.push({ ...s, x, y, corr: note.join(" "), ibl: r ? r.ibl : null, bl: r && r.bl || null, yraw: r ? yraw : null, ze: r ? FONDO.zoneEnd(x, fo) : -Infinity, cb, cf: !!r });
+    const fit = r && fo.mode === "poly" && fo.show ? yraw.map((v, i) => v - r.y[i]) : null; if (r) { y = fit ? yraw : r.y; note.push(I18N.t(fo.mode === "tract" ? "corr.note.ibk" : fo.mode === "poly" ? "corr.note.poly" : "corr.note.baseline")); }   // «show fit»: the raw trace stays, the fitted line is drawn over it
+    out.push({ ...s, x, y, corr: note.join(" "), ibl: r ? r.ibl : null, bl: r && r.bl || null, yraw: r ? yraw : null, ze: r ? FONDO.zoneEnd(x, fo) : -Infinity, cb, cf: !!r && !fit, fit });
   }
   return out;
 }
@@ -213,14 +213,14 @@ function setFondo(p, v) {
     if (f.ib) { pushFields(p, "history.background"); f.mode = "tract"; }
     else if (p.sel && p.sel[1] > p.sel[0]) { ibkSet(p, "mean", [...p.sel]); p.sel = null; }      // ibkSet records its own step
     else { p._pickIbk = true; info(I18N.t("ibk.pick")); }
-  } else if (v === "flat") FONDOP.on(p); else { pushFields(p, "history.background"); p.fondo = { ...f, mode: v === "snip" ? "auto" : "none", w: f.w || 1, ib: null }; }
+  } else if (v === "flat") FONDOP.on(p); else if (v === "poly") FONDOPOLY.on(p); else { pushFields(p, "history.background"); p.fondo = { ...f, mode: v === "snip" ? "auto" : "none", w: f.w || 1, ib: null }; }
   ctl(p); draw(p); uiSave();
 }
 const ibOf = p => (p.fondo && p.fondo.mode === "tract" ? p.fondo.ib : null);       // the stretch chosen by the student, if the background is «tratto»
 const ibkLevels = l => fmtA(l.lvl) + (l.lvl2 != null ? " " + I18N.t("ibk.andShort") + " " + fmtA(l.lvl2) : "") + " cps";
 function ibkChip(p) {
   const slot = p.el && p.el.querySelector(".ibkslot"); if (slot) slot.replaceChildren();
-  const fo = p.fondo, ib = ibOf(p), auto = !!fo && fo.mode === "auto"; if (!ib && !auto) return; if (typeof BASECHIP === "undefined") { loadScript("baseline-chip.js").then(() => ibkChip(p)); return; }
+  const fo = p.fondo, ib = ibOf(p), auto = !!fo && fo.mode === "auto"; if (FONDOPOLY.is(fo)) return FONDOPOLY.mount(p, p.corrbar || p.leg); if (!ib && !auto) return; if (typeof BASECHIP === "undefined") { loadScript("baseline-chip.js").then(() => ibkChip(p)); return; }
   const s0 = p._a && p._a.sr && p._a.sr[0], l0 = s0 && s0.ibl, bl = s0 && s0.bl, zd = fo.zd != null ? fo.zd : FONDO.ZD;
   const chip = document.createElement("span"); chip.className = "ibk"; const flat = ib && ib.flat ? FONDOP.chip(p, ib, l0 ? ibkLevels(l0) : "", chip) : null;
   chip.title = I18N.t(ib ? "ibk.chip.title" : "fondo.chip.auto.title");
@@ -362,7 +362,7 @@ async function drawLines(p) {
   p._a = { x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph * (ymax - ymin) };
   const frame = p._a, trace = sr[0], source = E.files[trace.k], eligible = plainChrom(p, frame);
   const withFondo = sr.some(s => s.cf);
-  if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp);
+  if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp); if (!stk && !cas) FONDOPOLY.drawFit(g, sr, X, Y, U, x0, x1v);
   if (ibOf(p) && !p._exp) {                                    // grey band(s) of the internal blank, always visible
     const ib = ibOf(p), bands = [ib.a].concat(ib.mode === "line" && ib.b ? [ib.b] : []);      // the text of the blank is a chip outside the plot (ibkLegend), never drawn over the trace
     g.fillStyle = "rgba(120,120,120,.22)"; bands.forEach(b => { const xa = Math.max(X(b[0]), M.l), xb = Math.min(X(b[1]), W - M.r); if (xb > xa) g.fillRect(xa, M.t, xb - xa, H - M.t - M.b); }); if (ib.flat) FONDOP.drawGrip(g, ib, X, W);
