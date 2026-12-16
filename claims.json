@@ -24,6 +24,7 @@
   },
   "FIGURE-SVG-FALLBACK": {
     "branch": "codex/figure-svg-fallback",
+    "checkout": "f9dbf620b1dc4a3894fae60d364be42c",
     "created": 1797441012,
     "expires": 1797469812,
     "lease": 28800,
