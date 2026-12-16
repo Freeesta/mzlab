@@ -54,18 +54,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "SPEC-LIST-CSV": {
-    "branch": "codex/spec-list-csv",
-    "checkout": "6a6b15b994a24e2b92dd349d8badbb6f",
-    "created": 1797435575,
-    "expires": 1797464375,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_spectrum_list.py",
-      "tests_e2e/spectrum_list_csv.py"
-    ],
-    "seen": 1797435575
   }
 }
