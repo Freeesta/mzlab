@@ -1,20 +1,4 @@
 {
-  "APP-JOB-SIGNAL-RACES": {
-    "branch": "claude/job-signal-races",
-    "checkout": "7c6d736abe1b4b9f820e272f32730aee",
-    "created": 1797385335,
-    "expires": 1797414135,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/conv_queue_tests.rs",
-      "crates/mzlab-desktop/src/idxbuild.rs",
-      "crates/mzlab-desktop/src/job_signal.rs",
-      "crates/mzlab-desktop/src/job_signal_tests.rs",
-      "crates/mzlab-desktop/src/rpc_msn.rs"
-    ],
-    "seen": 1797385335
-  },
   "DETECTOR-SYNC": {
     "branch": "codex/detector-sync",
     "checkout": "db22f50bada345119dc3b5a7bdc4387c",
