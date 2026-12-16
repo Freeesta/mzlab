@@ -31,3 +31,7 @@ The padlock in the spectrum locks the intensity axis while you scroll, so the sa
 Drag with the magnifier over the range to enlarge it; Ctrl (⌘ on a Mac) + wheel zooms around the pointer. The button next to the magnifier returns to the full view. On a trackpad, pinch to zoom the time and use two fingers sideways to pan.
 
 Integration is done on an XIC or an MRM trace, not on the TIC: see [Peak integration](integration.md).
+
+## Layouts
+
+Save panel layout writes the arrangement of the open panels (kind, trace, m/z, ranges, options) to a small file. No data and no file path go into it. Apply panel layout reads such a file on the current file or on every open file of the view; a panel a file cannot show is skipped and listed. The command line checks a layout with `mzlab-cli layout check`.

@@ -58,10 +58,13 @@ VARIANTS = {
     # the site as shipped (site_z) linked with REAL link-time optimisation: cargo drops `lto` for a crate-type list
     # with an rlib, so these two build only the cdylib (`cargo rustc --crate-type cdylib`), with 1 or 16 codegen units
     "lto1": ("sol_core", "", "zlibrs", "-O3"),
+    "lto2": ("sol_core", "", "zlibrs", "-O3"),
+    "lto4": ("sol_core", "", "zlibrs", "-O3"),
+    "lto8": ("sol_core", "", "zlibrs", "-O3"),
     "lto16": ("sol_core", "", "zlibrs", "-O3"),
 }
 # variants linked with `cargo rustc --crate-type cdylib` -> codegen units
-CDYLIB_UNITS = {"lto1": 1, "lto16": 16}
+CDYLIB_UNITS = {"lto1": 1, "lto2": 2, "lto4": 4, "lto8": 8, "lto16": 16}
 HR_SCANS, HR_PEAKS = 1200, 400   # the 87 MB profile mzML of the study
 # jobs in the order of the table; the label is the row of §3 of the study
 LAVORI = [

@@ -47,7 +47,7 @@ The most useful package is the raw file (the whole folder for `.D`, `.d` and Wat
   - *Public, CC0* (the default): anyone may use the file for anything, with no conditions. It can then go in the public test files, so that anyone can check our work. Once published this cannot be undone.
   - *Private*: the file stays in the maintainer's private test collection and is never published. You can ask us to delete it at any time.
 
-The form asks you to confirm these points, and the [legal notes](../../LEGAL.md#files-you-share) say what we promise in return.
+The form has one box. It says you may share the file, that it holds no personal data, and that you release it under CC0 unless you chose the private option. The [legal notes](../../LEGAL.md#files-you-share) say what we promise in return.
 
 ## What happens to the file
 

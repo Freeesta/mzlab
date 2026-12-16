@@ -3,8 +3,11 @@ import { measureBatch } from "./integra-batch-measure.js";
 import { previewLiveBatch } from "./integra-batch-live.js";
 
 const t = (/** @type {string} */ key, /** @type {Record<string,string>} */ args = {}) => I18N.t(key, args);
+// A revision is valid only for one verified, read-only preview.
+let revision = 0;
+
 /** @typedef {{ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
- * window:{file:number,tr:number,a:number,b:number,baseline:string}, protectedKey:(key:string)=>boolean}} Context */
+ * window:{file:number,tr:number,a:number,b:number,baseline:string}, editing:(key:string)=>boolean, protectedKey:(key:string)=>boolean}} Context */
 
 /** @param {{p:any, it:any, k:number, tr:number}} rec
  * @param {(it:any) => string} followKey @param {(it:any) => any} baseOf @param {string} label */
@@ -14,14 +17,34 @@ export async function openBatch({p, it, k, tr}, followKey, baseOf, label) {
   if (!keys.delete(k) || !keys.size) return;
   const ks = [k, ...keys], files = ks.map(i => E.files[i]), sig = followKey(it);
   const hashes = files.map(f => f?.sha256);
+  // Capture edits before even the first asynchronous trace lookup. A second
+  // edit of an already protected window would leave the manual flag unchanged.
+  const windows = () => JSON.stringify(E.panels.map(panel => [panel._cmp?.ref?.key,
+    panel.ints?.filter(i => (keys.has(i.k) || i.k === k) && i.key?.startsWith("m|"))
+      .map(i => [i.id, followKey(i), i.splits, i.nz, i.corr, i.peakHistory])]));
+  const original = windows();
   const view = () => {
     const current = shown();
-    return E.panels.includes(p) && p.ints?.includes(it) && !it.splits?.length && followKey(it) === sig &&
+    return E.panels.includes(p) && p.ints?.includes(it) && !it.splits?.length && followKey(it) === sig && windows() === original &&
       current.size === ks.length && files.every((f, i) => f && !f.gone && f.sha256 === hashes[i] && E.files[ks[i]] === f && current.has(ks[i]));
   };
   if (view()) await showPreview({ks, files, view, tr, key:it.key, label,
     window:{file:0, tr, a:Math.min(it.a,it.b), b:Math.max(it.a,it.b), ...baseOf(it)},
+    editing:key => E.panels.some(panel => panel._cmp?.ref?.key === key),
     protectedKey:key => E.panels.some(panel => panel?.ints?.some(i => i.key === key && i !== it))});
+}
+
+/** Retain exact values only for the mass pair that can pass identity checks.
+ * An array reference or sum alone misses in-place, intensity-preserving edits.
+ * @param {any[][]} lists @param {any} source */
+function watchSignals(lists, source) {
+  const checks = lists.flatMap(list => list.flatMap((t,j) => {
+    if (t.q1 !== source.q1 || (t.q3 ?? null) !== (source.q3 ?? null)) return [];
+    const {rt, y} = t, times = Float64Array.from(rt), values = Float64Array.from(y);
+    return () => list[j] === t && t.rt === rt && t.y === y && times.length === rt.length && values.length === y.length &&
+      times.every((x,i) => x === rt[i]) && values.every((x,i) => x === y[i]);
+  }));
+  return () => checks.every(check => check());
 }
 
 /** Let manfollow select the target transition in each file. Its address is only
@@ -31,12 +54,12 @@ async function preview(ctx, signal) {
   const {ks, files, view, tr, key} = ctx;
   const lists = await Promise.all(ks.map(k => getMrm(k)));
   signal.throwIfAborted();
-  if (!view() || key !== `m|${ks[0]}|${lists[0][tr]?.id}`) throw new Error("Stale source");
+  if (!view() || !lists[0][tr] || key !== `m|${ks[0]}|${lists[0][tr]?.id}`) throw new Error("Stale source");
   // The follow reply uses positions. Reject changed identities, including
   // siblings that could make a formerly unique transition ambiguous.
   const signature = () => JSON.stringify(lists.map((list,i) => [files[i].polarity, !!files[i].excluded,
     list.map(({id,q1,q3,ce,dwell,intensity_unit,polarity}) => [id,q1,q3,ce,dwell,intensity_unit,polarity])]));
-  const initial = signature();
+  const initial = signature(), currentSignals = watchSignals(lists, lists[0][tr]), version = ++revision;
   const response = await fetch(`api/manfollow?k=${ks.join(",")}&w=${encodeURIComponent(JSON.stringify(ctx.window))}`, {signal});
   if (!response.ok) throw new Error("Window lookup failed");
   const replies = await response.json();
@@ -51,9 +74,11 @@ async function preview(ctx, signal) {
   }
   const read = () => {
     signal.throwIfAborted();
-    if (!view() || initial !== signature()) throw new Error("Stale selection");
+    if (!view() || initial !== signature() || !currentSignals()) throw new Error("Stale selection");
     return files.map((sample, i) => ({
-      sample, transitions:lists[i], tr:indices[i] ?? -1, revision:0, conflict:false,
+      sample, transitions:lists[i], tr:indices[i] ?? -1, revision:version,
+      conflict:indices[i] != null && (ctx.editing(`m|${ks[i]}|${lists[i][indices[i]].id}`) ||
+        lists[i].some((t,j) => j !== indices[i] && t.id === lists[i][indices[i]].id)),
       manual:i > 0 && ctx.protectedKey(`m|${ks[i]}|${lists[i][indices[i]]?.id}`), excluded:!!sample.excluded,
     }));
   };
@@ -75,7 +100,7 @@ async function preview(ctx, signal) {
     // plotted series, source area or values embedded in the follow reply.
     const result = await measureBatch(() => {
       const current = read();
-      return {source:files[0], revision:0, baseline, targets:selected.map(({preview,i}) => {
+      return {source:files[0], revision:current[0].revision, baseline, targets:selected.map(({preview,i}) => {
         const item = current[i], trace = lists[i][item.tr];
         return {...item, preview, rt:trace.rt, y:trace.y, q1:trace.q1, q3:trace.q3 ?? null};
       })};

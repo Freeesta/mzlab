@@ -139,10 +139,14 @@ function specParams(p, btn, fromMenu = false) {
     ${(p._a && p._a.data || []).some(x => x.d.pmz) ? `<label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sticks"><option value="0" ${p.sticks ? "" : "selected"}>${I18N.t("spec.par.sticks.profile")}</option><option value="1" ${p.sticks ? "selected" : ""}>${I18N.t("spec.par.sticks.sticks")}</option></select>` })}</label>` : ""}
     <fieldset class="rdg"${cur.rel ? "" : ` title="${I18N.t("spec.nrm.why")}"`}><legend>${I18N.t("spec.nrm.label")}</legend>${["auto", "scan", "view", "all"].map(k => `<label><input type="radio" name="nrm" data-s="nrm" value="${k}" ${(p.nrm || "auto") === k ? "checked" : ""}${cur.rel ? "" : " disabled"}> ${I18N.t("spec.nrm." + k)}</label>`).join("")}</fieldset>
     <label title="${I18N.t("disp.dots.title")}"><input data-s="dots" type="checkbox" ${p.dots ? "checked" : ""}> ${I18N.t("disp.dots")}</label>
+    <output class="sp-count" aria-live="polite"></output>
     <button data-s="reset" title="${I18N.t("spec.par.reset.title")}">${I18N.t("spec.par.reset")}</button>`;
   const pr = p.el.getBoundingClientRect(), br = btn.getBoundingClientRect();
   p.el.appendChild(pop); pop.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - pop.offsetWidth - 6)) + "px"; pop.style.top = br.bottom - pr.top + 4 + "px";
-  const apply = () => { draw(p); uiSave(); };
+  const count = pop.querySelector(".sp-count");
+  const showCount = () => { const n = p._a && p._a.lblN; if (count) count.textContent = n ? I18N.t("spec.par.count", { shown: n[0], total: n[1] }) : ""; };
+  const apply = () => { Promise.resolve(draw(p)).then(showCount); uiSave(); };     // draw is async: the count is read once the labels exist
+  showCount();
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
     if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.nrm = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
@@ -248,6 +252,12 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   const top0 = topAbs(d0.y), thr = (p.thr ?? 5) / 100 * top0, NL = p.nlab ?? 10;       // labels: only the peaks above the threshold, at most NL
   { const lab = (/** @type {number} */ j) => { const m = d0.mz[j]; if (m >= x0 && m <= x1 && Math.abs(d0.y[j]) >= thr && d0.y[j] <= ymax && d0.y[j] >= ymin && !(hid0 && hid0(j))) pk.push([m, d0.y[j]]); };
     if (data[0].tall && !p.zoomY && !lk) data[0].tall.forEach(lab); else { const [a0, a1] = spanOf(d0.mz, x0, x1); for (let j = a0; j < a1; j++) lab(j); } }      // too many peaks: the tallest of each column hold every label (a shorter one shares its pixel)
+  // optional second-line fields (display options «charge», «resolution»): the engine's answer for this spectrum, asked once; the panel is drawn again when it arrives
+  /** @type {{ z: Map<string, number>, r: Map<string, number> } | null} */ let lf = null;
+  if ((p.lblz || p.lblr) && p._a.hrp && !p.uv) {
+    if (window.SPECDC) lf = SPECDC.fields(p);
+    else if (!p._lfLoad) { p._lfLoad = true; loadScript("spec-deconv.js").then(() => draw(p), () => { p._lfLoad = false; }); }
+  }
   const pinned = window.PEAKINFO ? PEAKINFO.pinned(p, pk, d0, x0, x1, ymin, ymax) : []; pk.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   /** @type {{ x: number, w: number }[]} */ const used = [];
   g.fillStyle = ecss("--ink"); g.textAlign = "center"; g.font = fpx(12);
@@ -255,7 +265,8 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
     const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
-    const fo = subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), up = fo ? 13 * fz() : 0;
+    const key = m.toFixed(5), zz = lf && p.lblz ? lf.z.get(key) : undefined, rr = lf && p.lblr ? lf.r.get(key) : undefined;
+    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
     if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;
@@ -270,6 +281,7 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
     if (fo) { g.save(); g.font = fpx(11, "italic "); g.fillStyle = ecss("--accent"); g.lineWidth = 3; g.strokeStyle = ecss("--panel"); g.strokeText(fo, px, yb - 4); g.fillText(fo, px, yb - 4); g.restore(); }
     lbls.push({ m, x: px - w / 2 - 3, y: y < 0 ? Y(y) + 3 : yb - 4 - up - 12 * fz(), w: w + 6, h: 3 + up + 12 * fz(), formula: fo, tip: (spectrumPeakTip(p, px) || { html: "" }).html }); }
   g.font = fpx(12);
+  p._a.lblN = [lbls.length, pk.length + pinned.length];                    // shown of candidates: the parameters popup reports it
   return figurePaint;
 }
 

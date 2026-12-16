@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json layout`. Every command also has `--jso
 
 
 ```
-mzlab-cli layout check FILE [--out PATH]
+mzlab-cli layout check FILE [--data FILE...] [--out PATH]
 ```
 
 | Argument | Kind | Required |
@@ -18,6 +18,7 @@ mzlab-cli layout check FILE [--out PATH]
 
 | Flag | Type | Meaning |
 |---|---|---|
+| `--data` | path | data file |
 | `--out` | path | output file |
 
 Output: JSON.

@@ -117,6 +117,22 @@ assert.equal(protectedPeak(init("files"), source), false);
 """)
 
 
+def test_manual_noise_region_protects_a_peak_after_reopen():
+    check(r"""
+const it = init("lr"), next = {...samples.lr, area: 74};
+const apply = peak => recalculate({ints: [peak]}, peak, [next], source, clash);
+const zone = {z: [0.2, 0.6], scope: "file"};
+it.nz = zone;
+for (const peak of [it, reopen(it)]) {
+  assert.equal(apply(peak).status, "protected");
+  assert.deepEqual(peak.nz, zone);
+  assert.deepEqual(originalOf(peak, source), samples.lr);
+}
+delete it.nz;
+assert.equal(apply(reopen(it)).status, "ok");
+""")
+
+
 def test_restore_checks_source_handles_and_neighbor_constraints():
     check(r"""
 const it = edit(init("lr")), neighbor = {...base, id: 44, a: 1, b: 2.1};

@@ -1,6 +1,6 @@
 """Flow first screen on a tablet (iPad 1024x768 landscape and 768x1024 portrait, touch) and on a desktop window: the template card leaves the view buttons of
 the canvas (zoom, fit, 100 %) free to tap, and the form of the selected step is two columns, every label in the first one (a hidden ⓘ note leaves no gap), its «More (N)» summary at least 24 px tall.
-On a phone (390x844 portrait, after «Open anyway») no field of the form, the two boxes of a range included, is wider than the inspector.
+On a phone (390x844 portrait, forced workspace) no field of the form, the two boxes of a range included, is wider than the inspector.
 Run from the repo root: python3 tests_e2e/e2e_flow_tablet.py"""
 import socket, subprocess, sys, tempfile
 from pathlib import Path
@@ -40,8 +40,7 @@ try:
             pg = b.new_context(**k).new_page()
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.add_init_script("try{localStorage.setItem('mzlab.admin','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));sessionStorage.setItem('mzlab.coiReload','1');}catch(_){}")
-            pg.goto(f"http://127.0.0.1:{PORT}/")
-            if w < 600: pg.wait_for_selector("#phopen", timeout=30000); pg.click("#phopen")
+            pg.goto(f"http://127.0.0.1:{PORT}/" + ("?telefono=0" if w < 600 else ""))
             pg.wait_for_selector("#drop", timeout=120000)
             pg.click('#nav button[data-v="flow"]'); pg.wait_for_selector(".flx-tpl.show", timeout=30000)
             wait_for_js(pg, "document.querySelectorAll('.fl-insp .fl-form label').length >= 3")

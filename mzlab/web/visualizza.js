@@ -18,7 +18,7 @@ const DISP = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // the display options of a graph are one undoable action (commands.js)
   const NRM_OPTS = ["auto", "scan", "view", "all"];
-  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff"];
+  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
     apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); AZIONI.refresh({ view: p.type, p }); },
@@ -29,6 +29,10 @@ const DISP = (() => {
     set: (p, v) => { UIP.hrDec = clamp(+v || 4, 3, 5); try { uipSave(); } catch (e) { /* no storage */ } redrawAll(); } });
   register("spec", { id: "thr", label: "spec.par.thr", title: "spec.par.thr.title", kind: "number", min: 0, max: 100, step: 1, get: p => p.thr ?? SPEC_DEF.thr, set: (p, v) => { p.thr = clamp(Math.round(+v || 0), 0, 100); redraw(p); } });
   register("spec", { id: "nlab", label: "spec.par.nlab", title: "spec.par.nlab.title", kind: "number", min: 1, max: 60, step: 1, get: p => p.nlab ?? SPEC_DEF.nlab, set: (p, v) => { p.nlab = clamp(Math.round(+v || 1), 1, 60); redraw(p); } });
+  // label fields: charge (clusters of the deconvolution) and resolving power (FWHM of the profile); greyed, with the reason, when the data are not there
+  const hrOff = p => (p._a && p._a.hrp ? "" : t("lblf.off.hr"));
+  register("spec", { id: "lblz", label: "lblf.z", title: "lblf.z.title", kind: "check", off: hrOff, get: p => !!p.lblz, set: (p, v) => { p.lblz = !!v; redraw(p); } });
+  register("spec", { id: "lblr", label: "lblf.r", title: "lblf.r.title", kind: "check", off: p => hrOff(p) || ((p._a && p._a.data || []).some(x => x.d.pmz) ? "" : t("lblf.off.profile")), get: p => !!p.lblr, set: (p, v) => { p.lblr = !!v; redraw(p); } });
   register("spec", { id: "sticks", label: "spec.par.sticks", title: "spec.par.sticks.title", kind: "select", when: p => (p._a && p._a.data || []).some(x => x.d.pmz),
     opts: () => [["0", t("spec.par.sticks.profile")], ["1", t("spec.par.sticks.sticks")]], get: p => (p.sticks ? "1" : "0"), set: (p, v) => { p.sticks = v === "1"; redraw(p); } });
   register("spec", { id: "dots", label: "disp.dots", title: "disp.dots.title", kind: "check", get: p => !!p.dots, set: (p, v) => { p.dots = !!v; redraw(p); } });
@@ -37,7 +41,7 @@ const DISP = (() => {
   register("spec", { id: "contlists", label: "ctx.spec.contLists", kind: "button", get: () => null, when: p => !!p._a && !!p._a.hrp && !!window.LISTE && FEATURES.lists, set: p => LISTE.open({ hr: true }) });
   register("spec", { id: "rel", label: "disp.rel", kind: "check", get: p => !!specRel(p), set: (p, v) => { p.rel = !!v; redraw(p); } });
   // what 100 % is: radio choice, greyed out (with the reason) while the axis is in absolute intensity
-  register("spec", { id: "nrm", label: "spec.nrm.label", kind: "radio", off: p => !specRel(p), why: "spec.nrm.why", opts: () => NRM_OPTS.map(k => [k, t("spec.nrm." + k)]), get: p => p.nrm || "auto",
+  register("spec", { id: "nrm", label: "spec.nrm.label", kind: "radio", off: p => (specRel(p) ? "" : t("spec.nrm.why")), opts: () => NRM_OPTS.map(k => [k, t("spec.nrm." + k)]), get: p => p.nrm || "auto",
     set: (p, v) => { p.nrm = v === "auto" ? null : v; redraw(p); } });
   // ---- chromatogram and XIC
   register("chrom", { id: "norm100", label: "disp.norm100", title: "disp.norm100.title", kind: "check", get: p => !!p.norm100, set: (p, v) => { p.norm100 = !!v; redraw(p); } });
@@ -89,8 +93,8 @@ const DISP = (() => {
     const v = it.get(p), id = `dsp-${k}`;
     if (it.kind === "number") return `<input id="${id}" data-k="${k}" type="number" min="${it.min}" max="${it.max}" step="${it.step || 1}" value="${EH(v)}">`;
     if (it.kind === "select") return `<select id="${id}" data-k="${k}">${it.opts(p).map(([o, l]) => `<option value="${EH(o)}"${String(o) === String(v) ? " selected" : ""}>${EH(l)}</option>`).join("")}</select>`;
-    if (it.kind === "check") return `<input id="${id}" data-k="${k}" type="checkbox"${v ? " checked" : ""}>`;
-    if (it.kind === "radio") { const off = it.off && it.off(p); return it.opts(p).map(([o, l]) => `<label class="rd"><input type="radio" name="${id}" data-k="${k}" value="${EH(o)}"${String(o) === String(v) ? " checked" : ""}${off ? " disabled" : ""}> ${EH(l)}</label>`).join(""); }
+    if (it.kind === "check") return `<input id="${id}" data-k="${k}" type="checkbox"${v && !(it.off && it.off(p)) ? " checked" : ""}${it.off && it.off(p) ? ` disabled aria-describedby="${id}-why"` : ""}>`;
+    if (it.kind === "radio") { const off = it.off && it.off(p); return it.opts(p).map(([o, l]) => `<label class="rd"><input type="radio" name="${id}" data-k="${k}" value="${EH(o)}"${String(o) === String(v) ? " checked" : ""}${off ? ` disabled aria-describedby="${id}-why"` : ""}> ${EH(l)}</label>`).join(""); }
     return `<button id="${id}" data-k="${k}" type="button">${t(it.label)}</button>`;
   }
   // the body of the drawer panel for the cell p
@@ -102,8 +106,9 @@ const DISP = (() => {
         const c = control(it, p, k), title = it.title ? ` title="${EH(t(it.title))}"` : "";
         if (it.kind === "button") return `<div class="row">${c}</div>`;
         const note = it.note ? `<div class="sm muted">${EH(it.note(p))}</div>` : "";
-        if (it.kind === "check") return `<div class="row"><label${title}>${c} ${t(it.label)}</label></div>${note}`;
-        if (it.kind === "radio") return `<fieldset class="row rdg"${title}><legend>${t(it.label)}</legend>${c}</fieldset>${it.off && it.off(p) ? `<div class="sm muted">${t(it.why)}</div>` : ""}`;
+        const why = it.off ? it.off(p) : "";
+        if (it.kind === "check") return `<div class="row"><label${title}>${c} ${t(it.label)}</label></div>${why ? `<div class="sm muted" id="dsp-${k}-why">${EH(why)}</div>` : ""}${note}`;
+        if (it.kind === "radio") return `<fieldset class="row rdg"${title}><legend>${t(it.label)}</legend>${c}</fieldset>${why ? `<div class="sm muted" id="dsp-${k}-why">${EH(why)}</div>` : ""}`;
         return `<div class="row"><label${title}>${t(it.label, { input: c, select: c })}</label></div>${note}`;
       }).join("")}</div>`;
     b.querySelectorAll("[data-k]").forEach(el => {

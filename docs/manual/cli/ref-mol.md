@@ -120,7 +120,7 @@ mzlab-cli mol parent SPEC [--set NAME=VALUE...]
 |---|---|---|
 | `--set` | set | NAME=VALUE |
 | `--card` | path | parent/1 card |
-| `--ms2` | path | mzML with MS2 scans |
+| `--ms2` | path | MS2 mzML |
 | `--scan` | string | scan number |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |

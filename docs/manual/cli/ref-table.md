@@ -49,7 +49,7 @@ mzlab-cli table pfas TABLE [--ms2 FILE...] [--set NAME=VALUE...] [--json] [--dry
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ms2` | path | mzML with MS2 scans |
+| `--ms2` | path | MS2 mzML |
 | `--set` | set | NAME=VALUE |
 | `--dry-run` | bool | check only |
 | `--out` | path | output file |

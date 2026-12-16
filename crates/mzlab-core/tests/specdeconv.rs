@@ -135,3 +135,41 @@ fn a_damaged_point_does_not_set_the_base_peak_and_a_wide_tolerance_is_refused() 
         Some("err.deconv.value")
     );
 }
+
+/// A profile line drawn as a Gaussian of FWHM m / 60 000 around every peak (invented widths).
+fn profile(mz: &[f64], y: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let (mut px, mut py) = (Vec::new(), Vec::new());
+    for (&m, &h) in mz.iter().zip(y) {
+        let s = m / 60_000.0 / 2.3548;
+        for i in -40..=40 {
+            px.push(m + i as f64 * s / 4.0);
+            py.push(h * (-0.5 * (i as f64 / 4.0).powi(2)).exp());
+        }
+    }
+    (px, py)
+}
+
+#[test]
+fn a_profile_line_adds_the_resolving_power_of_each_peak_and_nothing_else_changes() {
+    let (mz, y) = spectrum(false);
+    let (px, py) = profile(&mz, &y);
+    let plain = run("", false);
+    let with = run(&format!(",\"pmz\":{px:?},\"py\":{py:?}"), false);
+    let rows = with["resolution"].as_array().unwrap();
+    assert_eq!(rows.len(), mz.len(), "{with}");
+    for r in rows {
+        let got = r["r"].as_f64().unwrap();
+        assert!((got - 60_000.0).abs() < 600.0, "{r}");
+    }
+    let mut cut = with.clone();
+    cut.as_object_mut().unwrap().remove("resolution");
+    assert_eq!(cut, plain);
+    assert!(plain.get("resolution").is_none());
+}
+
+#[test]
+fn a_profile_line_of_unequal_lengths_is_refused() {
+    let (mz, y) = spectrum(false);
+    let req = format!("{{\"mz\":{mz:?},\"y\":{y:?},\"pmz\":[1.0,2.0],\"py\":[1.0]}}");
+    assert!(deconvolve_text(&req).is_err());
+}

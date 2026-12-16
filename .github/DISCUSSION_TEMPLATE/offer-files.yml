@@ -10,22 +10,15 @@ body:
   - type: input
     id: instrument
     attributes:
-      label: Instrument and vendor
-      description: Model and software version if you know them.
-    validations:
-      required: true
-  - type: input
-    id: format
-    attributes:
-      label: File format and size
-      description: For example ".raw, about 300 MB" or "Agilent .D folder".
+      label: Instrument and maker
+      description: Model and software version, if you know them.
     validations:
       required: true
   - type: textarea
     id: content
     attributes:
-      label: What is in the file?
-      description: Acquisition type (full scan, MRM, DDA, DIA...), polarity, what makes it special. Do not include real sample names.
+      label: What do you want to say or ask?
+      description: File type, what mzLab did, anything unusual. Do not write real sample names.
   - type: dropdown
     id: licence
     attributes:
@@ -38,13 +31,7 @@ body:
   - type: checkboxes
     id: rights
     attributes:
-      label: Confirmations
+      label: Declaration
       options:
-        - label: I have the right to share this file.
-          required: true
-        - label: The file holds no personal data.
-          required: true
-        - label: It is not covered by a confidentiality agreement (NDA) or a contract that forbids sharing it.
-          required: true
-        - label: If I choose CC0, I understand the file becomes free for everyone, for any use, and that this cannot be withdrawn once it is published.
+        - label: I may share this file, and it holds no personal data. I release it under CC0, unless I chose the private option.
           required: true
