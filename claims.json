@@ -1,1 +1,27 @@
-{}
+{
+  "BASELINE-FIT-UI": {
+    "branch": "claude/baseline-fit-ui",
+    "created": 1797427724,
+    "expires": 1797456524,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-touch-map.css",
+      "mzlab/web/carica.js",
+      "mzlab/web/commands.js",
+      "mzlab/web/fondo-piatto.js",
+      "mzlab/web/fondo-poly.js",
+      "mzlab/web/fondo.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/fondo-poly.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/fondo-poly.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/provenienza.js",
+      "tests_e2e/e2e_fondo_poly.py",
+      "tools/tipi/pagina.json",
+      "tools/verifica.py"
+    ],
+    "seen": 1797427724
+  }
+}
