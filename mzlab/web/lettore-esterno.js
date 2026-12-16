@@ -13,6 +13,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /\.wiff$/i.test(n)) && names.some(n => /\.wiff\.scan$/i.test(n))) return "sciex";   // a SCIEX pair: the engine has no .wiff reader (core feature `wiff-reader` off), every pair goes to the module
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
+  if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
