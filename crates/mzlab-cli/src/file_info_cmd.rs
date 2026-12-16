@@ -26,6 +26,59 @@ fn size_of(p: &Path) -> String {
         .map_or("null".into(), |m| m.len().to_string())
 }
 
+type SampleDoc = (
+    Option<u32>,
+    String,
+    String,
+    Vec<(u32, String, usize)>,
+    String,
+    String,
+);
+
+/// One sample read in full: its identity and the members `items`, `channels`, `kind`, `read_report` (and `partial` when it was cut).
+fn read_sample(file: &Path, id: Option<u32>) -> Result<SampleDoc> {
+    let seen = crate::partial_read::count();
+    extract::with_tmp("info", |tmp| {
+        let mut s = extract::open_sample(file, id, tmp)?;
+        let items = mzlab_core::lr::open_items(
+            &mut s.routes.idx,
+            &mut s.mzml,
+            &s.name,
+            &LrSample::default(),
+        )?;
+        let kind = s.routes.canali().experiment.clone();
+        let first = crate::partial_read::since(seen).into_iter().next();
+        let losses = first.as_ref().map_or(
+            mzlab_core::readers::Losses::complete(s.routes.idx.scans.len()),
+            |p| p.losses,
+        );
+        let mut rep = Out::default();
+        mzlab_core::json::write_value(
+            &mut rep,
+            &mzlab_core::readers::report::build(&losses, &[], None),
+        );
+        let report = rep.0;
+        let lost = first.map_or(String::new(), |p| {
+            format!(",{}", crate::partial_read::json(&p))
+        });
+        let doc = format!(
+                "\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}},\"read_report\":{report}{lost}",
+                crate::items_cmd::document(&items, false)?,
+                s.routes.canali().json(),
+                extract::jstr(kind.proposed),
+                extract::jstr(kind.reason),
+            );
+        Ok((
+            s.sample,
+            s.name.clone(),
+            s.container.clone(),
+            s.listing.clone(),
+            s.note.clone(),
+            doc,
+        ))
+    })
+}
+
 /// The `files[]` member of one file.
 fn file_doc(file: &Path, want: &Option<Vec<u32>>) -> Result<(String, String)> {
     let mzml = extract::is_mzml(file);
@@ -38,37 +91,7 @@ fn file_doc(file: &Path, want: &Option<Vec<u32>>) -> Result<(String, String)> {
     };
     let (mut read, mut notes, mut head) = (Vec::new(), String::new(), None);
     for id in ids {
-        let seen = crate::partial_read::count();
-        let doc = extract::with_tmp("info", |tmp| {
-            let mut s = extract::open_sample(file, id, tmp)?;
-            let items = mzlab_core::lr::open_items(
-                &mut s.routes.idx,
-                &mut s.mzml,
-                &s.name,
-                &LrSample::default(),
-            )?;
-            let kind = s.routes.canali().experiment.clone();
-            let lost = crate::partial_read::since(seen)
-                .first()
-                .map_or(String::new(), |p| {
-                    format!(",{}", crate::partial_read::json(p))
-                });
-            let doc = format!(
-                "\"items\":{},\"channels\":{},\"kind\":{{\"proposed\":{},\"reason\":{}}}{lost}",
-                crate::items_cmd::document(&items, false)?,
-                s.routes.canali().json(),
-                extract::jstr(kind.proposed),
-                extract::jstr(kind.reason),
-            );
-            Ok((
-                s.sample,
-                s.name.clone(),
-                s.container.clone(),
-                s.listing.clone(),
-                s.note.clone(),
-                doc,
-            ))
-        })?;
+        let doc = read_sample(file, id)?;
         notes += &doc.4;
         head.get_or_insert((doc.1, doc.2, doc.3));
         read.push((doc.0, doc.5));

@@ -82,3 +82,40 @@ fn an_index_made_by_file_index_keeps_its_partial_record_and_an_uncached_read_say
     assert!(o.stderr.contains("warn.file.truncated"), "{}", o.stderr);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// `file info` carries `read_report` (read-report/1): a cut file reads in part (cached or not), the whole file reads 100 % and is complete.
+#[test]
+fn file_info_carries_the_read_report_of_a_cut_and_a_whole_file() {
+    let (dir, cut, full) = files("report");
+    let cache = p(&dir.join("cache")).to_string();
+    let report = |args: &[&str]| {
+        let o = run(args);
+        let doc = parse(&o.stdout).unwrap();
+        doc.get("files").unwrap().arr()[0]
+            .get("samples")
+            .unwrap()
+            .arr()[0]
+            .get("read_report")
+            .cloned()
+            .unwrap_or_else(|| panic!("{}", String::from_utf8_lossy(&o.stdout)))
+    };
+    for args in [
+        vec!["file", "info", &cut],
+        vec!["--cache", &cache, "file", "info", &cut],
+        vec!["--cache", &cache, "file", "info", &cut],
+    ] {
+        let r = report(&args);
+        assert_eq!(r.get("schema").and_then(|v| v.str()), Some("read-report/1"));
+        assert_eq!(r.get("complete").and_then(|v| v.bool()), Some(false));
+        let pct = r.get("read_percent").and_then(|v| v.f64()).unwrap();
+        assert!(pct > 0.0 && pct < 100.0, "{args:?}: {pct}");
+        let state = r.get("parts").unwrap().arr()[0]
+            .get("state")
+            .and_then(|v| v.str());
+        assert_eq!(state, Some("skipped"), "{args:?}");
+    }
+    let r = report(&["file", "info", &full]);
+    assert_eq!(r.get("complete").and_then(|v| v.bool()), Some(true));
+    assert_eq!(r.get("read_percent").and_then(|v| v.f64()), Some(100.0));
+    let _ = std::fs::remove_dir_all(dir);
+}

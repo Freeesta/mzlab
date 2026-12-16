@@ -22,6 +22,7 @@ pub(crate) struct Partial {
     pub declared: usize,
     pub read: usize,
     pub cause: String,
+    pub losses: Losses,
     pub message: String,
     pub printed: bool,
 }
@@ -41,6 +42,7 @@ pub(crate) fn record(name: &str, lost: &Losses, printed: bool) {
             declared: lost.declared,
             read: lost.read,
             cause: lost.cause.to_string(),
+            losses: *lost,
             message,
             printed,
         });
@@ -105,15 +107,35 @@ pub(crate) fn from_text(t: &str) -> Option<Known> {
         return Some(Known { partial: None });
     }
     let mut l = t.lines();
+    let (declared, read): (usize, usize) = (l.next()?.parse().ok()?, l.next()?.parse().ok()?);
+    let cause = l.next()?.to_string();
     Some(Known {
         partial: Some(Partial {
-            declared: l.next()?.parse().ok()?,
-            read: l.next()?.parse().ok()?,
-            cause: l.next()?.to_string(),
+            declared,
+            read,
+            losses: Losses::of(declared, read, static_cause(&cause)),
+            cause,
             message: String::new(),
             printed: false,
         }),
     })
+}
+
+/// The catalogue constant a cause text stands for (`Losses` keeps a `&'static str`); an unknown cause reads as a cut file.
+fn static_cause(c: &str) -> &'static str {
+    use mzlab_core::readers as r;
+    [
+        r::TRUNCATED,
+        r::DAMAGED,
+        r::RAW_DAMAGED,
+        r::AGILENT_DAMAGED,
+        r::WATERS_DAMAGED,
+        r::SPECTRUM_DAMAGED,
+        r::MEMBER_MISSING,
+    ]
+    .into_iter()
+    .find(|k| *k == c)
+    .unwrap_or(r::TRUNCATED)
 }
 
 /// Makes `p` the partial read of this command (an index served from the cache).
