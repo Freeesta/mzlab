@@ -42,18 +42,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "ORIGIN-UI": {
-    "branch": "claude/origin-ui",
-    "checkout": "fbaa2c2ebc884f2aa67a310b3295afa9",
-    "created": 1797445289,
-    "expires": 1797459689,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/metodo-origine.js",
-      "tests_e2e/e2e_origine_ui.py"
-    ],
-    "seen": 1797445289
   }
 }
