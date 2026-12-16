@@ -37,6 +37,7 @@
   },
   "SITE-READ-BRUKER": {
     "branch": "claude/site-read-bruker",
+    "checkout": "2e81bb400e984b4a8395e4bf70471f46",
     "created": 1797447548,
     "expires": 1797461948,
     "lease": 14400,
