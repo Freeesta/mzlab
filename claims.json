@@ -1,19 +1,4 @@
 {
-  "FIGURE-CHROM-VECTOR": {
-    "branch": "codex/figure-chrom-vector",
-    "checkout": "5b0bf62075f44f27a5653e7d780128d0",
-    "created": 1797435625,
-    "expires": 1797464425,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/figure-chrom.js",
-      "mzlab/web/figure-scene.js",
-      "mzlab/web/grafici.js",
-      "tests_e2e/e2e_figure_chrom.py"
-    ],
-    "seen": 1797435625
-  },
   "FIGURE-TIFF-TABLET": {
     "branch": "codex/figure-tiff-tablet",
     "checkout": "867e42526176488888cef08927a21643",
