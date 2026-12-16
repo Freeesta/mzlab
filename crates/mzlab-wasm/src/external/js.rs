@@ -151,4 +151,40 @@ impl Module for JsModule {
             .and_then(|v| v.as_string())
             .unwrap_or_default())
     }
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        self.optical("dad_map", &[(c as f64).into()])
+    }
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.optical("dad_spectrum", &[(c as f64).into(), rt0.into(), rt1.into()])
+    }
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        self.optical(
+            "dad_wavelength",
+            &[(c as f64).into(), nm0.into(), nm1.into()],
+        )
+    }
+    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.optical("dad_propose", &[(c as f64).into(), rt0.into(), rt1.into()])
+    }
+    fn dad_data(&mut self, c: usize) -> Result<Option<Vec<u8>>> {
+        if !self.has("dad_data") {
+            return Ok(None);
+        }
+        let v = self.call("dad_data", &[(c as f64).into()])?;
+        Ok(v.dyn_into::<Uint8Array>().ok().map(|a| a.to_vec()))
+    }
+}
+
+impl JsModule {
+    fn has(&self, name: &str) -> bool {
+        Reflect::get(&self.session, &JsValue::from_str(name)).is_ok_and(|f| f.is_function())
+    }
+
+    /// A text answer that may be `null` (no optical matrix); a session of a module without the function has none either.
+    fn optical(&self, name: &str, args: &[JsValue]) -> Result<Option<String>> {
+        if !self.has(name) {
+            return Ok(None);
+        }
+        Ok(self.call(name, args)?.as_string())
+    }
 }

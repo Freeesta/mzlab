@@ -19,6 +19,10 @@ pub const PROTOCOLLO: u32 = 5;
 
 mod extra;
 pub use extra::{decode_extra, encode_extra};
+#[cfg(feature = "mappa-dad")]
+mod dad;
+#[cfg(feature = "mappa-dad")]
+pub use dad::{decode_dad, encode_dad};
 
 const INDEX_HEAD: usize = 24;
 /// Bytes of the fixed head of a scan.

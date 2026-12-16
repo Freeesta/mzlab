@@ -13,7 +13,7 @@ use mzlab_core::readers::{
     cause_key, ChromatogramEntry, Field, Format, Losses, Reader, Sample, ScanEntry, EVENTS_REFUSED,
     RAW_DAMAGED, SPECTRUM_DAMAGED, TRUNCATED,
 };
-use mzlab_core::transport::{decode_extra, decode_index, decode_scansione, PROTOCOLLO};
+use mzlab_core::transport::{decode_dad, decode_extra, decode_index, decode_scansione, PROTOCOLLO};
 
 /// The session interface of a module, as the engine uses it: JSON texts, and the index and the scans as bytes. An error is the `Error` of the module (same key).
 pub trait Module {
@@ -47,6 +47,24 @@ pub trait Module {
     /// The key of why scans are `missing` (`Losses::cause`; a module of an older build says none: the file is cut).
     fn cause(&mut self, _c: usize) -> Result<String> {
         Ok(String::new())
+    }
+    /// The optical (DAD / PDA) answers of sample `c`, JSON as `Reader::dad_*` gives them; `None`: the sample has no optical matrix, or the module (an older build, or a family
+    /// without a detector) has no such function. The routes of the UV map, spectrum, trace and band ask the module, which holds the matrix.
+    fn dad_map(&mut self, _c: usize) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn dad_spectrum(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn dad_wavelength(&mut self, _c: usize, _nm0: f64, _nm1: f64) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn dad_propose(&mut self, _c: usize, _rt0: f64, _rt1: f64) -> Result<Option<String>> {
+        Ok(None)
+    }
+    /// The whole matrix (`transport::encode_dad`), for the routes that combine two (`/api/pdasub`).
+    fn dad_data(&mut self, _c: usize) -> Result<Option<Vec<u8>>> {
+        Ok(None)
     }
 }
 
@@ -390,6 +408,21 @@ impl<M: Module> Reader for ExternalReader<M> {
     }
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
         self.not_carried
+    }
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> {
+        self.m.dad_map(c)
+    }
+    fn dad_spectrum(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.m.dad_spectrum(c, rt0, rt1)
+    }
+    fn dad_wavelength(&mut self, c: usize, nm0: f64, nm1: f64) -> Result<Option<String>> {
+        self.m.dad_wavelength(c, nm0, nm1)
+    }
+    fn dad_propose(&mut self, c: usize, rt0: f64, rt1: f64) -> Result<Option<String>> {
+        self.m.dad_propose(c, rt0, rt1)
+    }
+    fn dad_data(&mut self, c: usize) -> Result<Option<mzlab_core::wiff::dad::DadData>> {
+        self.m.dad_data(c)?.map(|b| decode_dad(&b)).transpose()
     }
     fn mzml_header(&mut self, c: usize) -> Result<Option<Header>> {
         TraceReplies::file_header(&self.m.file_header(c)?)
