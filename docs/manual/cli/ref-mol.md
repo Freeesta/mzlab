@@ -46,7 +46,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol check`
 
-Drawing faults (valence, charge).
+Drawing faults.
 
 ```
 mzlab-cli mol check REQUEST.json|- [--out PATH]
@@ -86,7 +86,7 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `mol measure`
 
-LogP, TPSA, H-bond counts, rotors.
+LogP, TPSA, H-bonds, rotors.
 
 ```
 mzlab-cli mol measure REQUEST.json|-
@@ -178,7 +178,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol biot`
 
-BioTransformer in, hypotheses out.
+BioTransformer hypotheses.
 
 ```
 mzlab-cli mol biot SPEC|OUT.csv
@@ -220,7 +220,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol ecosar`
 
-ECOSAR input, or results as columns.
+ECOSAR input or result columns.
 
 ```
 mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]
@@ -310,7 +310,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `mol open`
 
-Text the editor reads for a file.
+Editor text of a file.
 
 ```
 mzlab-cli mol open FILE|- [--check]

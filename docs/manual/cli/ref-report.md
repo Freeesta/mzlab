@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json report`. Every command also has `--jso
 
 ## `report`
 
-Anonymous error report text to paste; sends nothing.
+Anonymous error report to paste; sends nothing.
 
 ```
 mzlab-cli report [--note TEXT] [--json]

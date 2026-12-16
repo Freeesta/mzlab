@@ -15,7 +15,7 @@ fn run(args: Vec<String>) -> Outcome {
 }
 
 pub(crate) static TABLE: &[Entry] = &[
-    Entry::new("commands", "mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command, schema; --find by task", crate::catalog::run)
+    Entry::new("commands", "mzlab-cli commands [--json] [PATH... | --find WORDS...]   every command; --find by task", crate::catalog::run)
         .schema("commands/2")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli commands --find sim snr"]),
@@ -23,10 +23,10 @@ pub(crate) static TABLE: &[Entry] = &[
         .schema("schemas/1")
         .exits(&[0, 2, 5])
         .examples(&["mzlab-cli schema mzflow/2"]),
-    Entry::new("licenses", "mzlab-cli licenses [--json]   licences of the compiled crates", super::licenses::run)
+    Entry::new("licenses", "mzlab-cli licenses [--json]   crate licences", super::licenses::run)
         .schema("licenses/1")
         .exits(&[0, 2]),
-    Entry::new("report", "mzlab-cli report [--note TEXT] [--json]   anonymous error report text to paste; sends nothing", super::report::run)
+    Entry::new("report", "mzlab-cli report [--note TEXT] [--json]   anonymous error report to paste; sends nothing", super::report::run)
         .schema("report/1")
         .exits(&[0, 2]),
     Entry::new("mcp", "", super::mcp::run),

@@ -60,6 +60,6 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("flow bp4nta", "mzlab-cli flow bp4nta RECORD [...] [--out PATH]   BP4NTA sheet", crate::flow_mzrun::bp4nta::run).schema("bp4nta/1"),
     Entry::new("flow archive", "mzlab-cli flow archive RUNDIR --out FILE [--in PATH...] [--dry-run] [--force]   one ZIP of a run", archive_cmd::run).schema("archive/1").exits(&[0, 1, 2, 3, 4, 6, 8]),
     Entry::new("flow verify", "mzlab-cli flow verify RECORD [OTHER]   check record fingerprints", crate::flow_mzrun::check).schema("verify/1"),
-    Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans: list, or print one", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
+    Entry::new("flow recipe", "mzlab-cli flow recipe [FILE] [--json]   worked plans: list or print", recipe_cmd::run).schema("recipes/1").exits(&[0, 2, 5]),
     Entry::new("flow command", "mzlab-cli flow command PLAN.json [--json]   rerun script", command).schema("flowcommand/1").exits(&[0, 2, 3, 4]),
 ];

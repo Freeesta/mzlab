@@ -251,7 +251,7 @@ See also: `features.pair`, [`table polpair`](#table-polpair), `quant union`, `fe
 
 ## `table polpair`
 
-Same neutral mass in ESI+/ESI-.
+Same mass in ESI+/ESI-.
 
 ```
 mzlab-cli table polpair POS.mzfeat NEG.mzfeat [--set NAME=VALUE...] [--out PATH]

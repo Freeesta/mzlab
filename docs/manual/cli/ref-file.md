@@ -28,7 +28,7 @@ See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sampl
 
 ## `file info`
 
-Container, samples, items, channels.
+Container, samples, channels.
 
 ```
 mzlab-cli file info FILE... [--sample LIST] [--out PATH]
@@ -98,7 +98,7 @@ See also: [`file list`](#file-list), `sample list`.
 
 ## `file verify`
 
-Does an output equal its sources.
+Output equals its sources?.
 
 ```
 mzlab-cli file verify OUT.wiff --against SRC.wiff...
@@ -164,7 +164,7 @@ See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 
 ## `file sequence`
 
-Rows of a Thermo sequence file.
+Thermo sequence rows.
 
 ```
 mzlab-cli file sequence FILE.sld [--json] [--out PATH]

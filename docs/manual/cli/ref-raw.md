@@ -58,7 +58,7 @@ See also: `file index`, [`raw info`](#raw-info).
 
 ## `raw masscal`
 
-Lock mass check: ion m/z error.
+Lock mass m/z error.
 
 ```
 mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]
@@ -105,7 +105,7 @@ See also: `file method`, [`raw info`](#raw-info), `trace chrom`.
 
 ## `raw xic`
 
-Peak or trace at a mass and time.
+Peak or trace at mass, time.
 
 ```
 mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]
@@ -305,7 +305,7 @@ See also: `ion pattern`, [`raw xic`](#raw-xic), [`raw scan`](#raw-scan).
 
 ## `raw companions`
 
-Masses rising and falling with M.
+Masses moving with M.
 
 ```
 mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]
@@ -338,7 +338,7 @@ See also: `features.companions`, [`raw isotopes`](#raw-isotopes), [`raw scan`](#
 
 ## `raw profile`
 
-Time course and shape per series.
+Time course, shape per series.
 
 ```
 mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run] [--out PATH]
