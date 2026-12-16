@@ -72,19 +72,6 @@
     ],
     "seen": 1797420638
   },
-  "INT-NOISE-PROTECT": {
-    "branch": "codex/int-noise-protect",
-    "checkout": "c044988a6cf3489e89cefe77f685570e",
-    "created": 1797421425,
-    "expires": 1797450225,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-originale.js",
-      "tests/test_integra_originale.py"
-    ],
-    "seen": 1797421425
-  },
   "LIB-LICENCE-AUDIT2": {
     "branch": "claude/lib-licence-audit-2",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
