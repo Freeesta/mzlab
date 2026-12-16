@@ -30,6 +30,7 @@
   },
   "CODERABBIT-MINORS-TEXT": {
     "branch": "claude/minori-sito",
+    "checkout": "0e5bb04581a94bb6b0ab7c5d82b113ed",
     "created": 1797419224,
     "expires": 1797433624,
     "lease": 14400,
