@@ -110,20 +110,6 @@
     ],
     "seen": 1797428888
   },
-  "SPEC-LIST-SOURCES": {
-    "branch": "codex/spec-list-sources",
-    "checkout": "f7b474cefdc649489334dda5e04f9242",
-    "created": 1797441184,
-    "expires": 1797469984,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/dda.js",
-      "tests_e2e/e2e_hr_dda2.py",
-      "tests_e2e/e2e_spectrum_list_sources.py"
-    ],
-    "seen": 1797441184
-  },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
