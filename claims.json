@@ -156,6 +156,7 @@
   },
   "METHOD-CHECK-CLI": {
     "branch": "claude/method-check-cli",
+    "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
     "created": 1797381885,
     "expires": 1797392685,
     "lease": 10800,
