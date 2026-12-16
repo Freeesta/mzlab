@@ -356,3 +356,29 @@ fn a_lower_peak_always_has_its_mass_difference() {
 fn a_hydrate_with_a_middle_dot_is_still_a_formula() {
     assert!(route("{\"formula\":\"C2H6\u{b7}H2O\",\"peaks\":[]}").is_ok());
 }
+
+#[test]
+fn a_spent_request_budget_leaves_the_later_peaks_truncated() {
+    use mzlab_core::composition::annot::{annotate_within, Ion, Opts, Parity, Status};
+    let ion = Ion {
+        counts: parse_formula("C9H11NO2").unwrap(),
+        z: 1,
+        neutral: "C9H11NO2".into(),
+        adduct: "[M+H]+".into(),
+    };
+    let o = Opts {
+        tol: 5.0,
+        ppm: true,
+        dbe: (-0.5, 100.0),
+        parity: Parity::All,
+        limits: Vec::new(),
+        sn: 0.0,
+        minrel: 0.0,
+        max: 5,
+    };
+    let peaks = [(mz("C8H8NO"), 10.0), (mz("C7H7"), 5.0)];
+    let full = annotate_within(&ion, &peaks, &o, 100_000_000);
+    assert!(full.iter().all(|p| p.status == Status::Ok && !p.truncated));
+    let none = annotate_within(&ion, &peaks, &o, 0);
+    assert!(none.iter().all(|p| p.truncated && p.cands.is_empty()));
+}
