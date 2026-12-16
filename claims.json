@@ -90,20 +90,6 @@
     ],
     "seen": 1797380427
   },
-  "HEADER-STABLE-NUMBERS": {
-    "branch": "claude/header-stable-numbers",
-    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
-    "created": 1797381418,
-    "expires": 1797388618,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-base.css",
-      "mzlab/web/app-landing.css",
-      "tests_e2e/e2e_header_stable.py"
-    ],
-    "seen": 1797381418
-  },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
     "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
