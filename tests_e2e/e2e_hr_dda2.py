@@ -49,8 +49,11 @@ try:
             right_click("(()=>{const a=t.s1._a;const s=a.data[0].d;let j=0;s.mz.forEach((m,i)=>{if(Math.abs(m-305.0702)<0.003)j=i});const X=a.X(s.mz[j]);return {x:X-4,y:20,w:8,h:a.H-60}})()")
             pg.wait_for_timeout(200)
             t = pg.inner_text("#ctx"); print(t.replace("\n", " | ")[:300])
-            assert "Follow ion in MS2" in t, t
-            pg.click("#ctx >> text=Follow ion in MS2"); pg.wait_for_timeout(4000)
+            follow_ion = pg.locator("#ctx").get_by_text("Follow ion in MS2", exact=True)
+            if not follow_ion.is_visible():
+                pg.locator('#ctx [data-azione="menu.more"]').press("Enter", timeout=5000)
+            follow_ion.click(timeout=5000)
+            pg.wait_for_timeout(4000)
             v = pg.evaluate("(()=>{const t=" + TRIO + ";const x=E.panels.find(p=>p.id===t.s1.link),c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');return {type:x.type,follow:!!x.ddaFollow,ion:t.s2.ion,sid:t.s2.sid,tri:x._a.tri.map(q=>q.prec),y:[c.y,x.y,t.s1.y],h:[c.h,x.h],ms2tri:[c.ms2tri,x.ms2tri],prec:t.s2._scan&&t.s2._scan.prec,title:x.title}})()"); print(v)
             assert v["type"] == "xic" and v["follow"] and abs(v["ion"] - 305.0702) < 0.003 and v["sid"] is not None, v
             assert v["tri"] and all(abs(q - 305.0702) < 0.003 for q in v["tri"]), v                  # only the triangles of that ion
