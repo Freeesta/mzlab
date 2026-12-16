@@ -53,6 +53,7 @@
   },
   "UI-EXAMPLES-COMPACT": {
     "branch": "claude/examples-compact",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797431685,
     "expires": 1797446085,
     "lease": 14400,
