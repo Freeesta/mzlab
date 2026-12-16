@@ -116,6 +116,7 @@
   },
   "SIM-WIFF-ROW-ACTIONS": {
     "branch": "codex/sim-wiff-row-actions",
+    "checkout": "0582a7e0aa8540b98cacda30de8f6d59",
     "created": 1797430774,
     "expires": 1797459574,
     "lease": 28800,
