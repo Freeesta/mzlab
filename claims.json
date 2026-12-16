@@ -16,6 +16,7 @@
   },
   "LIB-DEFAULT-PICK": {
     "branch": "claude/lib-default-pick-followup",
+    "checkout": "af23f524677d49d7b3940562e7627392",
     "created": 1797393529,
     "expires": 1797422329,
     "lease": 28800,
