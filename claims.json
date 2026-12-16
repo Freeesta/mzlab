@@ -239,6 +239,24 @@
     ],
     "seen": 1797379820
   },
+  "UI-INFO-CONTACT": {
+    "branch": "codex/ui-info-contact",
+    "created": 1797380371,
+    "expires": 1797409171,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-cards.css",
+      "mzlab/web/app.css",
+      "mzlab/web/bug-report.js",
+      "mzlab/web/lang/en/help-header.js",
+      "mzlab/web/ricerca-aiuto.js",
+      "tests_e2e/e2e_bug_report.py",
+      "tests_e2e/e2e_header.py",
+      "tests_e2e/e2e_ricerca_aiuto.py"
+    ],
+    "seen": 1797380371
+  },
   "UI-LANDING-GREEN": {
     "branch": "codex/landing-green",
     "created": 1797380356,
