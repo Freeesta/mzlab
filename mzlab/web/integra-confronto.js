@@ -70,7 +70,7 @@ export async function apply(p) {
 function paint(p, g, X, Y, U, s, it) {
   const c = p._cmp; if (!c || c.id !== it.id || typeof INTBASE === "undefined") return;
   if (!c.line.length) return;
-  g.save(); g.strokeStyle = ecss("--ink"); g.globalAlpha = 0.8; g.lineWidth = 1.5; g.setLineDash([2, 4]); g.beginPath();
+  g.save(); g.strokeStyle = ecss("--ink"); g.globalAlpha = 0.8; g.lineWidth = 1.5; g.beginPath();
   c.line.forEach(([x, y], j) => (j ? g.lineTo(X(x), Y(U(s, y))) : g.moveTo(X(x), Y(U(s, y))))); g.stroke(); g.restore();
 }
 
