@@ -50,3 +50,24 @@ mzlab-cli lib find ...
 Output: JSON, schema `lib-find/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).
+
+## `lib manifest`
+
+Library list.
+
+```
+mzlab-cli lib manifest ...
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `......` | rest | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--against` | path | sources to compare |
+| `--out` | path | output file |
+
+Output: JSON, schema `lib-manifest/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable).

@@ -7,6 +7,7 @@ let out;
 try {
   const f = new Finder();
   for (const file of process.argv.slice(4)) f.addText(file, fs.readFileSync(file));
-  out = { s: f.find(fs.readFileSync(process.argv[3], "utf8")) };
+  const request = fs.readFileSync(process.argv[3], "utf8"), j = JSON.parse(request);
+  out = { s: j.manifest ? f.manifest(j.against || "") : f.find(request) };   // {"manifest": true, "against": "..."}: lib-manifest/1
 } catch (x) { out = { e: String(x) }; }
 process.stdout.write(JSON.stringify(out));

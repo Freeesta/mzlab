@@ -95,6 +95,7 @@ const JSON_DEFAULT: &[&str] = &[
     "flow record",
     "lib default",
     "lib find",
+    "lib manifest",
     "msn lib add",
     "msn lib build",
     "msn lib search",
