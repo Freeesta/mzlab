@@ -160,6 +160,28 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not 
 
 See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
 
+## `file sequence`
+
+Rows of a Thermo sequence file.
+
+```
+mzlab-cli file sequence FILE.sld [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.sld` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `sequence/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
+
+See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
+
 ## `file channels`
 
 Channels JSON.

@@ -65,6 +65,7 @@ embed!(
     "features-report-1.json",
     "file_info-1.json",
     "file_method-1.json",
+    "sequence-1.json",
     "filtri-1.json",
     "flowcheck-1.json",
     "flowcommand-1.json",

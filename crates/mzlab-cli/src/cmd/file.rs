@@ -42,6 +42,9 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
+    Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--json] [--out PATH]   rows of a Thermo sequence file", crate::sequence_cmd::run)
+        .schema("sequence/1")
+        .exits(&[0, 2, 4]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON", crate::channels_cmd::run).schema("channels/1"),
     Entry::new("file pair", "mzlab-cli file pair FILE... [--json]   SCIEX companion file", crate::pair_cmd::run).exits(&[0, 1, 2]),
     Entry::new("file validate", "mzlab-cli file validate FILE.mzML... [--json]   mzML validity check", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),

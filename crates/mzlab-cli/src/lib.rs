@@ -259,6 +259,7 @@ mod sample_label;
 mod sample_select;
 mod samples_check;
 mod samples_cmd;
+mod sequence_cmd;
 mod samples_import;
 mod samples_pair;
 mod samples_table;

@@ -75,6 +75,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mcp",
     "ion formula",
     "file method",
+    "file sequence",
     "table polpair",
     "table diff",
     "campaign decide",
