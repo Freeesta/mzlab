@@ -22,12 +22,18 @@ try:
                 pg.set_viewport_size({"width": w, "height": h})
                 pg.evaluate("""async ([i, o]) => { await Promise.all([loadScript('m:banco-file.js'), loadScript('m:metodo-origine.js')]); let d = document.getElementById('t-origin'); if (!d) { d = document.createElement('div'); d.id = 't-origin'; d.className = 'hri-body'; d.style.cssText = 'position:fixed;top:60px;left:10px;width:300px;background:#fff;z-index:99999'; document.body.appendChild(d); } d.innerHTML = BFIL.fileHtml(i, o); }""", [INFO, ORIGIN])
                 sp = pg.locator("#t-origin .mo-path")
-                assert sp.count() == 1 and "…" in sp.inner_text() and sp.get_attribute("title") == LONG, sp.inner_text()
-                assert pg.evaluate("(() => { const e = document.querySelector('#t-origin .mo-path'); return e.getBoundingClientRect().height < 40; })()")
-                assert pg.evaluate("document.getElementById('t-origin').scrollWidth <= document.getElementById('t-origin').clientWidth + 1")
+                assert sp.count() == 1, "one path"
+                assert "…" in sp.inner_text() and sp.get_attribute("title") == LONG, (sp.inner_text(), sp.get_attribute("title"))
+                assert pg.evaluate("(() => { const e = document.querySelector('#t-origin .mo-path'); return e.getBoundingClientRect().height < 40; })()"), "path on at most two lines"
+                assert pg.evaluate("document.getElementById('t-origin').scrollWidth <= document.getElementById('t-origin').clientWidth + 1"), "no horizontal overflow"
                 pg.focus("#t-origin .mo-path"); assert pg.evaluate("document.activeElement.classList.contains('mo-path')"), "the path takes keyboard focus"
-                assert pg.evaluate("document.querySelector('#t-origin [data-mcopy]').getBoundingClientRect().height >= 20")
+                assert pg.evaluate("document.querySelector('#t-origin [data-mcopy]').getBoundingClientRect().height >= 20"), "copy button is big enough"
             step(f"info tab, long path cut with tooltip ({name})", case)
+        def copy():
+            pg.evaluate("() => { window.clipboardCopy = async p => { window.__copied = p['text/plain']; }; }")
+            pg.click("#t-origin [data-mcopy]"); pg.wait_for_function("window.__copied !== undefined")
+            assert pg.evaluate("window.__copied") == LONG
+        step("the copy button puts the full path on the clipboard", copy)
         def none():
             pg.evaluate("async ([i]) => { document.getElementById('t-origin').innerHTML = BFIL.fileHtml(i, {}); }", [INFO])
             assert pg.locator("#t-origin .mo-path").count() == 0 and "Original location" not in pg.inner_text("#t-origin")
@@ -37,11 +43,6 @@ try:
             assert pg.evaluate("() => METODO_ORIGIN.items({}).length") == 0
             assert pg.evaluate("() => METODO_ORIGIN.items({acquired: '2026-01-02T03:04:05'})[0][1]") == "2026-01-02 03:04:05"
         step("Method window rows: acquired and original location, none for an empty origin", head)
-        def copy():
-            pg.evaluate("() => { window.clipboardCopy = async p => { window.__copied = p['text/plain']; }; }")
-            pg.click("#t-origin [data-mcopy]"); pg.wait_for_function("window.__copied !== undefined")
-            assert pg.evaluate("window.__copied") == LONG
-        step("the copy button puts the full path on the clipboard", copy)
         assert not [e for e in r.errs if e[0] != "console.warning"], r.errs[:5]
     r.close()
 except Exception as e:

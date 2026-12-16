@@ -46,7 +46,7 @@ export function fileHtml(j, origin = null) {
   const sw = list(j.software, s => (PLACEHOLDER.test(s) ? `<span class="fi-ph" title="${esc(t("bn.f.placeholder"))}">${esc(s)}</span>` : esc(s)));
   const types = (j.filters || []).map((/** @type {any} */ g) => `<li><span class="fi-tn">${String(g.key).split(/\s+/).map(w => `<span class="fi-w">${esc(w)}</span>`).join(" ")}</span><span class="fi-c">${esc(g.n)}</span>`
     + `<span class="fi-rt">${esc(t("bn.f.rtType", { a: fix(g.rt0, 2), b: fix(g.rt1, 2) }))}</span></li>`).join("");
-  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...METODO_ORIGIN.items(origin, "path"), [t("bn.f.rtRange"), range(j.rt)], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
+  return section(t("side.file"), [[t("lib.col.name"), esc(j.file)], [t("bn.f.date"), esc(j.start || t("bn.f.noDate"))], ...(origin ? METODO_ORIGIN.items(origin, "path") : []), [t("bn.f.rtRange"), range(j.rt)], [t("bn.f.mzRange"), mz], [t("lib.all.scans"), scans]])
     + section(t("bn.f.instrument"), [[t("bn.f.model"), esc(cap(j.instrument || ""))], [t("bn.f.serial"), esc(j.serial || "")], [t("bn.f.analyzers"), list(j.analyzers, s => esc(cap(s)))], [t("bn.f.components"), list(j.components, s => esc(cap(s)))]])
     + section(t("bn.f.software"), [["Software", sw], [t("bn.f.source"), list(j.source_files, esc)], [t("bn.f.conversion"), list(j.conversion, esc)]])
     + (types ? `<h2>${esc(t("bn.f.byType"))}</h2><ul class="fi-types">${types}</ul>` : "");

@@ -5,7 +5,7 @@
 
 const T = (/** @type {string} */ k) => I18N.t(k);
 const cut = (/** @type {string} */ p) => (p.length > 44 ? `${p.slice(0, 18)}…${p.slice(-24)}` : p);
-const pathCell = (/** @type {string} */ p) => `<span class="mo-path" tabindex="0" title="${EH(p)}">${EH(cut(p))}</span> <button type="button" class="bt" data-mcopy="${EH(p)}" aria-label="${EH(T("method.doc.path.copy"))}" title="${EH(T("method.doc.path.copy"))}">${EH(T("method.doc.copy"))}</button>`;
+const pathCell = (/** @type {string} */ p) => `<span class="mo-path" tabindex="0" title="${EH(p)}">${EH(cut(p))}</span> <button type="button" class="bt" style="min-width:24px;min-height:24px" data-mcopy="${EH(p)}" aria-label="${EH(T("method.doc.path.copy"))}" title="${EH(T("method.doc.path.copy"))}">${EH(T("method.doc.copy"))}</button>`;
 const whenText = (/** @type {any} */ a) => (typeof a === "string" && a ? a.replace("T", " ") : "");
 
 /** [label, html] rows of an origin; `only` = "path" leaves the date out (the info tab has its own). @param {any} o @param {string} [only] @returns {[string, string][]} */
