@@ -73,6 +73,18 @@
     ],
     "seen": 1797402058
   },
+  "MS2-ANNOT-REQUEST-CAP": {
+    "branch": "claude/ms2-annot-request-cap",
+    "created": 1797402355,
+    "expires": 1797416755,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/tests/ms2annot_core.rs",
+      "crates/mzlab-core/src/composition/annot.rs"
+    ],
+    "seen": 1797402355
+  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
