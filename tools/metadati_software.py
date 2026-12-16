@@ -39,11 +39,21 @@ def source():
         "license": _cff(cff, "license"),
         "repo": _cff(cff, "repository-code"),
         "url": _cff(cff, "url"),
-        "family": re.search(r"family-names:\s*(.+)", cff).group(1).strip(),
-        "given": re.search(r"given-names:\s*(.+)", cff).group(1).strip(),
-        "orcid": re.search(r"orcid:\s*\"(.+?)\"", cff).group(1),
+        "authors": authors(cff),
         "keywords": re.findall(r"  - (.+)", kw),
     }
+
+
+def authors(cff):
+    """The `authors:` entries of CITATION.cff in order: family, given and the ORCID when there is one."""
+    block = re.search(r"^authors:\n((?:  .+\n)+)", cff, re.M).group(1)
+    out = []
+    for item in re.split(r"(?m)^  - ", block)[1:]:
+        orcid = re.search(r"orcid:\s*\"(.+?)\"", item)
+        out.append({"family": re.search(r"family-names:\s*(.+)", item).group(1).strip(),
+                    "given": re.search(r"given-names:\s*(.+)", item).group(1).strip(),
+                    "orcid": orcid.group(1) if orcid else None})
+    return out
 
 
 def codemeta(s):
@@ -61,7 +71,8 @@ def codemeta(s):
         "operatingSystem": SYSTEMS,
         "applicationCategory": "Mass spectrometry",
         "keywords": s["keywords"],
-        "author": [{"@type": "Person", "@id": s["orcid"], "givenName": s["given"], "familyName": s["family"]}],
+        "author": [{"@type": "Person", **({"@id": a["orcid"]} if a["orcid"] else {}), "givenName": a["given"], "familyName": a["family"]}
+                   for a in s["authors"]],
     }
 
 
@@ -78,7 +89,8 @@ def biotools(s):
         "documentation": [{"url": s["url"] + "docs/", "type": ["User manual"]}],
         "function": [{"operation": [{"uri": "http://edamontology.org/operation_3214", "term": "Spectral analysis"}],
                       "input": [{"data": {"uri": "http://edamontology.org/data_2536", "term": "Mass spectrum"}, "format": FORMATS}]}],
-        "credit": [{"name": f"{s['given']} {s['family']}", "orcidid": s["orcid"], "typeEntity": "Person", "typeRole": ["Developer"]}],
+        "credit": [{"name": f"{a['given']} {a['family']}", **({"orcidid": a["orcid"]} if a["orcid"] else {}), "typeEntity": "Person",
+                    "typeRole": ["Developer"] if i == 0 else ["Contributor"]} for i, a in enumerate(s["authors"])],
         "publication": [{"doi": s["doi"], "type": ["Primary"]}],
         "topic": [{"uri": "http://edamontology.org/topic_3172", "term": "Metabolomics"}],
     }
