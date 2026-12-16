@@ -31,18 +31,54 @@ fn name_finds_both_libraries_and_warns_about_the_duplicate() {
 
 #[test]
 fn skeleton_and_mz_and_formula() {
-    assert_eq!(run(r#"{"value":"AAAAAAAAAAAAAA"}"#).get("hits").unwrap().arr().len(), 2);
-    assert_eq!(run(r#"{"value":"AAAAAAAAAAAAAA-BBBBBBBBBB-N"}"#).get("hits").unwrap().arr().len(), 1);
-    assert_eq!(run(r#"{"value":"310.2","ppm":5}"#).get("hits").unwrap().arr().len(), 1);
-    assert_eq!(run(r#"{"value":"C12H8O"}"#).get("hits").unwrap().arr().len(), 1);
-    assert!(run(r#"{"value":"nothing here"}"#).get("duplicates").unwrap().arr().is_empty());
+    assert_eq!(
+        run(r#"{"value":"AAAAAAAAAAAAAA"}"#)
+            .get("hits")
+            .unwrap()
+            .arr()
+            .len(),
+        2
+    );
+    assert_eq!(
+        run(r#"{"value":"AAAAAAAAAAAAAA-BBBBBBBBBB-N"}"#)
+            .get("hits")
+            .unwrap()
+            .arr()
+            .len(),
+        1
+    );
+    assert_eq!(
+        run(r#"{"value":"310.2","ppm":5}"#)
+            .get("hits")
+            .unwrap()
+            .arr()
+            .len(),
+        1
+    );
+    assert_eq!(
+        run(r#"{"value":"C12H8O"}"#)
+            .get("hits")
+            .unwrap()
+            .arr()
+            .len(),
+        1
+    );
+    assert!(run(r#"{"value":"nothing here"}"#)
+        .get("duplicates")
+        .unwrap()
+        .arr()
+        .is_empty());
 }
 
 #[test]
 fn errors_are_keys() {
     let libs: [Named; 1] = [("a.mgf", A.as_bytes())];
-    assert!(find_json(r#"{"value":""}"#, &libs).unwrap_err().contains("err.lib.find.value"));
-    assert!(find_json(r#"{"value":"x","by":"colour"}"#, &libs).unwrap_err().contains("err.lib.find.by"));
+    assert!(find_json(r#"{"value":""}"#, &libs)
+        .unwrap_err()
+        .contains("err.lib.find.value"));
+    assert!(find_json(r#"{"value":"x","by":"colour"}"#, &libs)
+        .unwrap_err()
+        .contains("err.lib.find.by"));
 }
 
 #[test]
@@ -53,6 +89,10 @@ fn an_mzlib_read_through_a_source_gives_the_same_document() {
     let lib = Library::open(bytes, 1 << 20).unwrap();
     let params = vec![("value".to_string(), Value::Str("fictacin".into()))];
     let a = find_catalogs(&params, &[Catalog::from_lib("a.mzlib", &lib).unwrap()]).unwrap();
-    let b = find_catalogs(&params, &[Catalog::from_named(("a.mgf", A.as_bytes())).unwrap()]).unwrap();
+    let b = find_catalogs(
+        &params,
+        &[Catalog::from_named(("a.mgf", A.as_bytes())).unwrap()],
+    )
+    .unwrap();
     assert_eq!(a.replace("a.mzlib", "a.mgf"), b);
 }

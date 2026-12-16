@@ -17,7 +17,8 @@ pub fn guess(value: &str) -> &'static str {
     let b: Vec<&str> = v.split('-').collect();
     let ik = (b.len() == 1 || (b.len() == 3 && b[1].len() == 10 && b[2].len() == 1))
         && b[0].len() == 14
-        && v.bytes().all(|c| c == b'-' || c.is_ascii_uppercase() || c.is_ascii_digit());
+        && v.bytes()
+            .all(|c| c == b'-' || c.is_ascii_uppercase() || c.is_ascii_digit());
     if v.parse::<f64>().is_ok() {
         "mz"
     } else if ik {
@@ -34,7 +35,8 @@ fn is_formula(v: &str) -> bool {
     !s.is_empty()
         && s[0].is_ascii_uppercase()
         && s.iter().any(u8::is_ascii_digit)
-        && s.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'(' | b')'))
+        && s.iter()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'-' | b'(' | b')'))
 }
 
 fn skeleton(ik: &str) -> String {
@@ -52,7 +54,9 @@ fn keeps(by: &str, value: &str, exact: bool, ppm: f64, s: &Entry) -> Result<bool
         "inchikey" if low.len() == 14 => skeleton(&s.meta.inchikey) == value.to_ascii_uppercase(),
         "inchikey" => s.meta.inchikey.to_lowercase() == low,
         "mz" => {
-            let mz: f64 = value.parse().map_err(|_| Error::new("err.lib.find.value"))?;
+            let mz: f64 = value
+                .parse()
+                .map_err(|_| Error::new("err.lib.find.value"))?;
             (s.prec - mz).abs() <= mz * ppm * 1e-6
         }
         _ => return Err(Error::new("err.lib.find.by")),
@@ -80,9 +84,17 @@ impl Catalog {
         let entries = library_spectra(file)?
             .into_iter()
             .enumerate()
-            .map(|(k, s)| Entry { k, prec: s.prec, pol: s.pol, meta: s.meta })
+            .map(|(k, s)| Entry {
+                k,
+                prec: s.prec,
+                pol: s.pol,
+                meta: s.meta,
+            })
             .collect();
-        Ok(Catalog { name: file.0.to_string(), entries })
+        Ok(Catalog {
+            name: file.0.to_string(),
+            entries,
+        })
     }
 
     /// An `.mzlib` read through a `Source` (the site reads the OPFS file in pieces, never whole). Decoys are not entries.
@@ -94,15 +106,26 @@ impl Catalog {
                 continue;
             }
             let rec = lib.rec(i)?;
-            entries.push(Entry { k: entries.len(), prec: rec.prec, pol: rec.pol, meta });
+            entries.push(Entry {
+                k: entries.len(),
+                prec: rec.prec,
+                pol: rec.pol,
+                meta,
+            });
         }
-        Ok(Catalog { name: name.to_string(), entries })
+        Ok(Catalog {
+            name: name.to_string(),
+            entries,
+        })
     }
 }
 
 /// The `lib-find/1` document for a request (`by`, `value`, `exact`, `ppm`, `top_n`) over the libraries, in the order given.
 pub fn find_text(params: &[(String, Value)], libs: &[Named]) -> Result<String> {
-    let cats = libs.iter().map(|l| Catalog::from_named(*l)).collect::<Result<Vec<_>>>()?;
+    let cats = libs
+        .iter()
+        .map(|l| Catalog::from_named(*l))
+        .collect::<Result<Vec<_>>>()?;
     find_catalogs(params, &cats)
 }
 
@@ -133,20 +156,40 @@ pub fn find_catalogs(params: &[(String, Value)], libs: &[Catalog]) -> Result<Str
         counts.push(kept);
     }
     let mut o = Out::default();
-    o.raw("{\"schema\":\"lib-find/1\",\"by\":").str(by).raw(",\"value\":").str(value).raw(",\"libraries\":[");
+    o.raw("{\"schema\":\"lib-find/1\",\"by\":")
+        .str(by)
+        .raw(",\"value\":")
+        .str(value)
+        .raw(",\"libraries\":[");
     for (i, (lib, kept)) in libs.iter().zip(&counts).enumerate() {
-        o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(&lib.name);
-        o.raw(&format!(",\"entries\":{},\"matches\":{kept}}}", lib.entries.len()));
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(&lib.name);
+        o.raw(&format!(
+            ",\"entries\":{},\"matches\":{kept}}}",
+            lib.entries.len()
+        ));
     }
     o.raw("],\"hits\":[");
     for (i, (l, e)) in hits.iter().enumerate() {
         let m = &e.meta;
-        o.raw(if i > 0 { "," } else { "" }).raw("{\"library\":").str(&libs[*l].name);
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"library\":")
+            .str(&libs[*l].name);
         o.raw(&format!(",\"index\":{}", e.k));
-        for (key, v) in [("accession", &m.accession), ("name", &m.name), ("formula", &m.formula), ("inchikey", &m.inchikey), ("adduct", &m.adduct), ("license", &m.license)] {
+        for (key, v) in [
+            ("accession", &m.accession),
+            ("name", &m.name),
+            ("formula", &m.formula),
+            ("inchikey", &m.inchikey),
+            ("adduct", &m.adduct),
+            ("license", &m.license),
+        ] {
             o.raw(",\"").raw(key).raw("\":").str(v);
         }
-        o.raw(",\"precursor_mz\":").num(e.prec).raw(&format!(",\"polarity\":{}}}", e.pol));
+        o.raw(",\"precursor_mz\":")
+            .num(e.prec)
+            .raw(&format!(",\"polarity\":{}}}", e.pol));
     }
     o.raw("],\"duplicates\":[");
     let mut seen: Vec<(String, String, i8)> = Vec::new();
@@ -159,14 +202,20 @@ pub fn find_catalogs(params: &[(String, Value)], libs: &[Catalog]) -> Result<Str
         seen.push(key.clone());
         let mut in_libs: Vec<usize> = Vec::new();
         for (l, x) in &hits {
-            if (skeleton(&x.meta.inchikey), &x.meta.adduct, x.pol) == (key.0.clone(), &key.1, key.2) && !in_libs.contains(l) {
+            if (skeleton(&x.meta.inchikey), &x.meta.adduct, x.pol) == (key.0.clone(), &key.1, key.2)
+                && !in_libs.contains(l)
+            {
                 in_libs.push(*l);
             }
         }
         if in_libs.len() < 2 {
             continue;
         }
-        o.raw(if first { "" } else { "," }).raw("{\"inchikey\":").str(&key.0).raw(",\"adduct\":").str(&key.1);
+        o.raw(if first { "" } else { "," })
+            .raw("{\"inchikey\":")
+            .str(&key.0)
+            .raw(",\"adduct\":")
+            .str(&key.1);
         o.raw(&format!(",\"polarity\":{},\"libraries\":[", key.2));
         for (j, l) in in_libs.iter().enumerate() {
             o.raw(if j > 0 { "," } else { "" }).str(&libs[*l].name);

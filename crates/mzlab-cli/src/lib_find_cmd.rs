@@ -46,14 +46,28 @@ pub fn run(args: Vec<String>) -> Outcome {
     for f in paths {
         match std::fs::read(f) {
             Ok(b) => files.push((f.clone(), b)),
-            Err(_) => return Outcome::fail_error(&Error::new("err.cli.file").with("path", f.as_str())),
+            Err(_) => {
+                return Outcome::fail_error(&Error::new("err.cli.file").with("path", f.as_str()))
+            }
         }
     }
-    let named: Vec<(&str, &[u8])> = files.iter().map(|(n, b)| (n.as_str(), b.as_slice())).collect();
+    let named: Vec<(&str, &[u8])> = files
+        .iter()
+        .map(|(n, b)| (n.as_str(), b.as_slice()))
+        .collect();
     let mut params = vec![
-        ("value".to_string(), mzlab_core::json::Value::Str(value.clone())),
-        ("by".to_string(), mzlab_core::json::Value::Str(p.get("--by").unwrap_or("auto").to_string())),
-        ("exact".to_string(), mzlab_core::json::Value::Bool(p.flag("--exact"))),
+        (
+            "value".to_string(),
+            mzlab_core::json::Value::Str(value.clone()),
+        ),
+        (
+            "by".to_string(),
+            mzlab_core::json::Value::Str(p.get("--by").unwrap_or("auto").to_string()),
+        ),
+        (
+            "exact".to_string(),
+            mzlab_core::json::Value::Bool(p.flag("--exact")),
+        ),
     ];
     for (k, v) in [("ppm", nums.0), ("top_n", nums.1)] {
         if let Some(v) = v {

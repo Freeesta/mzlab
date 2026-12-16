@@ -9,10 +9,10 @@ pub mod contrib;
 pub mod decoy;
 pub mod error;
 mod fast_ln;
-pub mod flash;
-mod flash_resolve;
 #[cfg(feature = "flow")]
 pub mod find;
+pub mod flash;
+mod flash_resolve;
 #[cfg(feature = "flow")]
 pub mod flowmatch;
 pub mod format;

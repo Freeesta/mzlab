@@ -26,8 +26,11 @@ fn finds_in_both_libraries_and_the_answer_is_the_engine_text() {
     assert_eq!(v.get("hits").unwrap().arr().len(), 2);
     assert_eq!(v.get("duplicates").unwrap().arr().len(), 1);
     // the engine called directly gives the same bytes (the site and the app call it too)
-    let params = mzlab_lib::flowmatch::params_of_json(r#"{"value":"fictacin","by":"auto","exact":false}"#).unwrap();
-    let direct = mzlab_lib::find::find_text(&params, &[(&a, A.as_bytes()), (&b, B.as_bytes())]).unwrap();
+    let params =
+        mzlab_lib::flowmatch::params_of_json(r#"{"value":"fictacin","by":"auto","exact":false}"#)
+            .unwrap();
+    let direct =
+        mzlab_lib::find::find_text(&params, &[(&a, A.as_bytes()), (&b, B.as_bytes())]).unwrap();
     assert_eq!(text.trim_end(), direct);
     let _ = std::fs::remove_dir_all(d);
 }

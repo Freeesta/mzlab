@@ -19,7 +19,11 @@ fn wasm(request: &Path, libs: &[&str]) -> Option<serde_json::Value> {
         .args(libs)
         .output()
         .expect("node runs");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     Some(serde_json::from_slice(&out.stdout).unwrap())
 }
 
@@ -29,7 +33,10 @@ fn library_find_is_the_same_in_the_app_and_the_wasm_as_in_the_native_rule() {
     let (a, b) = (dir.path().join("a.mgf"), dir.path().join("b.mgf"));
     std::fs::write(&a, A).unwrap();
     std::fs::write(&b, B).unwrap();
-    let (a, b) = (a.to_string_lossy().into_owned(), b.to_string_lossy().into_owned());
+    let (a, b) = (
+        a.to_string_lossy().into_owned(),
+        b.to_string_lossy().into_owned(),
+    );
     let st = State::new();
     // a name in both libraries (duplicate), a skeleton, an m/z, a formula and a miss
     for request in [
@@ -40,8 +47,16 @@ fn library_find_is_the_same_in_the_app_and_the_wasm_as_in_the_native_rule() {
         r#"{"value":"nothing"}"#,
     ] {
         let params = mzlab_lib::flowmatch::params_of_json(request).unwrap();
-        let want = mzlab_lib::find::find_text(&params, &[(&a, A.as_bytes()), (&b, B.as_bytes())]).unwrap();
-        let app = match st.rpc("libfind", &json!({"request": request, "paths": [a, b]}), &[]).unwrap() {
+        let want =
+            mzlab_lib::find::find_text(&params, &[(&a, A.as_bytes()), (&b, B.as_bytes())]).unwrap();
+        let app = match st
+            .rpc(
+                "libfind",
+                &json!({"request": request, "paths": [a, b]}),
+                &[],
+            )
+            .unwrap()
+        {
             Answer::Text(t) => t,
             Answer::Bytes(_) => panic!("bytes"),
         };
@@ -49,7 +64,11 @@ fn library_find_is_the_same_in_the_app_and_the_wasm_as_in_the_native_rule() {
         let file = dir.path().join("request.json");
         std::fs::write(&file, request).unwrap();
         if let Some(w) = wasm(&file, &[&a, &b]) {
-            assert_eq!(w["s"].as_str(), Some(want.as_str()), "wasm, request {request}: {w}");
+            assert_eq!(
+                w["s"].as_str(),
+                Some(want.as_str()),
+                "wasm, request {request}: {w}"
+            );
         }
     }
 }

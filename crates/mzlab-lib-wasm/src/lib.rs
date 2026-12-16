@@ -72,13 +72,19 @@ pub fn flow_lookup(
 
 /// `spectrum-compare/1` (`mzlab_lib::speccmp`, also `mzlab-cli spectrum compare`): the cosine of two `rebin=nominal` route answers; errors as `{"error_key", "params"}`.
 #[wasm_bindgen]
-pub fn spectrum_compare(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+pub fn spectrum_compare(
+    params_json: &str,
+    sides_json: &str,
+) -> std::result::Result<String, JsValue> {
     mzlab_lib::speccmp::compare_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
 /// `residual/1` (`mzlab_lib::specresid`, also `mzlab-cli spectrum residual` and the app's `specresidual` op): A minus the scaled B, the sides of `spectrum_compare`.
 #[wasm_bindgen]
-pub fn spectrum_residual(params_json: &str, sides_json: &str) -> std::result::Result<String, JsValue> {
+pub fn spectrum_residual(
+    params_json: &str,
+    sides_json: &str,
+) -> std::result::Result<String, JsValue> {
     mzlab_lib::specresid::residual_json(params_json, sides_json).map_err(|e| JsValue::from_str(&e))
 }
 
@@ -105,7 +111,8 @@ pub fn spectrum_export_options(analyzers_json: &str) -> std::result::Result<Stri
 /// The error is the JSON `{"error_key", "params"}` text.
 #[wasm_bindgen]
 pub fn lib_pick(catalog_json: &str, counts_json: &str) -> std::result::Result<String, JsValue> {
-    mzlab_lib::pick::pick_json(catalog_json, counts_json).map_err(|e| JsValue::from_str(&e.to_json()))
+    mzlab_lib::pick::pick_json(catalog_json, counts_json)
+        .map_err(|e| JsValue::from_str(&e.to_json()))
 }
 
 /// Total bytes of block cache for all the open libraries: 64 MB, 32 MB on iPad and phones (the one place is `mzlab_lib::read`).
@@ -267,7 +274,8 @@ impl Importer {
     #[wasm_bindgen(js_name = setChrom)]
     pub fn set_chrom(&mut self, chrom: &str) -> std::result::Result<(), JsValue> {
         let mut g = self.builder.borrow_mut();
-        g.as_mut().map_or(Ok(()), |b| b.set_chrom(chrom).map_err(js_err))
+        g.as_mut()
+            .map_or(Ok(()), |b| b.set_chrom(chrom).map_err(js_err))
     }
 
     /// Feeds the next bytes of the file.
@@ -426,7 +434,9 @@ impl Lib {
         min_shared: u32,
     ) -> std::result::Result<String, JsValue> {
         let Some(q) = Query::new(prec, pol as i8, mz, it) else {
-            return Ok(json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string());
+            return Ok(
+                json!({"results": [], "massOnly": 0, "query": {"mz": [], "it": []}}).to_string(),
+            );
         };
         let hits = identity(
             &self.inner,
@@ -439,7 +449,9 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits.iter().partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
+        let (kept, mass_only): (Vec<&Hit>, Vec<&Hit>) = hits
+            .iter()
+            .partition(|h| h.pairs.len() >= min_shared.min(1) as usize);
         Ok(json!({"results": kept.iter().map(|h| hit_json(&self.inner, h)).collect::<Vec<_>>(), "massOnly": mass_only.len(), "query": {"mz": q.spec.mz, "it": q.spec.it}}).to_string())
     }
 
@@ -471,7 +483,12 @@ impl Lib {
             },
         )
         .map_err(js_err)?;
-        let light = |h: &Hit| merge(meta_json(&self.inner, h.index), json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}));
+        let light = |h: &Hit| {
+            merge(
+                meta_json(&self.inner, h.index),
+                json!({"ent": h.entropy, "cos": h.cosine, "shared": h.shared, "dprec": h.dprec, "prec": h.prec, "nlib": h.spec.mz.len()}),
+            )
+        };
         let key = |h: &Hit| {
             let m = self.inner.meta(h.index).unwrap_or_default();
             identity_key::key(&m.inchikey, &m.name)
@@ -480,7 +497,12 @@ impl Lib {
             None => "null".into(),
             Some(h) => {
                 let k = key(h);
-                let alt = hits.iter().skip(1).find(|x| !identity_key::same(&k, &key(x))).map(&light).unwrap_or(Value::Null);
+                let alt = hits
+                    .iter()
+                    .skip(1)
+                    .find(|x| !identity_key::same(&k, &key(x)))
+                    .map(&light)
+                    .unwrap_or(Value::Null);
                 // Name or connectivity agreement is not transitive across libraries.
                 // Keep the search window until the worker knows the global winner.
                 let rivals = hits.iter().skip(1).map(&light).collect::<Vec<_>>();
