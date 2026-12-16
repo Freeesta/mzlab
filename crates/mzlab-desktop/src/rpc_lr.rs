@@ -222,6 +222,7 @@ impl State {
             "lr_read" => text(mzlab_core::textread::route(s("body"))?),
             "lr_ricerca" => text(mzlab_core::search::match_number(s("body"))?),
             "lr_cmd_fuzzy" => text(mzlab_core::cmdfuzzy::route(s("body"))?),
+            "lr_cascade_figure" => text(mzlab_core::mapcascade::figure_json::from_answer(s("body"))?),
             "lr_search" => text(mzlab_core::search_box::route(s("body"))?),
             "lr_reflist" => text(mzlab_core::reflist::route(s("body"))?),
             "lr_reflist_match" => text(mzlab_core::reflist::lookup::route(s("body"))?),

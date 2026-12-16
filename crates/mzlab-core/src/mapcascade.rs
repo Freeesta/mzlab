@@ -4,6 +4,8 @@
 
 #[cfg(feature = "cascade-figure")]
 pub mod figure;
+#[cfg(feature = "cascade-figure")]
+pub mod figure_json;
 
 /// One chosen column: its index, the height of its highest row and that row.
 #[derive(Debug, Clone, Copy, PartialEq)]
