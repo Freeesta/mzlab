@@ -149,19 +149,6 @@
     ],
     "seen": 1797388052
   },
-  "UI-ACTION-GLYPHS": {
-    "branch": "codex/action-glyphs",
-    "checkout": "5fab6fa2fb454b0b852f4295f077dc9c",
-    "created": 1797392517,
-    "expires": 1797421317,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/azioni-icone.js",
-      "tests/test_azioni.py"
-    ],
-    "seen": 1797392517
-  },
   "UI-LANDING-CI": {
     "branch": "codex/landing-ci",
     "checkout": "fba16fd60ac0451da5e9953a066ab781",
