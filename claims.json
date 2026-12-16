@@ -226,6 +226,7 @@
   },
   "UI-PANEL-HOVER-FIX": {
     "branch": "codex/panel-hover-fix",
+    "checkout": "56641f7ca8cb448986718af19baeca2f",
     "created": 1797394379,
     "expires": 1797423179,
     "lease": 28800,
