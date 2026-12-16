@@ -159,7 +159,7 @@ try:
             assert pg.get_attribute("#idn-res", "aria-busy") == "false" and len(pg.evaluate("window.__ms")) == 2
             for k in (1, 0): pg.click("#idn-mute button.lnk"); wait_for_js(pg, "document.querySelectorAll('#idn-mute button.lnk').length === %d && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'" % k)
             pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
-            pg.evaluate("LIB.call = window.__lc")                    # one wrapper at a time: the next step records again
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")                    # one wrapper at a time: the next step records again
         step("two quick mutes with a slow first answer: the result of the latest peak list stays", order)
         def pending():
             # a scan picked while a search runs is searched by itself when that search ends
@@ -170,7 +170,7 @@ try:
             pg.wait_for_function("window.__ms.length >= 2", timeout=20000)
             assert pg.evaluate("window.__ms[1].rt") == 6.5, pg.evaluate("window.__ms")
             pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
-            pg.evaluate("LIB.call = window.__lc")
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")
         step("a scan picked while a search is busy is searched when that search ends", pending)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
