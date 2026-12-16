@@ -1,4 +1,16 @@
 {
+  "INT-ORIGINAL-EXCLUSION-GUARD": {
+    "branch": "codex/int-original-exclusion-guard",
+    "created": 1797435589,
+    "expires": 1797464389,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-tutti.js",
+      "tests/test_integra_originale.py"
+    ],
+    "seen": 1797435589
+  },
   "LIB-MANIFEST": {
     "branch": "claude/lib-config",
     "checkout": "ec27caeea41d4458824fe13033fbb468",
