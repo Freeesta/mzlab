@@ -65,7 +65,7 @@ try:
         assert item("spec.copy").is_visible() and item("spec.xic").get_attribute("data-key") == "X"
         pg.keyboard.press("ArrowLeft")
         enter("menu.ms2Losses")
-        assert item("spec.measure").inner_text().startswith("Measure from m/z ")
+        assert " ".join(item("spec.measure").inner_text().split()).startswith("Measure from m/z ")
         item("spec.measure").focus()
         pg.keyboard.press("Enter")
         wait_for_js(pg, "_product.meas?.ref === _product._a.data[0].d.mz[0]")
