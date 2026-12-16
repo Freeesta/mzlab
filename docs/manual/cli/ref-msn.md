@@ -167,7 +167,7 @@ mzlab-cli msn lib search ...
 | `--ppm` | string | ppm |
 | `--tol` | string | 10ppm or 0.2da |
 | `--min-evidence` | string | least evidence |
-| `--top` | string | bins kept by net, 0 = all |
+| `--top` | string | bins kept by net, 0 all |
 | `--delta` | string | analogues up to N Da |
 | `--out` | path | output file |
 

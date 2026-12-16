@@ -156,7 +156,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--gap` | string | window-side gap, min |
 | `--bin` | string | bins: nominal or 0.1 |
 | `--mz-range` | string | m/z range LO,HI |
-| `--top` | string | bins kept by net, 0 = all |
+| `--top` | string | bins kept by net, 0 all |
 | `--channel` | string | channel id, e.g. ms:ms1 |
 | `--ms-level` | string | MS level, default 1 |
 | `--polarity` | string | + or - |
@@ -197,7 +197,7 @@ mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product 
 | `--tol` | string | 10ppm or 0.2da |
 | `--ppm` | string | ppm |
 | `--ce` | string | collision energy, eV |
-| `--top` | string | bins kept by net, 0 = all |
+| `--top` | string | bins kept by net, 0 all |
 | `--bin` | string | bins: nominal or 0.1 |
 | `--da` | string | tolerance, Da |
 | `--set` | set | NAME=VALUE |

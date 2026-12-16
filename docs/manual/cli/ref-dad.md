@@ -136,7 +136,7 @@ mzlab-cli dad peaks FILE ...
 | Flag | Type | Meaning |
 |---|---|---|
 | `--nm` | string | wavelength(s), nm |
-| `--top` | string | bins kept by net, 0 = all |
+| `--top` | string | bins kept by net, 0 all |
 | `--offset` | string | m/z offset |
 | `--level` | string | MS level of the scans |
 | `--format` | json\|csv | see usage line |
