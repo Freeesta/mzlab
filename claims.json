@@ -10,19 +10,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "SPEC-LIST-MENU": {
-    "branch": "codex/spec-list-menu",
-    "checkout": "48f4cb12beaa404ca0eb92a631821635",
-    "created": 1797438004,
-    "expires": 1797466804,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/panel-menu.js",
-      "mzlab/web/spectrum-list.js",
-      "tests_e2e/e2e_spectrum_list_menu.py"
-    ],
-    "seen": 1797438004
   }
 }
