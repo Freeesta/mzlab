@@ -30,6 +30,20 @@
     ],
     "seen": 1797383790
   },
+  "EXAMPLES-HR-LICENCE": {
+    "branch": "claude/examples-hr-licence",
+    "created": 1797387169,
+    "expires": 1797394369,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "LEGAL.md",
+      "README.md",
+      "THIRD-PARTY-LICENSES.md",
+      "mzlab/web/esempi/LEGGIMI.txt"
+    ],
+    "seen": 1797387169
+  },
   "FIGURE-SVG": {
     "branch": "codex/figure-vector-ui",
     "checkout": "a654774094f148c9b2eb4a89fc90779e",
