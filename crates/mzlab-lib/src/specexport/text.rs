@@ -40,7 +40,7 @@ fn join(blocks: &[String]) -> String {
     }
 }
 
-fn done(
+pub(crate) fn done(
     text: String,
     n: usize,
     warnings: Vec<Note>,
