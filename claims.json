@@ -203,5 +203,17 @@
       "tools/bench_map.py"
     ],
     "seen": 1797399366
+  },
+  "XIC-MAP-LABEL-EDGE": {
+    "branch": "claude/xic-map-label-edge",
+    "created": 1797400882,
+    "expires": 1797422482,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/mappa.js",
+      "tests_e2e/e2e_mappa_mirino.py"
+    ],
+    "seen": 1797400882
   }
 }
