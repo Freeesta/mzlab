@@ -64,6 +64,13 @@ try:
             assert sz[0] >= 24 and sz[1] >= 24, sz
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#vl-apply')")
         step("the window takes focus on its first button, 24 px targets, Esc closes it", keyboard)
+        def from_palette():
+            for q, dlg in (("save panel layout", "#vl-save[open]"), ("apply panel layout", "#vl-apply[open]")):
+                pg.click("#tb-search"); wait_for_js(pg, "document.activeElement&&document.activeElement.tagName==='INPUT'")
+                pg.keyboard.type(q); wait_for_js(pg, f"document.body.innerText.toLowerCase().includes('{q}')"); pg.keyboard.press("Enter")
+                wait_for_js(pg, f"!!document.querySelector('{dlg}')")
+                pg.keyboard.press("Escape"); wait_for_js(pg, f"!document.querySelector('{dlg}')")
+        step("the search palette finds Save panel layout and Apply panel layout and opens their windows", from_palette)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

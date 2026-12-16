@@ -37,6 +37,7 @@
     },
     "unmatched_files": {"type": "array", "items": {"type": "string"}, "description": "Files of the table that no sample names (not read)."},
     "duplicates": {"type": "integer", "description": "Rows of the table repeating a file and ion (the first one is kept)."},
+    "skipped": {"type": "integer", "description": "Rows of the table with no file or no ion identity (not read)."},
     "citation": {"type": "string", "description": "Only in the CLI answer."}
   }
 }

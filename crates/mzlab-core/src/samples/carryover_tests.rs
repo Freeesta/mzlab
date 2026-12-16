@@ -249,3 +249,34 @@ fn exact_decimal_threshold_is_inclusive() {
         assert_eq!(report.flag(&report.rows[0]), Some(expected), "{table}");
     }
 }
+
+#[test]
+fn rows_without_a_file_or_an_ion_are_counted_not_dropped_silently() {
+    let s = from_json(read("samples.json").as_bytes()).unwrap();
+    let text = read("areas.csv");
+    assert_eq!(carryover(&s, &text, None).unwrap().skipped, 0);
+    // two rows with an empty file column and one with an empty ion column
+    let head = text.lines().next().unwrap().to_string();
+    let cols = head.split(',').count();
+    let blank = |file: &str, id: &str| {
+        let mut f = vec![String::new(); cols];
+        for (i, h) in head.split(',').enumerate() {
+            match h.trim() {
+                "file" | "sample" => f[i] = file.to_string(),
+                "id" => f[i] = id.to_string(),
+                "area" => f[i] = "10".to_string(),
+                _ => {}
+            }
+        }
+        f.join(",")
+    };
+    let more = format!(
+        "{text}\n{}\n{}\n{}\n",
+        blank("", "ionA"),
+        blank("", "ionB"),
+        blank("S1.mzML", "")
+    );
+    let r = carryover(&s, &more, None).unwrap();
+    assert_eq!(r.skipped, 3);
+    assert!(r.json().ends_with("\"skipped\":3}\n"));
+}

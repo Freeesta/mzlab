@@ -19,7 +19,7 @@ WATCH = """(() => { window.__titles = []; const add = () => { const t = document
 # which loading phrase (0-based) the status line shows now, -1 for anything else (a status text, empty)
 WHICH = """() => { const el = document.getElementById('ldmsg'), L = document.getElementById('loading'); if (!el || !L || L.hidden) return -2;
   const t = el.textContent.replace(/\\.+$/, ''), d = document.createElement('div');
-  for (let i = 1; i <= 17; i++) { d.innerHTML = I18N.t('load.phrase.' + i); if (d.textContent === t) return i - 1; } return -1; }"""
+  for (let i = 1; i <= 16; i++) { d.innerHTML = I18N.t('load.phrase.' + i); if (d.textContent === t) return i - 1; } return -1; }"""
 
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
