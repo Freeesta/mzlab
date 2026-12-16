@@ -239,18 +239,6 @@
     ],
     "seen": 1797410159
   },
-  "UI-SAMPLE-SW": {
-    "branch": "codex/sample-sw",
-    "checkout": "25162a808e74494f9b517562db1e9e51",
-    "created": 1797411290,
-    "expires": 1797440090,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_sample_compact.py"
-    ],
-    "seen": 1797411290
-  },
   "UI-SHORT-Y-TICKS": {
     "branch": "codex/short-y-ticks",
     "checkout": "b5b8a48c1d764d5eab9b193b3f996131",
