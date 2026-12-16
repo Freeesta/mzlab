@@ -94,6 +94,8 @@ def audit_massbank_zip(zpath: Path, tally: dict) -> None:
             rec = z.read(info).decode("utf-8", "replace")
             kind, lic = describe(rec)
             tally["records"][(kind, lic)] += 1
+            if kind == "EI/no precursor" and lic in FREE:      # what the audit counts as free GC-EI: why does `keep` leave it out? (#5441)
+                tally["ei_gap"][pack.reject_reason(rec) or "kept in mzlab-ei"] += 1
             parts = info.filename.split("/")
             tally["contributors"][(parts[-2] if len(parts) >= 3 else "?", kind, lic)] += 1
             if sum(tally["records"].values()) <= 200:
@@ -103,7 +105,7 @@ def audit_massbank_zip(zpath: Path, tally: dict) -> None:
 
 
 def new_tally() -> dict:
-    return {"records": Counter(), "keys": Counter(), "unknown": Counter(), "contributors": Counter()}
+    return {"records": Counter(), "keys": Counter(), "unknown": Counter(), "contributors": Counter(), "ei_gap": Counter()}
 
 
 def render(name: str, tally: dict) -> str:
@@ -115,6 +117,10 @@ def render(name: str, tally: dict) -> str:
     out += ["", f"Records with a free licence class: {free} of {total}. This is a candidate count only: the builders still apply their own rules (MS2, ESI, polarity, peaks) and the exact licence version is read from the records.", ""]
     if tally["unknown"]:
         out += ["Licence texts not classified (top 10): " + "; ".join(f"`{t}` ×{n}" for t, n in tally["unknown"].most_common(10)), ""]
+    if tally["ei_gap"]:
+        out += ["Free GC-EI records by what the package builder does with them:", "", "| Outcome | Records |", "|---|---|"]
+        out += [f"| {r} | {n} |" for r, n in tally["ei_gap"].most_common()]
+        out.append("")
     if tally["keys"]:
         out += ["Keys seen in the first records: " + ", ".join(f"`{k}`" for k, _ in tally["keys"].most_common(30)), ""]
     if tally["contributors"]:

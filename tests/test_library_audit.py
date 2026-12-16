@@ -77,3 +77,16 @@ def test_zip_ignores_documentation(tmp_path):
     t = au.new_tally()
     au.audit_blob("x.zip", buf.getvalue(), t)
     assert sum(t["records"].values()) == 1
+
+
+def test_massbank_zip_explains_the_free_ei_gap(tmp_path):
+    rec = ("ACCESSION: MSBNK-X-{n}\nLICENSE: {lic}\nAC$MASS_SPECTROMETRY: MS_TYPE MS\nAC$MASS_SPECTROMETRY: ION_MODE POSITIVE\n"
+           "AC$MASS_SPECTROMETRY: IONIZATION EI\nPK$PEAK: m/z int. rel.int.\n  50 10 999\n//\n")
+    z = tmp_path / "mb.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        zf.writestr("X/MSBNK-X-1.txt", rec.format(n=1, lic="CC BY"))
+        zf.writestr("X/MSBNK-X-2.txt", rec.format(n=2, lic="CC BY 4.0"))
+    t = au.new_tally()
+    au.audit_massbank_zip(z, t)
+    out = au.render("MassBank", t)
+    assert "| kept in mzlab-ei | 1 |" in out and "| licence text `CC BY 4.0` | 1 |" in out
