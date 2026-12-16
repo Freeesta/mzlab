@@ -116,37 +116,6 @@
     ],
     "seen": 1797378603
   },
-  "SLD-SURFACES": {
-    "branch": "claude/sld-surfaces",
-    "checkout": "fe4f322ead434b789579ab88e87c6309",
-    "created": 1797385248,
-    "expires": 1797399648,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/find_tests.rs",
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/file.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/src/sequence_cmd.rs",
-      "crates/mzlab-cli/src/sequence_cmd_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-cli/tests/data/sequence/synthetic-v66.sld",
-      "crates/mzlab-core/src/sequence.rs",
-      "crates/mzlab-core/src/sequence_tests.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/agenti/sequence.md",
-      "docs/manual/cli/ref-file.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/sequence-1.json",
-      "mzlab/web/schemi/sequence-1.json"
-    ],
-    "seen": 1797385248
-  },
   "UI-ABOUT-LAYOUT-FIX": {
     "branch": "codex/about-layout-fix",
     "checkout": "52e73ee5fdda4e398b20edabd785a4ed",
