@@ -217,6 +217,7 @@
   },
   "UI-CROMATO-CASCADE": {
     "branch": "codex/cromato-cascade",
+    "checkout": "ea41575657b44a2e93a154bed5ea8bec",
     "created": 1797421698,
     "expires": 1797450498,
     "lease": 28800,
