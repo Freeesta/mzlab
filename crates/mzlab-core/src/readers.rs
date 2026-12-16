@@ -326,6 +326,7 @@ pub struct ReaderEntry {
 pub static LETTORI: &[ReaderEntry] = &[
     #[cfg(feature = "agilent-d")]
     crate::agilent::reader::ENTRY,
+    #[cfg(feature = "wiff-reader")]
     crate::wiff::reader::ENTRY,
     #[cfg(feature = "thermo")]
     crate::rawreader::ENTRY,
@@ -365,11 +366,14 @@ pub fn open_listing(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let mut fs = fs;
     let refused = fs.not_accepted();
     let v = riconosci(&mut fs).ok_or(refused)?;
+    #[cfg(feature = "wiff-reader")]
     let l = if v.id == crate::wiff::reader::ENTRY.id {
         crate::wiff::reader::open_listing(fs, limits)?
     } else {
         (v.open)(fs, limits)?
     };
+    #[cfg(not(feature = "wiff-reader"))]
+    let l = (v.open)(fs, limits)?;
     Ok(Box::new(crate::readers_finite::Finished::new(l)))
 }
 

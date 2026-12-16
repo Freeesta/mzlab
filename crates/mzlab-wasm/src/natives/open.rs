@@ -4,7 +4,6 @@
 //! other pair the function answers null and the engine's own 3200 QTRAP reader opens it, as before.
 use js_sys::{Function, JsString};
 use mzlab_core::readers::{self, FileSet, Limits, Reader};
-use mzlab_core::wiff;
 use wasm_bindgen::JsValue;
 
 use super::{Members, EXTERNAL};
@@ -29,9 +28,9 @@ impl Part {
     }
 }
 
-/// A SCIEX pair (`.wiff` + `.wiff.scan`), by the reader of the engine that recognises it.
+/// A SCIEX pair (`.wiff` + `.wiff.scan`), by its member names: the `sciex` module reads it, the engine has no reader of its own for it.
 pub(crate) fn is_wiff(fs: &mut FileSet) -> bool {
-    readers::riconosci(fs).is_some_and(|v| v.id == wiff::reader::ENTRY.id)
+    fs.find(".wiff").is_some() && fs.find(".wiff.scan").is_some()
 }
 
 fn sha1_of(fs: &FileSet) -> Vec<String> {

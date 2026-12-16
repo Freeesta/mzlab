@@ -1,7 +1,7 @@
 """A scheduled-MRM .wiff with no Log (`programmati` of tools/wiff_riferimento.py, synthetic, no laboratory data) on the site: the `probe` of the `sciex` module says
 «variant», so shell.js hands the pair to the module, whose mzML is byte for byte the one `mzlab-cli file convert` writes (one TIC per experiment, the scheduled
-transitions without their skip markers, the generic instrument term: no Log names no model). The engine (mzlab-wasm, `build_mzidx_native`) refuses the sparse
-blocks (`err.file.wiff`, `sparse MRM block`) instead of reading the markers as intensities. `mrmrado` (tools/wiff_mrm_sparse.py) has sparse blocks but no `sMRM`
+transitions without their skip markers, the generic instrument term: no Log names no model). The engine (mzlab-wasm, `build_mzidx_native`) has no .wiff reader and indexes the sparse
+blocks through that module, never reading the markers as intensities. `mrmrado` (tools/wiff_mrm_sparse.py) has sparse blocks but no `sMRM`
 stream in its method: the probe still says «variant» from the blocks themselves. Skipped without cargo, wasm-bindgen or node."""
 import json
 import subprocess
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module, with_sciex
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -22,6 +22,7 @@ def work(tmp_path_factory):
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "mod"), str(wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")))
     build("--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "eng"), str(WASM / "mzlab_wasm.wasm"))
+    with_sciex(d)   # the engine has no .wiff reader: the `sciex` module opens the pair
     build("-p", "mzlab-cli")
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_riferimento.py"), str(d / "ref")], check=True, capture_output=True)
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_mrm_sparse.py"), str(d / "ref")], check=True, capture_output=True)
@@ -59,10 +60,10 @@ def test_the_mzml_of_the_module_is_the_one_of_the_cli(work):
     assert b'accession="MS:1000031" name="instrument model"' in cli and b"MS:1000651" not in cli
 
 
-def test_the_engine_refuses_the_sparse_blocks(work):
+def test_the_index_of_sparse_blocks_comes_from_the_module(work):
     p = subprocess.run(["node", str(ROOT / "tests" / "mzidx_nativo_node.js"), str(work / "eng"), str(work / "eng.mzidx"), "0", "programmati.wiff", *map(str, pair(work))],
                        cwd=ROOT, capture_output=True, encoding="utf-8")
-    assert p.returncode != 0 and "sparse MRM block" in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])
+    assert p.returncode == 0 and "sparse MRM block" not in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])
 
 
 def test_sparse_blocks_without_a_scheduled_method_go_to_the_module_too(work):
@@ -72,4 +73,4 @@ def test_sparse_blocks_without_a_scheduled_method_go_to_the_module_too(work):
     assert mod == cli and cli.count(b'id="SRM SIC') == 136
     p = subprocess.run(["node", str(ROOT / "tests" / "mzidx_nativo_node.js"), str(work / "eng"), str(work / "eng-rado.mzidx"), "0", "mrmrado.wiff", *map(str, pair(work, "mrmrado"))],
                        cwd=ROOT, capture_output=True, encoding="utf-8")
-    assert p.returncode != 0 and "sparse MRM block" in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])
+    assert p.returncode == 0 and "sparse MRM block" not in p.stderr, (p.returncode, p.stdout[-500:], p.stderr[-1500:])

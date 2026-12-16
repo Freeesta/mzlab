@@ -31,7 +31,7 @@ const stub = new File([JSON.stringify({ mzlab: MAGIC, ds: "k", c: 0, id: 0, cent
 const ARCH = { get: async (_k, n) => bytes.has(n) ? M.find(m => m.store === n).blob : null, list: async () => [], put: async () => null, remove: async () => {}, release: () => {} };
 // the engine reads every member in blocks of 1000 bytes and the "mzML" is what it read (the sink gets one piece per block)
 const run = (names, sizes, rd, _c, _cen, ...rest) => { const sink = rest.find(x => typeof x === "function"); let n = 0; sizes.forEach((sz, i) => { for (let o = 0; o < sz; o += 1000) { const b = rd(i, o, Math.min(1000, sz - o)); sink(Uint8Array.from(b)); n++; } }); return n; };
-const nat = createNativo({ ARCH, readerFor: null, fileOf: async () => stub, jerr: k => { throw k; }, native_samples: null, native_to_mzml: () => { throw new Error("a .wiff is not written by the engine"); }, native_srm: (names, sizes, rd, c, cen, sink) => run(names, sizes, rd, c, cen, sink), native_external: null, impronte: undefined });
+const nat = createNativo({ ARCH, readerFor: null, fileOf: async () => stub, jerr: k => { throw k; }, native_samples: null, native_to_mzml: () => { throw new Error("a .wiff is not written by the engine"); }, native_srm: (names, sizes, rd, c, cen, sink) => run(names, sizes, rd, c, cen, sink), native_external: () => {}, impronte: undefined });
 const want = createHash("sha256").update(Buffer.concat(M.map(m => Buffer.from(bytes.get(m.store))))).digest("hex");
 const sha = parts => createHash("sha256").update(Buffer.concat(parts.map(p => Buffer.from(p)))).digest("hex");
 
@@ -58,7 +58,7 @@ const sha = parts => createHash("sha256").update(Buffer.concat(parts.map(p => Bu
 // ---- C04: the SRM traces the same way
 {
   fileReads = handleReads = 0;
-  let got = []; const n2 = createNativo({ ARCH, readerFor: null, fileOf: async () => stub, jerr: k => { throw k; }, native_samples: null, native_to_mzml: null, native_srm: (names, sizes, rd, c, cen, sink) => { let t = 0; sizes.forEach((sz, i) => { for (let o = 0; o < sz; o += 1000) t += rd(i, o, Math.min(1000, sz - o)).length; }); sink(new Uint8Array([t & 255])); }, native_external: null, impronte: undefined });
+  let got = []; const n2 = createNativo({ ARCH, readerFor: null, fileOf: async () => stub, jerr: k => { throw k; }, native_samples: null, native_to_mzml: null, native_srm: (names, sizes, rd, c, cen, sink) => { let t = 0; sizes.forEach((sz, i) => { for (let o = 0; o < sz; o += 1000) t += rd(i, o, Math.min(1000, sz - o)).length; }); sink(new Uint8Array([t & 255])); }, native_external: () => {}, impronte: undefined });
   const out = await n2.srm("s.mzML");
   assert.deepStrictEqual([...out], [17000 & 255]);
   assert.strictEqual(fileReads, 0); assert.strictEqual(handleReads, 17);
