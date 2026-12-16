@@ -1,6 +1,7 @@
 {
   "WASM-ENGINE-DAD-MODULE": {
     "branch": "claude/engine-dad-module",
+    "checkout": "2582ddcf2ca544f683c00d214aea8825",
     "created": 1797465080,
     "expires": 1797479480,
     "lease": 14400,
