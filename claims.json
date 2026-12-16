@@ -149,6 +149,18 @@
     ],
     "seen": 1797416708
   },
+  "LIB-LISTS-IDLE": {
+    "branch": "codex/lib-lists-idle",
+    "created": 1797419841,
+    "expires": 1797448641,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria.js",
+      "mzlab/web/liste.js"
+    ],
+    "seen": 1797419841
+  },
   "LICENCE-LOCK-CHECK": {
     "branch": "claude/third-party-lock",
     "checkout": "02beeedf70c14886a65851edf52e7906",
