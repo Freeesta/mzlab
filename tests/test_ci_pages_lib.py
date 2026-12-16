@@ -26,10 +26,9 @@ def save(root, libraries):
     (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
 
 
-@pytest.fixture
-def libraries(tmp_path):
+def build(tmp_path, ids):
     libs = []
-    for key in IDS:
+    for key in ids:
         (tmp_path / key).mkdir()
         license_file = f"{key}/LICENSE.txt"
         (tmp_path / license_file).write_text("Synthetic license", encoding="utf-8")
@@ -42,6 +41,21 @@ def libraries(tmp_path):
         libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
+
+
+@pytest.fixture
+def libraries(tmp_path):
+    return build(tmp_path, IDS)
+
+
+def test_the_gc_ei_package_is_optional_and_nothing_else_is(tmp_path):
+    build(tmp_path, IDS + ("mzlab-ei",))
+    assert ci.valid(tmp_path)
+
+
+def test_an_unknown_package_is_refused(tmp_path):
+    build(tmp_path, IDS + ("mzlab-unknown",))
+    assert not ci.valid(tmp_path)
 
 
 def test_complete_tree(tmp_path, libraries):

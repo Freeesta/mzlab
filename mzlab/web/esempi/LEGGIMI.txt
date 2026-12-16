@@ -49,5 +49,5 @@ fragments (m/z 43, 57, 71, 85 ...) and a weak molecular ion. Good for the retent
 The number before "min" in a file name is the treatment time in minutes and the number before "ppm" is the concentration: mzLab reads
 them by itself.
 The groups open with the "Try example files" button of the start page, or you can download the files and drag them into the page
-(https://mzcommons.github.io/mzlab/). The LC low-resolution groups are real laboratory data, published as a teaching example
+(https://mzcommons.github.io/mzlab/). The LC groups are laboratory example files of the project, published as a teaching example
 (mzML converted with ProteoWizard MSConvert).

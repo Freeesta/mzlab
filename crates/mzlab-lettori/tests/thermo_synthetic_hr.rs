@@ -67,7 +67,7 @@ fn the_synthetic_orbitrap_file_opens_with_its_cycle() {
     assert!(s.precursor.is_some_and(|p| p > 150.0));
 }
 
-/// TH-15: a sound v66 file whose header says another number is refused with that number, not read with the nearest layout.
+/// TH-15: a sound v66 file whose header says an unverified number its layout does not fit is refused with that number (60 and 62 are verified versions: their own layouts are not a "guess").
 #[test]
 fn a_v66_file_relabelled_with_an_unverified_version_is_refused_with_its_number() {
     let d = folder("versione");
@@ -77,7 +77,7 @@ fn a_v66_file_relabelled_with_an_unverified_version_is_refused_with_its_number()
     let _ = std::fs::remove_dir_all(&d);
     // the version is the u32 after the magic (2 bytes), the signature (18) and four reserved u32
     assert_eq!(b[36..40], 66u32.to_le_bytes());
-    for v in [8u32, 47, 60, 62, 65, 67, 70, 100] {
+    for v in [8u32, 47, 65] {
         let mut x = b.clone();
         x[36..40].copy_from_slice(&v.to_le_bytes());
         let set = FileSet {
@@ -101,6 +101,29 @@ fn a_v66_file_relabelled_with_an_unverified_version_is_refused_with_its_number()
                 );
             }
         }
+    }
+}
+
+/// TH-15: a sound v66 file labelled with a number above the verified ones opens with the v66 layout.
+#[test]
+fn a_v66_file_labelled_above_the_verified_versions_opens_with_the_nearest_layout() {
+    let d = folder("versione_alta");
+    let f = d.join("hr.raw");
+    generate(&f, &["--scans", "12", "--seed", "3"]);
+    let b = std::fs::read(&f).unwrap();
+    let _ = std::fs::remove_dir_all(&d);
+    for v in [67u32, 70, 100] {
+        let mut x = b.clone();
+        x[36..40].copy_from_slice(&v.to_le_bytes());
+        let set = FileSet {
+            members: vec![Member {
+                name: "hr.raw".into(),
+                dim: x.len() as u64,
+                data: Box::new(x),
+                sha1: None,
+            }],
+        };
+        assert!(mzlab_lettori::open(set, &Limits::sito()).is_ok(), "v{v}");
     }
 }
 

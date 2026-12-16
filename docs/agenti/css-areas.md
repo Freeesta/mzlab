@@ -28,6 +28,7 @@ The app style sheet is split into one file per area, so two UI changes in differ
 | `app-spectrum.css` | MS2 card, paste chip, map cursor, mark/snap/sight control, panel file chooser |
 | `app-pbar.css` | shared panel bar, phone bar, panel number, header of the Data/Drawing tabs |
 | `app-files-panel.css` | Files panel opening options and the file browser surface |
+| `app-examples.css` | groups and group titles of the example files menu |
 | `app.css` | last: header polish, spacing scale and late overrides |
 
 ## Rules for a change
