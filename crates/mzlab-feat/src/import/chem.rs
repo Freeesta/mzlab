@@ -43,22 +43,18 @@ fn proton() -> f64 {
     mass_of("H").unwrap() - ELECTRON
 }
 
-/// m/z of the ion = M + delta (single charge), for the adducts the check knows.
+/// m/z of the ion = M + delta (single charge), for the adducts the check knows: the shift comes from the adduct catalogue (`adduct_table`).
 pub fn adduct_delta(a: &str) -> Option<f64> {
-    let (h, o, c) = (mass_of("H")?, mass_of("O")?, mass_of("C")?);
-    Some(match a {
-        "[M+H]+" => proton(),
-        "[M+Na]+" => mass_of("Na")? - ELECTRON,
-        "[M+K]+" => mass_of("K")? - ELECTRON,
-        "[M+NH4]+" => mass_of("N")? + 4.0 * h - ELECTRON,
-        "[M-H2O+H]+" => proton() - (2.0 * h + o),
-        "[M-H]-" => -proton(),
-        "[M+Cl]-" => mass_of("Cl")? + ELECTRON,
-        "[M+HCOO]-" => c + h + 2.0 * o + ELECTRON,
-        "[M+CH3COO]-" => 2.0 * c + 3.0 * h + 2.0 * o + ELECTRON,
-        "[M-H2O-H]-" => -proton() - (2.0 * h + o),
+    // the two names this check wrote before the catalogue spelling
+    let name = match a {
+        "[M-H2O+H]+" => "[M+H-H2O]+",
+        "[M-H2O-H]-" => "[M-H-H2O]-",
+        "[M+Na]+" | "[M+K]+" | "[M+NH4]+" | "[M+H]+" | "[M-H]-" | "[M+Cl]-" | "[M+HCOO]-"
+        | "[M+CH3COO]-" => a,
         _ => return None,
-    })
+    };
+    let (k, shift, z) = mzlab_core::adduct_table::ion_terms(name)?;
+    (k == 1 && z.abs() == 1).then_some(shift)
 }
 
 const COMMON_POS: [&str; 5] = ["[M+H]+", "[M+Na]+", "[M+NH4]+", "[M+K]+", "[M-H2O+H]+"];
@@ -278,4 +274,32 @@ pub fn clean_name(name: &str) -> String {
         s.truncate(i);
     }
     jstrim(&s).to_string()
+}
+
+#[cfg(test)]
+mod adduct_tests {
+    use super::*;
+
+    /// The shifts the check wrote by hand before it read the catalogue: the catalogue must give the same ones.
+    #[test]
+    fn the_catalogue_gives_the_hand_written_shifts() {
+        let (h, o, c) = (mass_of("H").unwrap(), mass_of("O").unwrap(), mass_of("C").unwrap());
+        let hand = [
+            ("[M+H]+", proton()),
+            ("[M+Na]+", mass_of("Na").unwrap() - ELECTRON),
+            ("[M+K]+", mass_of("K").unwrap() - ELECTRON),
+            ("[M+NH4]+", mass_of("N").unwrap() + 4.0 * h - ELECTRON),
+            ("[M-H2O+H]+", proton() - (2.0 * h + o)),
+            ("[M-H]-", -proton()),
+            ("[M+Cl]-", mass_of("Cl").unwrap() + ELECTRON),
+            ("[M+HCOO]-", c + h + 2.0 * o + ELECTRON),
+            ("[M+CH3COO]-", 2.0 * c + 3.0 * h + 2.0 * o + ELECTRON),
+            ("[M-H2O-H]-", -proton() - (2.0 * h + o)),
+        ];
+        for (name, want) in hand {
+            let got = adduct_delta(name).unwrap();
+            assert!((got - want).abs() < 1e-12, "{name}: {got} vs {want}");
+        }
+        assert!(adduct_delta("[M+2H]2+").is_none() && adduct_delta("[2M+H]+").is_none());
+    }
 }
