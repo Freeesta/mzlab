@@ -16,19 +16,6 @@
     ],
     "seen": 1797441084
   },
-  "DRAW-MENU-INPUT": {
-    "branch": "claude/draw-menu-input-2",
-    "created": 1797442314,
-    "expires": 1797456714,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_disegno_menu.py"
-    ],
-    "seen": 1797442314
-  },
   "FIGURE-PDF-SUBSET": {
     "branch": "codex/figure-pdf-subset",
     "checkout": "36432a1bc70a4ffaac73f80f48c30de3",
