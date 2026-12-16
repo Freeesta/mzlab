@@ -326,7 +326,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const all = [...ids, ...xids]; st.innerHTML = "";
     const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t("lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
     let cur = "";
-    const show = (/** @type {Bag} */ m) => { const k = Math.max(1, all.indexOf(m.id) + 1); if (m.id !== cur) { cur = m.id; A.item(k, name(m.id)); } A.set(m.total ? (k - 1 + m.bytes / m.total) / all.length : null, I18N.t("lib.avail.progress", { name: name(m.id), piece: m.piece || 0, pieces: m.pieces || 0, mb: mb(m.bytes), total: mb(m.total) })); };
+    const show = (/** @type {Bag} */ m) => { const k = Math.max(1, all.indexOf(m.id) + 1); if (m.id !== cur) { cur = m.id; A.item(k, name(m.id)); } A.set(m.total ? (k - 1 + m.bytes / m.total) / all.length : null, m.phase === "index" ? I18N.t("lib.avail.index", { name: name(m.id) }) : I18N.t("lib.avail.progress", { name: name(m.id), piece: m.piece || 0, pieces: m.pieces || 0, mb: mb(m.bytes), total: mb(m.total) })); };
     let off = null; const fails = []; let done = 0;
     try {
       if (T() && T().event) off = await T().event.listen("lib-progress", (/** @type {{ payload: Bag }} */ ev) => show(ev.payload));
