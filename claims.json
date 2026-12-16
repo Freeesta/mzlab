@@ -31,19 +31,6 @@
     ],
     "seen": 1797441038
   },
-  "FIGURE-SVG-FALLBACK": {
-    "branch": "codex/figure-svg-fallback",
-    "checkout": "f9dbf620b1dc4a3894fae60d364be42c",
-    "created": 1797441012,
-    "expires": 1797469812,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-formats.md",
-      "tests_e2e/e2e_figure_scene.py"
-    ],
-    "seen": 1797441012
-  },
   "INT-EXCLUSION-ACTION": {
     "branch": "codex/int-exclusion-action",
     "checkout": "793d87d76d2f4328ab485155c0453690",
