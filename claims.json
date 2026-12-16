@@ -197,20 +197,6 @@
     ],
     "seen": 1797392656
   },
-  "UI-LANDING-GREEN": {
-    "branch": "codex/landing-green",
-    "checkout": "d3610dd92f9e4fb1b532c3fb5141f36f",
-    "created": 1797392710,
-    "expires": 1797421510,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_banco_info.py",
-      "tests_e2e/e2e_carica_cartella.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797392710
-  },
   "UI-PALETTE-GLYPHS": {
     "branch": "codex/palette-glyphs",
     "checkout": "4637a2ca8b5b44babe6544ff3876397d",
