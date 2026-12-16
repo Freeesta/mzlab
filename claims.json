@@ -1,17 +1,4 @@
 {
-  "5603": {
-    "branch": "claude/wasm-cgu2",
-    "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
-    "created": 1797443764,
-    "expires": 1797458164,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-potential.md",
-      "tools/cargo_wasm.sh"
-    ],
-    "seen": 1797443764
-  },
   "ARRAY-WIDTH-ROW": {
     "branch": "claude/array-width-row",
     "checkout": "8ac6e4e6852542a191f6d66816497b08",
