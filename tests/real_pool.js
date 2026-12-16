@@ -12,14 +12,16 @@ module.exports = (root, flowtab, interp) => {
   const opPair = cut(/OPS\.flow_pair = (async m => \(\{[^\n]*?\}\));/, "OPS.flow_pair");
   const opSusp = cut(/OPS\.flow_suspects = (async m => \(\{[^\n]*?\}\));/, "OPS.flow_suspects");
   const opComp = cut(/OPS\.flow_companions = (async m => \{[\s\S]*?\});\s+OPS\.dig_lr/, "OPS.flow_companions");
+  const ownSrc = cut(/^const own = (b => [^\n]*?);$/m, "own"), u8Src = cut(/ u8 = (b => \(b instanceof Uint8Array \? b : new Uint8Array\(b\)\)),/, "u8");   // the helpers of the one-copy rule
+  const own = new Function("return " + ownSrc)(), u8 = new Function("return " + u8Src)();
   const OPS = {}, mods = { flowtab, interp };
-  OPS.flow_series_csv = new Function("mods", "return " + opSeries)(mods);
-  OPS.flow_table_polarity = new Function("mods", "return " + opPol)(mods);
-  OPS.flow_union_log = new Function("mods", "return " + opLog)(mods);
-  OPS.flow_pair = new Function("mods", "return " + opPair)(mods);
-  OPS.flow_suspects = new Function("mods", "return " + opSusp)(mods);
-  OPS.flow_companions = new Function("mods", "JSON", "return " + opComp)(mods, JSON);
+  OPS.flow_series_csv = new Function("mods", "u8", "return " + opSeries)(mods, u8);
+  OPS.flow_table_polarity = new Function("mods", "u8", "return " + opPol)(mods, u8);
+  OPS.flow_union_log = new Function("mods", "u8", "return " + opLog)(mods, u8);
+  OPS.flow_pair = new Function("mods", "u8", "return " + opPair)(mods, u8);
+  OPS.flow_suspects = new Function("mods", "u8", "return " + opSusp)(mods, u8);
+  OPS.flow_companions = new Function("mods", "JSON", "u8", "return " + opComp)(mods, JSON, u8);
   const submit = fn => fn({}, async () => {});
   const call = async (slot, msg) => OPS[msg.op](msg);
-  return { ident: new Function("submit", "call", "return " + identSrc)(submit, call) };
+  return { ident: new Function("submit", "call", "own", "return " + identSrc)(submit, call, own) };
 };
