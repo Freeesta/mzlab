@@ -176,20 +176,6 @@
     ],
     "seen": 1797419874
   },
-  "RAW-PEAK-MEMORY": {
-    "branch": "claude/raw-peak-memory",
-    "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
-    "created": 1797420100,
-    "expires": 1797434500,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/examples/raw_mem/peak.rs",
-      "crates/mzlab-core/examples/raw_times.rs",
-      "docs/agenti/thermo-speed.md"
-    ],
-    "seen": 1797420100
-  },
   "SPEC-LABEL-DECIMALS": {
     "branch": "claude/spec-label-decimals",
     "checkout": "99d3d3da590941839fd8471aafb75ba2",
