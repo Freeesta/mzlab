@@ -1,4 +1,19 @@
 {
+  "LIB-DEFAULT-BUTTON": {
+    "branch": "claude/lib-default-button",
+    "created": 1797465007,
+    "expires": 1797479407,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/librerie.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-pick.js",
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_libreria_hub.py"
+    ],
+    "seen": 1797465007
+  },
   "WASM-ENGINE-DAD-MODULE": {
     "branch": "claude/engine-dad-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
