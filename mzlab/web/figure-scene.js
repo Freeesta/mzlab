@@ -13,7 +13,7 @@ function rgb(/** @type {string} */ hex) {
  */
 export function captureCentroidLayer(p) {
   const a = p?._a, cv = p?.cv, selection = a?.figureSelection;
-  if (p?.type !== "spec" || p.level !== 1 || p.uv || p.iso || p.dots || p.meas || p.rul ||
+  if (p?.type !== "spec" || p.level !== 1 || p.uv || p.iso || p.dots || p.sty || p.meas || p.rul ||
       p.amp?.length || p.fm?.length || p.anns?.length || p.noCont || p.zoomY || p._exp ||
       p._spectrumList?.mode === "list" || !cv?.isConnected || !selection ||
       a.figureToken == null || a.figureToken !== p._tok ||
