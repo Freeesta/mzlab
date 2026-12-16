@@ -3,6 +3,10 @@
 Every cap change decided so far, per module: the cap step, the measurement and what it paid for. The cap and the last measurement of a module are in `tools/moduli/<name>.toml`; the rules and the modules are in `wasm-caps.md`. The entries of November 2026 (23-30 Nov) are in `wasm-caps-log-2026-11.md` and those of 2-5 Dec 2026 in `wasm-caps-log-2026-12a.md`, unchanged.
 
 - 13 Dec 2026. The owner raised the warning margin from 1% to 5% inclusive for all modules. Nominal caps stay fixed.
+- Cap change: `librerie` 614,400 → 647,168 B (+5.3 %, the smallest 4 KiB step above the measurement; CI line `the libraries .wasm is 646104 bytes (limit 614400, tolerated up to 645120)`,
+  984 B over the tolerance of the old cap) on 16 Dec 2026, for the search of a spectrum with no precursor against the EI entries of the libraries (LIB-EI-MATCH: `matchres/ei.rs`,
+  `stein_cosine` and the request fields `ei`, `ri`, `ri_window`), inside the 10 % rule. Raw size (`tools/cargo_wasm.sh build --release`): 1,628,995 B on main → 1,644,914 B (+15,919 B).
+  `misura` is left to the next `--measure` on a real build.
 - Rule change (all modules), 9 Dec 2026, owner decision: up to 1 % over its cap (`cap + cap // 100` bytes) a module is only a warning in the log and the job summary (`tools/wasm_opt.sh`, `moduli.tollerato`); beyond, the gate fails as before. Caps are unchanged; a weekly optimisation thread brings the tolerated modules back under. Cause: `rawxic` at 1 B over its cap 241,664 B turned dozens of PRs red.
 - Cap change: `hr` 1,941,504 → 2,056,192 B (+5.9 %, inside the 10 % rule) and `flowkinclass` 221,184 → 225,280 B (+1.9 %) on 8 Dec 2026, for the noise rule of presence
   (`presence_noise`, `flow_row_noise` in `run_noise.rs`, read by `table.compare` and `table.kinetic_class`), set on raw builds; the CI size step lines replace them.

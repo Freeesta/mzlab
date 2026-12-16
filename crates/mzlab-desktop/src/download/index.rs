@@ -4,6 +4,7 @@
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -37,6 +38,7 @@ pub(super) fn add(
     folder: &Folder,
     pkg: &Package,
     path: &Path,
+    cancel: &AtomicBool,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<String, DlError> {
     let Some(full) = pkg.full.as_ref().filter(|_| pkg.index.is_some()) else {
@@ -60,6 +62,8 @@ pub(super) fn add(
             Err(DlError::new("lib.dl.err.hash", format!("{} index", pkg.id)))
         }
     });
+    // Cancel may have been pressed while the index was built: the staged file goes, the verified pieces stay for a retry
+    let res = res.and_then(|_| super::check_cancel(cancel));
     if res.is_err() {
         let _ = fs::remove_file(path);
     }

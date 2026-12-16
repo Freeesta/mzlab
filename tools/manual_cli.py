@@ -23,6 +23,7 @@ FAMILIES = {
     "search": "What a typed text is compatible with, as the search box answers it.",
     "msn": "MSn fragmentation graphs, the MSn library and fragmentation rules.",
     "mol": "Structures: labels, checks, drawings and searches.",
+    "method": "An acquisition method against a data file.",
     "sample": "Sample names, roles, groups and designs.",
     "features": "The non-targeted feature table of a series of files.",
     "table": "Work on feature tables.",
