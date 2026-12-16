@@ -175,18 +175,6 @@
     ],
     "seen": 1797413171
   },
-  "REVIEW-4732-TABLEDIFF": {
-    "branch": "claude/review-4732-tablediff",
-    "checkout": "f653673750794435b5ba45c859f0820f",
-    "created": 1797413856,
-    "expires": 1797428256,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/tablediff/text.rs"
-    ],
-    "seen": 1797413856
-  },
   "UI-PHONE-LANDSCAPE": {
     "branch": "codex/phone-landscape",
     "checkout": "d5ceccf1ce6a4ee1898c0dcb2e8bdf8f",
