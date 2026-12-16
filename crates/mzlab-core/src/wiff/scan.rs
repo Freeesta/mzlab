@@ -146,9 +146,17 @@ const VERIFIED_MAX: usize = 3;
 
 /// Ranges `[start, end, step, scale]` of a head of an unverified version: finite, a positive step and scale, a start not below 0 under its end, each start above the last.
 fn ranges_plausible(r: &[[f64; 4]]) -> bool {
-    r.iter().all(|x| {
-        x.iter().all(|v| v.is_finite()) && x[0] >= 0.0 && x[1] > x[0] && x[2] > 0.0 && x[3] > 0.0
-    }) && r.windows(2).all(|w| w[1][0] > w[0][0])
+    let ok = |&[start, end, step, scale]: &[f64; 4]| {
+        [start, end, step, scale].iter().all(|v| v.is_finite())
+            && start >= 0.0
+            && end > start
+            && step > 0.0
+            && scale > 0.0
+    };
+    r.iter().all(ok)
+        && r.iter()
+            .zip(r.iter().skip(1))
+            .all(|(a, b)| b.first() > a.first())
 }
 
 /// The head of a scan block: ranges `[start, end, step, scale]`, the point count and the length of the head. `None` when the block is not a scan.

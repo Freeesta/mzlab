@@ -1,5 +1,7 @@
 //! Scan blocks of a version no real file verified: read with the nearest layout only when their ranges and bytes bear it out.
 
+#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
 use super::read_scan;
 
 /// A scan block of `v` ranges (the first `[50, 5000, 0.1, 2]`, each next one starting 100 higher) whose stream holds two points of count 1.
