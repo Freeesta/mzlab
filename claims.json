@@ -44,5 +44,16 @@
       "tools/dati_sintetici_massa.py"
     ],
     "seen": 1797449754
+  },
+  "UI-PANEL-UNITS": {
+    "branch": "codex/ui-panel-units",
+    "created": 1797449839,
+    "expires": 1797478639,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_panel_units.py"
+    ],
+    "seen": 1797449839
   }
 }
