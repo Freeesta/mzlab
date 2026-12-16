@@ -129,6 +129,41 @@ pub fn find_text(params: &[(String, Value)], libs: &[Named]) -> Result<String> {
     find_catalogs(params, &cats)
 }
 
+/// The compounds that two or more libraries both carry among the hits (InChIKey skeleton, adduct, polarity).
+fn write_duplicates(o: &mut Out, hits: &[(usize, &Entry)], libs: &[Catalog]) {
+    let mut seen: Vec<(String, String, i8)> = Vec::new();
+    let mut first = true;
+    for (_, e) in hits {
+        let key = (skeleton(&e.meta.inchikey), e.meta.adduct.clone(), e.pol);
+        if key.0.is_empty() || seen.contains(&key) {
+            continue;
+        }
+        seen.push(key.clone());
+        let mut in_libs: Vec<usize> = Vec::new();
+        for (l, x) in hits {
+            if (skeleton(&x.meta.inchikey), &x.meta.adduct, x.pol) == (key.0.clone(), &key.1, key.2)
+                && !in_libs.contains(l)
+            {
+                in_libs.push(*l);
+            }
+        }
+        if in_libs.len() < 2 {
+            continue;
+        }
+        o.raw(if first { "" } else { "," })
+            .raw("{\"inchikey\":")
+            .str(&key.0)
+            .raw(",\"adduct\":")
+            .str(&key.1);
+        o.raw(&format!(",\"polarity\":{},\"libraries\":[", key.2));
+        for (j, l) in in_libs.iter().enumerate() {
+            o.raw(if j > 0 { "," } else { "" }).str(&libs[*l].name);
+        }
+        o.raw("]}");
+        first = false;
+    }
+}
+
 pub fn find_catalogs(params: &[(String, Value)], libs: &[Catalog]) -> Result<String> {
     let p = |n: &str| params.iter().find(|(k, _)| k == n).map(|(_, v)| v);
     let value = p("value").and_then(Value::str).unwrap_or("").trim();
@@ -192,37 +227,7 @@ pub fn find_catalogs(params: &[(String, Value)], libs: &[Catalog]) -> Result<Str
             .raw(&format!(",\"polarity\":{}}}", e.pol));
     }
     o.raw("],\"duplicates\":[");
-    let mut seen: Vec<(String, String, i8)> = Vec::new();
-    let mut first = true;
-    for (_, e) in &hits {
-        let key = (skeleton(&e.meta.inchikey), e.meta.adduct.clone(), e.pol);
-        if key.0.is_empty() || seen.contains(&key) {
-            continue;
-        }
-        seen.push(key.clone());
-        let mut in_libs: Vec<usize> = Vec::new();
-        for (l, x) in &hits {
-            if (skeleton(&x.meta.inchikey), &x.meta.adduct, x.pol) == (key.0.clone(), &key.1, key.2)
-                && !in_libs.contains(l)
-            {
-                in_libs.push(*l);
-            }
-        }
-        if in_libs.len() < 2 {
-            continue;
-        }
-        o.raw(if first { "" } else { "," })
-            .raw("{\"inchikey\":")
-            .str(&key.0)
-            .raw(",\"adduct\":")
-            .str(&key.1);
-        o.raw(&format!(",\"polarity\":{},\"libraries\":[", key.2));
-        for (j, l) in in_libs.iter().enumerate() {
-            o.raw(if j > 0 { "," } else { "" }).str(&libs[*l].name);
-        }
-        o.raw("]}");
-        first = false;
-    }
+    write_duplicates(&mut o, &hits, libs);
     o.raw("]}");
     Ok(o.0)
 }

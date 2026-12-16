@@ -175,7 +175,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
->>>>>>> origin/main
+    <div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
+    </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
       <div class="sm lib-row"><button id="lib-fchoose" hidden></button> <button id="lib-fgrant" hidden>${I18N.t("lib.folder.grant")}</button> <button id="lib-fbrowser" hidden>${I18N.t("lib.folder.browser")}</button> <button id="lib-fscan">${I18N.t("lib.folder.scan")}</button></div>
