@@ -217,7 +217,7 @@ I18N.add("en", {
   "pk.lrMaxAsym.h": "at most, at 10 % of the height (1 = symmetric); 0 = off",
   "int.gate.tag": "forced",
   "int.tail.tag": "tail",
-  "int.tail.tip": "The ends of this peak reach past the stretch searched for its apex: it is integrated in full, the tail included.",
+  "int.tail.tip": "Ends past the searched stretch: integrated in full.",
   "int.gate.list": "{n} forced by the shape gates, area kept: {list}",
   "int.gate.peak": "{rt} min, {why}",
   "int.gate.half_pts": "{v} scans at half height (least {lim})",
