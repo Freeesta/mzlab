@@ -40,6 +40,9 @@ pub struct FinalReaction {
     pub energy_is_nce: bool,
     pub energy_steps: Vec<f64>,
     pub supplemental_energy: Option<f64>,
+    /// A plain MS2 of version 66 or later keeps its isolation width in the reaction record (`unknown_double`): msconvert's offsets are half of it
+    /// (ion trap and Orbitrap files). Older versions keep 1.0 there as a flag. In an MSn chain the record and msconvert do not agree on every step.
+    pub width_in_reaction: bool,
 }
 
 impl Reaction {
@@ -64,6 +67,11 @@ impl Reaction {
             _ => return None,
         })
     }
+}
+
+/// The width a step's own reaction record gives, when the file's version keeps it there.
+fn own_width(rx: &Reaction, fin: &FinalReaction) -> Option<f64> {
+    Some(rx.unknown_double).filter(|&w| fin.width_in_reaction && w > 0.0 && w.is_finite())
 }
 
 /// The chain of `event`: one entry per reaction with a precursor, in order. Empty without reactions. The reactions are read as `scan_filter` reads
@@ -134,7 +142,11 @@ pub fn chain(event: &ScanEvent, fin: &FinalReaction) -> Vec<ReactionInfo> {
                 out.energy_is_nce = fin.energy_is_nce;
                 return out;
             }
-            out.isolation_width = fin.isolation_width;
+            out.isolation_width = if multiple || valid != 1 {
+                fin.isolation_width
+            } else {
+                fin.isolation_width.or(own_width(rx, fin))
+            };
             // with several steps the trailer's one energy may be any step's: each step keeps its own, the trailer only fills a step without one
             if valid >= 2 && out.energy.is_some() {
                 out.energy_is_nce = fin.energy_is_nce;
@@ -189,6 +201,22 @@ mod tests {
             energy_is_nce: nce,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_plain_ms2_without_a_trailer_width_takes_it_from_its_reaction_in_version_66() {
+        let mut one = rx(300.5, 0.0, 1);
+        one.unknown_double = 2.0;
+        let ev = event(2, 4, 1, vec![one]);
+        let bare = |on| FinalReaction {
+            width_in_reaction: on,
+            ..Default::default()
+        };
+        assert_eq!(chain(&ev, &bare(true))[0].isolation_width, Some(2.0));
+        // an older version keeps 1.0 there as a flag: no width
+        assert_eq!(chain(&ev, &bare(false))[0].isolation_width, None);
+        // the trailer's own width wins when it has one
+        assert_eq!(chain(&ev, &fin(30.0, true))[0].isolation_width, Some(1.2));
     }
 
     #[test]
