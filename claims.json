@@ -111,18 +111,6 @@
     ],
     "seen": 1797392999
   },
-  "SAMPLE-TIME-NEG": {
-    "branch": "claude/sample-time-negatives",
-    "checkout": "d3f05c1eb5d64b888951513817530036",
-    "created": 1797392773,
-    "expires": 1797407173,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/tests/samples_time.rs"
-    ],
-    "seen": 1797392773
-  },
   "SLD-SURFACES": {
     "branch": "claude/sld-surfaces",
     "checkout": "fe4f322ead434b789579ab88e87c6309",
