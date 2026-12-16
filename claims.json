@@ -27,6 +27,7 @@
   },
   "READ-REPORT-ONE": {
     "branch": "claude/read-report-site",
+    "checkout": "3466d1c3aed343c8b408102242ffaa74",
     "created": 1797447006,
     "expires": 1797461406,
     "lease": 14400,
