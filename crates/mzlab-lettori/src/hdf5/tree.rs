@@ -27,10 +27,8 @@ impl File {
 
     fn child(&mut self, msgs: &[Msg], name: &str) -> Result<Option<u64>> {
         for m in msgs.iter().filter(|m| m.kind == object::LINK) {
-            if let Some((n, addr)) = self.link(&m.data)? {
-                if n == name {
-                    return Ok(Some(addr));
-                }
+            if let Some((_, addr)) = self.link(&m.data)?.filter(|(n, _)| n == name) {
+                return Ok(Some(addr));
             }
         }
         if let Some(m) = msgs.iter().find(|m| m.kind == object::SYMBOL_TABLE) {

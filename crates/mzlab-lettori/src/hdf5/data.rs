@@ -132,7 +132,7 @@ impl File {
             let (addr, stored, mask) = (index[k].addr, u64::from(index[k].size), index[k].mask);
             let plain = chunk
                 .checked_mul(ds.dtype.size as u64)
-                .ok_or_else(|| Error::memory_budget())?;
+                .ok_or_else(Error::memory_budget)?;
             self.limits.fits(plain.max(stored))?;
             let raw = self.read(addr, stored)?;
             let bytes = self.unfilter(raw, &ds.filters, mask, plain)?;

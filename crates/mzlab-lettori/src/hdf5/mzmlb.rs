@@ -27,7 +27,7 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
     }
 }
 
-fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
+fn open(fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let (name, size) = fs
         .members
         .first()
