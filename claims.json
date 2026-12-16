@@ -168,6 +168,7 @@
   },
   "INT-NOISE-PROTECT": {
     "branch": "codex/int-noise-protect",
+    "checkout": "c044988a6cf3489e89cefe77f685570e",
     "created": 1797421425,
     "expires": 1797450225,
     "lease": 28800,
