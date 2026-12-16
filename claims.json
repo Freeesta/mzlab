@@ -41,6 +41,7 @@
   },
   "RAW-MULTI-MS-CONTROLLER": {
     "branch": "claude/raw-multi-ms-controller",
+    "checkout": "2e81bb400e984b4a8395e4bf70471f46",
     "created": 1797447922,
     "expires": 1797462322,
     "lease": 14400,
