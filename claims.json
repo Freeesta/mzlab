@@ -128,6 +128,18 @@
     ],
     "seen": 1797388052
   },
+  "UI-ACTION-GLYPHS": {
+    "branch": "codex/action-glyphs",
+    "created": 1797392517,
+    "expires": 1797421317,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/azioni-icone.js",
+      "tests/test_azioni.py"
+    ],
+    "seen": 1797392517
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
