@@ -31,7 +31,7 @@ impl Sessions {
         self.open.remove(&h);
     }
 
-    fn reader(&mut self, h: u32) -> Result<&mut Box<dyn Reader>> {
+    pub(super) fn reader(&mut self, h: u32) -> Result<&mut Box<dyn Reader>> {
         self.open
             .get_mut(&h)
             .ok_or_else(|| mzlab_core::Error::new("error.badIndex").with("h", h))
