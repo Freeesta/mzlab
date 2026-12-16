@@ -106,6 +106,7 @@
     "../../mzlab/web/pbar.js",
     "../../mzlab/web/legende.js",
     "../../mzlab/web/grafici.js",
+    "../../mzlab/web/esempi-tip.js",
     "../../mzlab/web/picchi.js",
     "../../mzlab/web/commands.js",
     "../../mzlab/web/history.js",

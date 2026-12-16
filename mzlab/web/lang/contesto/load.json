@@ -85,10 +85,5 @@
   "load.space.rest": "«Free up space» panel: {n} = removed files whose indexes remain, {size} = their size.",
   "load.space.private": "Notice of the «Free up space» panel when the quota is under 2 GB, typical of a private window; {concesso} = quota.",
   "load.many.all": "Answer: open every file.",
-  "load.many.choose": "Answer: bring them into the table unticked, the user ticks the ones to open.",
-  "load.demo.story": "One line above the example buttons of the start list: says the groups are one experiment seen four ways (Full Scan, MS2, MRM, HRMS). Plain, no values.",
-  "load.demo.full.line": "One short line under the Full Scan example button: what this set shows in the story of the experiment. Plain, no m/z, times or concentrations of the data.",
-  "load.demo.ms2.line": "One short line under the MS2 example button: what this set shows in the story of the experiment. Plain, no m/z, times or concentrations of the data.",
-  "load.demo.mrm.line": "One short line under the MRM example button: what this set shows in the story of the experiment. Plain, no m/z, times or concentrations of the data.",
-  "load.demo.hrms.line": "One short line under the HRMS example button: what this set shows in the story of the experiment. Plain, no m/z, times or concentrations of the data."
+  "load.many.choose": "Answer: bring them into the table unticked, the user ticks the ones to open."
 }
