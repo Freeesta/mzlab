@@ -145,7 +145,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 Export.
 
 ```
-mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius|amdis]
+mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 ```
 
 | Argument | Kind | Required |
@@ -154,7 +154,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius|amdis]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | mgf\|msp\|massbank\|sirius\|amdis | see usage line |
+| `--format` | mgf\|msp\|massbank\|sirius | see usage line |
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan number |
 | `--ms-level` | string | MS level, default 1 |
