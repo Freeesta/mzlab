@@ -1,0 +1,62 @@
+/* shared panel bar (pbar.js): one row under the header, the tools of the selected panel; the tool groups of every panel header are hidden (expand and close stay) */
+#pbar{position:sticky;top:var(--hh,40px);z-index:40;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;white-space:nowrap}
+#pbar[hidden]{display:none}
+#pbar .pbchip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
+#pbar .pbread{flex:none;box-sizing:content-box;width:28ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);padding:0 6px;border-left:1px solid var(--line)}#pbar .pbread.cur{color:var(--muted)}
+/* the slot of the reading stays reserved while no reading shows: the tools do not jump when it appears; a margin (the reading and the gap after it), so the box of the tools does not move either (no layout shift) */
+#pbar:not([data-more]) .pbchip+.pbtools{margin-left:calc(28ch + 21px)}
+#pbar .pbtools{display:flex;align-items:center;gap:6px;min-width:0}#pbar .tbg{display:inline-flex;align-items:center;gap:2px;padding:0 6px;border-left:1px solid var(--line)}#pbar .tbg:first-child{border-left:0}
+#pbar .tbg[hidden]{display:none}
+#pbar .bt{min-height:24px;min-width:24px}#pbar button:focus-visible,#pbar select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (pointer:coarse){#pbar{min-height:44px}#pbar .bt,#pbar select{min-height:44px;min-width:44px}}
+#v-workspace:not([data-work=panels]) #pbar{display:none}
+/* the bar at phone width (pbar.js, under 600 px): one row of 44 px targets with the 4 main tools of the kind (--po orders them), «More» sticks at the right edge with a fade, and the other tools (data-pm) are the same buttons in a bottom sheet while #pbar[data-more] */
+#pbar .pbmore,#pbar .pbscrim{display:none}
+@media (max-width:599px){
+#pbar{gap:4px;padding:0 4px;min-height:44px}
+#pbar .pbchip{max-width:22%}#pbar .pbread{padding:0 4px;font-size:calc(12px*var(--tz,1));width:24ch}
+#pbar:not([data-more]) .pbchip+.pbtools{margin-left:0}#pbar:not([data-more]) .pbchip+.pbtools::before{content:"";flex:none;width:calc(24ch + 11px);font-size:calc(12px*var(--tz,1))}
+#pbar .bt,#pbar select{min-height:44px;min-width:44px}
+#pbar.phone .pbtools{gap:2px}#pbar.phone .tbg{display:contents}
+#pbar.phone .pbtools [data-a]{order:var(--po,0)}
+#pbar.phone:not([data-more]) .pbtools [data-pm]{display:none}
+#pbar.phone .pbmore:not([hidden]){display:inline-flex;align-items:center;flex:none;position:sticky;right:0;margin-left:auto;background:var(--panel);box-shadow:-12px 0 8px -4px var(--panel)}
+#pbar[data-more]{z-index:6001}/* The open sheet and its backdrop must cover the sticky header (6000). */
+#pbar[data-more] .pbscrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35)}
+#pbar[data-more] .pbtools{position:fixed;left:0;right:0;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:4px 8px;max-height:60vh;overflow-y:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
+#pbar[data-more] .tbg{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:2px;padding:0;border-left:0}
+#pbar[data-more] .pbtools [data-a]{order:0}
+#pbar .tbg[hidden],#pbar .pbtools [hidden]{display:none!important}
+}
+.pnl .hd .pdots{display:inline-flex;flex:none;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}.pdot{font-size:calc(11px*var(--tz,1));line-height:16px;padding:0 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.pdot::before{content:"\25CF";margin-right:3px;font-size:calc(8px*var(--tz,1));color:var(--accent)}
+.wiffchoose .wc-cen{display:inline-flex;align-items:center;gap:8px;margin-left:auto;cursor:pointer}
+.wiffchoose .wc-cen input{appearance:none;-webkit-appearance:none;width:40px;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--soft);position:relative;margin:0;cursor:inherit;flex:none}
+.wiffchoose .wc-cen input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:4px;background:var(--muted);transition:left .12s}
+.wiffchoose .wc-cen input:checked{background:var(--accent);border-color:var(--accent)}.wiffchoose .wc-cen input:checked::after{left:19px;background:var(--panel)}
+.wiffchoose .wc-cen input:disabled{opacity:.5}.wiffchoose .wc-cen input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.wiffchoose .wc-cen input::after{transition:none}}
+.wiffchoose thead th{position:sticky;top:0;background:var(--panel);z-index:1;border-bottom:2px solid var(--line)}.wiffchoose thead th{vertical-align:middle}.wiffchoose th.wc-open{white-space:nowrap}.wiffchoose th.wc-open input{vertical-align:middle;margin:0 8px 0 0}
+.wiffchoose .wc-grp td{background:var(--soft);border-top:2px solid var(--accent);padding-top:6px;padding-bottom:6px}.wiffchoose .wc-grp label{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.wiffchoose .wc-fname{overflow-wrap:anywhere}.wiffchoose .wc-fn{color:var(--muted);font-weight:400;white-space:nowrap}
+
+/* panel number: a small neutral badge, first in the header; the link to the paired panel is a tiny two-node glyph with a lighter, smaller number */
+.pnl .hd .pnum{order:-1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:22px;height:22px;margin:0 2px 0 0;padding:0 5px;border-radius:6px;background:var(--soft);color:var(--ink);font-size:calc(11px*var(--tz,1));line-height:1;font-weight:700}   /* far left (before the move grip), never an oval */
+.ppair .plk,.ppair .plu{flex:none;overflow:visible}.ppair .pn.pnl2{font-weight:500;font-size:calc(9.5px*var(--tz,1));color:var(--muted)}.pnl .hd .ppair{border-color:transparent;color:var(--muted);gap:3px;position:relative;z-index:1;order:-1}.pnl .hd .arrange-grip{order:1;margin:0}.pnl .hd .tbs{order:2}   /* the move grip (no glyph: the header is the drag cue) sits before the buttons on the right, so the title starts right after the number and the pill */   /* plain glyph + number: no outline */
+
+/* header like the side bar of Claude: [window controls] [column button] [Data | Drawing] ... tools; the button is icon only, the tabs a segmented control */
+#sb-toggle{order:-3;border-radius:6px;border-color:transparent}#sb-toggle:hover{border-color:var(--line)}@media(min-width:900px){#sb-toggle{padding:4px 7px}#sb-toggle .tl,#sb-toggle .tln{display:none!important}}   /* wide: the button is its icon (aria-label from barra.js); narrow (sheet): it keeps «Files (N)» as its visible name */
+#nav{order:-1;min-width:0;margin-left:8px;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+#nav button{border:0;border-radius:7px;padding:4px 14px;color:var(--muted)}#nav button:hover{color:var(--ink)}#nav button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+@media(min-width:900px){html:not(.phone) header #sb-toggle,html:not(.phone) header #sb-toggle[aria-pressed=true]{background:transparent;border-color:transparent;color:var(--muted)}html:not(.phone) header #sb-toggle:hover{background:var(--soft)}html:not(.phone) header #sb-toggle .ti{color:inherit}}   /* like the Claude app: a plain icon by the window controls, the open panel is the state */
+/* the header carries neither logo nor name (the name is in the window title; the logo lives in the Info box) */
+html:not(.phone) header #sb-toggle{order:-3}html:not(.phone) #nav{order:-1;min-width:0}   /* the narrow-screen rules above renumber these; the button and the tabs stay first at every width */
+#drop-all{position:fixed;inset:0;z-index:6001;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:calc(22px*var(--tz,1));font-weight:600;color:var(--accent);border:3px solid var(--accent);flex-direction:column;gap:14px;text-align:center;background:radial-gradient(ellipse,var(--panel) 35%,color-mix(in srgb,var(--panel) 84%,transparent))}#drop-all[hidden]{display:none}#drop-all.bad{color:var(--ink);border-color:var(--line)}
+#drop-all:not(.bad)::before{
+  --drop-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 6v20M15 17l9 9 9-9M6 28v10a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V28'/%3E%3C/svg%3E");
+  content:"";width:48px;height:48px;background:currentColor;
+  -webkit-mask:var(--drop-mask) center/contain no-repeat;mask:var(--drop-mask) center/contain no-repeat;
+}
+html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.js in the head: help.js removes them later */
+.dl-b{display:inline-flex;align-items:center;gap:8px;padding:var(--ctl-py) 14px;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:6px;font-weight:500;background:transparent;min-height:32px;box-sizing:border-box}.dl-b:hover{background:var(--sel)}#dlrow{margin-top:0}
+@media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
+.hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}

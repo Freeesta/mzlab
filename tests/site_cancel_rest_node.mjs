@@ -105,7 +105,18 @@ Object.defineProperty(globalThis, "navigator", { value: { storage: opfs, hardwar
   const old = live.state();
   assert.ok(old && old.S === S1, "the first session was made");
   old.running.set("detect1|a.mzidx", Promise.resolve());
+  // a call already waiting behind another one when the session is retired never reaches the scheduler
+  const sentOps = [];
+  let unblock;
+  globalThis.fetch = async (url) => { sentOps.push(String(url).split("/").pop()); await new Promise(r => { unblock = r; }); return { text: async () => "null" }; };
+  const first = old.call("rev"), waiting = old.call("pause");
+  await until(() => sentOps.length === 1);
   await live.attach(S2, true).catch(() => {});
+  unblock();
+  await first.catch(() => {});
+  await assert.rejects(waiting, e => e && e.key === "err.flow.cancelled");
+  assert.deepEqual(sentOps, ["rev"], "the pause queued before the retirement was sent after it");
+  globalThis.fetch = async () => { throw new Error("no scheduler"); };
   assert.deepEqual(cancelled, ["detect1|a.mzidx"], "the job of the replaced session was stopped in the pool");
   assert.equal(old.retired, true);
   assert.equal(old.ok, false);

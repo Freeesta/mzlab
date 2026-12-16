@@ -79,6 +79,16 @@ async function install() {
   if (!r.ok) { const j = await r.json().catch(() => ({})), key = j.error_key || "normative.dl.err.io"; throw Object.assign(new Error(key), { key, params: { detail: j.detail || "", what: j.detail || "" } }); }
 }
 
+/** One automatic attempt per page. Never replace an installed version during idle preparation. */
+let pending = /** @type {Promise<void> | null} */ (null);
+export async function prepare() {
+  if (pending) return pending;
+  if (autoTried || !autoOk()) return;
+  autoTried = true;
+  pending = installed().then(async cat => { if (!cat) await install(); }).finally(() => { pending = null; });
+  return pending;
+}
+
 async function check() {
   if (!desktop()) return (await dl.check(OPT)).state;
   const r = await fetch(BASE() + "normative/check");
@@ -98,8 +108,34 @@ function row(/** @type {any} */ l, /** @type {boolean} */ on, /** @type {() => v
   const box = el("input", { type: "checkbox", "data-reg": l.id, "aria-label": label, checked: on });
   box.addEventListener("change", changed);
   const cov = t("normative.lib.coverage", { entries: count(l, "entries"), screenable: count(l, "screenable"), groups: count(l, "groups") + count(l, "uvcb"), inorganic: count(l, "inorganic") });
-  return el("tr", {}, el("td", {}, mine ? "" : box), el("td", { title: tg.citation || "", text: label }), el("td", { text: tg.jurisdiction || "" }),
-    el("td", {}, el("span", { class: `sbadge st-${DEFAULT_STATUS.includes(s) ? "ok" : "warn"}`, text: t(`normative.lib.status.${s}`) })), el("td", { text: tg.version_date || "" }), el("td", { class: "sm", text: cov }));
+  const details = el("details", {}, el("summary", { text: label }),
+    el("div", { class: "sm muted", text: [tg.citation, tg.attribution, tg.licence].filter(Boolean).join(" · ") }), el("div", { class: "sm", text: cov }));
+  return el("tr", {}, el("td", {}, mine ? "" : box), el("td", { title: tg.citation || "" }, details), el("td", { text: tg.jurisdiction || "" }),
+    el("td", {}, el("span", { class: `sbadge st-${s === "in_force" ? "ok" : "warn"}`, text: t(`normative.lib.status.${s}`) })), el("td", { text: tg.version_date || "" }), el("td", { class: "sm", text: String(count(l, "screenable")) }));
+}
+
+/** Filters change visibility only. Include hidden selections in the saved method. */
+function filterRows(/** @type {any[]} */ lists, /** @type {HTMLElement[]} */ rows) {
+  const regions = [...new Set(lists.map(l => String(l.tags?.jurisdiction || "")).filter(Boolean))].sort();
+  const states = [...new Set(lists.map(status))];
+  const region = /** @type {HTMLSelectElement} */ (el("select", { id: "lib-region", "aria-label": t("normative.lib.col.jurisdiction") },
+    el("option", { value: "", text: t("normative.lib.allRegions") }), ...regions.map(r => el("option", { value: r, text: r }))));
+  const state = /** @type {HTMLSelectElement} */ (el("select", { id: "lib-status", "aria-label": t("normative.lib.col.status") },
+    el("option", { value: "", text: t("normative.lib.allStates") }), ...states.map(s => el("option", { value: s, text: t(`normative.lib.status.${s}`) }))));
+  const summary = el("span", { class: "sm", "aria-live": "polite" });
+  function apply() {
+    let n = 0, selected = 0;
+    rows.forEach((tr, i) => {
+      const l = lists[i];
+      tr.hidden = !!((region.value && l.tags?.jurisdiction !== region.value) || (state.value && status(l) !== state.value));
+      if (!tr.hidden) n++;
+      if (tr.querySelector("input[data-reg]:checked")) selected++;
+    });
+    summary.textContent = t("normative.lib.selected", { selected, n });
+  }
+  for (const x of [region, state, ...rows]) x.addEventListener("change", apply);
+  apply();
+  return el("div", { class: "lib-list-controls" }, region, state, summary);
 }
 
 /** Fills the fieldset of the Library window; called again after a download or an import, with `note` as the message. @param {HTMLElement} box @param {string} [note] */
@@ -118,14 +154,15 @@ export async function mount(box, note = "") {
   });
   // short on the page: the intro and the disclaimer are tooltips (the report carries the full disclaimer)
   box.replaceChildren(el("legend", { class: "sm", text: t("normative.lib.title"), title: t("normative.lib.intro") }),
-    el("div", { class: "sm", style: "margin-top:6px" }, get, " ", upd, " ", kind, " ", imb, pick, " ", el("span", { id: "lib-reg-disclaimer", class: "sm muted", tabindex: "0", title: t("normative.lib.disclaimer"), "aria-label": t("normative.lib.disclaimer"), text: "ⓘ" })), body, say);
+    el("div", { class: "lib-list-controls sm" }, get, " ", upd, " ", kind, " ", imb, pick, " ", el("span", { id: "lib-reg-disclaimer", class: "sm muted", tabindex: "0", title: t("normative.lib.disclaimer"), "aria-label": t("normative.lib.disclaimer"), text: "ⓘ" })), body, say);
   const fail = (/** @type {any} */ e) => { say.textContent = e && e.key ? t(e.key, e.params || {}) : String(e && e.message || e); };
   get.addEventListener("click", async () => { get.disabled = true; say.textContent = t("normative.lib.downloading"); try { await install(); await mount(box); } catch (e) { fail(e); get.disabled = false; get.hidden = false; } });
   upd.addEventListener("click", async () => { try { const s = await check(); say.textContent = t(`normative.dl.check.${s}`); get.hidden = s !== "update" && s !== "none"; } catch (e) { fail(e); } });
   /** @type {any} */ let cat = null;
-  try { cat = await installed(); } catch (e) { fail(e); }
+  get.hidden = true;
+  try { await prepare(); cat = await installed(); } catch (e) { fail(e); }
+  if (!box.contains(body)) return;
   get.hidden = !!cat;
-  if (!cat && !autoTried && autoOk()) { autoTried = true; get.click(); }     // the lists come by themselves, once per page; «Download lists» stays only as the retry after an error
   /** @type {any[]} */ let mine = [];
   try { mine = await importedLists(); } catch (_) { /* none */ }
   if (!cat && !mine.length) { body.append(el("p", { class: "sm muted", text: t("normative.dl.check.none") })); return; }
@@ -138,5 +175,6 @@ export async function mount(box, note = "") {
     say.textContent = p ? "" : t("normative.lib.none");
   };
   const head = el("tr", {}, el("th", {}), ...["list", "jurisdiction", "status", "version", "coverage"].map(k => el("th", { text: t(`normative.lib.col.${k}`) })));
-  body.append(el("table", { "aria-label": t("normative.lib.title") }, head, ...lists.map((/** @type {any} */ l) => row(l, ticked(l), changed)), ...mine.map((/** @type {any} */ l) => row(l, false, changed, true))));
+  const rows = [...lists.map((/** @type {any} */ l) => row(l, ticked(l), changed)), ...mine.map(l => row(l, false, changed, true))];
+  body.append(filterRows([...lists, ...mine], rows), el("table", { "aria-label": t("normative.lib.title") }, head, ...rows));
 }

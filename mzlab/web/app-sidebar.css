@@ -1,0 +1,39 @@
+:root{--sb-w:280px;--gap:4px}   /* THE page gap: header to cards, window edges to cards, card to card; change it here only */
+/* Dati view: the side panel is hidden or docked at full height to the left or right edge; the workspace takes the rest (never under it) */
+#v-data{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:var(--gap);align-items:start}
+#v-data.sb-open{grid-template-columns:var(--sb-w,280px) minmax(0,1fr)}
+#v-data.sb-open.sb-right{grid-template-columns:minmax(0,1fr) var(--sb-w,280px)}
+#v-data.sb-right #dfiles{order:2}
+#v-data.sb-right #v-workspace{order:1}
+#v-data.sb-right #sidebar-resize-handle{left:-3px;right:auto}
+#dfiles{display:none;flex-direction:column;align-items:stretch;box-sizing:border-box;min-width:0}
+#v-data.sb-open #dfiles{display:flex;position:sticky;top:calc(var(--hh,40px) + var(--gap) - 1px);height:calc(100vh - var(--hh,40px) - 2 * var(--gap));max-height:calc(100vh - var(--hh,40px) - 2 * var(--gap));z-index:40}
+@supports (height:100svh){#v-data.sb-open #dfiles{height:calc(100svh - var(--hh,40px) - 2 * var(--gap));max-height:calc(100svh - var(--hh,40px) - 2 * var(--gap))}}   /* Safari on iPad: 100vh is the tallest viewport, the bottom of the side bar would sit under the toolbar */
+/* narrow screens: the panel is a sheet that replaces the workspace */
+#v-data.sb-sheet.sb-open{grid-template-columns:minmax(0,1fr)}
+#v-data.sb-sheet.sb-open #v-workspace{display:none}
+#v-data.sb-sheet #sidebar-resize-handle{display:none}
+#v-data:not(.sb-sheet) #sb-x{display:none}
+#v-data.sb-sheet #sb-x{width:auto;min-width:44px;min-height:36px;padding:2px 14px;border:1px solid var(--accent);color:var(--accent);font-weight:600}
+#sb-toggle{display:inline-flex;align-items:center;gap:5px;flex:none;padding:4px 10px 4px 8px;min-height:30px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font-size:calc(13px*var(--tz,1));cursor:pointer}
+#sb-toggle[hidden]{display:none}#sb-toggle:hover{background:var(--soft)}#sb-toggle .ti{display:inline-flex;color:var(--accent)}
+#sb-toggle[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
+#sb-toggle .ti svg,#side-toggle .ti svg{width:20px;height:20px}      /* the panels icon was 16 px and read small next to the other header buttons */
+#samptab{display:block;box-sizing:border-box;width:calc(100% - 16px);margin:6px 8px 8px;min-height:32px;flex:none;background:var(--panel)}#samptab[hidden],#sb-pane:has(>#sb-panels>#sb-panel-file[hidden]) #samptab{display:none}#samptab[aria-pressed=true]{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--accent)}
+#sb-toggle .tln{display:none}@media(max-width:899.98px){#sb-toggle:not([data-lbl]) .tl{display:none}#sb-toggle:not([data-lbl]) .tln{display:inline}}      /* narrow: the sheet label from the first paint, until SHEETLBL writes it (the header did not jump 104 -> 74 px) */
+#sb-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#sidebar-resize-handle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent);opacity:.6}
+#sb-pane{flex:1 1 0;margin:0;min-width:0;display:flex;flex-direction:column;position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);box-sizing:border-box;padding:0}
+#sb-pane:focus{outline:none}#sb-pane:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#sb-header{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sb-header button,#sb-header input{cursor:pointer;touch-action:manipulation}
+body.sb-dragging,body.sb-dragging *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+.sb-dz{position:fixed;top:var(--hh,40px);bottom:0;z-index:5200;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;border:2px dashed var(--accent);border-radius:8px;background:none;color:transparent;opacity:.45;font-weight:700;pointer-events:none;box-sizing:border-box}
+.sb-dz.l{left:0}.sb-dz.r{right:0}
+.sb-dz.hot{background:color-mix(in srgb,var(--accent) 22%,transparent);border-style:solid;color:var(--accent);opacity:1}
+.sb-ghost{position:fixed;left:0;top:0;z-index:5300;max-width:220px;padding:4px 10px;border:1px solid var(--accent);border-radius:999px;background:var(--panel);color:var(--ink);font-size:calc(12px*var(--tz,1));font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sb-dragging #dfiles{opacity:.3}
+body.sb-dragging #v-data.sb-open:not(.sb-sheet) #v-workspace{position:relative;z-index:50}
+body[data-sb-shift=l] #v-workspace{transform:translateX(calc(-1 * var(--sb-dz-w,0px)))}
+body[data-sb-shift=r] #v-workspace{transform:translateX(var(--sb-dz-w,0px))}
+@media (prefers-reduced-motion:no-preference){.sb-dz{transition:opacity .12s,background .12s}body.sb-dragging #v-workspace{transition:transform .18s ease-out}}

@@ -30,6 +30,16 @@ impl State {
     ) -> Result<()> {
         let at = &self.feat_at;
         set(at, 0, 0);
+        self.feat_align
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        // the alignment owns the fraction until it ends, by an error too
+        struct Owner<'a>(&'a std::sync::atomic::AtomicBool);
+        impl Drop for Owner<'_> {
+            fn drop(&mut self) {
+                self.0.store(false, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+        let _owner = Owner(&self.feat_align);
         let mut tell = |d, t| set(at, d, t);
         let mut pace = Pace::new(&mut tell);
         let open = |k: usize| self.open_idx(&ns[k]);

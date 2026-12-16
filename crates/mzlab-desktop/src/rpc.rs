@@ -384,6 +384,7 @@ impl State {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
                 p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).for_each(|n| b.cancel(n));
+                crate::job_signal::note_cancel();                                           // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine

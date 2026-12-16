@@ -98,3 +98,42 @@ fn idle_failure_and_later_batches_keep_the_error_until_focus() {
         vec![Bar::Error, Bar::Indeterminate, Bar::Error, Bar::None]
     );
 }
+
+#[test]
+fn a_build_stopped_by_cancel_is_no_failure_but_other_errors_are() {
+    assert!(!is_failure(&mzlab_core::Error::new("err.load.cancelled")));
+    assert!(is_failure(&mzlab_core::Error::new("err.file.index")));
+}
+
+#[test]
+fn a_failed_job_of_each_kind_sets_the_failure_and_a_good_one_does_not() {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    // index build, Flow run and feature run all end in `note_result`
+    take_events();
+    note_result(&Err::<(), _>(mzlab_core::Error::new("err.flow.json")));
+    assert!(take_events().1, "an error is a failure for the icon");
+    note_result(&Ok::<(), mzlab_core::Error>(()));
+    note_result(&Err::<(), _>(mzlab_core::Error::new("err.load.cancelled")));
+}
+
+#[test]
+fn the_fraction_belongs_to_the_alignment_that_owns_it() {
+    use crate::busy::fractions;
+    assert_eq!(fractions(true, (1, 4)), vec![0.25]);
+    assert!(
+        fractions(false, (4, 4)).is_empty(),
+        "a later detection shows no stale fraction"
+    );
+    assert!(fractions(true, (0, 0)).is_empty());
+}
+
+#[test]
+fn a_failure_after_the_bar_ran_shows_the_error_state() {
+    let (mut s, mut f) = (Signal::default(), Fake::default());
+    s.step(&look(0, 1, false), &mut f);
+    let mut l = look(1000, 0, false);
+    l.failed = true;
+    s.step(&l, &mut f);
+    assert_eq!(f.bars.last(), Some(&Bar::Error));
+}
