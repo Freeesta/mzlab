@@ -37,6 +37,7 @@
   },
   "ORIGIN-RAW-TEXTS": {
     "branch": "claude/origin-raw-paths",
+    "checkout": "8ac6e4e6852542a191f6d66816497b08",
     "created": 1797447675,
     "expires": 1797462075,
     "lease": 14400,
