@@ -165,6 +165,23 @@
     ],
     "seen": 1797418057
   },
+  "SEARCH-JUMP-ANSWERS": {
+    "branch": "claude/search-3d",
+    "created": 1797419686,
+    "expires": 1797434086,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box/cmdargs.rs",
+      "crates/mzlab-core/src/search_box/cmdargs_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ],
+    "seen": 1797419686
+  },
   "TINT-SKY": {
     "branch": "claude/tint-sky",
     "checkout": "02beeedf70c14886a65851edf52e7906",
