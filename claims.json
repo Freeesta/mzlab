@@ -54,18 +54,6 @@
     ],
     "seen": 1797420426
   },
-  "DDA-MARKERS-FIX": {
-    "branch": "claude/dda-markers-fix",
-    "checkout": "38c0bf6a55894469aab46a6e130f4d6f",
-    "created": 1797421371,
-    "expires": 1797435771,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_banco_barra.py"
-    ],
-    "seen": 1797421371
-  },
   "GUIDE-NO-POINTER": {
     "branch": "claude/guide-no-pointer-word",
     "checkout": "13b043461f4e47409ef2a032a1165a26",
