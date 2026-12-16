@@ -28,6 +28,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
@@ -99,6 +100,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -201,6 +203,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
@@ -272,6 +275,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace
@@ -374,6 +378,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offset 0|DA|auto|auto:MZ[@RT]] [--blank-pattern GLOBS] [--rt-ref off|auto|ID[@RT]] [--sample LIST] [--set NAME=VALUE...] [--log PATH] [--format csv|json] [--json] [--dry-run] [--out PATH] [--workers N]   targets integrated per file
        mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecewise] [--rt-gap MIN] [--min-series N] [--pad MIN] [--polarity +|-] [--set NAME=VALUE...] [--json] [--out PATH]   series tables as one target list
        mzlab-cli estimate FILE... [--axis da|ppm] [--polarity +|-] [--emit-set PLAN.json] [--json] [--out PATH]   detection parameters from the data
+       mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]   semi-quantitative estimate
        mzlab-cli quant carryover CSV --samples FILE [--set NAME=VALUE] [--dry-run] [--out PATH]   carry-over
        mzlab-cli campaign decide FOLDER --decision JSON|FILE|- [--dry-run]   save a Banco decision
        mzlab-cli flow run PLAN.json [--in FILE|FOLDER...] --out FOLDER [--set INSTANCE.NAME=VALUE...]   a whole Flow plan
@@ -445,6 +450,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand
        mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]   export a vector figure
        mzlab-cli trace cascade FILE [--sample ID] [--set NAME=VALUE...] [--figure PATH] [--out PATH]   trace per strong m/z
+       mzlab-cli method check METHOD FILE [--sample ID] [--out PATH]   a method against a data file
        mzlab-cli file unzip FILE.zip --out DIR [--dry-run] [--force]   MS files of a .zip
        mzlab-cli peak auto TRACE.csv|- [--from MIN --to MIN] [--baseline zero|edges|line] [--set NAME=VALUE...]   every high-resolution peak
        mzlab-cli peak auto-lr TRACE.csv|- [--from MIN --to MIN] [--split drop|valley] [--set NAME=VALUE...]   peaks of a SIM/MRM trace

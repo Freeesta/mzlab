@@ -21,6 +21,21 @@ def record(acc, lic, mode="POSITIVE", ms="MS2", ion="ESI", peaks=True):
             f"MS$FOCUSED_ION: PRECURSOR_M/Z 200.1\nPK$NUM_PEAK: 2\n{body}")
 
 
+def ei_record(acc, lic, mode="POSITIVE", ri=None):
+    chrom = f"AC$CHROMATOGRAPHY: KOVATS_RI {ri}\n" if ri else ""
+    return (f"ACCESSION: {acc}\nRECORD_TITLE: x; GC-EI-TOF; MS\nAUTHORS: A B\nLICENSE: {lic}\nCH$NAME: n{acc}\n"
+            f"AC$MASS_SPECTROMETRY: MS_TYPE MS\nAC$MASS_SPECTROMETRY: ION_MODE {mode}\nAC$MASS_SPECTROMETRY: IONIZATION EI\n{chrom}"
+            "PK$NUM_PEAK: 2\nPK$PEAK: m/z int. rel.int.\n  91.05 100 999\n  65.04 30 300\n//\n")
+
+
+EI_RECORDS = {
+    "GCEI/MSBNK-GCEI-20.txt": ei_record("20", "CC BY"),
+    "GCEI/MSBNK-GCEI-21.txt": ei_record("21", "CC0", ri=1234),
+    "GCEI/MSBNK-GCEI-22.txt": ei_record("22", "CC BY-NC"),                  # NC: never
+    "GCEI/MSBNK-GCEI-23.txt": ei_record("23", "CC BY", mode="NEGATIVE"),    # EI is positive
+    "GCEI/MSBNK-GCEI-24.txt": ei_record("24", "dl-de/by-2-0"),
+}
+
 RECORDS = {
     "Eawag/MSBNK-Eawag-1.txt": record("1", "CC BY"),
     "Eawag/MSBNK-Eawag-2.txt": record("2", "CC BY", mode="NEGATIVE"),
@@ -46,6 +61,15 @@ def zip_path(tmp_path):
     return p
 
 
+@pytest.fixture
+def ei_zip_path(tmp_path):
+    p = tmp_path / "mb-ei.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        for k, v in {**RECORDS, **EI_RECORDS}.items():
+            z.writestr("MassBank-MassBank-data-abc/" + k, v)
+    return p
+
+
 def go(tmp_path, zip_path, size=0, **kw):
     """lp.run with the stand-ins of the builder and the completer; returns the catalog and the output folder."""
     builder, completer = stand_in(tmp_path, size)
@@ -66,6 +90,30 @@ def test_one_package_per_polarity_holds_the_lab_standards_and_the_open_licensed_
     assert by["mzlab-neg"]["contributors"] == {"Lab standards": n_lab("neg"), "MassBank Europe": 3}
     assert by["mzlab-pos"]["spectra"] == n_lab("pos") + 3
     assert "NC" not in json.dumps([x["licenses"] for x in cat["libraries"]])
+
+
+def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
+    cat, out = go(tmp_path, ei_zip_path)
+    by = {x["id"]: x for x in cat["libraries"]}
+    assert list(by) == ["mzlab-pos", "mzlab-neg", "mzlab-ei"]
+    ei = by["mzlab-ei"]
+    assert ei["spectra"] == 3 and ei["polarity"] == 1 and ei["name"] == "mzLab \u00b7 GC-EI" and ei["source"] == "MassBank Europe"
+    assert ei["contributors"] == {"MassBank Europe": 3} and ei["index"] == "rebuild"
+    assert ei["optional"] is True and "optional" not in by["mzlab-pos"] and "optional" not in by["mzlab-neg"]     # the default pick never takes it
+    assert by["mzlab-pos"]["contributors"]["MassBank Europe"] == 3 and by["mzlab-neg"]["contributors"]["MassBank Europe"] == 3     # no EI record leaks into the ESI packages
+    text = (out / "mzlab-ei" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "GNPS spectra were cut" not in text and "BfG" in text
+    assert lp.keep(ei_record("1", "CC BY")) == ("ei", "CC BY") and lp.keep(ei_record("1", "CC BY-NC")) is None
+    src = {f["id"]: f for f in cat["sources"]}["mzlab-ei"]
+    assert src["tech"] == "gc_ei" and src["mode"] == "site" and src["size"] == ei["size"]
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[-1] == "ei.txt | --dedup --near --slim"
+
+
+def test_no_gc_ei_record_means_no_gc_ei_package(tmp_path, zip_path):
+    cat, _ = go(tmp_path, zip_path)
+    assert "mzlab-ei" not in {x["id"] for x in cat["libraries"]}
+    assert "mzlab-ei" not in {f["id"] for f in cat["sources"]}
 
 
 def test_the_builder_gets_the_inputs_in_order_of_trust_and_the_flags_of_a_slim_package(tmp_path, zip_path):

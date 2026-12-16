@@ -25,12 +25,15 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
                 mask (libraries searched, bit k = the k-th --lib file, default all),
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
+                ei (true: a spectrum with no precursor, electron ionisation: it is matched by its fragments against the library entries that have none, with the Stein
+                composite cosine; frag_da defaults to 0.3, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
+                Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 9] = [
+const NAMES: [&str; 12] = [
     "tol",
     "tol_unit",
     "frag_da",
@@ -40,6 +43,9 @@ const NAMES: [&str; 9] = [
     "min_shared",
     "mask",
     "chrom",
+    "ei",
+    "ri",
+    "ri_window",
 ];
 
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
@@ -74,10 +80,12 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
             })
             .collect()
     };
-    let prec = v
-        .get("prec")
-        .and_then(Value::f64)
-        .ok_or_else(|| Error::new("err.spectrum.match.precursor"))?;
+    let ei = set.iter().any(|(k, x)| k == "ei" && x == "true");
+    let prec = match v.get("prec").and_then(Value::f64) {
+        Some(p) => p,
+        None if ei => 0.0,
+        None => return Err(Error::new("err.spectrum.match.precursor")),
+    };
     let pol = v.get("polarity").and_then(Value::f64).unwrap_or(0.0);
     let mut o = Out::default();
     o.raw("{\"prec\":")
@@ -101,9 +109,9 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
             ("tol_unit" | "chrom", _) => o.str(x),
-            ("analogs", "true" | "false") => o.raw(x),
-            ("analogs", _) => {
-                return Err(Error::new("err.spectrum.match.set").with("name", "analogs"))
+            ("analogs" | "ei", "true" | "false") => o.raw(x),
+            ("analogs" | "ei", _) => {
+                return Err(Error::new("err.spectrum.match.set").with("name", k))
             }
             _ => match x.parse::<f64>() {
                 Ok(n) if n.is_finite() => o.num(n),

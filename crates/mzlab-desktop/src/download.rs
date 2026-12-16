@@ -330,7 +330,7 @@ pub fn download_package(
         let _ = fs::remove_file(&new_path);
         return Err(DlError::new("lib.dl.err.version", pkg.id.clone()));
     }
-    let installed = index::add(folder, pkg, &new_path, progress)?;
+    let installed = index::add(folder, pkg, &new_path, cancel, progress)?;
     // swap: the old file stays until here
     let file = format!("{}.mzlib", pkg.id);
     folder

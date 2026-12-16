@@ -52,6 +52,7 @@ RECORD_URL = "https://massbank.eu/MassBank/RecordDisplay?id="
 KEEP_LICENSES = ("CC0", "CC BY", "CC BY-SA", DLDE)
 PIECE = 4 * 1024 * 1024
 PACKAGE_IDS = ("mzlab-pos", "mzlab-neg")
+OPTIONAL_IDS = ("mzlab-ei",)                         # GC-EI: built only when the sources hold free records
 GNPS_TOP_PEAKS = 30                                  # GNPS spectra carry many noise peaks (median 26 against 9 in MassBank): the 30 highest keep the best match and the top-1
 CATALOG_FORMAT = "libraries/2"
 CATALOG_SOURCES = ROOT / "tools" / "librerie_catalogo.json"
@@ -116,22 +117,26 @@ def licence_of(text: str) -> str | None:
 
 
 def keep(text: str):
-    """(polarity, licence) of a MassBank record that goes into the packages, else None."""
+    """(class, licence) of a MassBank record that goes into the packages, else None; the class is `pos` or `neg` (ESI MS2) or `ei` (GC-EI: positive, no precursor)."""
     lic = licence_of(text)
     if lic not in KEEP_LICENSES:
         return None
-    if _ms(text, "MS_TYPE") != "MS2" or not (_ms(text, "IONIZATION") or "").startswith("ESI"):
-        return None
+    ion = (_ms(text, "IONIZATION") or "").strip().upper()
     mode = (_ms(text, "ION_MODE") or "").upper()
     if mode not in ("POSITIVE", "NEGATIVE") or "PK$PEAK:" not in text:
+        return None
+    if re.fullmatch(r"EI(-\w+)?", ion) and mode == "POSITIVE" and _ms(text, "MS_TYPE") in (None, "MS", "MS1"):
+        return "ei", lic
+    if _ms(text, "MS_TYPE") != "MS2" or not ion.startswith("ESI"):
         return None
     return ("pos" if mode == "POSITIVE" else "neg"), lic
 
 
 def filter_zip(zpath: Path, work: Path):
-    """Writes pos.txt and neg.txt (the kept records one after the other) and returns the counts per polarity, licence and contributor."""
-    out = {"pos": open(work / "pos.txt", "w", encoding="utf-8", newline="\n"), "neg": open(work / "neg.txt", "w", encoding="utf-8", newline="\n")}
-    stats = {"pos": {"n": 0, "licenses": {}, "contributors": {}}, "neg": {"n": 0, "licenses": {}, "contributors": {}}}
+    """Writes pos.txt, neg.txt and ei.txt (the kept records one after the other) and returns the counts per class, licence and contributor."""
+    classes = ("pos", "neg", "ei")
+    out = {c: open(work / f"{c}.txt", "w", encoding="utf-8", newline="\n") for c in classes}
+    stats = {c: {"n": 0, "licenses": {}, "contributors": {}} for c in classes}
     try:
         with zipfile.ZipFile(zpath) as z:
             for info in z.infolist():
@@ -190,6 +195,17 @@ def split(p: Path, out_dir: Path, lib_id: str) -> list[dict]:
     return pieces
 
 
+def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str,
+          spdx: str = "CC-BY-SA-4.0") -> dict:
+    """Catalog entry of a complete `.mzlib` served as it is (no index to rebuild); the merged packages use `merged_entry`."""
+    h = header(mzlib)
+    pieces = split(mzlib, out_dir, lib_id)
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, f"{source} ({link})", version, spdx, h["spectra"], attribution)
+    return {"id": lib_id, "name": name, "version": version, "source": source, "source_url": link, "license": lic_text, "licenses": lics, "contributors": contrib,
+            "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"], "size": mzlib.stat().st_size, "sha256": sha256_file(mzlib),
+            "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+
+
 def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str) -> tuple[Path, Path, dict]:
     """Builds the slim file from `inputs` (path, peak cap) in this order, adds the index to a copy and returns (slim, full, report of the builder).
     The first input stays when two repeat each other, so the order is the order of trust."""
@@ -219,13 +235,13 @@ def merged_entry(lib_id: str, name: str, pol: int, version: str, parts: list[dic
     sources = ", ".join(f"{p['source']} ({p['kept']})" for p in parts)
     extra.license_file(out_dir / lib_id / "LICENSE.txt", name, sources, version, "CC-BY-SA-4.0", h["spectra"],
                        attribution + " The package as a whole is used under CC BY-SA 4.0. A spectrum keeps its accession (MassBank: MSBNK-…; GNPS: CCMSLIB…; "
-                       "MSnLib and the lab standards: their own ids) and its own licence; repeats of one compound and spectrum were left out and "
-                       "GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks.")
-    return {"id": lib_id, "name": name, "version": version, "source": "MassBank Europe, MSnLib, GNPS, lab standards", "source_url": "https://github.com/mzCommons/mzlab",
+                       "MSnLib and the lab standards: their own ids) and its own licence; repeats of one compound and spectrum were left out"
+                       + (" and GNPS spectra were cut to their " + str(GNPS_TOP_PEAKS) + " highest peaks." if any(p["source"] == "GNPS" for p in parts) else "."))
+    return {"id": lib_id, "name": name, "version": version, "source": ", ".join(p["source"] for p in parts), "source_url": "https://github.com/mzCommons/mzlab",
             "license": "Per record: CC0, CC BY, CC BY-SA 4.0 or " + DLDE + "; the package as a whole: CC BY-SA 4.0", "licenses": rep["licenses"],
             "contributors": {p["source"]: p["kept"] for p in parts}, "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"],
             "size": slim.stat().st_size, "sha256": sha256_file(slim), "index": "rebuild", "full": {"size": full.stat().st_size, "sha256": sha256_file(full)},
-            "repeats_left_out": rep["merged"], "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+            "repeats_left_out": rep["merged"], **({"optional": True} if lib_id in OPTIONAL_IDS else {}), "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
 
 
 def load_sources() -> list[dict]:
@@ -329,11 +345,11 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             shutil.rmtree(out_dir)
         out_dir.mkdir(parents=True)
         libs = []
-        for pol, sign, label in (("pos", 1, "ESI+"), ("neg", -1, "ESI−")):
+        for pol, sign, label in (("pos", 1, "ESI+"), ("neg", -1, "ESI−"), ("ei", 1, "GC-EI")):
             # in this order: the first spectrum of a repeat stays
             inputs: list[tuple[Path, int | None]] = []
             parts: list[dict] = []
-            if n_lab[pol]:
+            if n_lab.get(pol):
                 inputs.append((work / f"unito-{pol}.txt", None))
                 parts.append({"source": "Lab standards", "records": n_lab[pol], "attribution": MERGED_ATTRIBUTION})
             if stats[pol]["n"]:
@@ -352,7 +368,7 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
             for q, got in zip(parts, rep["inputs"]):
                 q["kept"] = got["kept"]
             digest = hashlib.sha256(" ".join([ZIP_SHA256, extra.pin(), *(sha256_file(f) for f, _ in inputs)]).encode()).hexdigest()[:8]
-            libs.append(merged_entry(lib_id, f"mzLab · {label} · MS2", sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
+            libs.append(merged_entry(lib_id, f"mzLab · {label}" + ("" if pol == "ei" else " · MS2"), sign, f"{version}+{digest}", parts, slim, full, rep, out_dir))
             for f in (slim, full):
                 f.unlink()
         sources = load_sources()

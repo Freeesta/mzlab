@@ -8,7 +8,44 @@ use crate::scan_index::ScanIndexEntry;
 
 /// The format versions whose layout has been checked against real files. Any other number, including the documented 8, 47, 60 and 62 whose layouts the code
 /// still knows, is refused (`Error::UnsupportedVersion`) until a real file verifies it: a layout read on trust would give values nobody checked.
-pub const VERIFIED_VERSIONS: [u32; 4] = [57, 63, 64, 66];
+pub const VERIFIED_VERSIONS: [u32; 6] = [57, 60, 62, 63, 64, 66];
+
+/// Versions a real file verified whose container is read with the layout of another one: (written, layout). Version 50 (LCQ) holds the layout of 57 in every
+/// structure up to the scan index; only its scan records differ (`scan_legacy`).
+pub const VERIFIED_AS: [(u32, u32); 1] = [(50, 57)];
+
+/// The layout that reads a file which writes `found`: the number itself when a real file verified it, else the highest verified one below it (the lowest
+/// verified one for a smaller number, 66 for anything above). A number no Xcalibur ever wrote (0 or above 100) has no layout.
+pub fn layout_for(found: u32) -> Option<u32> {
+    if VERIFIED_VERSIONS.contains(&found) {
+        return Some(found);
+    }
+    if let Some((_, layout)) = VERIFIED_AS.iter().find(|(w, _)| *w == found) {
+        return Some(*layout);
+    }
+    if !(1..=100).contains(&found) {
+        return None;
+    }
+    Some(
+        VERIFIED_VERSIONS
+            .iter()
+            .rev()
+            .find(|v| **v < found)
+            .copied()
+            .unwrap_or(VERIFIED_VERSIONS[0]),
+    )
+}
+
+/// Whether a version below 64 holds the schema of the scan trailer (ion injection time, charge state, resolution...) after its error log: those whose real
+/// files were read (50 an LCQ, 60 an LTQ, 62 an LTQ FT). The 57 is not listed: no file of it was checked.
+pub fn trailer_after_error_log(found: u32) -> bool {
+    matches!(found, 50 | 60 | 62)
+}
+
+/// Whether a real file verified the version the file writes (`found`) with the layout it is read with (`layout`).
+pub fn is_verified(found: u32, layout: u32) -> bool {
+    found == layout || VERIFIED_AS.contains(&(found, layout))
+}
 
 /// What `open` left out or assumed. Order of the file is kept; every entry is one line in `method/1.warnings`.
 #[derive(Debug, Clone, PartialEq)]
@@ -20,6 +57,13 @@ pub enum Warning {
         cut_at: u64,
         scans_declared: u32,
         scans_readable: u32,
+    },
+    /// The file writes a format version no real file verified: it was read with the layout of `read_as` and every check of the scan index and of a sample of
+    /// scans (`sampled`) held.
+    VersionGuessed {
+        found: u32,
+        read_as: u32,
+        sampled: u32,
     },
     /// A structure that is not needed to list and read the scans could not be read; the file opens without it.
     Skipped {
@@ -48,6 +92,13 @@ impl Warning {
                 };
                 format!("File cut: {scans_readable} of {scans_declared} scans are whole before byte {file_len} (scan {next} {start})")
             }
+            Self::VersionGuessed {
+                found,
+                read_as,
+                sampled,
+            } => format!(
+                "Format version {found} is not verified: read with the layout of version {read_as}; the scan index and {sampled} sampled scans passed the checks"
+            ),
             Self::Skipped {
                 stage,
                 offset,
@@ -78,6 +129,9 @@ fn record_end(
     match format {
         ScanDataFormat::FlatV63 => at,
         ScanDataFormat::FlatV66 => at.saturating_add(u64::from(e.data_size)),
+        ScanDataFormat::FixedPointV50 => {
+            at.saturating_add(u64::from(e.data_size) * crate::scan_legacy::PEAK_BYTES)
+        }
         ScanDataFormat::PacketHeader => {
             let floor = at.saturating_add(PACKET_HEADER_BYTES);
             match index.get(k + 1) {
@@ -116,6 +170,9 @@ fn own_end(e: &ScanIndexEntry, format: ScanDataFormat, data_addr: u64) -> u64 {
     match format {
         ScanDataFormat::FlatV63 => at,
         ScanDataFormat::FlatV66 => at.saturating_add(u64::from(e.data_size)),
+        ScanDataFormat::FixedPointV50 => {
+            at.saturating_add(u64::from(e.data_size) * crate::scan_legacy::PEAK_BYTES)
+        }
         ScanDataFormat::PacketHeader => at.saturating_add(PACKET_HEADER_BYTES),
     }
 }
@@ -161,6 +218,40 @@ pub fn ordered_prefix(index: &[ScanIndexEntry]) -> usize {
         last = e.start_time;
     }
     index.len()
+}
+
+/// The checks that decide whether a guessed layout (`layout_for`) reads the scan index as the file wrote it: every time finite, not negative, rising and inside
+/// the run header's range, every m/z range finite and ordered, every offset inside the file. The first that fails is named.
+pub fn plausible_index(
+    index: &[ScanIndexEntry],
+    run: (f64, f64),
+    data_addr: u64,
+    file_len: u64,
+) -> std::result::Result<(), String> {
+    if !(run.0.is_finite() && run.1.is_finite() && run.0 <= run.1) {
+        return Err("the run header range is not finite and ordered".into());
+    }
+    if ordered_prefix(index) != index.len() {
+        return Err("the scan times are not finite and rising".into());
+    }
+    // the run range is minutes written by the instrument; allow the rounding of its own fields
+    let slack = 0.01 + 1e-3 * run.1.abs();
+    for (k, e) in index.iter().enumerate() {
+        let n = k + 1;
+        if e.start_time < run.0 - slack || e.start_time > run.1 + slack {
+            return Err(format!("the time of scan {n} is outside the run range"));
+        }
+        let mz_ok = |v: f64| v.is_finite() && v >= 0.0;
+        if !(mz_ok(e.low_mz) && mz_ok(e.high_mz) && e.low_mz <= e.high_mz) {
+            return Err(format!("the m/z range of scan {n} is not ordered"));
+        }
+        if data_addr.saturating_add(e.offset) > file_len {
+            return Err(format!(
+                "the offset of scan {n} is past the end of the file"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// An error of a structure the file cannot do without, with the structure and the version in front of the reason. Errors that already say what is wrong
@@ -273,6 +364,44 @@ mod tests {
         assert_eq!(ordered_prefix(&ix[..2]), 2);
         assert_eq!(ordered_prefix(&[entry(f64::NAN, 0, 1)]), 0);
         assert_eq!(ordered_prefix(&[]), 0);
+    }
+
+    #[test]
+    fn plausible_index_names_the_first_check_that_fails() {
+        let mut ix: Vec<_> = (0..4)
+            .map(|k| entry(k as f64 * 0.1, k * 100, 100))
+            .collect();
+        for e in &mut ix {
+            e.high_mz = 500.0;
+        }
+        assert_eq!(plausible_index(&ix, (0.0, 0.3), 100, 1000), Ok(()));
+        let e = plausible_index(&ix, (0.0, f64::NAN), 100, 1000).unwrap_err();
+        assert!(e.contains("run header range"), "{e}");
+        let e = plausible_index(&ix, (0.0, 0.2), 100, 1000).unwrap_err();
+        assert!(e.contains("scan 4") && e.contains("run range"), "{e}");
+        let e = plausible_index(&ix, (0.0, 0.3), 100, 350).unwrap_err();
+        assert!(e.contains("offset of scan 4"), "{e}");
+        ix[1].low_mz = 600.0;
+        let e = plausible_index(&ix, (0.0, 0.3), 100, 1000).unwrap_err();
+        assert!(e.contains("m/z range of scan 2"), "{e}");
+        ix[1].low_mz = 0.0;
+        ix[2].start_time = 0.0;
+        let e = plausible_index(&ix, (0.0, 0.3), 100, 1000).unwrap_err();
+        assert!(e.contains("rising"), "{e}");
+    }
+
+    #[test]
+    fn the_layout_of_a_version_is_the_highest_verified_one_below_it() {
+        assert_eq!(layout_for(66), Some(66));
+        assert_eq!(layout_for(65), Some(64));
+        assert_eq!(layout_for(62), Some(62));
+        assert_eq!(layout_for(61), Some(60));
+        assert_eq!(layout_for(58), Some(57));
+        assert_eq!(layout_for(50), Some(57));
+        assert_eq!(layout_for(8), Some(57));
+        assert_eq!(layout_for(80), Some(66));
+        assert_eq!(layout_for(0), None);
+        assert_eq!(layout_for(101), None);
     }
 
     #[test]

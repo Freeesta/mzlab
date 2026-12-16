@@ -26,10 +26,12 @@ def save(root, libraries):
     (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
 
 
-@pytest.fixture
-def libraries(tmp_path):
+OPTIONAL = ("mzlab-ei",)                 # the GC-EI package holds MassBank records only
+
+
+def build(tmp_path, ids):
     libs = []
-    for key in IDS:
+    for key in ids:
         (tmp_path / key).mkdir()
         license_file = f"{key}/LICENSE.txt"
         (tmp_path / license_file).write_text("Synthetic license", encoding="utf-8")
@@ -39,9 +41,24 @@ def libraries(tmp_path):
             name = f"{key}/{i:03}.bin"
             (tmp_path / name).write_bytes(data)
             pieces.append({"file": name, **metadata(data)})
-        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, **metadata(b"".join(chunks))})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(("MassBank Europe",) if key in OPTIONAL else ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
+
+
+@pytest.fixture
+def libraries(tmp_path):
+    return build(tmp_path, IDS)
+
+
+def test_the_gc_ei_package_is_optional_and_nothing_else_is(tmp_path):
+    build(tmp_path, IDS + ("mzlab-ei",))
+    assert ci.valid(tmp_path)
+
+
+def test_an_unknown_package_is_refused(tmp_path):
+    build(tmp_path, IDS + ("mzlab-unknown",))
+    assert not ci.valid(tmp_path)
 
 
 def test_complete_tree(tmp_path, libraries):
@@ -60,6 +77,21 @@ def test_missing_file(tmp_path, libraries, name):
 ])
 def test_corrupt_or_unexpected_file(tmp_path, libraries, name, data):
     (tmp_path / name).write_bytes(data)
+    assert not ci.valid(tmp_path)
+
+
+@pytest.mark.parametrize("change", ["no_gnps", "gnps_empty", "no_contributors", "full_not_a_dict"])
+def test_bundle_built_without_a_source_is_not_reused(tmp_path, libraries, change):
+    lib = libraries[0]
+    if change == "no_gnps":
+        del lib["contributors"]["GNPS"]
+    elif change == "gnps_empty":
+        lib["contributors"]["GNPS"] = 0
+    elif change == "no_contributors":
+        del lib["contributors"]
+    else:
+        lib["full"] = [1]
+    save(tmp_path, libraries)
     assert not ci.valid(tmp_path)
 
 

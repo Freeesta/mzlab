@@ -75,6 +75,29 @@ Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing o
 
 See also: [`quant targets`](#quant-targets), `features`.
 
+## `quant semi`
+
+Semi-quantitative estimate.
+
+```
+mzlab-cli quant semi TABLE.mzfeat --standards FILE [--unit TEXT] [--dry-run] [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TABLE.mzfeat` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--standards` | path | CSV id,conc |
+| `--unit` | string | label of the concentration |
+| `--dry-run` | bool | check only |
+| `--out` | path | output file |
+
+Output: Csv. With `--json`: JSON.
+
+Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `quant carryover`
 
 Carry-over.
