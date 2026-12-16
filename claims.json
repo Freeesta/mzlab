@@ -141,6 +141,19 @@
     ],
     "seen": 1797382378
   },
+  "MAP-CASCADE-FIGURE-SITE": {
+    "branch": "claude/map-cascade-site-fixes",
+    "created": 1797382705,
+    "expires": 1797389905,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/rust-worker.js",
+      "tests_e2e/e2e_mappa_cascade_svg.py",
+      "tools/prepara_sito.py"
+    ],
+    "seen": 1797382705
+  },
   "METHOD-CHECK-CLI": {
     "branch": "claude/method-check-cli",
     "checkout": "6b498f9dc43e48d3984165cec1f0e5e9",
