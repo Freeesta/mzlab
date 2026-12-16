@@ -327,6 +327,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--compression` | string | standard (zlib level 2, default), smallest (zlib and MS-Numpress) or none (uncompressed): the short form of the two options below |
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress coding |
+| `--keep-origin` | bool | keep the folder, computer and user names of the file in the mzML; default: the file name only |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
 | `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |

@@ -51,7 +51,7 @@ try:
             q.on("pageerror", lambda e: errs.append(str(e)))
             q.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
             q.on("request", lambda r: reqs.append(r.url))
-            q.goto(U); q.wait_for_selector("#phone:not([hidden])", timeout=15000)
+            q.goto(U + "?telefono=1"); q.wait_for_selector("#phone:not([hidden])", timeout=15000)
             return q, reqs
         def width_ok(q): assert q.evaluate("document.documentElement.scrollWidth") <= 390, q.evaluate("document.documentElement.scrollWidth")
         pg, reqs = phone()

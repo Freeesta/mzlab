@@ -13,3 +13,7 @@ Each MS² gets its candidates with the score and the matched peaks. Analog searc
 To look at two spectra side by side, the spectrum comparison draws a mirror plot, one spectrum above and one below, with the matched ions joined.
 
 From the command line, `mzlab-cli msn lib search` and `mzlab-cli spectrum compare` give the scores as JSON.
+
+## Where the mzLab libraries come from
+
+The libraries that mzLab offers for download are built from free public sources. [How the mzLab libraries are built](library-build.md) lists the sources, the licences and the counts.

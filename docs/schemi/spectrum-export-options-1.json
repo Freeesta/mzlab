@@ -23,7 +23,8 @@
           "mgf",
           "msp",
           "massbank",
-          "sirius"
+          "sirius",
+          "amdis"
         ]
       }
     },

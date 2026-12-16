@@ -128,6 +128,7 @@ fn summary(e: &Value) -> FileSummary {
         mz: pair(e, "mz_min", "mz_max").or_else(|| m.and_then(method_mz)),
         scans: e.get("scans").and_then(|x| x.f64()).map(|x| x as u32),
         acquired: text(e, &["acquired"])
+            .or_else(|| m.and_then(|m| text(m, &["origin", "acquired"])))
             .or_else(|| m.and_then(|m| text(m, &["origin", "file_created"])))
             .and_then(|t| iso(&t)),
         instrument: text(e, &["instrument"])

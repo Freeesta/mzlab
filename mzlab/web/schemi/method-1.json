@@ -37,6 +37,12 @@
         "file_created": {
           "type": "string"
         },
+        "acquired": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
         "reader": {
           "type": "object",
           "properties": {

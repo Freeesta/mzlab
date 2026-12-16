@@ -103,6 +103,11 @@ pub struct Source {
 
 /// `origin`; `created` = when the source file was made, as the file says (local time of the instrument PC, no zone).
 pub fn origin(src: &Source, created: Option<&str>) -> Option<V> {
+    origin_at(src, created, None)
+}
+
+/// As `origin`, with `path` = the path the file had where it was acquired (`source_path`), when the file holds one.
+pub fn origin_at(src: &Source, created: Option<&str>, path: Option<&str>) -> Option<V> {
     let files: Vec<V> = src
         .files
         .iter()
@@ -119,6 +124,8 @@ pub fn origin(src: &Source, created: Option<&str>) -> Option<V> {
         ("file", Some(V::Arr(files))),
         ("sample", src.sample.map(|n| V::Num(n as f64))),
         ("file_created", created.and_then(text)),
+        ("acquired", created.and_then(text)),
+        ("source_path", path.and_then(text)),
         (
             "reader",
             obj(vec![

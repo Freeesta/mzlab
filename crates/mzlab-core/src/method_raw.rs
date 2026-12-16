@@ -330,6 +330,8 @@ pub fn from_raw<R: Read + Seek>(
     notes: &crate::raw::ScanNotes,
 ) -> String {
     let s = &raw.seq_row;
+    let path = crate::method_origin::join_path(&s.path, &s.file_name);
+    let path = Some(path).filter(|p| !p.is_empty());
     let (trailer, voci) = trailer_pass(raw, source);
     let ident = Ident {
         computer: raw.raw_file_info.computer_name.clone(),
@@ -358,7 +360,11 @@ pub fn from_raw<R: Read + Seek>(
         ("schema", Some(V::s(method::SCHEMA))),
         (
             "origin",
-            method::origin(src, fields::clock(raw.header.audit_start.time).as_deref()),
+            method::origin_at(
+                src,
+                fields::clock(raw.header.audit_start.time).as_deref(),
+                path.as_deref(),
+            ),
         ),
         ("sample", sample(raw)),
         ("instrument", strumento(raw)),

@@ -157,6 +157,7 @@ pub mod method;
 pub mod method_fit;
 pub mod method_fields;
 pub mod method_mzml;
+pub mod method_origin;
 #[cfg(feature = "thermo")]
 pub mod method_raw;
 pub mod method_wiff;
@@ -313,6 +314,7 @@ pub mod scantable;
 pub mod spechead;
 pub mod scanpick;
 pub mod specdeconv;
+pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
 pub mod spectrum;
