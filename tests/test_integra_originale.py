@@ -214,6 +214,82 @@ Object.assign(globalThis, {intRec, snapBase});
 """
 
 
+TWO_TRACES = LR_SETUP + r"""
+E.panels = [p];
+E.files.push({...file, sha256:"c".repeat(64)});
+p._a.sr.push({...trace, k:1, key:"m|1|tx"});
+const manual = {id:42, k:0, key:trace.key, ion:trace.ion, a:2.2, b:2.8, area:19};
+let notice;
+globalThis.nearMsg = text => { notice = text; };
+"""
+
+
+def test_automatic_runs_respect_exclusions_without_turning_deletes_into_exclusions():
+    check(TWO_TRACES + r"""
+const {runFiles} = await import("./integra-tutti.js");
+I18N.num = String;
+window.MANINT = {report() {}, async now() {}};
+globalThis.getMrm = async () => [{id:"tx"}];
+globalThis.fetch = async () => Response.json({tol:0.1, log:[], windows:[0,1].map(file => ({
+  file, tr:0, a:2.1, b:3, line:[2.1,1,3,3], grp:2.3, origin:"auto", sn:6
+}))});
+for (const integrate of [run, runFiles]) {
+  const count = frames.length;
+  p.ints = [];
+  p.intExclusions = reopen([exclusion(manual, hash)]);
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [1]);
+  assert.match(notice, /canali.batch.excluded/);
+  assert.equal(frames.length, count + 1);
+  p.intExclusions.push(exclusion({...manual, k:1, key:"m|1|tx"}, E.files[1].sha256));
+  p.ints = [];
+  await integrate(p);
+  assert.deepEqual(p.ints, []);
+  assert.equal(frames.length, count + 1);
+  assert.match(notice, /canali.batch.excluded/);
+  p.intExclusions = [exclusion(manual, "d".repeat(64))];
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [0,1]);
+  p.ints = [];
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [0,1]);
+}
+""")
+
+
+def test_late_manual_window_or_exclusion_protects_the_first_staged_peak():
+    check(TWO_TRACES + r"""
+for (const action of ["manual", "exclude", "changed", "gone"]) {
+  p.ints = [];
+  p.intExclusions = [];
+  file.sha256 = hash;
+  file.gone = false;
+  const count = frames.length;
+  let calls = 0;
+  QUALITA.lrAuto = async () => {
+    if (++calls === 2) {
+      if (action === "manual") p.ints.push(manual);
+      if (action === "exclude") p.intExclusions.push(exclusion(manual, hash));
+      if (action === "changed") file.sha256 = "d".repeat(64);
+      if (action === "gone") file.gone = true;
+    }
+    return JSON.stringify(reply);
+  };
+  await run(p);
+  assert.equal(calls, 2);
+  if (action === "changed" || action === "gone") {
+    assert.deepEqual(p.ints, []);
+    assert.equal(frames.length, count);
+  } else {
+    assert.deepEqual(p.ints.filter(i => i.auto).map(i => i.k), [1]);
+    assert.equal(frames.length, count + 1);
+    assert.deepEqual(JSON.parse(frames.at(-1)).i, action === "manual" ? [manual] : []);
+    if (action === "manual") assert.equal(p.ints[0], manual);
+  }
+}
+""")
+
+
 def test_peak_tail_flag_survives_edit_reopen_and_restore():
     check(LR_SETUP + r"""
 for (const [range, tail] of [[[2.2, 3.1], true], [[2, 2.7], true], [[2.1, 3], undefined]]) {
