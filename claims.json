@@ -112,18 +112,6 @@
     ],
     "seen": 1797378603
   },
-  "MZLIB-SAFE-ADD": {
-    "branch": "claude/project-thread-4egud2",
-    "checkout": "7baf9b7b234e4a5c99c8210e87f79c0b",
-    "created": 1797384132,
-    "expires": 1797391332,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_drop_libreria.py"
-    ],
-    "seen": 1797384132
-  },
   "SLD-SURFACES": {
     "branch": "claude/sld-surfaces",
     "checkout": "fe4f322ead434b789579ab88e87c6309",
