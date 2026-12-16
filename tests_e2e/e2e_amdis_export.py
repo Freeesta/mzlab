@@ -1,0 +1,66 @@
+"""«Export for AMDIS…» of the chromatogram menu: a synthetic GC/MS .D (EI) with one integrated peak writes the MSP library of the engine (same text as `spectrum export --format amdis`); a chart without an integrated peak is grey with the reason.
+Needs the site and the .wasm, as e2e_agilent.py."""
+# covers: mzlab/web/amdis-azione.js, tools/agilent_sintetico.py
+import os, shutil, struct, subprocess, sys, tempfile, threading, urllib.request
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from lib import ROOT, wait_for_js
+sys.path.insert(0, str(ROOT / "tools"))
+import agilent_sintetico
+sys.path.insert(0, str(ROOT / "tests_e2e"))
+import synth
+
+from lib import free_port; PORT = free_port()
+errs = []
+def step(name, fn):
+    try: fn(); print("  ", (name, "ok"))
+    except Exception as e: print("  ", (name, "FAIL " + str(e)[:600]))
+
+wasm = ROOT / "site" / "static" / "wasm" / "mzlab_wasm.js"
+if not (ROOT / "site" / "index.html").exists():
+    print("  ", ("site", "FAIL site/ not built: python tools/build_site.py")); sys.exit(0)
+if not wasm.exists():
+    if shutil.which("cargo") and shutil.which("wasm-bindgen"):
+        subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm"], cwd=ROOT, check=True)
+        subprocess.run(["wasm-bindgen", "--target", "web", "--no-typescript", "--out-dir", str(wasm.parent), "target/wasm32-unknown-unknown/release/mzlab_wasm.wasm"], cwd=ROOT, check=True)
+    else:
+        print("  ", ("wasm", "FAIL site/static/wasm missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
+
+D = Path(tempfile.mkdtemp(prefix="amdis_e2e_"))
+top = D / "serie"
+agilent_sintetico.write_old(top, "gcsynth.D", 60, gc=True)
+srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+for _ in range(100):
+    try: urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1); break
+    except Exception: srv.poll() is None or sys.exit("server did not start"); threading.Event().wait(0.1)
+CHROM = "E.panels.find(p=>p.type==='chrom')"
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get("MZLAB_CHROMIUM") or None)
+        c = b.new_context(viewport={"width": 1500, "height": 1800}, accept_downloads=True); c.set_default_timeout(120000); pg = c.new_page()
+        pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
+        pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
+        pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
+        pg.set_input_files("#pickdir", str(top / "gcsynth.D"))
+        pg.wait_for_function(f"document.querySelectorAll('#flist input[data-k=use]').length >= 1 && {CHROM} && {CHROM}._a && {CHROM}._a.sr && {CHROM}._a.sr.length", timeout=120000)
+        ctx = f"(()=>{{const p={CHROM};return {{view:'chrom',p,k:p._a.sr[0].k,x:0}}}})()"
+        why = lambda: pg.evaluate(f"(()=>{{const c={ctx};return AZIONI.why(AZIONI.get('chrom.exportAmdis'),c)}})()")
+        def grey_without_peaks():
+            assert pg.evaluate("!!AZIONI.get('chrom.exportAmdis')"), "the action is registered"
+            assert "No integrated peak" in why(), why()
+        step("a chart without an integrated peak: grey, with the reason", grey_without_peaks)
+        def writes_the_library():
+            pg.evaluate(f"(()=>{{const p={CHROM},s=p._a.sr[0],f=E.files[s.k];p.ints.push({{id:E.seq++,k:s.k,key:s.key,a:s.x[0],b:s.x[s.x.length-1],name:'Peak A',file:f.label,time:null,panel:p.title}});draw(p)}})()")
+            pg.wait_for_function(f"AZIONI.why(AZIONI.get('chrom.exportAmdis'),{ctx}) === ''", timeout=60000)
+            with pg.expect_download() as d:
+                pg.evaluate(f"AZIONI.get('chrom.exportAmdis').run({ctx})")
+            t = Path(d.value.path()).read_text()
+            assert d.value.suggested_filename.endswith("_amdis.msp"), d.value.suggested_filename
+            assert t.startswith("Name: Peak A\nRT: ") and "Num Peaks: " in t and "; " in t, t[:300]
+        step("one integrated peak of the EI file: the AMDIS library is downloaded", writes_the_library)
+        b.close()
+finally:
+    srv.terminate()
+    shutil.rmtree(D, ignore_errors=True)
+for e in errs: print("  ", e)
+sys.exit(1 if errs else 0)

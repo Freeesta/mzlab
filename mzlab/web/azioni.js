@@ -65,6 +65,7 @@ const NEEDS = (() => {
     infOne: ["why.infOne", () => !G.INF || !G.INF.single || G.INF.single()],                 // fragmentation graph: one MSn infusion open alone
     grad: ["why.grad", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.have(p))],     // gradient over a trace
     press: ["why.press", () => typeof lineHere !== "function" || !G.GRADIENTE || !!lineHere((/** @type {any} */ p) => G.GRADIENTE.pressHave(p) && !isAnalog(p.kind))],      // pressure over a trace
+    noEi: ["why.noEi", () => false],                // the integrated peaks are not of an EI (GC-MS) file: «Export for AMDIS» is grey
     peaksNone: ["why.peaksNone", () => false],      // no integrated peak in the chart: «Copy peak list» is grey
     gradHere: ["why.gradHere", () => false], pressHere: ["why.pressHere", () => false],      // the chart's own files (gradiente.js tests the panel, these carry the reason)
     // Identification needs the matching product even with a low-resolution survey and HR products.
