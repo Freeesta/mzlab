@@ -80,21 +80,6 @@
     ],
     "seen": 1797397632
   },
-  "UI-MENU-ROLES": {
-    "branch": "codex/menu-roles",
-    "checkout": "035b63c9281d4083981deda3382f12ed",
-    "created": 1797393435,
-    "expires": 1797422235,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/app-draw.css",
-      "mzlab/web/app-panels.css",
-      "mzlab/web/panel-menu.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1797393435
-  },
   "UI-SAMPLE-COMPACT": {
     "branch": "codex/sample-compact",
     "created": 1797393154,
