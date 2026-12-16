@@ -16,7 +16,7 @@ const AREALBL = (() => {
     if (many && it.id !== p.isel) return;                                      // overlaid traces: only the selected integration is labelled (owner decision)
     for (const q of parts || [{ rt: r.rt, area: r.area, height: r.height, wait: r.wait }]) {
       const top = Y(U(s, s.ys[nearIdx(s.x, q.rt)])), y0 = Math.max(M.t + 28, top - 20);                   // clearly above the apex, never on the peak
-      const lab = "A = " + (it.none ? "—" : q.wait && !Number.isFinite(q.area) ? "…" : I18N.sciE(q.area)) + (it.gate ? " · " + I18N.t("int.gate.tag") : "");   // a shape gate missed: forced   // overlaid files: the colour of the text is the file's, its name is in the hover text
+      const lab = "A = " + (it.none ? "—" : q.wait && !Number.isFinite(q.area) ? "…" : I18N.sciE(q.area)) + (it.gate ? " · " + I18N.t("int.gate.tag") : "") + (it.auto?.tail ? " · " + I18N.t("int.tail.tag") : "");   // a shape gate missed: forced   // overlaid files: the colour of the text is the file's, its name is in the hover text
       g.font = fpx(13, "bold "); g.textAlign = "center"; g.lineJoin = "round";
       const lw = g.measureText(lab).width, bw = lw + 6, bh = 5 + 13 * fz(), step = bh + 1, ax = X(q.rt);
       const cx = Math.max(M.l + bw / 2, Math.min(A.W - M.r - bw / 2, ax)), bx = cx - bw / 2;                // inside the plot at any zoom
