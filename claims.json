@@ -1,4 +1,20 @@
 {
+  "DRAW-CUT-UI": {
+    "branch": "claude/draw-sections",
+    "created": 1797447875,
+    "expires": 1797462275,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/disegno-taglio.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_taglio.py"
+    ],
+    "seen": 1797447875
+  },
   "INT-MIXED-ORIGINAL": {
     "branch": "codex/int-mixed-original",
     "checkout": "3bb0807efcd8494d9d09da2c7ad5b539",
