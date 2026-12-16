@@ -153,6 +153,7 @@
   },
   "WASM-ENGINE-CAP-DOWN": {
     "branch": "claude/engine-cap-lower",
+    "checkout": "562b3294c5d942ee817d9e085d525fbf",
     "created": 1797399347,
     "expires": 1797413747,
     "lease": 14400,
