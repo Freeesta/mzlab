@@ -19,6 +19,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import css_join  # noqa: E402
 import css_min  # noqa: E402
 import js_min  # noqa: E402
 import startup_packs  # noqa: E402
@@ -313,6 +314,7 @@ def main() -> None:
     (out / "manifest.webmanifest").write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "index.html").write_text(html, encoding="utf-8")
     (static / "index.html").unlink()
+    print("app style sheet: %d parts joined in static/app.css" % css_join.join_app_css(out))   # one render-blocking request, as before the split
     (out / ".nojekyll").write_text("", encoding="utf-8")
     ver, commit = write_version_js(static, a.release)
     pack_mzfinder(static)

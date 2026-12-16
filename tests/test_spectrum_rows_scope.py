@@ -3,6 +3,8 @@ Static guard: no CSS, script or i18n key of those rows comes back, and no wrappe
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 HEADER_SELECTOR = re.compile(r"\.pnl\.spec(?:\.ms2c)? \.hd\{flex-wrap:wrap|\.pnl\.spec(?:\.ms2c)? \.hd \.ctl\{display:flex;flex:1 1 100%")
 ROW_REMNANTS = re.compile(r"\.srows|\.sr\b(?!-only)|\.sr-(?!only)|\.srl\b")
@@ -10,12 +12,12 @@ GONE_KEYS = ("srow.notes", "srow.rt", "srow.ce", "srow.sample")
 
 
 def test_no_wrapped_spectrum_header():
-    css = (WEB / "app.css").read_text(encoding="utf-8")
+    css = app_css(WEB)
     assert not HEADER_SELECTOR.findall(css), "a wrapped spectrum header (two rows) is back"
 
 
 def test_row_css_is_gone():
-    css = (WEB / "app.css").read_text(encoding="utf-8")
+    css = app_css(WEB)
     assert not ROW_REMNANTS.findall(css), f"CSS of the removed spectrum rows is back: {ROW_REMNANTS.findall(css)}"
 
 
