@@ -1,25 +1,4 @@
 {
-  "AMDIS-EXPORT": {
-    "branch": "claude/amdis-export",
-    "checkout": "f1b2d4ad46d6439ba1f58b3cfe61887f",
-    "created": 1797414692,
-    "expires": 1797443492,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_export.rs",
-      "crates/mzlab-desktop/tests/parity_spectrum_export.rs",
-      "crates/mzlab-lib/src/specexport.rs",
-      "crates/mzlab-lib/src/specexport/amdis.rs",
-      "crates/mzlab-lib/src/specexport/text.rs",
-      "crates/mzlab-lib/src/specexport_tests.rs",
-      "docs/agenti/for-agents.md",
-      "docs/manual/cli/ref-spectrum.md",
-      "docs/schemi/spectrum-export-1.json",
-      "docs/schemi/spectrum-export-options-1.json"
-    ],
-    "seen": 1797414692
-  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "created": 1797415057,
