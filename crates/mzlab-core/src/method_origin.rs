@@ -48,7 +48,7 @@ fn cut_paths(t: &str) -> String {
             && (i == 0 || !b[i - 1].is_ascii_alphanumeric());
         if drive || b[i..].starts_with(b"\\\\") {
             let end = t[i..]
-                .find(|c| matches!(c, '\n' | '\r' | '"' | '\'' | '<' | '>' | '|' | '*' | '?'))
+                .find(['\n', '\r', '"', '\'', '<', '>', '|', '*', '?'])
                 .map_or(t.len(), |n| i + n);
             out += &t[at..i];
             out += base_name(&t[i..end]);
