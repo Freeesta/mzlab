@@ -125,21 +125,6 @@
     ],
     "seen": 1797393424
   },
-  "UI-LEAF-MAGNET": {
-    "branch": "codex/leaf-magnet",
-    "checkout": "0a8c3521fe4c4669a7837fb3dc9ac68b",
-    "created": 1797398755,
-    "expires": 1797427555,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/leaf-magnet.js",
-      "mzlab/web/leaf-wind.js",
-      "tests_e2e/e2e_foglia.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797398755
-  },
   "UI-PANEL-CLOSE-FIT": {
     "branch": "codex/panel-close-fit",
     "checkout": "f6c80a8cf5bd485aa71ed2d0411e90bd",
