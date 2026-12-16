@@ -50,5 +50,28 @@
       "tests_e2e/e2e_barra_sopra_pannelli.py"
     ],
     "seen": 1797429926
+  },
+  "UI-EXAMPLES-COMPACT": {
+    "branch": "claude/examples-compact",
+    "created": 1797431685,
+    "expires": 1797446085,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-examples.css",
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/barra.js",
+      "mzlab/web/carica.js",
+      "mzlab/web/esempi-tip.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "tests_e2e/e2e_carico_pulizia.py",
+      "tests_e2e/e2e_esempi.py",
+      "tests_e2e/e2e_esempi_compatti.py",
+      "tests_e2e/e2e_inglese_caricamento.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797431685
   }
 }
