@@ -112,6 +112,7 @@
   },
   "DRAW-MENU-INPUT": {
     "branch": "claude/draw-menu-input",
+    "checkout": "7990a17c0e0d4bbeb70a19eebe4ef5ce",
     "created": 1797421648,
     "expires": 1797436048,
     "lease": 14400,
