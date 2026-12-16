@@ -15,6 +15,7 @@
   },
   "DRAW-SCHEME": {
     "branch": "codex/draw-scheme",
+    "checkout": "3522be3b0a7046658e1f47e340abe2b0",
     "created": 1797388729,
     "expires": 1797417529,
     "lease": 28800,
