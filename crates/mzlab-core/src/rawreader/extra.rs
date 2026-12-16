@@ -255,6 +255,57 @@ pub(super) fn named_parent(
         .filter(|&j| j < k && index[j].livello < index[k].livello)
 }
 
+/// Half the window msconvert sums the parent scan over for the intensity of a selected ion (`MS:1000042`), whatever the isolation window says
+/// (checked against its output on ion trap and Orbitrap files, profile and centroid parents).
+const PRECURSOR_SUM_HALF: f64 = 1.5;
+
+/// `MS:1000042` of the plain MS2 scan `k`: the sum of the intensities of the points of its parent survey scan `j` within 1.5 m/z of the selected ion, as msconvert
+/// writes it. The last parent read is kept: the MS2 scans of one cycle share it. `None` for a parent that is not a survey scan or cannot be read.
+fn precursor_intensity(
+    l: &mut RawReader,
+    j: usize,
+    k: usize,
+    selected: Option<f64>,
+) -> Option<f64> {
+    let mz = selected?;
+    if l.indice.get(j)?.livello != 1 || l.indice.get(k)?.livello != 2 || l.damaged.contains(&j) {
+        return None;
+    }
+    if l.parent_points.as_ref().is_none_or(|(row, ..)| *row != j) {
+        let idx = l.row(j).ok()?;
+        let (x, y, _) = opentfraw::mzml::extract_arrays(&l.raw, &mut l.src, idx)?;
+        l.parent_points = Some((j, x, y));
+    }
+    let (_, x, y) = l.parent_points.as_ref()?;
+    Some(window_sum(x, y, mz))
+}
+
+/// The intensities of the points of an ascending m/z array within `PRECURSOR_SUM_HALF` of `mz` (both ends included), added.
+fn window_sum(x: &[f64], y: &[f32], mz: f64) -> f64 {
+    let lo = x.partition_point(|&v| v < mz - PRECURSOR_SUM_HALF);
+    x[lo..]
+        .iter()
+        .zip(&y[lo..])
+        .take_while(|(v, _)| **v <= mz + PRECURSOR_SUM_HALF)
+        .map(|(_, &i)| f64::from(i))
+        .sum()
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::window_sum;
+
+    #[test]
+    fn the_window_is_1_5_each_side_ends_included() {
+        let x = [99.0, 100.0, 101.0, 101.5, 101.75, 150.0];
+        let y = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
+        // 100.0 and 101.0 and 101.5 lie within 1.5 of 100.0; 98.5 .. 101.5
+        assert_eq!(window_sum(&x, &y, 100.0), 1.0 + 2.0 + 4.0 + 8.0);
+        assert_eq!(window_sum(&x, &y, 120.0), 0.0);
+        assert_eq!(window_sum(&[], &[], 100.0), 0.0);
+    }
+}
+
 /// What the mzML says of scan `k` besides its points. The parent of an MSn scan is the scan its trailer names ("Master Scan Number", when that is an
 /// earlier scan of a lower level), else the last scan of the level above that came before it (the "Master Index" of older trailers is not a scan
 /// number). `None` when the scan cannot be read: the writer then falls back to the plain precursor of the spectrum.
@@ -292,10 +343,13 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         let master = params
             .as_ref()
             .and_then(|t| t.0.get_i32("Master Scan Number:"));
-        let parent = named_parent(&l.indice, k, master, first)
-            .or(l.parents.get(k)?.map(|j| j as usize))
-            .map(|j| l.indice[j].id.clone());
+        let parent_row =
+            named_parent(&l.indice, k, master, first).or(l.parents.get(k)?.map(|j| j as usize));
+        let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
+        if !row && let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
+            one.intensity = precursor_intensity(l, j, k, one.selected_mz);
+        }
     }
     e.params = user_params(&l.raw, params, &m, row);
     Some(e)

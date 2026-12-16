@@ -72,6 +72,8 @@ pub struct RawReader {
     profile_err: BTreeSet<usize>,
     /// The metadata and trailer of the scan decoded last (`raw::Kept`): its extra fields, asked next by a scan table, read them instead of decoding again.
     kept: Option<(usize, crate::raw::Kept)>,
+    /// The points of the survey scan the last MS2 named as parent (row, m/z, intensity), for `MS:1000042`.
+    parent_points: Option<(usize, Vec<f64>, Vec<f32>)>,
 }
 
 fn raw_error(e: impl std::fmt::Display) -> Error {
@@ -132,6 +134,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         damaged,
         profile_err: BTreeSet::new(),
         kept: None,
+        parent_points: None,
     }))
 }
 
