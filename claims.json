@@ -123,6 +123,7 @@
   },
   "THERMO-IT-ISOLATION": {
     "branch": "claude/it-isolation-width",
+    "checkout": "ac05807e5f2c4da49e626a71c4801327",
     "created": 1797403923,
     "expires": 1797432723,
     "lease": 28800,
