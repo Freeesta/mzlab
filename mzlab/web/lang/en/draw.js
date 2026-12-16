@@ -270,6 +270,7 @@ I18N.add("en", {
   "draw.cut.mode.hydrogen": "+H shorthand: one H each",
   "draw.cut.line": "Cut line",
   "draw.cut.line.title": "Drag a line on the canvas across the bonds to break; Esc to leave",
+  "draw.cut.preview": "Bonds to cut when you release: {n}",
   "draw.cut.none": "No bond to cut",
   "draw.cut.hetero.two": "A heterolytic cleavage needs a cut that gives two pieces.",
   "draw.cut.hetero.row": "Cation {cation} · anion {anion}",

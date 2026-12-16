@@ -89,14 +89,27 @@ export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bid
 /**
  * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
  * bonds it crosses are cut on release. Esc or the button turn it off.
- * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void }} o
+ * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number) => void }} o
  */
 export function mountCutLine(o) {
   const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
   layer.id = "cut-layer"; layer.hidden = true; layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = '<svg width="100%" height="100%"><line stroke-dasharray="6 4" stroke-width="2.5" stroke-linecap="round" visibility="hidden"/></svg>';
+  layer.innerHTML = '<svg width="100%" height="100%"><g class="cut-hit"></g><line stroke-dasharray="6 4" stroke-width="2.5" stroke-linecap="round" visibility="hidden"/></svg>';
   host.appendChild(layer);
-  const line = /** @type {SVGLineElement} */ (layer.querySelector("line"));
+  const line = /** @type {SVGLineElement} */ (layer.querySelector("line")), hits = /** @type {SVGGElement} */ (layer.querySelector(".cut-hit"));
+  // preview before anything changes: the bonds the line crosses so far are marked (a thick halo under the line) and counted; nothing is written until release
+  const preview = (/** @type {{ x: number, y: number } | null} */ p, /** @type {{ x: number, y: number }} */ q) => {
+    hits.textContent = "";
+    if (!p) { o.preview?.(0); return; }
+    const K = o.K(), R = K.editor.render, st = K.editor.struct(), o1 = R.page2obj({ clientX: 0, clientY: 0 }), o2 = R.page2obj({ clientX: 100, clientY: 100 });
+    const sx = 100 / (o2.x - o1.x), sy = 100 / (o2.y - o1.y), loc = (/** @type {{ x: number, y: number }} */ a) => ({ x: (a.x - o1.x) * sx, y: (a.y - o1.y) * sy });
+    const bids = bondsCrossed(st, R.page2obj({ clientX: p.x, clientY: p.y }), R.page2obj({ clientX: q.x, clientY: q.y }));
+    for (const id of bids) {
+      const b = st.bonds.get(id), a = loc(st.atoms.get(b.begin).pp), c = loc(st.atoms.get(b.end).pp), l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      l.setAttribute("x1", String(a.x)); l.setAttribute("y1", String(a.y)); l.setAttribute("x2", String(c.x)); l.setAttribute("y2", String(c.y)); hits.appendChild(l);
+    }
+    o.preview?.(bids.length);
+  };
   /** @type {{ x: number, y: number } | null} */ let from = null;
   const d = o.frame.contentDocument, tool = d?.querySelector('#tp-bar [data-tp="bond-cuts"]');
   const fit = () => {
@@ -111,7 +124,7 @@ export function mountCutLine(o) {
   };
   FRAME.ro(o.frame, fit);
   const set = (/** @type {boolean} */ on) => {
-    layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden");
+    layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden"); hits.textContent = "";
     tool?.setAttribute("aria-pressed", String(on)); tool?.classList.toggle("tp-sel", on);
     if (on) fit();
   };
@@ -121,11 +134,11 @@ export function mountCutLine(o) {
   tool?.addEventListener("click", toggle);
   d?.addEventListener("click", e => { if (!layer.hidden && (!tool || !e.composedPath().includes(tool))) set(false); }, true);
   layer.addEventListener("pointerdown", e => { from = local(e); layer.setPointerCapture(e.pointerId); ["x1", "x2"].forEach(k => line.setAttribute(k, String(from && from.x))); ["y1", "y2"].forEach(k => line.setAttribute(k, String(from && from.y))); line.setAttribute("visibility", "visible"); e.preventDefault(); });
-  layer.addEventListener("pointermove", e => { if (!from) return; const p = local(e); line.setAttribute("x2", String(p.x)); line.setAttribute("y2", String(p.y)); });
+  layer.addEventListener("pointermove", e => { if (!from) return; const p = local(e); line.setAttribute("x2", String(p.x)); line.setAttribute("y2", String(p.y)); if (from) preview(from, p); });
   layer.addEventListener("pointerup", e => {
     if (!from) return;
     const p = local(e), K = o.K(), R = K.editor.render, a = R.page2obj({ clientX: from.x, clientY: from.y }), b = R.page2obj({ clientX: p.x, clientY: p.y });
-    from = null; line.setAttribute("visibility", "hidden");
+    from = null; line.setAttribute("visibility", "hidden"); preview(null, p);
     const bids = bondsCrossed(K.editor.struct(), a, b);
     if (bids.length) o.cut(bids, { x: e.clientX, y: e.clientY });
   });
