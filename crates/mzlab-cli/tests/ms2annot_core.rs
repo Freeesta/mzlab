@@ -1,0 +1,343 @@
+//! (Lives in mzlab-cli, which turns the `ms2annot` feature on, so that the CI runs it.) `ms2-annot/1`: formulas of MS2 peaks as sub-formulas of the precursor, losses against the precursor or a picked peak, and the cuts that keep noise
+//! out. Spectra are invented: each peak is the exact m/z of a formula of an amino-acid-like precursor C9H11NO2 [M+H]+ plus a small error.
+
+use mzlab_core::composition::annot_route::route;
+use mzlab_core::elements::{mass, parse_formula, ELECTRON};
+use mzlab_core::json::{parse, Value};
+
+/// The m/z of a singly charged cation formula.
+fn mz(f: &str) -> f64 {
+    mass(&parse_formula(f).unwrap()) - ELECTRON
+}
+
+fn doc(req: &str) -> Value {
+    parse(route(req).unwrap().as_bytes()).unwrap()
+}
+
+/// Request with the peaks of the formulas (+1 ppm) at the given intensities and extra keys.
+fn request(peaks: &[(&str, f64)], extra: &str) -> String {
+    let p: Vec<String> = peaks
+        .iter()
+        .map(|(f, y)| format!("[{},{}]", mz(f) * (1.0 + 1e-6), y))
+        .collect();
+    format!(
+        r#"{{"formula":"C9H11NO2","adduct":"[M+H]+","peaks":[{}]{}}}"#,
+        p.join(","),
+        extra
+    )
+}
+
+fn cand(d: &Value, peak: usize) -> &Value {
+    d.get("peaks")
+        .unwrap()
+        .at(peak)
+        .unwrap()
+        .get("cands")
+        .unwrap()
+        .at(0)
+        .unwrap_or(&Value::Null)
+}
+
+#[test]
+fn each_peak_gets_its_subformula_and_the_loss_from_the_precursor() {
+    let d = doc(&request(
+        &[
+            ("C9H12NO2", 100.0),
+            ("C9H9O2", 400.0),
+            ("C8H10N", 1000.0),
+            ("C8H7", 300.0),
+        ],
+        "",
+    ));
+    assert_eq!(
+        d.get("precursor").unwrap().get("ion").unwrap().str(),
+        Some("C9H12NO2")
+    );
+    for (i, (f, loss)) in [
+        ("C9H12NO2", None),
+        ("C9H9O2", Some("H3N")),
+        ("C8H10N", Some("CH2O2")),
+        ("C8H7", Some("CH5NO2")),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let c = cand(&d, i);
+        assert_eq!(c.get("formula").unwrap().str(), Some(*f), "peak {i}");
+        assert!(c.get("err_ppm").unwrap().f64().unwrap().abs() < 1.1);
+        let l = c.get("loss").unwrap();
+        assert_eq!(l.get("formula").and_then(Value::str), *loss, "peak {i}");
+    }
+    assert_eq!(
+        cand(&d, 1)
+            .get("loss")
+            .unwrap()
+            .get("known")
+            .unwrap()
+            .bool(),
+        Some(true)
+    );
+    assert_eq!(
+        cand(&d, 2)
+            .get("loss")
+            .unwrap()
+            .get("known")
+            .unwrap()
+            .bool(),
+        Some(true)
+    );
+    assert_eq!(
+        cand(&d, 3)
+            .get("loss")
+            .unwrap()
+            .get("known")
+            .unwrap()
+            .bool(),
+        Some(false)
+    );
+    assert_eq!(
+        d.get("counts").unwrap().get("assigned").unwrap().f64(),
+        Some(4.0)
+    );
+}
+
+#[test]
+fn a_formula_can_never_use_an_atom_the_precursor_lacks() {
+    // 91.5 has a mass defect no CHNO ion has, and a fragment can use no atom the precursor lacks: no candidate and no label
+    let sulfur = mz("C5H5S");
+    let d = doc(&format!(
+        r#"{{"formula":"C9H11NO2","peaks":[[77.0386,50],[91.5,40],[120.0808,500],[{sulfur},10]]}}"#
+    ));
+    let st = |i: usize| {
+        d.get("peaks")
+            .unwrap()
+            .at(i)
+            .unwrap()
+            .get("status")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(
+        (
+            st(0).as_str(),
+            st(1).as_str(),
+            st(2).as_str(),
+            st(3).as_str()
+        ),
+        ("ok", "unassigned", "ok", "unassigned")
+    );
+    assert_eq!(cand(&d, 0).get("formula").unwrap().str(), Some("C6H5"));
+}
+
+#[test]
+fn noise_cuts_and_constraints_keep_peaks_without_a_formula() {
+    let req = request(
+        &[("C8H10N", 1000.0), ("C8H7", 300.0), ("C7H7", 8.0)],
+        r#","sn":3,"minrel":2"#,
+    );
+    let d = doc(&req);
+    let st = |i: usize| {
+        d.get("peaks")
+            .unwrap()
+            .at(i)
+            .unwrap()
+            .get("status")
+            .unwrap()
+            .str()
+            .unwrap()
+            .to_string()
+    };
+    assert_eq!(st(2), "noise");
+    assert!(d
+        .get("peaks")
+        .unwrap()
+        .at(2)
+        .unwrap()
+        .get("cands")
+        .unwrap()
+        .arr()
+        .is_empty());
+    // element ranges: no oxygen and at most 8 carbons leaves C8H7 out of reach of C9 oxygen-bearing ions only
+    let d = doc(&request(
+        &[("C9H9O2", 100.0), ("C8H10N", 100.0)],
+        r#","elements":"O:0-0""#,
+    ));
+    assert_eq!(
+        d.get("peaks")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("status")
+            .unwrap()
+            .str(),
+        Some("unassigned")
+    );
+    assert_eq!(
+        d.get("peaks")
+            .unwrap()
+            .at(1)
+            .unwrap()
+            .get("status")
+            .unwrap()
+            .str(),
+        Some("ok")
+    );
+    // electron parity: C8H10N+ is even-electron, the odd-electron ion C8H9N+. is not wanted with ee=even
+    let d = doc(&request(&[("C8H9N", 100.0)], r#","ee":"even""#));
+    assert_eq!(
+        d.get("peaks")
+            .unwrap()
+            .at(0)
+            .unwrap()
+            .get("status")
+            .unwrap()
+            .str(),
+        Some("unassigned")
+    );
+    let d = doc(&request(&[("C8H9N", 100.0)], r#","ee":"odd""#));
+    assert_eq!(cand(&d, 0).get("ee").unwrap().bool(), Some(false));
+}
+
+#[test]
+fn any_peak_can_be_the_reference_of_the_losses() {
+    let peaks = [
+        ("C9H12NO2", 100.0),
+        ("C8H10N", 1000.0),
+        ("C8H7", 300.0),
+        ("C6H5", 50.0),
+    ];
+    let d = doc(&request(&peaks, r#","ref":{"index":1}"#));
+    assert_eq!(
+        d.get("ref").unwrap().get("kind").unwrap().str(),
+        Some("peak")
+    );
+    assert_eq!(
+        d.get("ref").unwrap().get("formula").unwrap().str(),
+        Some("C8H10N")
+    );
+    // C8H7 loses NH3 from the reference; the precursor and the reference itself carry no loss
+    assert_eq!(
+        cand(&d, 2)
+            .get("loss")
+            .unwrap()
+            .get("formula")
+            .unwrap()
+            .str(),
+        Some("H3N")
+    );
+    assert!(cand(&d, 0).get("loss").unwrap().is_null());
+    assert!(cand(&d, 1).get("loss").unwrap().is_null());
+    assert_eq!(
+        cand(&d, 3)
+            .get("loss")
+            .unwrap()
+            .get("formula")
+            .unwrap()
+            .str(),
+        Some("C2H5N")
+    );
+    // by m/z, the same reference
+    let m = mz("C8H10N");
+    let e = doc(&request(&peaks, &format!(r#","ref":{{"mz":{m}}}"#)));
+    assert_eq!(e.get("ref").unwrap().get("index").unwrap().f64(), Some(1.0));
+}
+
+#[test]
+fn the_answer_is_deterministic_and_the_key_follows_the_request() {
+    let a = request(&[("C8H10N", 1000.0)], "");
+    assert_eq!(route(&a).unwrap(), route(&a).unwrap());
+    let k = |r: &str| doc(r).get("key").unwrap().str().unwrap().to_string();
+    assert_eq!(k(&a), k(&a));
+    assert_ne!(k(&a), k(&request(&[("C8H10N", 1000.0)], r#","tol":2"#)));
+    assert!(route(&a.replace("}", r#","tag":{"scan":7}}"#))
+        .unwrap()
+        .contains(r#""tag":{"scan":7}"#));
+}
+
+#[test]
+fn bad_requests_are_named_errors() {
+    for bad in [
+        r#"{"formula":"C9H11NO2","peaks":[[1,2],[3]]}"#,
+        r#"{"peaks":[]}"#,
+        r#"{"formula":"Xx9","peaks":[]}"#,
+        "not json",
+        r#"{"formula":"C9H11NO2","peaks":[],"ee":"x"}"#,
+    ] {
+        assert!(route(bad).is_err(), "{bad}");
+    }
+    let e = route(&request(&[("C8H10N", 1.0)], r#","ref":{"index":9}"#)).unwrap_err();
+    assert_eq!(e.key, "err.ms2annot.ref");
+}
+
+#[test]
+fn malformed_requests_are_errors_not_empty_answers() {
+    for bad in [
+        r#"{"formula":"C2H6","peaks":{}}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1e999]]}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1]],"tol":"x"}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1]],"dbe":[0,"bad"]}"#,
+    ] {
+        assert!(route(bad).is_err(), "{bad}");
+    }
+    assert!(route(r#"{"formula":"C2H6","peaks":[]}"#).is_ok());
+}
+
+#[test]
+fn an_adduct_in_the_formula_text_is_kept_without_the_default() {
+    let out = route(r#"{"formula":"C2H6 [M-H]-","peaks":[[29.039,100]]}"#).unwrap();
+    assert!(out.contains(r#""adduct":"[M-H]-""#), "{out}");
+}
+
+#[test]
+fn a_minimum_the_precursor_cannot_supply_leaves_no_candidate() {
+    let p = format!("{}", mz("C2H5"));
+    for elements in ["C:3-4", "N:1"] {
+        let r = format!(r#"{{"formula":"C2H6","peaks":[[{p},100]],"elements":"{elements}"}}"#);
+        let d = doc(&r);
+        let peak = d.get("peaks").unwrap().at(0).unwrap();
+        assert_eq!(
+            peak.get("status").unwrap().str(),
+            Some("unassigned"),
+            "{elements}"
+        );
+    }
+}
+
+#[test]
+fn an_absurd_precursor_answers_at_once() {
+    let t = std::time::Instant::now();
+    let d = doc(r#"{"formula":"C1000000000H2","adduct":"[M]+","peaks":[[10.0,100]]}"#);
+    assert!(t.elapsed().as_secs() < 5);
+    let peak = d.get("peaks").unwrap().at(0).unwrap();
+    assert_eq!(peak.get("status").unwrap().str(), Some("unassigned"));
+}
+
+#[test]
+fn counts_indices_and_odd_text_are_checked_before_use() {
+    for bad in [
+        r#"{"formula":"C2H6","peaks":[],"max":0}"#,
+        r#"{"formula":"C2H6","peaks":[],"max":2.5}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1],[31.0,1]],"ref":{"index":0.9}}"#,
+        "{\"formula\":\"C2H6\",\"adduct\":\"[M+H]\u{e9}\",\"peaks\":[]}",
+    ] {
+        assert!(route(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn a_huge_count_does_not_overflow_the_dbe() {
+    // It must come back (an answer or a named error), not panic on the arithmetic.
+    let _ = route(r#"{"formula":"C4611686018427387903","adduct":"[M]+","peaks":[]}"#);
+}
+
+#[test]
+fn a_formula_at_the_edge_of_the_window_is_kept() {
+    let p = mz("OH") * (1.0 + 1e-9);
+    let d = doc(&format!(
+        r#"{{"formula":"OH","adduct":"[M]+","peaks":[[{p},100]]}}"#
+    ));
+    let peak = d.get("peaks").unwrap().at(0).unwrap();
+    assert_eq!(peak.get("status").unwrap().str(), Some("ok"));
+}
