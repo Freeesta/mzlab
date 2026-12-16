@@ -25,14 +25,13 @@ pub struct Item {
 impl Item {
     /// The item of a library from its info (empty for a text file), its fingerprint and the licences of its entries.
     pub fn new(name: &str, info: &LibInfo, fingerprint: [u8; 32], cat: &Catalog) -> Item {
-        let mut licenses: Vec<String> = cat
+        let licenses: std::collections::BTreeSet<String> = cat
             .entries
             .iter()
             .map(|e| e.meta.license.trim().to_string())
             .filter(|l| !l.is_empty())
             .collect();
-        licenses.sort();
-        licenses.dedup();
+        let licenses: Vec<String> = licenses.into_iter().collect();
         Item {
             name: name.to_string(),
             kind: info.kind.map_or("", |k| k.as_str()).to_string(),
