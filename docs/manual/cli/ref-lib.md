@@ -41,10 +41,10 @@ mzlab-cli lib find ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--by` | auto\|name\|formula\|inchikey\|mz | field to search |
-| `--exact` | bool | whole name only |
+| `--by` | auto\|name\|formula\|inchikey\|mz | search field |
+| `--exact` | bool | whole name |
 | `--ppm` | string | ppm |
-| `--limit` | string | max rows, default 50 |
+| `--limit` | string | max rows (50) |
 | `--out` | path | output file |
 
 Output: JSON, schema `lib-find/1`.

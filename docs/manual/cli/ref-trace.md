@@ -56,7 +56,7 @@ mzlab-cli trace xic FILE (--mz M[,M..] | --sweep LO:HI:STEP) [--ppm P | --da D |
 | `--smooth` | string | 3 or 5 points |
 | `--rt` | string | min: A,B or A |
 | `--n` | string | points per extreme |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | see usage line |

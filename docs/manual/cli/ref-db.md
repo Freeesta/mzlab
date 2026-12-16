@@ -107,7 +107,7 @@ mzlab-cli db ref-list FILE.csv [--name N] [--match X]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--name` | string | answer name; convert: file/sample |
-| `--match` | string | also list compatible |
+| `--match` | string | list compatible |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 
