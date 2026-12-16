@@ -24,7 +24,7 @@ r = Run(port=free_port(), wd="/tmp/wd_sample_compact")
 try:
     with sync_playwright() as p:
         for touch in (False, True):
-            pg = r.page(p, service_workers="block", touch=touch, viewport={"width": 1180, "height": 820})
+            pg = r.page(p, touch=touch, viewport={"width": 1180, "height": 820})
             pg.wait_for_function("window.qqReady")
             pg.wait_for_selector("#demobtn")
             for count in (1, 3):
