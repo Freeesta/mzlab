@@ -91,6 +91,8 @@ mod flow_moiety_tests;
 mod flow_qcreport_tests;
 #[path = "flow_runorder.rs"]
 mod flow_runorder;
+#[path = "flow_semi.rs"]
+mod flow_semi;
 
 /// The steps a plan can use here, every family of descriptors: the registry of the flagship chain, `features.table`, Attributio, the whole Tabui
 /// family, `spectra.ms2` and `meta.compare`. Whether a step also runs here is `executable`.
@@ -111,6 +113,7 @@ pub fn steps() -> Vec<Step> {
     all.extend([mzlab_feat::steps::run_order(), mzlab_feat::steps::methods()]);
     all.push(mzlab_feat::steps::export_annotations());
     all.push(mzlab_feat::steps::export_fbmn_bundle());
+    all.push(mzlab_feat::steps::quant_semi_estimate());
     all.push(mzlab_feat::steps::transitions());
     all.push(mzlab_feat::steps::moiety());
     all
@@ -414,6 +417,7 @@ fn all_executors() -> impl Iterator<Item = &'static (&'static str, Exec)> {
         .chain(flow_methods::EXECUTORS)
         .chain(flow_export_annot::EXECUTORS)
         .chain(flow_fbmn::EXECUTORS)
+        .chain(flow_semi::EXECUTORS)
         .chain(crate::flow_transitions::EXECUTORS)
         .chain(crate::flow_drift::EXECUTORS)
         .chain(crate::flow_group::EXECUTORS)
