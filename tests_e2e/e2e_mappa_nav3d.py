@@ -28,7 +28,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         stage(pg, [EX / "FullScan-0min.mzML", EX / "FullScan-30min.mzML"])
         pg.click("#opbtn"); ready(pg)
-        add_map(pg); ready(pg)
+        pg.click("#np-map"); ready(pg)
         npan = lambda t: pg.evaluate(f"E.panels.filter(q=>q.type==='{t}').length")
         def open3d():
             pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)

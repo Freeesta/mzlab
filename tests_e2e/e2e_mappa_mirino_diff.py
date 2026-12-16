@@ -22,7 +22,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/")
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); ready(pg)
         pg.click("#opbtn"); ready(pg)
-        add_map(pg); ready(pg)
+        pg.click("#np-map"); ready(pg)
         pg.evaluate(f"(()=>{{const q={M};E.cur=E.files[1].k;q.k=E.files[1].k;q.corr='file';q.ref=E.files[0].k;ctl(q);draw(q)}})()"); ready(pg)
         wait_for_js(pg, f"!!({M} && {M}._a && {M}._a.ref && {M}.cv)")
         pg.evaluate(M + ".el.scrollIntoView({block:'start'})")

@@ -18,7 +18,7 @@ try:
         pg = ctx.new_page(); pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); frames(pg, 50)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); frames(pg, 50)
-        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); frames(pg, 37)
+        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); frames(pg, 37)
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 18)
         c = pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()"); cx, cy = c[0] + c[2] / 2, c[1] + c[3] / 2
         z = lambda: pg.evaluate(f"[{M}.zoom,{M}.zoomY]")

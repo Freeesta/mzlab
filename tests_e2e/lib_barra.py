@@ -23,11 +23,3 @@ def bar_pick(pg, panel, id, **kw):
 def bar(pg, panel, id, keep=False):
     """Click the panel button `id` of `panel` in `#pbar` (it selects the panel first)."""
     bar_loc(pg, panel, id).click()
-
-
-def add_map(pg):
-    """Adds an RT-m/z map as a user does: the + RT-m/z map button, or, when the Add controls are folded (narrow window or touch), the visible Add button and its map entry."""
-    if pg.is_visible("#np-add-panel"):
-        pg.click("#np-add-panel"); pg.click("#stmenu [data-cmd=map]")
-    else:
-        pg.click("#np-map")

@@ -30,7 +30,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=2")
         pg.click("#opbtn"); ready(pg)
-        add_map(pg); ready(pg)
+        pg.click("#np-map"); ready(pg)
         pg.evaluate("document.querySelectorAll('#tour-invito button').forEach(b => b.textContent.trim() === 'Not now' && b.click())")      # the invitation to the tour would cover the page
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})"); frames(pg, 3)
         box = lambda: pg.evaluate(f"(()=>{{const c={M}.cv.getBoundingClientRect();return [c.left,c.top,c.width,c.height]}})()")

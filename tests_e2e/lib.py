@@ -495,7 +495,7 @@ def axe_path():
     except ImportError:
         return None
 
-from lib_barra import bar, bar_loc, bar_pick, add_map  # noqa: E402,F401  (the shared panel bar helpers live in their own file: this one is at its size limit)
+from lib_barra import bar, bar_loc, bar_pick  # noqa: E402,F401  (the shared panel bar helpers live in their own file: this one is at its size limit)
 
 def open_search(pg):      # opens Search on an empty field: returns the text of the box (tools dropped from a narrow bar, then the recent commands; may be empty)
     pg.click("#tb-search"); pg.wait_for_selector("#paletta:not([hidden]) #pal-in"); return pg.inner_text("#paletta")
