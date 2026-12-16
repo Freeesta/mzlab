@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lib-find/1",
+  "title": "lib-find/1: the result of lib find",
+  "description": "Entries of several spectral libraries that carry a name, formula, InChIKey or precursor m/z, with a warning for a compound found in more than one library. Code: crates/mzlab-lib/src/find.rs, crates/mzlab-cli/src/lib_find_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "by",
+    "value",
+    "libraries",
+    "hits",
+    "duplicates"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lib-find/1"
+    },
+    "by": {
+      "enum": [
+        "name",
+        "formula",
+        "inchikey",
+        "mz"
+      ]
+    },
+    "value": {
+      "type": "string"
+    },
+    "libraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "entries",
+          "matches"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "matches": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "hits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "library",
+          "accession",
+          "name",
+          "formula",
+          "inchikey",
+          "adduct",
+          "license",
+          "index",
+          "precursor_mz",
+          "polarity"
+        ],
+        "properties": {
+          "library": {
+            "type": "string"
+          },
+          "accession": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "inchikey": {
+            "type": "string"
+          },
+          "adduct": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer"
+          },
+          "precursor_mz": {
+            "type": "number"
+          },
+          "polarity": {
+            "enum": [
+              -1,
+              0,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "duplicates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "inchikey",
+          "adduct",
+          "polarity",
+          "libraries"
+        ],
+        "properties": {
+          "inchikey": {
+            "type": "string"
+          },
+          "adduct": {
+            "type": "string"
+          },
+          "polarity": {
+            "enum": [
+              -1,
+              0,
+              1
+            ]
+          },
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

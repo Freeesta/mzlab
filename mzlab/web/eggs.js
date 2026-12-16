@@ -1,5 +1,5 @@
 // @ts-check
-// Easter eggs: a few quiet jokes on screen only (first line of the search box, About box, a 3 s rainbow on the chromatograms, the m/z axis on 1 April).
+// Easter eggs: a few quiet jokes on screen only (first line of the search box, a 3 s rainbow on the chromatograms, the m/z axis on 1 April).
 // Never in a saved file: no export, report, image or mzML reads this module, and the axis title changes only while EXPORTING is false.
 // To remove them all: delete this file, the «pal.egg.*» keys and the lines that name EGGS (carica.js, paletta.js, help.js, grafici.js).
 (() => {
@@ -13,7 +13,6 @@
   /** The joke line for a query of the search box ({key, tip}), or null. Pure. @param {string} query */
   function line(query) {
     const q = query.trim(), w = q.toLowerCase(), x = num(q);
-    if (q === "42") return { key: "pal.egg.42", tip: "" };
     if (w === "1337" || w === "leet") return { key: "pal.egg.leet", tip: "pal.egg.leet" };
     if (w === "c60" || w === "fullerene" || Math.abs(x - 720) <= 0.01) return { key: "pal.egg.c60", tip: "" };
     if (w === "coffee" || w === "caffeine" || w === "c8h10n4o2" || (/[.,]\d{2}/.test(q) && Math.abs(x - 195.0877) <= 0.0025)) return { key: "pal.egg.coffee", tip: "" };
@@ -40,15 +39,6 @@
     axis(t, exporting, d) {
       const day = d || api.today || (auto() ? null : new Date());
       return t === "m/z" && !exporting && day && april1(day) ? T("pal.egg.axis") : t;
-    },
-    /** The «Don't panic» button of the About box (help.js): a click shows 42 for two seconds. @param {HTMLElement} pop */
-    about(pop) {
-      const row = pop.querySelector(".ifoot");
-      if (!row || row.querySelector("[data-egg]")) return;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "sec"; b.dataset.egg = "panic"; b.textContent = T("pal.egg.panic"); b.title = T("pal.egg.panic.tip");
-      b.addEventListener("click", () => { b.textContent = "42"; setTimeout(() => { b.textContent = T("pal.egg.panic"); }, 2000); });
-      row.appendChild(b);
     },
     /** 3 s of rainbow (and a little bounce, unless the system asks for less motion) on the chromatogram, XIC and MRM panels on screen. */
     dance() {

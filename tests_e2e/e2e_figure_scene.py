@@ -92,11 +92,11 @@ CHECK = """async zoom => {
     }
     const vector = captureSpectrum(p);
     if (!vector || JSON.stringify(captureSpectrum(dirty)) !== JSON.stringify(vector)) throw Error('unsafe spectrum');
-    // The same eligible spectrum must use the PNG-only path in the desktop shell.
+    // Capture is independent of the encoder installed on the user's machine.
     const desktop = Object.getOwnPropertyDescriptor(window, 'MZLAB_DESKTOP');
     try {
         window.MZLAB_DESKTOP = true;
-        if (captureSpectrum(p) !== null) throw Error('desktop offered an unavailable encoder');
+        if (JSON.stringify(captureSpectrum(p)) !== JSON.stringify(vector)) throw Error('desktop geometry changed');
     } finally {
         if (desktop) Object.defineProperty(window, 'MZLAB_DESKTOP', desktop);
         else delete window.MZLAB_DESKTOP;
@@ -225,6 +225,37 @@ def export_pdf(page, labels, touch):
     dialog.wait_for(state="detached")
 
 
+# Stand in for Tauri with the shared Rust encoder. Actual RPC byte parity is
+# covered by the native parity_figure_vector.rs integration test.
+DESKTOP = """async () => {
+    const url = new URL(location.href);
+    url.searchParams.delete('figurepdf');
+    history.replaceState(history.state, '', url);
+    const {featModule} = await import('/static/feat-manifesto.js');
+    const encoder = await featModule(new URL('/static/wasm-feat/', location.href), 'rotte');
+    const fetchWeb = window.fetch;
+    window.MZLAB_DESKTOP = true;
+    window.nativeCalls = [];
+    const WorkerBase = window.Worker;
+    window.Worker = class extends WorkerBase {
+        constructor(path, options) {
+            if (String(path).includes('figure-scene.js')) throw Error('site figure worker started on desktop');
+            super(path, options);
+        }
+    };
+    window.fetch = async (path, init) => {
+        if (path !== 'mzlab://localhost/rpc' && path !== 'http://mzlab.localhost/rpc') return fetchWeb(path, init);
+        const {op, body} = JSON.parse(init.body);
+        if (init.method !== 'POST' || !['lr_figure_svg','lr_figure_pdf'].includes(op)) throw Error('wrong route');
+        const chunks = [];
+        encoder[op.slice(3)](body, (_, bytes) => chunks.push(bytes.slice()));
+        const blob = new Blob(chunks, {type:'application/octet-stream'});
+        nativeCalls.push({op, body, blob});
+        return new Response(blob);
+    };
+}"""
+
+
 with sync_playwright() as pw:
     for width, touch in ((1440, False), (820, True)):
         run = Run(port=free_port(), wd="/tmp/wd_figure_scene")
@@ -238,6 +269,17 @@ with sync_playwright() as pw:
             zoomed = page.evaluate(CHECK, True)
             export_svg(page, zoomed[2], touch)
             export_pdf(page, zoomed[2], touch)
+            if not touch:
+                page.evaluate(DESKTOP)
+                export_svg(page, zoomed[2], touch)
+                assert page.evaluate("nativeCalls.every(c => c.op === 'lr_figure_svg')")
+                assert page.evaluate("async () => await nativeCalls.at(-1).blob.text() === await savedSvg.blob.text()")
+                export_pdf(page, zoomed[2], touch)
+                assert page.evaluate("""async () => {
+                    const pdf = nativeCalls.at(-1), svg = nativeCalls.at(-2);
+                    return pdf.op === 'lr_figure_pdf' && svg.op === 'lr_figure_svg' &&
+                        pdf.body === svg.body && await pdf.blob.text() === await savedPdf.blob.text();
+                }""")
             assert full[0] > zoomed[0] > 0, (full, zoomed)
             assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
             print("OK centroid scene", width, full[:2], zoomed[:2])
