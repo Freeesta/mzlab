@@ -321,5 +321,6 @@
   "error.finder": "Engine error message; {detail} = technical detail.",
   "err.deconv.input": "Error of the charge deconvolution (spectrum get --deconvolve, spec-deconv/1): {what} = the request member that is missing or unreadable (json, points).",
   "err.deconv.param": "Error of the charge deconvolution: {name} = the unknown member of the request.",
-  "err.deconv.value": "Error of the charge deconvolution: {name} = the member whose value cannot be used."
+  "err.deconv.value": "Error of the charge deconvolution: {name} = the member whose value cannot be used.",
+  "err.layout.notLayout": "Error when a saved panel layout cannot be used; {detail} = short English reason (not JSON, or the schema is not layout/1)."
 }

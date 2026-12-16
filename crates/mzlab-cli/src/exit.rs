@@ -87,6 +87,7 @@ const SELECTOR_KEYS: &[&str] = &[
     "err.mcp.review.unknown",
 ];
 const INTEGRITY_PREFIXES: &[&str] = &[
+    "err.layout.",
     "err.flow.format",
     "err.flow.json",
     "err.flow.key.",

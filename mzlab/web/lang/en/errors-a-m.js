@@ -137,6 +137,7 @@ I18N.add("en", {
   "err.mol.draw.editJson": "The edit patch cannot be read: {message}.",
   "err.mol.draw.not_found_bare": "“{spec}” is not in the molecules database.",
   "err.mol.draw.tooBig": "The structure has more than {max} atoms: the drawing is for molecules, not libraries.",
+  "err.layout.notLayout": "This file is not a panel layout (layout/1): {detail}.",
   "err.cli.file": "The file {path} cannot be read.",
   "err.cli.estimate.needsFile": "estimate needs at least one file: mzlab-cli estimate FILE... (mzlab-cli estimate --help).",
   "err.cli.estimate.axis": "--axis takes da or ppm, not \u201c{value}\u201d.",

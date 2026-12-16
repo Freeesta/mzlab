@@ -25,6 +25,7 @@ FAMILIES = {
     "msn": "MSn fragmentation graphs, the MSn library and fragmentation rules.",
     "mol": "Structures: labels, checks, drawings and searches.",
     "method": "An acquisition method against a data file.",
+    "layout": "A saved arrangement of the Data panels.",
     "sample": "Sample names, roles, groups and designs.",
     "features": "The non-targeted feature table of a series of files.",
     "table": "Work on feature tables.",
