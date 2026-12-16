@@ -81,6 +81,7 @@
   },
   "INT-BATCH-LIVE-REVISION": {
     "branch": "codex/int-batch-live-revision",
+    "checkout": "36c33c1efdf24c9aa6feee2f53d61dba",
     "created": 1797418509,
     "expires": 1797447309,
     "lease": 28800,
