@@ -125,3 +125,13 @@ const d = mk({
 const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]), proto: ({}).x === undefined };""")
     assert r["proto"] and [v[0] for v in r["v"]] == ["a.msp", "b.mgf", "c.mzlib", "z.msp"]
     assert all(v[1] != "pronta" for v in r["v"]), r
+
+
+def test_a_sidecar_over_the_reader_cap_is_refused_before_it_is_written():
+    r = run("""
+const ok = C.sideText("a.msp", 10, 5, "ab", { n: 1 }, 100);
+let key = "", what = "";
+try { C.sideText("a.msp", 10, 5, "ab", { n: 1, junk: "x".repeat(C.MAX_SIDE) }, 100); } catch (e) { key = e.key; what = e.params.what; }
+return { ok: JSON.parse(ok).v, cap: C.MAX_SIDE, key, what };
+""")
+    assert r == {"ok": 1, "cap": 16 << 20, "key": "lib.err.tooLarge", "what": "sidecar"}

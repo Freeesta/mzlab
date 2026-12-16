@@ -220,9 +220,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { r, id, out, opfs } = await runImport(w, file, reqId, meta);
     const blob = opfs ? await readFile(id + ".mzlib") : /** @type {LibMem} */ (out).blob();
     try {
+      const info = infoOfImport(CARTELLA.idOf(key), file, r, meta), side = CARTELLA.sideText(key, file.size, file.lastModified || 0, r.sha256, info, blob.size);   // refused before the index is written
       await FOLD.dir.write(M + "/" + key + ".mzlib.tmp", blob); await FOLD.dir.replace(M + "/" + key + ".mzlib.tmp", M + "/" + key + ".mzlib");
-      const info = infoOfImport(CARTELLA.idOf(key), file, r, meta);
-      await FOLD.dir.write(M + "/" + key + ".idx.json", JSON.stringify(CARTELLA.metaOf(key, file.size, file.lastModified || 0, r.sha256, info, blob.size)));
+      await FOLD.dir.write(M + "/" + key + ".idx.json", side);
       await foldRefresh();
       return info;
     } finally { if (opfs) { try { await (await root()).removeEntry(id + ".mzlib"); } catch (e) { /* not there */ } } }
