@@ -59,7 +59,7 @@ export function open(p, b) {
     e.preventDefault(); e.stopPropagation();
   });
   const pr = p.el.getBoundingClientRect(), br = (p.el.contains(b) ? b : p.el.querySelector(".hd") || p.el).getBoundingClientRect();   // a button in the bar is far from the panel: the list goes under the header
-  pop.style.top = Math.round(br.bottom - pr.top + 4) + "px"; pop.style.left = Math.max(8, Math.round(br.left - pr.left)) + "px";
+  pop.style.top = AZIONI.popTop(p, br.bottom) + "px"; pop.style.left = Math.max(8, Math.round(br.left - pr.left)) + "px";
   p.el.append(pop); AZIONI.expanded(p, "ddaw", true); move(0); pop.focus();
   const ac = new AbortController(); p._dwOff = () => ac.abort();
   p._ac.signal.addEventListener("abort", () => ac.abort(), { once: true, signal: ac.signal });   // the panel closing ends the listener too (the floor is Safari 16.4)

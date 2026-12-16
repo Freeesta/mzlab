@@ -21,7 +21,7 @@ try:
         wait_for_js(pg, "E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.tri&&E.panels.find(p=>p.type==='chrom'&&p.tab==='full')._a.tri.length")
         t = pg.evaluate("(()=>{const c=E.panels.find(p=>p.type==='chrom'&&p.tab==='full');const tr=c._a.tri.filter(q=>q.rt>13.5&&q.rt<15)[0];const r=c.cv.getBoundingClientRect();return {x:r.left+tr.px,y:r.top+M.t+4}})()")
         pg.mouse.click(t["x"], t["y"]); wait_for_js(pg, f"(()=>{{const s={S1};return !!s._a&&s._a.lbls.some(b=>b.fl!=null)}})()")
-        pg.evaluate(f"(()=>{{const s={S1};s.mk=true;draw(s);s.el.scrollIntoView({{block:'center'}})}})()")
+        pg.evaluate(f"(()=>{{const s={S1};s.mk=2;draw(s);s.el.scrollIntoView({{block:'center'}})}})()")
         def no_overlap():
             v = pg.evaluate(f"(()=>{{const a={S1}._a;let bad=0;for(const f of a.flags)for(const l of a.lbls)if(l.m!=null&&f.px-9<l.x+l.w&&l.x<f.px+9&&f.py-23<l.y+l.h&&l.y<f.py)bad++;return {{n:a.flags.length,bad}}}})()")
             assert v["n"] >= 1 and v["bad"] == 0, v

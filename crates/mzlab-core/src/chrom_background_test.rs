@@ -76,3 +76,32 @@ fn user_window_gives_its_median() {
     assert!((b.level[5] - 20.0).abs() < 2.0);
     assert!(background_at(&y, 5, 6).is_none());
 }
+
+/// Valve to waste: exact zeros at the start and the end, then noise around a floor, a slow drift and a peak.
+#[test]
+fn flat_window_skips_the_divert_zeros() {
+    let n = 400;
+    let t: Vec<f64> = (0..n).map(|i| i as f64 * 0.05).collect();
+    let y: Vec<f64> = (0..n)
+        .map(|i| {
+            if !(20..380).contains(&i) {
+                return 0.0;
+            }
+            let drift = -(i as f64) * 0.1;
+            let peak = 500.0 * (-(((i as f64) - 200.0) / 5.0).powi(2) / 2.0).exp();
+            100.0 + 3.0 * noise(i) + drift + peak
+        })
+        .collect();
+    let b = auto_background(&t, &y, None, &BackgroundParams::default()).unwrap();
+    let (s, e) = b.window.unwrap();
+    assert!(s >= 20 && e <= 380, "window {s}..{e} inside the zero block");
+    assert!(b.level[0] > 50.0, "level {} stuck at zero", b.level[0]);
+}
+
+#[test]
+fn all_constant_trace_still_gets_a_window() {
+    let t: Vec<f64> = (0..100).map(|i| i as f64).collect();
+    let y = vec![0.0; 100];
+    let b = auto_background(&t, &y, None, &BackgroundParams::default()).unwrap();
+    assert_eq!(b.level[0], 0.0);
+}

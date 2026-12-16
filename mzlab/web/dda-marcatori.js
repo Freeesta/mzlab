@@ -2,7 +2,7 @@
 // Markers of the DDA trio (dda.js): the flags ▼ and open triangles ▽ on the Full Scan, the isolation band and the precursor line on the MS2, and the
 // reason an MS2 panel is empty (averaged Full Scan, no MS2 from this scan, outside the m/z zoom, no MS2 in the file). Loaded on the first drawing
 // of a DDA Full Scan (loadScript in DDA.decorate); `I` is the inside of DDA (DDA._in). Nothing here names a compound: an MS2 is shown as acquired.
-const MARK = 6;
+const MARK = 6, NEAR_SHOWN = 0.5;          // minutes: the ▽ of the second state of the markers button
 const T = (/** @type {string} */ k, /** @type {any} */ o = {}) => I18N.t(k, o);
 /** A DIA file (the engine's `acq`): its MS2 are isolation windows fragmented cycle after cycle, not ions picked from the Full Scan. @param {Bag | undefined} f */
 export const dia = f => !!(f && Array.isArray(f.acq) && f.acq.includes("DIA"));
@@ -92,7 +92,7 @@ export function full(I, p, g, X, Y, W, c) {
   autoPick(I, p, s2, d0, kids);
   const near = nearby(I, p, D, d0, f, kids);
   p._a.markN = kids.length + near.size;
-  const all = markOn(p), seen = (/** @type {number | string} */ k) => all || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on
+  const lvl = markLvl(p), seen = (/** @type {number | string} */ k, /** @type {number} */ need = 1) => lvl >= need || p._mk === k;           // the triangles of the peak under the pointer only, unless the switch is on (▼ from state 1, ▽ from state 2)
   g.save(); g.fillStyle = ac; g.font = fpx(9.5); g.textAlign = "center";
   const muted = css("--muted"), rt0 = D.ms1.rt[D.ms1pos.get(d0.sid)];
   // every flag is an ion that was fragmented (isotopes included): none is dropped. Peaks closer than a flag is wide get their flags in rows, the numbered ones keep the
@@ -117,13 +117,17 @@ export function full(I, p, g, X, Y, W, c) {
     for (let i = I.lowerBound(d0.mz, m - tm * 1.001 - 1e-9); i < d0.mz.length && d0.mz[i] <= m + tm * 1.001 + 1e-9; i++) if (Math.abs(d0.mz[i] - m) <= tm && d0.y[i] > y0) y0 = d0.y[i];      // the peaks inside the tolerance (m/z is ascending), the exact test kept
     const base = anchor(y0); return { px0: X(m), base, at: spot(X(m), base) };
   });
-  [...near].sort((u, v) => u[0] - v[0]).forEach(([jj, idxs]) => {
+  const win = lvl >= 2 ? NEAR_SHOWN : I.NEAR_MIN;                // state 2 shows only the ▽ of the scans this close in time; the hover still reaches the wider ±NEAR_MIN list
+  p._a.nearN = 0;                                                  // the ▽ drawn (the tests read it)
+  [...near].sort((u, v) => u[0] - v[0]).forEach(([jj, all]) => {
+    const idxs = all.filter((/** @type {number} */ i) => Math.abs(D.rt[i] - rt0) <= win + 1e-9); if (!idxs.length) return;
     const peakX = X(d0.mz[jj]), base = anchor(d0.y[jj]), [px, py] = spot(peakX, base);
-    if (seen("n" + idxs[0])) {
+    if (seen("n" + idxs[0], 2)) {
+      p._a.nearN++;
       g.save(); g.strokeStyle = muted; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px - MARK, py - MARK - 3); g.lineTo(px + MARK, py - MARK - 3); g.lineTo(px, py); g.closePath(); g.stroke(); g.restore();
       stem(peakX, px, py, base);
     }
-    const tip = T("dda.near.line", { n: idxs.length, min: I.NEAR_MIN });
+    const tip = T("dda.near.line", { n: idxs.length, min: win });
     p._a.lbls.push({ peakX, nb: idxs, ion: D.prec[idxs[0]], x: px - 14, y: py - MARK - 18, w: 28, h: MARK + 24, tip, tx: px, ty: py });
   });
   kids.forEach((/** @type {number} */ j, /** @type {number} */ n) => {

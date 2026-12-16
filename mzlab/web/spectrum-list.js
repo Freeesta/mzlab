@@ -213,6 +213,7 @@ function bindSelection(p, state, {list, body, scroll, headers}) {
       const x = p._a.data[0];
       const h = p._a.tipOf({m:state.data.mz[j], y:state.data.y[j], y0:(state.data.y0 || state.data.y)[j], f:x.f, multi:x.multi, prec:x.prec});
       PEAKINFO.stick(p, {px:h.px, ...h.stick});
+      state.marker = {index:j, node:p._pkhi, geometry:p._pkhi.style.cssText};
     }
   }
   // mouseover, not pointerover: Chrome sends the pointer events first, so coming from the plot the plot's mouseleave
@@ -339,6 +340,20 @@ function remember(p, {mode, hidden, comma}, list) {
   NBP.rememberSpectrum(p, "view");
 }
 
+function restoreRowState(p, state, body, same, key, focusKey) {
+  // The graph shares this line with the list. Leave a newer hover and its queued move alone.
+  const marker = state.marker;
+  if (marker && (!same || !state.rows.has(marker.index))) {
+    if (marker.index === key && marker.node === p._pkhi && marker.node.style.cssText === marker.geometry) {
+      marker.node.hidden = true;
+    }
+    state.marker = null;
+  }
+  const first = state.rows.get(focusKey) || body.firstElementChild;
+  state.anchor = first?.querySelector("button");
+  if (state.anchor) state.anchor.tabIndex = 0;
+}
+
 export function spectrumList(p, {toolbar, layout, plot, options, candidate = null, onMode}) {
   const views = add(toolbar, "div");
   views.className = "sl-modes";
@@ -358,6 +373,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   const {body, scroll, count, reference, cols, list} = ui;
   const state = {
     candidate, rows:new Map(), ...listChoices(p,list),
+    marker: /** @type {{index:number, node:HTMLElement, geometry:string} | null} */ (null),
     data: /** @type {{mz:ArrayLike<number>, y:ArrayLike<number>, y0?:ArrayLike<number>} | null} */ (null),
     mode:null, active: /** @type {HTMLTableRowElement | null} */ (null),
     anchor: /** @type {HTMLButtonElement | null} */ (null)
@@ -388,9 +404,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     state.active = state.anchor = null;
     renderRows(state, body, result, x);
     columns.restore();
-    const first = rows.get(focusKey) || body.firstElementChild;
-    state.anchor = first?.querySelector("button");
-    if (state.anchor) state.anchor.tabIndex = 0;
+    restoreRowState(p, state, body, same, key, focusKey);
     copyList.disabled = !rows.size;
     copyAll.disabled = !state.data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
@@ -401,6 +415,7 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
   function setMode(next, save = true) {
     if (!modes.includes(next) || state.mode === next) return;
     state.mode = next;
+    state.marker = null;
     layout.dataset.spectrum = state.mode;
     plot.inert = state.mode === "list";
     p.el?.classList.toggle("sl-only", state.mode === "list");      // a class, not :has(): a write in the panel restyled 26 elements

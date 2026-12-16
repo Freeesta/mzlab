@@ -25,7 +25,9 @@
   "dda.nav.only": "Short notice: the precursor shown has a single MS2.",
   "dda.peak.near": "Short notice after clicking a Full Scan peak without its own MS2: the MS2 of the same ion nearest in time is opened; {d} = distance in minutes.",
   "ctl.ms2mk.title": "Tooltip of the button in the bar of a DDA Full Scan spectrum: shows or hides the markers of the peaks that started an MS2; it also brings the MS2 panel back when it was closed.",
-  "ctl.ms2mk.aria": "Accessible name of the same button (a switch).",
+  "ctl.ms2mk.t0": "Tooltip and accessible name of the markers button when the markers are off: what the next click does.",
+  "ctl.ms2mk.t1": "Same button when only the filled triangles of the scan shown are on; ▽ = open triangle (ion fragmented in a nearby scan).",
+  "ctl.ms2mk.t2": "Same button when the filled and the open triangles are on; the next click turns all markers off.",
   "dda.tri.btn": "Switch in the header of the chromatogram of the DDA trio: shows the triangles of the acquired MS2 spectra (name and tooltip: ctl.ms2tri, ctl.ms2tri.title).",
   "dda.win.cut": "Notice of the \"N MS²\" list and its button: beyond {n} parent Full Scans the precursor intensity is not read (it stays empty); next step.",
   "ctl.map.norm.fit": "Option of the normalization menu of a DAD difference: the reference is multiplied by the least-squares factor that best matches the sample on the overlap.",
@@ -58,5 +60,6 @@
   "ctl.map.ms.ev.none": "Note when the estimate is not available.",
   "ctl.map.ms.ev.busy": "Note while the estimate is computed.",
   "ctl.map.ms.used": "Log line of an automatic choice the user accepted; {v} minutes, {n} peaks, {c} correlation.",
-  "ctl.map.ms.xic.log": "Log line when the EIC strip of a DAD map asks for a new m/z; {mz} m/z, {tol} the half window in m/z, {lv} the MS level."
+  "ctl.map.ms.xic.log": "Log line when the EIC strip of a DAD map asks for a new m/z; {mz} m/z, {tol} the half window in m/z, {lv} the MS level.",
+  "ctx.panel.smoothN.k": "Row of the smoothing-window submenu of a chromatogram panel; {k} = number of points (3 or 5)."
 }
