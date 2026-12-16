@@ -188,6 +188,22 @@
     ],
     "seen": 1797393154
   },
+  "UI-SAMPLE-NOTE": {
+    "branch": "codex/sample-note",
+    "created": 1797402386,
+    "expires": 1797431186,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/load.json",
+      "mzlab/web/lang/en/load.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_profilo.py"
+    ],
+    "seen": 1797402386
+  },
   "WASM-JOURNEY-BASELINE": {
     "branch": "claude/wasm-baseline",
     "checkout": "3d46ffd6da2644de828bf7e38efe0c6a",
