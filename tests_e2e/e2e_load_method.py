@@ -1,3 +1,4 @@
+# covers: mzlab/web/eventi.js, mzlab/web/explore.js, mzlab/web/lang/en/method.js
 """The Method window offers a generic «Load method» (no extension in the label); a method loaded there is checked against the open sample."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -11,7 +12,7 @@ MRM_DAM = DAM.parent / "Lab_inq_MRM_Carba.dam"
 r = Run(port=8965, wd="/tmp/wd_load_method")
 try:
     if not MRM_DAM.exists():
-        steps.append(("SKIP no .dam file", "ok")); raise SystemExit
+        print("SKIP no .dam file (Lab_inq_MRM_Carba.dam)"); raise SystemExit
     with sync_playwright() as p:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("B_FullMass-t0")]); pg.wait_for_selector("text=Load data", timeout=30000)

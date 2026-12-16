@@ -527,21 +527,21 @@ function loadMethod() {
       const j = await (await fetch("api/upload?name=" + encodeURIComponent(fl.name), { method: "POST", body: fl })).json();
       if (j.error) throw I18N.err(j);
       if (typeof ST !== "undefined") { ST.methods = j.methods || ST.methods; renderMethods(); }
-      await methodWarn(await methodMismatch()); showMethod();
+      await methodWarn(await methodMismatch(fl.name)); showMethod();
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); info(I18N.t("method.error", { message: EH(e.message) })); }
   };
   inp.click();
 }
 // the method just loaded against the open sample: the engine's check rows (instrument, type, mass range, transitions...) that differ, as the text of a notice (methodWarn shows it); the load is never blocked
-async function methodMismatch() {
+async function methodMismatch(/** @type {string} */ name) {
   const f = E.files[E.cur]; if (!f) return null;
   try {
-    const m = await J("api/method?k=" + f.k), labs = m.lab || [], lab = labs[m.lab_pick ?? 0];
+    const m = await J("api/method?k=" + f.k), labs = m.lab || [], lab = labs.findLast((/** @type {any} */ x) => x.name === name) || labs[m.lab_pick ?? 0];       // the method just uploaded, not the one preselected for the file
     const mtx = (/** @type {any} */ x) => x && x.key ? I18N.t(x.key, x.params) : String(x ?? "");
     const diffs = lab && lab.check ? lab.check.filter((/** @type {any} */ r) => r.status === "diff") : [];
     if (!diffs.length) return null;
     const what = [...new Set(diffs.map((/** @type {any} */ r) => mtx(r.what)))].slice(0, 4).join(", ") + (diffs.length > 4 ? "…" : "");
-    return { note: I18N.t("method.load.mismatch", { method: EH(lab.name), file: EH(f.label), what: EH(what) }), typeOnly: diffs.every((/** @type {any} */ r) => r.what && r.what.key === "chk.type") };
+    return { method: lab.name, note: I18N.t("method.load.mismatch", { method: EH(lab.name), file: EH(f.label), what: EH(what) }), typeOnly: diffs.every((/** @type {any} */ r) => r.what && r.what.key === "chk.type") };
   } catch (_) { return null; /* no method answer: the Method window says why */ }
 }
 Q("#np-method").onclick = () => showMethod();

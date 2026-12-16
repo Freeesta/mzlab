@@ -399,12 +399,12 @@ const legPol = (/** @type {FileAperto | null | undefined} */ f) => polMixed() &&
 const getMrm = (/** @type {string | number} */ k) => memo(`m${k}`, () => J(`api/mrm?k=${k}`).then(j => j.files[0].transitions.map((/** @type {any} */ t, /** @type {number} */ i) => ({ ...t, idx: i }))));
 
 // a method (.dam) of another experiment type than the open files (MRM against Full Scan...): a visible notice above the panels, not a toast
-/** @param {{ note: string, typeOnly: boolean } | null} [diff] what the check of a method just loaded found against the sample (eventi.js `methodMismatch`) */
+/** @param {{ method: string, note: string, typeOnly: boolean } | null} [diff] what the check of a method just loaded found against the sample (eventi.js `methodMismatch`) */
 async function methodWarn(diff = null) {
   const el = Q("#methwarn"); if (!el) return;
   try {
     const j = await J("api/method_warnings");
-    const show = diff && !(diff.typeOnly && j.warnings.length) ? " " + diff.note : "";       // a type difference is what the notice already says
+    const show = diff && !(diff.typeOnly && j.warnings.some((/** @type {Bag} */ w) => w.method === diff.method)) ? " " + diff.note : "";       // a type difference is what the notice above already says about the same method
     if (!j.warnings.length && !show) { el.hidden = true; el.innerHTML = ""; return; }
     el.innerHTML = (j.warnings.length ? I18N.t("methwarn.title") + " " : "") + j.warnings.map((/** @type {Bag} */ w) => I18N.t("methwarn.item", { method: EH(w.method), expects: EH(w.expects), files: EH(w.files.length === 2 ? I18N.t("methwarn.and", { a: w.files[0], b: w.files[1] }) : w.files.join(", ")) })).join(" ") + show + ` <button type="button" id="methwarn-x" title="${I18N.t("methwarn.hide")}">&times;</button>`;
     el.hidden = false; Q("#methwarn-x").onclick = () => { el.hidden = true; };
