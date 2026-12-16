@@ -255,7 +255,10 @@ impl NumpressReader {
             _ => {}
         })?;
         // arrays the parser could not read (a type the file does not say, wrong lengths) are an error here, never a spectrum with no points
-        if losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED {
+        // (a spectrum damaged only in its header, like an infinite time, keeps its points and is counted by the caller)
+        if losses.cause == mzlab_core::readers::SPECTRUM_DAMAGED
+            && spettro.as_ref().is_none_or(|s| s.mz.is_empty())
+        {
             return Err(Error::new("err.file.xml").with(
                 "detail",
                 format!(
