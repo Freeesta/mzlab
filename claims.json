@@ -97,41 +97,6 @@
     ],
     "seen": 1797406606
   },
-  "LIB-DEFAULT-PICK-PARITY": {
-    "branch": "claude/lib-pick-parity",
-    "checkout": "12954fe4700f4a6ab9143b26ba0a47bb",
-    "created": 1797414719,
-    "expires": 1797429119,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-cli/src/lib_default_cmd.rs",
-      "crates/mzlab-cli/src/lib_default_cmd_tests.rs",
-      "crates/mzlab-desktop/tests/parity_libpick.rs",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "tests/libpick_wasm_node.js",
-      "tests/test_libpick_wasm.py"
-    ],
-    "seen": 1797414719
-  },
-  "LIB-EI-MASSBANK-GAP": {
-    "branch": "claude/lib-ei-massbank-gap",
-    "checkout": "12954fe4700f4a6ab9143b26ba0a47bb",
-    "created": 1797414211,
-    "expires": 1797428611,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/libraries.md",
-      "tests/test_library_audit.py",
-      "tests/test_librerie_pacchetti.py",
-      "tools/library_audit.py",
-      "tools/librerie_pacchetti.py"
-    ],
-    "seen": 1797414211
-  },
   "LIB-LICENCE-AUDIT": {
     "branch": "claude/lib-licence-audit",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
@@ -159,20 +124,6 @@
       "tests_e2e/e2e_normative_panel.py"
     ],
     "seen": 1797408871
-  },
-  "LIB-QUEUE-ROWS": {
-    "branch": "claude/lib-others-clickable",
-    "checkout": "648be3a0b5a54496bef44c636666cffb",
-    "created": 1797413345,
-    "expires": 1797427745,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "tests_e2e/e2e_libreria_scarica.py"
-    ],
-    "seen": 1797413345
   },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
