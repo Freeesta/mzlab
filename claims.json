@@ -16,22 +16,6 @@
     ],
     "seen": 1797441084
   },
-  "DASH-FREE-GUIDES": {
-    "branch": "claude/no-dashed-guides",
-    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
-    "created": 1797443101,
-    "expires": 1797471901,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/grafici.js",
-      "mzlab/web/integra-base.js",
-      "mzlab/web/integra-confronto.js",
-      "mzlab/web/integra-segue.js",
-      "tests_e2e/e2e_cursore_aperto.py"
-    ],
-    "seen": 1797443101
-  },
   "FIGURE-PDF-FALLBACK": {
     "branch": "codex/figure-pdf-fallback",
     "checkout": "786761633a2b40f2bfd8667c53a92729",
