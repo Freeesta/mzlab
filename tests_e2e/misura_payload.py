@@ -179,7 +179,7 @@ def static_sets(site: str):
     styles = set(re.findall(r'<link rel="stylesheet" href="(static/[^"]+)"', html))
     pre = set(re.findall(r'<link rel="preload"[^>]*href="(static/[^"]+)"', html))
     c = (Path(site) / "static" / "carica.js").read_text(encoding="utf-8")
-    L = re.search(r'var L = \[(.*?)\];', c, re.S).group(1)
+    L = re.search(r'var L ?= ?\[(.*?)\];', c, re.S).group(1)
     lst = [x.split(":")[-1] for x in re.findall(r'"([^"]+)"', L)]
     classic = [x for x in re.findall(r'"([^"]+)"', L) if not x.startswith("m:")]
     mods = [x[2:] for x in re.findall(r'"([^"]+)"', L) if x.startswith("m:")]

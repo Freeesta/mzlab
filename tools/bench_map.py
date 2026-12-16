@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import dati_sintetici as ds  # noqa: E402
 
-CASES = {"lr": ("lr", 1500, 500), "hrc": ("hrc", 3000, 3000), "hrc_big": ("hrc", 6000, 5000), "hrp": ("hrp", 400, 50_000), "hrp_big": ("hrp", 600, 150_000)}
+SCENARIOS = ("xic4", "tiny")      # journeys without a map: repeated XIC on 4 HR files, map tiles under a very small cache (measure only)
+CASES = {"xic4": ("hrc", 1500, 2000), "tiny": ("hrc", 1500, 2000), "lr": ("lr", 1500, 500), "hrc": ("hrc", 3000, 3000), "hrc_big": ("hrc", 6000, 5000), "hrp": ("hrp", 400, 50_000), "hrp_big": ("hrp", 600, 150_000)}
 
 
 # ---------------------------------------------------------------- synthetic files, written spectrum by spectrum (never the whole file in memory)
@@ -75,8 +76,8 @@ def build_site(out):
 # the hooks: they wrap global functions of the page (drawMap, mapImage, MAPPA.zoomImg, fetch, Worker) and record when each ends
 INIT = """(() => {
   const B = window.__B = { pr: [], f: [], d: [], z: [], img: [], wmem: 0, fr: null, lt: [] };
-  const W = window.Worker;
-  window.Worker = class extends W { constructor(u, o) { super(u, o); this.addEventListener('message', e => { const m = e.data; if (m && m.mem) B.wmem = Math.max(B.wmem, m.mem); if (m && m.rd) B.rd = m.rd; if (m && m.op === 'progress') { const l = B.pr[B.pr.length - 1]; if (!l || l.id !== m.id || l.phase !== m.phase) B.pr.push({ id: m.id, phase: m.phase, t: Math.round(performance.now()), frac: m.frac }); } }); } };
+  const W = window.Worker; window.__W = [];
+  window.Worker = class extends W { constructor(u, o) { super(u, o); window.__W.push(this); this.addEventListener('message', e => { const m = e.data; if (m && m.mem) B.wmem = Math.max(B.wmem, m.mem); if (m && m.rd) B.rd = m.rd; if (m && m.op === 'progress') { const l = B.pr[B.pr.length - 1]; if (!l || l.id !== m.id || l.phase !== m.phase) B.pr.push({ id: m.id, phase: m.phase, t: Math.round(performance.now()), frac: m.frac }); } }); } };
   const F = window.fetch; let wrapped = false;
   const wrap = () => { if (wrapped || !window.drawMap || !window.MAPPA) return; wrapped = true;
     const f0 = window.fetch;
@@ -132,18 +133,18 @@ class Case:
     def quiet(s, ms=400):                                                  # no map request in flight and no drawing for `ms`
         wait(s.pg, f"""(() => {{ const B = __B, n = performance.now(); return B.f.every(r => r.t1) && (!B.d.length || n - B.d[B.d.length - 1].t1 > {ms}) && (!B.f.length || n - B.f[B.f.length - 1].t1 > {ms}); }})()""")
 
-    def open(s, port, name, kind, nscan, npk, wd):
+    def open(s, port, name, kind, nscan, npk, wd, nfiles=2):
         files = []
-        for tag, seed in (("A", 11), ("B", 12)):
-            f = wd / f"bench_{name}_{nscan}x{npk}_{tag}-t{0 if tag == 'A' else 10}.mzML"
+        for tag, seed in list(zip("ABCDEF", range(11, 17)))[:nfiles]:
+            f = wd / f"bench_{name}_{nscan}x{npk}_{tag}-t{'AB'.find(tag) * 10 if tag in 'AB' else ord(tag) - 65}.mzML"
             if not f.exists():
-                t = time.time(); write_file(f, kind, nscan + (tag == "B"), npk, seed)     # B one scan longer: never taken for a copy of A; print(f"  file {f.name}: {f.stat().st_size / 1e6:.0f} MB in {time.time() - t:.0f} s", file=sys.stderr, flush=True)
+                t = time.time(); write_file(f, kind, nscan + "ABCDEF".index(tag), npk, seed)     # B one scan longer: never taken for a copy of A; print(f"  file {f.name}: {f.stat().st_size / 1e6:.0f} MB in {time.time() - t:.0f} s", file=sys.stderr, flush=True)
             files.append(f)
         s.out.update({"case": name, "scans": nscan, "points_per_scan": npk, "points_total_M": round(nscan * npk / 1e6, 1), "mzML_MB": round(files[0].stat().st_size / 1e6)})
         pg = s.pg; pg.goto(f"http://127.0.0.1:{port}/?riparti=1"); pg.wait_for_selector("#drop", timeout=120000)
         wait(pg, "window.MZLAB_LR !== undefined", timeout=120000)
         t0 = time.time(); pg.set_input_files("#pick", [str(f) for f in files])
-        wait(pg, "typeof E!=='undefined' && E.files.length >= 2 && E.pending.length === 0", timeout=1800000)      # the files open by themselves, hidden
+        wait(pg, f"typeof E!=='undefined' && E.files.length >= {nfiles} && E.pending.length === 0", timeout=1800000)      # the files open by themselves, hidden
         pg.evaluate("() => { if (!E.files.some(f => f.vis && !f.gone)) soloFile(E.files.find(f => !f.gone)); }")   # the first click on a file
         wait(pg, "E.files.some(f => f.vis && !f.gone)", timeout=600000)
         s.out["open_s"] = round(time.time() - t0, 1)
@@ -242,12 +243,47 @@ class Moves(Case):
         s.out["memory"] = {"chromium_rss_MB": rss_mb(), "js_heap_MB": s.ev("Math.round((performance.memory||{}).usedJSHeapSize/1048576)"), "wasm_peak_MB": s.ev("Math.round(__B.wmem/1048576)")}
 
 
+class Journeys(Case):
+    """Two journeys with no probe so far. Numbers are measured in the page; nothing is asserted."""
+
+    def xic4(s):
+        """10 rounds of one XIC per open file (4 HR files, 6 m/z values, tol 0.01), as the page asks: the first round of a file builds nothing more than
+        the scan arrays it needs, later rounds show what repeats; per request ms, JS heap, WASM memory peak, Chromium RSS."""
+        s.out["xic4"] = r = s.ev("""(async () => { const ks = E.files.filter(f => !f.gone).map(f => f.k), mzs = [180.1, 250.2, 320.3, 390.4, 460.5, 530.6], rounds = [], bytes = []; let bad = 0;
+          for (let r = 0; r < 10; r++) { const ms = []; for (const k of ks) { const t = performance.now(); const x = await (await fetch(`api/xic?k=${k}&mz=${mzs[r % 6]}&tol=0.01&level=1`)).text(); ms.push(+(performance.now() - t).toFixed(1)); bytes.push(x.length); if (x.includes('error')) bad++; } rounds.push(ms); }
+          return { files: ks.length, bytes_p50: bytes.sort((a, b) => a - b)[bytes.length >> 1], errors: bad, rounds, heap_MB: Math.round((performance.memory || {}).usedJSHeapSize / 1048576) }; })()""")
+        flat = [v for rd in r["rounds"] for v in rd]; r["first_round_ms_p50"] = pct(r["rounds"][0], .5); r["later_ms_p50"] = pct([v for rd in r["rounds"][1:] for v in rd], .5)
+        r["later_ms_p95"] = pct([v for rd in r["rounds"][1:] for v in rd], .95); r["wasm_peak_MB"] = s.ev("Math.round(__B.wmem/1048576)"); r["chromium_rss_MB"] = rss_mb()
+
+    def tiny(s):
+        """Map tiles with the cache budget lowered to 1 MB: 12 views alternating the two files, each asked cold (after the previous view of the other file
+        pushed the pyramid out). Per request: ms and the number of `.mzt` files OPFS wrote during it (a write = a pyramid built and exported)."""
+        s.ev("""(() => { window.__tiny = []; for (const w of window.__W || []) w.postMessage({ op: 'budget', mb: 1 }); })()""")
+        s.out["tiny"] = r = s.ev("""(async () => { const dir = async () => (await (await navigator.storage.getDirectory()).getDirectoryHandle('mzlab', { create: true })).getDirectoryHandle('tiles', { create: true });
+          const stamp = async () => { const o = {}; for await (const [n, h] of (await dir()).entries()) { const f = await h.getFile(); o[n] = f.lastModified + ':' + f.size; } return o; };
+          const ks = E.files.filter(f => !f.gone).map(f => f.k), out = []; let before = await stamp();
+          for (let i = 0; i < 12; i++) { const k = ks[i % ks.length], rt0 = 1 + (i % 3), t = performance.now();
+            const j = await (await fetch(`api/maptiles?k=${k}&level=1&rt0=${rt0}&rt1=${rt0 + 6}&mz0=150&mz1=600&nrt=200&nmz=200`)).json();
+            const ms = performance.now() - t; await new Promise(r => setTimeout(r, 300)); const after = await stamp();
+            out.push({ k, ms: +ms.toFixed(1), ok: !!j && !j.error, written: Object.keys(after).filter(n => after[n] !== before[n]).length }); before = after; }
+          return { requests: out, files_in_opfs: Object.keys(before).length, mzt_kB: Object.values(before).map(v => Math.round(v.split(':')[1] / 1024)) }; })()""")
+        r["builds_per_cold_request"] = round(sum(q["written"] for q in r["requests"]) / len(r["requests"]), 2)
+        r["ms_p50"] = pct([q["ms"] for q in r["requests"]], .5); r["ms_p95"] = pct([q["ms"] for q in r["requests"]], .95); r["wasm_peak_MB"] = s.ev("Math.round(__B.wmem/1048576)")
+
+
+def run_journey(pg, port, name, kind, nscan, npk, wd):
+    c = Journeys(pg); c.open(port, name, kind, nscan, npk, wd, nfiles=4 if name == "xic4" else 2); getattr(c, name)(); return c.out
+
+
 def run_case(pg, port, name, kind, nscan, npk, wd):
+    if name in SCENARIOS: return run_journey(pg, port, name, kind, nscan, npk, wd)
     c = Moves(pg); c.open(port, name, kind, nscan, npk, wd); c.first(); c.gestures(); c.sight(); c.pans()
     return c.out
 
 
 def table(o):
+    if o["case"] in SCENARIOS:
+        return f"\n### {o['case']} ({o['scans']} x {o['points_per_scan']}, {o['mzML_MB']} MB per file)\n```\n" + json.dumps({k: v for k, v in o.items() if k == o["case"]}, indent=1) + "\n```"
     rows = [("points (M) / mzML (MB) / open (s)", f'{o["points_total_M"]} / {o["mzML_MB"]} / {o["open_s"]}'),
             ("first drawing: total / api/map / colour pass (ms)", f'{o["first_draw_ms"]} / {o["first_map_request_ms"]} / {o["first_mapImage_ms"]}')]
     if o.get("open_phases"): rows.insert(1, ("opening: phase starts (id phase t ms)", "; ".join(f"{w['id']} {w['phase']} {w['t']}" for w in o["open_phases"])))
