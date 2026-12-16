@@ -20,6 +20,7 @@ MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
 FREE = ("CC0", "CC BY", "CC BY-SA")
 RULES = "4"                                            # raise when a rule below changes: the CI cache starts again
+LICENCE_EQ = re.compile(r"^[ \t]*licen[cs]e[ \t]*=[ \t]*(.+?)[ \t]*$", re.M | re.I)                       # `LICENSE=CC0` (MGF); an MSP engine ignores it, so it is only checked
 LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
 LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
 KEY = re.compile(r"[A-Za-z][A-Za-z0-9 _\-#]*")                                                                 # a header key as the engine accepts it
@@ -70,7 +71,7 @@ def licence_values(rec: str) -> list[str]:
     """Every licence text a record names, in order and without repeats: its `License`/`Licence` header lines, then a `license=` inside another field
     (MoNA writes `"license=CC BY-SA 4.0"` in the comments; a quoted value is read to its closing quote, so a restriction after a comma is kept)."""
     out: list[str] = []
-    for v in licence_lines(rec) + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
+    for v in licence_lines(rec) + [m.group(1) for m in LICENCE_EQ.finditer(rec)] + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
         v = v.strip()
         if v and v not in out:
             out.append(v)
