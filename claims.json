@@ -22,6 +22,7 @@
   },
   "LIB-LOCAL-FIND": {
     "branch": "claude/lib-local-find",
+    "checkout": "ec27caeea41d4458824fe13033fbb468",
     "created": 1797430098,
     "expires": 1797516498,
     "lease": 86400,
