@@ -97,19 +97,6 @@
     ],
     "seen": 1797406606
   },
-  "INT-TRACE-STALE": {
-    "branch": "codex/int-trace-stale",
-    "checkout": "d24350295cda470293585b1c2f99c46e",
-    "created": 1797407170,
-    "expires": 1797435970,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integrazioni-tracce.js",
-      "tests_e2e/e2e_manint_tracce.py"
-    ],
-    "seen": 1797407170
-  },
   "LIB-DEFAULT-PICK-PARITY": {
     "branch": "claude/lib-pick-parity",
     "checkout": "12954fe4700f4a6ab9143b26ba0a47bb",
