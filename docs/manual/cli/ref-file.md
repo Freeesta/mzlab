@@ -322,19 +322,22 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 
 ## `file figure`
 
-Export a vector figure.
+Export a frozen figure.
 
 ```
-mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
+mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SCENE.json` | path | yes |
+| `INPUT` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg | see usage line |
+| `--format` | pdf\|svg\|tiff | see usage line |
+| `--width` | string | TIFF width in pixels |
+| `--height` | string | TIFF height in pixels |
+| `--dpi` | string | TIFF resolution in dots per inch |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.
