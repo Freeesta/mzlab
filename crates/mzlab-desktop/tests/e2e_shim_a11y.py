@@ -75,17 +75,21 @@ try:
             pg.keyboard.press("Shift+Tab"); assert pg.evaluate("document.activeElement.closest('#win-ctl')") is None, "Shift+Tab leaves the group to the header controls"
         step("the window buttons are in the Tab order, one after the other, with a visible focus ring", tab_order)
         def forced():
-            pg.emulate_media(forced_colors="active")
+            # A late system change would reapply the saved text scale during big_text.
+            pg.emulate_media(forced_colors="active"); lib.wait_for_js(pg, HC)
             w = pg.evaluate("getComputedStyle(document.querySelector('#win-min')).borderTopWidth")
             assert w == "1px", w
-            pg.emulate_media(forced_colors="none")
+            pg.emulate_media(forced_colors="none"); lib.wait_for_js(pg, "!" + HC)
         step("in forced colours the window buttons keep a border", forced)
         def big_text():           # 200 % text (Windows text scaling) at half a laptop screen: the header keeps the window buttons inside the window
             pg.set_viewport_size({"width": 640, "height": 800})
-            pg.evaluate("QA11Y.write({ size: 'xl' })"); pg.evaluate("document.documentElement.style.fontSize = '200%'"); lib.frames(pg, 5)
+            fs = "parseFloat(getComputedStyle(document.querySelector('header button, header a, header select, header span')).fontSize)"
+            pg.evaluate("QA11Y.write({})"); base = pg.evaluate(fs)
+            pg.evaluate("document.documentElement.style.setProperty('--tz', String(2 * window.QTZ))"); lib.frames(pg, 5)      # the page's own text scale (--tz) doubled, as Windows text scaling at 200 % does
+            assert abs(pg.evaluate(fs) / base - 2) < 0.15, (base, pg.evaluate(fs))
             r = pg.evaluate("[...document.querySelectorAll('#win-ctl button')].map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom, innerWidth]; })")
             assert all(0 <= l and rt <= w + 0.5 and t >= 0 and bt > t for l, rt, t, bt, w in r), r
-            pg.evaluate("document.documentElement.style.fontSize = ''; QA11Y.write({})"); pg.set_viewport_size({"width": 1280, "height": 800})
+            pg.evaluate("document.documentElement.style.removeProperty('--tz'); QA11Y.write({})"); pg.set_viewport_size({"width": 1280, "height": 800})
         step("at 200 % text and half a screen the window buttons stay inside the window", big_text)
         def axe():
             pg.add_script_tag(path=AXE)

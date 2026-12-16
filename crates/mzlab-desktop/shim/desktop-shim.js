@@ -19,6 +19,7 @@
     let last = "", t = 0;
     const send = () => {
       const bg = e => getComputedStyle(e).backgroundColor;
+      if (!document.body) return; // The head can change theme before the body exists. The load listener retries.
       let c = bg(document.body);
       if (/(, 0\)|transparent)$/.test(c)) c = bg(document.documentElement);          // a body with no colour of its own shows the page's
       if (c && c !== last) { last = c; T.core.invoke("window_look", { css: c }).catch(() => {}); }

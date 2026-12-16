@@ -1,0 +1,69 @@
+/* The Files panel hosts the opening options on wide screens. */
+#sb-panel-file #opening-options{margin:12px 8px}
+#sb-panel-file:has(#fl-hint:not([hidden])) #opening-options{margin-top:30px}
+#sb-panel-file #demo{justify-content:flex-start;margin:0;gap:4px}
+#sb-panel-file #demochoice{margin-inline-start:17px;border-inline-start:1px solid var(--line);padding-inline-start:6px;flex-basis:calc(100% - 17px);box-sizing:border-box;flex-direction:column;flex-wrap:nowrap;gap:2px;min-width:0}
+#sb-panel-file #demo button,#sb-pane #dlrow a{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:7px 8px;min-height:36px;font-weight:500;line-height:1.35;text-align:start;white-space:normal}
+#sb-panel-file #demo button:hover,#sb-pane #dlrow a:hover{background:var(--sel)}
+#sb-panel-file #demo #demobtn,#sb-pane #dlrow a{color:var(--muted);font-size:calc(14px * var(--tz,1))}
+#sb-panel-file #demo #demobtn{width:100%;display:flex;justify-content:flex-start;align-items:center;font-weight:600;gap:8px;color:var(--ink);background:var(--soft);border-radius:6px;padding:8px 10px}
+#sb-panel-file #demo #demobtn:hover{background:var(--sel)}
+#sb-panel-file #demobtn svg{margin:0;color:var(--accent)}
+#demobtn::after{content:"";margin-inline-start:auto;width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(-45deg);margin-inline-end:4px}
+#demobtn[aria-expanded=true]::after{transform:rotate(45deg);margin-top:-3px}
+#sb-panel-file #demochoice button{display:flex;align-items:center;padding-inline:6px;gap:7px;font-size:calc(15px * var(--tz,1));flex-wrap:wrap}
+#demochoice svg{display:none}#sb-panel-file #demochoice svg{display:block;color:var(--accent)}
+#sb-panel-file #demochoice button .muted{margin-inline-start:auto;font-size:calc(12px * var(--tz,1))}
+#sb-pane #dlrow{flex:none;justify-content:flex-start;gap:2px;margin:0 12px 8px;padding-top:6px;border-top:1px solid var(--line)}
+#sb-pane #dlrow svg{flex:none}
+#sb-panel-file #recent:not([hidden]){margin:0 0 12px;padding:6px 6px 12px;border-bottom:1px solid var(--line)}
+@media(min-width:820px){#start :is(#opening-options,#dlrow){display:none}}   /* examples and download live in the Files panel (placeOpeningOptions), never under the drop area */
+#v-workspace:has(#wtable:not([hidden])) #start:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,45%)),1fr));align-items:start;gap:8px}
+#v-workspace:has(#wtable:not([hidden])) #start>:is(#backwork,#dropwrap,#avvio-drop-info,#cartbody,.method-row){grid-column:1/-1}
+#v-workspace:has(#wtable:not([hidden])) #start :is(#demo,#dlrow,#backwork){margin:0}
+#v-workspace:has(#wtable:not([hidden])) #backwork{justify-self:start}
+#v-workspace:has(#wtable:not([hidden])) #demo{justify-content:flex-start}
+#v-workspace:has(#wtable:not([hidden])) #dlrow{justify-content:flex-end}
+#v-workspace:has(#wtable:not([hidden])) .method-row:has(#mlist:empty),#v-workspace:has(#wtable:not([hidden])) #cartbody:empty{display:none}
+/* Use the available block size until the table needs the space. */
+#v-workspace[data-work=landing]:has(#np-method:disabled) #wdata:not([hidden]):has(#wtable[hidden]){display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100dvh - var(--hh,40px) - 2 * var(--gap));max-width:none;margin:0;padding:0}
+#v-workspace[data-work=landing] #wdata:has(#wtable[hidden]) #start:not([hidden]){display:flex;flex-direction:column;flex:1;margin:0}
+#v-workspace[data-work=landing] #dropwrap{flex:1}
+#start .method-row:has(#mlist:empty){display:none}
+#v-workspace:has(#wtable:not([hidden])) #dropwrap{min-height:clamp(150px,21dvh,215px)}
+#v-workspace:has(#wtable:not([hidden])) #start #dropwrap #drop{padding:0;gap:4px}
+#v-workspace:has(#wtable:not([hidden])) #droplink{margin:2px 0 0}
+#v-workspace:has(#wtable:not([hidden])) #dropwrap{padding:6px 12px}
+#v-workspace:has(#wtable:not([hidden])) .drop-ic{height:30px;margin:0}
+#v-workspace:has(#wtable:not([hidden])) #start #drop b{font-size:inherit}
+@media(pointer:coarse){#sb-panel-file #demo button,#sb-pane #dlrow a{min-height:44px}}
+/* The whole surface browses files, including the space around the folder button. */
+#dropwrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;justify-items:center;padding:16px;box-sizing:border-box;min-height:clamp(220px,48vh,520px);border-radius:14px;background:color-mix(in srgb,var(--sel) 48%,var(--panel))}
+#drop::before{content:"";position:absolute;inset:0;border-radius:inherit}
+#start #dropwrap #drop{position:static;grid-area:1/1;padding:0;min-height:0;height:auto;width:100%;flex-direction:column;align-items:center;gap:14px;border:0;background:transparent;box-shadow:none;border-radius:inherit}
+#dropwrap:has(#drop.over){background:var(--sel);box-shadow:inset 0 0 0 3px var(--accent)}
+#droplink{grid-area:3/1;place-self:center;z-index:1;margin:10px 0 0;padding:0;pointer-events:none}
+#droplink #cartpick{pointer-events:auto}
+#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:none;color:var(--ink);font-weight:500;text-decoration:none;gap:8px;font-size:calc(14px * var(--tz,1))}
+#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec):hover{background:var(--sel);border-color:var(--accent)}
+#start .land-row :is(#cartpick,#demobtn,.dl-b) svg{flex:none;width:18px;height:18px;color:var(--muted)}
+@media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
+/* Restore paints the saved toolbar while its controls are disabled and #wdata is hidden. */
+#v-workspace[data-work=landing]:has(#np-method:disabled):has(#wdata:not([hidden])) #tools{display:none}
+#start #dropwrap #drop .drop-ic{margin:0;flex:none}
+#reader-formats{grid-area:2/1;text-align:center;white-space:pre-wrap;font-size:calc(12px * var(--tz,1));line-height:1.55;pointer-events:none;margin-top:8px}
+#start #droplink #cartpick.linkbtn{gap:6px;border:0;background:transparent;padding:0 10px;color:var(--accent);font-size:calc(15px * var(--tz,1))}
+#start #droplink #cartpick svg{width:17px;height:17px;color:currentColor}
+#start #droplink #cartpick:hover span{text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}}
+#v-workspace #start #drop .drop-ic{color:var(--accent)}
+#v-workspace[data-work=landing] #drop .drop-tx{display:block;font-size:calc(20px * var(--tz,1));line-height:1.4}
+#v-workspace[data-work=landing] #drop b{font-size:inherit;font-weight:600}
+#v-workspace[data-work=landing] #drop u{color:var(--accent);text-underline-offset:3px}
+.al-pend{visibility:hidden}
+#al-ctl{min-height:calc(34px*var(--z,1))}
+#recent{max-width:520px;margin:10px auto 0}#recent[hidden]{display:none}.recent-head{display:flex;justify-content:space-between;align-items:baseline}#recent ul{list-style:none;margin:4px 0 0;padding:0}#recent li{display:flex;align-items:baseline;gap:8px;padding:2px 0}.recent-open{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-open:disabled{color:var(--muted);text-decoration:none;cursor:default}.recent-note{font-size:.9em}.recent-x{margin-left:auto}
+/* narrow window (500-760 px): the tools bar wraps instead of hiding Method behind a scroll nobody sees */
+@media (max-width:760px){#tools{flex-wrap:wrap;overflow-x:visible}#tools .tbx{flex-wrap:wrap}}
+/* the X that closable.js adds to a window that had none: top-right corner, always in sight; the window keeps room for it */.cl-host{padding-right:max(34px,var(--cl-pr,0px))}.cl-x{position:absolute;top:4px;right:4px;z-index:2;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}.cl-x:hover{background:var(--soft);color:var(--ink)}.cl-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media (pointer:coarse){.cl-x{width:40px;height:40px;top:2px;right:2px}.cl-host{padding-right:44px}}
+.pnl .mzft{flex:none;border-top:1px solid var(--line);font-size:12px;padding:6px 4px;max-height:60vh;overflow:auto}.mzft-t{border-collapse:collapse;width:100%}.mzft-t th,.mzft-t td{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left}.mzft-t caption{text-align:left;font-weight:600;padding:2px 0}.mzft-t input{width:9em}.mzft-t td[data-o=typed]{font-weight:600}.mzft-b button{min-height:24px}.mzft-l{margin:4px 0;padding-left:18px}.mzft-h{margin-top:6px}

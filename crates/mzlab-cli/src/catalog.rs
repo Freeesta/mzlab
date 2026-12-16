@@ -44,6 +44,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--sample", "ids: 1,3,5 or 2-4"),
     ("--no-points", "omit the MS2 points"),
     ("--samples", "samples/1 file"),
+    ("--standards", "CSV id,conc"),
+    ("--unit", "label of the concentration"),
     ("--links", "ms2links/1 file"),
     ("--pillars", "pillars/1 file"),
     ("--ms2", "mzML with MS2 scans"),
@@ -51,7 +53,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--fields", "JSON field id -> text"),
     ("--min-fragments", "F fragments for PFAS 5b"),
     ("--table", "feature table"),
-    ("--spectrum", "JSON {mz, y}"),
+    ("--spectrum", "peaks file, see the command"),
+    ("--request", "request JSON file"),
     ("--read", "result file"),
     ("--from", "window start, min"),
     ("--to", "window end, min"),
@@ -69,6 +72,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--db", "catalogue CSV"),
     ("--user", "molecules/1 JSON or CSV"),
     ("--dry-run", "check only"),
+    ("--catalog", "libraries catalogue: file or https"),
     ("--decision", "Banco decision JSON"),
     ("--decisions", "feature-decisions/1 file"),
     ("--uv", "feature-uv/1 file"),
@@ -239,7 +243,7 @@ const FLAG_DEFAULT: &[(&str, &str, &str)] = &[
 ];
 
 /// Commands whose stdout is a CSV table.
-const CSV: &[&str] = &["features", "peak table", "quant carryover"];
+const CSV: &[&str] = &["features", "peak table", "quant carryover", "quant semi"];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
     (exit::OK, "ok"),

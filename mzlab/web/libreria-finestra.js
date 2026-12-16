@@ -2,6 +2,7 @@
 // «What is it?» and «Identify all the MS2» (high resolution): one large resizable window, master/detail. Left the candidates (or the analogs, or the precursors
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
+import { candidateFields, copyCss } from "./libreria-copia.js";
 import { smilesSvg } from "./mol-svg.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -28,6 +29,13 @@ function deltaFormula(/** @type {number} */ dm) {
   })());
   return /** @type {Promise<string | null>} */ (dfCache.get(k));
 }
+// common neutral losses and gains as molecular formulas (true subscripts), for the label of a paired peak; the engine's composition search covers the rest
+const LOSSES = /** @type {[number, string][]} */ ([[2.01565, "H₂"], [14.01565, "CH₂"], [15.994915, "O"], [16.0313, "CH₄"], [17.026549, "NH₃"], [18.010565, "H₂O"], [20.006229, "HF"], [26.01565, "C₂H₂"], [27.010899, "HCN"], [27.994915, "CO"],
+  [28.0313, "C₂H₄"], [29.997989, "NO"], [30.010565, "CH₂O"], [31.989829, "O₂"], [32.026215, "CH₃OH"], [35.976678, "HCl"], [41.026549, "C₂H₃N"], [42.010565, "C₂H₂O"], [42.04695, "C₃H₆"], [43.989829, "CO₂"], [44.026215, "C₂H₄O"],
+  [45.992904, "NO₂"], [46.005479, "CH₂O₂"], [49.99681, "CF₂"], [56.0626, "C₄H₈"], [58.041865, "C₃H₆O"], [60.021129, "C₂H₄O₂"], [63.961901, "SO₂"], [79.956815, "SO₃"], [79.966331, "HPO₃"], [97.976896, "H₃PO₄"], [99.99362, "C₂F₄"]]);
+/** The formula of a mass difference (signed), from the table of usual losses, or null. */
+const lossFormula = (/** @type {number} */ dm) => { const x = LOSSES.find(([m]) => Math.abs(m - Math.abs(dm)) <= 0.003); return x ? (dm < 0 ? "−" : "+") + x[1] : null; };
+const subs = (/** @type {string} */ f) => f.replace(/\d+/g, n => [...n].map(c => "₀₁₂₃₄₅₆₇₈₉"[+c]).join(""));
 const polTxt = (/** @type {number} */ v) => t(v > 0 ? "lib.what.pol.pos" : v < 0 ? "lib.what.pol.neg" : "lib.what.pol.unk");
 // one compound (LIVELLI.same: first InChIKey block, or name without adduct and case), whatever the library: the best entry heads the group
 function groupsOf(/** @type {any[]} */ rs) {
@@ -58,7 +66,7 @@ const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-
 @media (pointer:coarse){#libwhat button,#libwhat summary,#libwhat select,#libwhat input,#libwhat tr.row td{min-height:40px}}`;
 function ensureCss() {
   if (document.getElementById("lwcss")) return;
-  const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS; document.head.appendChild(s);
+  const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS + copyCss; document.head.appendChild(s);
 }
 const SIZE = "mzlab.libwhat.size", CHUNK = 120;
 const sizeRead = () => { try { return JSON.parse(localStorage.getItem(SIZE) || "null"); } catch (_) { return null; } };
@@ -107,7 +115,7 @@ async function copyTable(/** @type {string[]} */ h, /** @type {any[][]} */ rs, /
 /** Rows of a table move with the arrows and are chosen with Enter or Space. */
 function rowKeys(/** @type {HTMLElement} */ box) {
   box.onkeydown = e => {
-    const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (!tr || /** @type {HTMLElement} */ (e.target).closest(".lw-th")) return;
+    const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (!tr || /** @type {HTMLElement} */ (e.target).closest("button")) return;
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); /** @type {HTMLElement} */ (tr).click(); return; }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
@@ -146,8 +154,12 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
     if (best < 0) return hide();
     const pr = (g.r.pairs || []).find((/** @type {number[]} */ p) => p[up ? 0 : 1] === best), sh = (up ? g.shq : g.shl).has(best), nl = (up ? g.nlq : g.nll).has(best);
     const o = up ? g.r : g.q, mate = pr ? o.mz[pr[up ? 1 : 0]] : null;
-    const what = mate != null ? t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(mate - s.mz[best]) }) + (sh ? " · " + t("lw.hover.shift") : "") : nl ? t("lw.hover.nl") : t("lw.hover.none");
-    tip.textContent = t(up ? "lw.hover.exp" : "lw.hover.lib", { mz: s.mz[best].toFixed(4), it: Math.round(s.it[best] * 100) }) + " · " + what;
+    const dm = mate != null ? mate - s.mz[best] : 0, f = Math.abs(dm) > 0.005 ? lossFormula(dm) : null, key = `${up}${best}`;
+    const what = mate != null ? t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(dm) + (f ? " = " + f : "") }) + (sh ? " · " + t("lw.hover.shift") : "") : nl ? t("lw.hover.nl") : t("lw.hover.none");
+    const head = t(up ? "lw.hover.exp" : "lw.hover.lib", { mz: s.mz[best].toFixed(4), it: Math.round(s.it[best] * 100) });
+    tip.textContent = head + " · " + what; tip.dataset.k = key;
+    // a difference outside the table: the simplest formula within 3 mDa (as for the analogs), marked «≈» as an inference, added when it arrives and only if the pointer is still on that peak
+    if (mate != null && !f && Math.abs(dm) > 0.005) deltaFormula(dm).then(x => { if (x && tip.dataset.k === key && !tip.hidden) tip.textContent = head + " · " + t("lw.hover.pair", { mz: mate.toFixed(4), d: sgn(dm) + " ≈ " + subs(x.split(" ")[0]) }) + (sh ? " · " + t("lw.hover.shift") : ""); });
     tip.hidden = false;
     tip.style.left = Math.max(0, Math.min(x + 12, b.width - tip.offsetWidth - 4)) + "px"; tip.style.top = Math.max(0, y - 30) + "px";
   };
@@ -155,7 +167,7 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
 
 /** @typedef {{ peaks: number[][], prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
 /** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void, pics: Map<string, Promise<string | null>> }} View */
-const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
+const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 
 // the headline (badge + best candidate) and, behind «Details», the evidence and the chemist's decision
 function showVerdict(/** @type {View} */ V) {
@@ -181,7 +193,7 @@ function showVerdict(/** @type {View} */ V) {
 const dp = (/** @type {any} */ r) => sgn(r.dprec, 1);
 const idRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ g, /** @type {number} */ k, /** @type {number} */ n, /** @type {string[]} */ libs) => `<tr class="row${st.sel.k === "id" && st.sel.i === r._i ? " sel" : ""}${k ? " mem" : ""}" tabindex="0" data-k="id" data-i="${r._i}"${st.sel.k === "id" && st.sel.i === r._i ? ' aria-current="true"' : ""}${k && !st.open.has(g) ? " hidden" : ""}>
   <td class="nm" title="${EHt(r.name)}">${k ? "↳ " : ""}${EHt(k ? r.name : cleanName(r.name))}${!k && n > 1 ? `<button type="button" class="sm" data-grp="${g}" aria-expanded="${st.open.has(g)}" title="${EHt(t("lib.what.group", { n: n - 1 }))}" aria-label="${EHt(t("lib.what.group", { n: n - 1 }))}">${st.open.has(g) ? "▾" : "▸"} +${n - 1}</button>` : ""}</td>
-  <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
+  <td class="num">${r.ent.toFixed(3)}</td><td class="num">${r.cos.toFixed(3)}</td><td class="num">${r.shared}</td><td class="num">${dp(r)}</td><td title="${EHt(r.type)}">${EHt(r.type)}</td>${!k && libs.length > 1 ? `<td title="${EHt(libs.join(" · "))}">${EHt(t("lib.what.libsN", { n: libs.length }))}</td>` : `<td title="${EHt(r.lib)}">${EHt(r.lib)}</td>`}</tr>`;
 const anRow = (/** @type {any} */ st, /** @type {any} */ r, /** @type {number} */ i) => `<tr class="row${st.sel.k === "an" && st.sel.i === i ? " sel" : ""}" tabindex="0" data-k="an" data-i="${i}"${st.sel.k === "an" && st.sel.i === i ? ' aria-current="true"' : ""}><td class="nm" title="${EHt(r.name)}">${EHt(r.name)}</td><td class="num">${sgn(r.delta)}</td>
   <td data-dm="${i}" title="${EHt(deltaKnown(r.delta) || "")}">${EHt(deltaKnown(r.delta) || "…")}</td><td class="num">${r.mcos.toFixed(2)}</td><td class="num">${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</td></tr>`;
 
@@ -198,10 +210,11 @@ function showList(/** @type {View} */ V) {
     if (!R.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.what.none"))}</p>`; return; }
     const so = st.sortId, key = (/** @type {any} */ r) => (so.key === "dprec" ? Math.abs(r.dprec) : r[so.key]);
     st.groups = groupsOf(R.results).sort((a, b) => so.dir * cmp(key(a[0]), key(b[0])));
-    box.innerHTML = h`<table><colgroup><col><col style="width:5.5em"><col style="width:5.5em"><col style="width:6.5em"><col style="width:6em"><col style="width:7em"></colgroup><thead><tr>${raw(thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("type", t("lib.col.adduct"), so) + thSort("lib", t("lib.col.library"), so))}</tr></thead>
+    box.innerHTML = h`<table><colgroup><col><col style="width:4.6em"><col style="width:4.6em"><col style="width:4.6em"><col style="width:5em"><col style="width:5.5em"><col style="width:6.5em"></colgroup><thead><tr>${raw(thSort("name", t("lib.col.name"), so) + thSort("ent", t("lib.col.entropy"), so, "num") + thSort("cos", t("lib.col.cosine"), so, "num") + thSort("shared", t("lib.col.shared"), so, "num") + thSort("dprec", t("lw.col.dppm"), so, "num") + thSort("type", t("lib.col.adduct"), so) + thSort("lib", t("lib.col.library"), so))}</tr></thead>
       <tbody>${raw(st.groups.map((g, gi) => g.map((r, k) => idRow(st, r, gi, k, g.length, [...new Set(g.map(x => String(x.lib)))])).join("")).join(""))}</tbody></table>`;
     box.querySelectorAll("[data-grp]").forEach((/** @type {HTMLElement} */ b) => b.onclick = e => { e.stopPropagation(); const g = Number(b.dataset.grp); if (st.open.has(g)) st.open.delete(g); else st.open.add(g); showList(V); const n = box.querySelector(`[data-grp="${g}"]`); if (n) n.focus(); });
     sortBind(box, so, () => showList(V));
+    if (R.massOnly) note.textContent = t("lib.massOnly", { n: R.massOnly });
   } else {
     if (!A) { box.innerHTML = h`<p class="muted" style="padding:8px">${raw(t("lib.an.searching"))}</p>`; return; }
     if (!A.results.length) { box.innerHTML = h`<p style="padding:8px">${raw(t("lib.an.none"))}</p>`; return; }
@@ -227,11 +240,12 @@ function showDetail(/** @type {View} */ V) {
   if (!r) { box.innerHTML = ""; return; }
   const q2 = an ? { mz: r.qa.mz, it: r.qa.it } : { mz: st.res.query.mz, it: st.res.query.it }, lib = an ? r.la : r;
   const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
-    : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
+    : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
-    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(r.formula ? h`<div>${typeof fmtFormula === "function" ? raw(fmtFormula(r.formula)) : r.formula}${r.type ? " · " + r.type : ""}</div>` : r.type ? h`<div>${r.type}</div>` : "")}${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
+    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
     <div class="lw-plot"><canvas id="lw-cv"></canvas><div class="lw-tip" hidden></div></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
+  candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
   $("#lw-more").ontoggle = () => { st.more = $("#lw-more").open; };
   const cv = $("#lw-cv");
   L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
@@ -290,14 +304,14 @@ function dlBind(/** @type {View} */ V) {
   const { q, ctx, st, $, msg } = V;
   // with a panel the provenance takes the file from it; otherwise from the query
   const p = ctx.p, file = p ? undefined : String((q.f && (q.f.label || q.f.file)) || ""), meta = { p, table: "library-analogs", file };
-  const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided")];
-  const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", i === 0 ? pr : "", i === 0 ? de : ""]) : []; };
+  const hd = ["#", t("lib.col.name"), t("lib.col.entropy"), t("lib.col.cosine"), t("lib.col.reverse"), t("lib.col.shared"), t("lib.col.explained"), t("lib.col.dprec") + " (ppm)", t("lib.col.adduct"), t("lib.col.pol"), "CE", t("lib.col.instrument"), t("lib.col.library"), t("lib.col.license"), "InChIKey", t("lv.proposed"), t("lv.decided")];
+  const rowsOf = () => { const [pr, de] = st.lv ? [st.lv.proposed, st.lv.decided || ""] : ["", ""]; return st.res && st.res.libs ? st.res.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, r.ent, r.cos, r.reverse ?? "", r.shared, r.explained ?? "", r.dprec, r.type, polTxt(r.polarity), r.ce, r.inst, r.lib, r.license || "", r.ik || "", i === 0 ? pr : "", i === 0 ? de : ""]) : []; };
   $("#lw-copy").onclick = () => { $("#lw-dl").removeAttribute("open"); copyTable(hd, rowsOf(), meta, msg); };
   $("#lw-xlsx").onclick = () => {
     $("#lw-dl").removeAttribute("open");
     const rs = rowsOf(); if (!rs.length) return msg(t("lib.nothingSave"));
     const an = st.an ? st.an.results.map((/** @type {any} */ r, /** @type {number} */ i) => [i + 1, r.name, +r.delta.toFixed(4), deltaKnown(r.delta) || "", r.mcos, r.matched, r.shifted, r.lib]) : [];
-    dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
+    dlx((ctx.p && typeof plotName === "function" ? plotName(ctx.p) : t("lib.xlsx.fallback")) + t("lib.xlsx.suffix"), [{ name: t("lib.xlsx.sheet"), head: hd, rows: rs, widths: [5, 30, 10, 10, 10, 10, 12, 14, 12, 10, 8, 14, 20, 14, 28, 10, 10] },
       { name: t("lib.what.sheetAn"), head: ["#", t("lib.an.name"), "Δm", t("lib.an.interp"), t("lib.an.mcos"), t("lib.an.matched"), t("lw.col.shifted"), t("lib.col.library")], rows: an, widths: [5, 30, 10, 24, 12, 12, 10, 20] }], { p, table: "library-analogs", file });
   };
 }
@@ -331,17 +345,21 @@ function showQuery(q, ctx) {
   });
   rowKeys($("#lw-list"));
 
+  let search = 0;
   const run = async () => {
     const num = (/** @type {string} */ id) => numIt(String($(id).value));
     st.prec = num("#lw-prec"); st.v = num("#lw-tol"); st.frag = num("#lw-frag");
     if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(t("lib.checkTol"));
+    const id = ++search, detail = $("#lw-detail");
     msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
+    showVerdict(V); showList(V); showDetail(V);
     try {
       const [a, b] = await Promise.all([L.call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      if (id !== search || !detail.isConnected) return;
       st.res = a; st.an = b; msg(a.libs ? t("lib.results", { n: a.results.length, ms: Math.round(performance.now() - t0) }) : "");
       // no identity candidate: the analogs open first
-      if (a.libs && !a.results.length && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
-    } catch (e) { st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }
+      if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
+    } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }
     showVerdict(V); showList(V); showDetail(V);
   };
   thrBind(d, () => { showVerdict(V); });

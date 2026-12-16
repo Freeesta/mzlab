@@ -17,10 +17,10 @@ try:
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         OPEN = """(()=>{const d=document.querySelector('#kframe').contentDocument;d.body.dispatchEvent(new d.defaultView.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:200,clientY:200}))})()"""
-        def selection_smiles(mol, want):                                # draw, select every atom, open the right-click menu and wait for the SMILES of «Copy SMILES (…)» to match `want` (a JS test on s)
+        def selection_smiles(mol, want):                                # draw, select every atom, open the right-click menu and wait for the SMILES of «SMILES (…)» to match `want` (a JS test on s)
             pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             pg.evaluate(f"(() => {{ const K = {KJ}; K.editor.selection({{ atoms: [...K.editor.struct().atoms.keys()] }}); }})()")
-            get = "(() => { const m = document.querySelector('#ctx'), r = m && !m.hidden && m.querySelector('[data-row=copy-smiles]'), x = r && /^Copy SMILES \\((.*)\\)$/.exec(r.textContent.trim()); return x ? x[1] : ''; })()"
+            get = "(() => { const m = document.querySelector('#ctx'), r = m && !m.hidden && m.querySelector('[data-row=copy-smiles]'), x = r && /^SMILES \\((.*)\\)$/.exec(r.textContent.trim()); return x ? x[1] : ''; })()"
             for _ in range(40):                                         # under load Ketcher may need a moment before the menu answers
                 pg.evaluate("document.querySelector('#ctx').hidden = true"); pg.evaluate(OPEN)
                 try: pg.wait_for_function("(() => { const s = " + get + "; return s && (" + want + "); })()", timeout=1500); break
@@ -44,7 +44,7 @@ try:
         mf = "\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n    1.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0  0  0  0\nM  RAD  1   2   2\nM  END"
         step("the selection SMILES of the ethyl radical keeps the radical", lambda: selection_smiles(mf, "['C[CH2]', '[CH2]C'].includes(s)"))
         LBL = f"[...{KJ}.editor.render.paper.canvas.querySelectorAll('#mzlab-labels text')].map(t => t.textContent)"
-        def labels(mol, want, dec="0"):                                 # draw, pick the decimals, wait for exactly these label lines
+        def labels(mol, want, dec="nominal"):                                 # draw, pick the decimals, wait for exactly these label lines
             pg.select_option("#lb-dec", dec); pg.evaluate(f"{KJ}.setMolecule({json.dumps(mol)})")
             try: pg.wait_for_function(f"JSON.stringify({LBL}) === {json.dumps(json.dumps(want, ensure_ascii=False, separators=(',', ':')))}", timeout=30000)
             except Exception: raise AssertionError(pg.evaluate(LBL))

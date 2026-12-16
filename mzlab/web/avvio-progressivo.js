@@ -121,7 +121,7 @@ const AVVIO = (function () {
   /**
    * Remembers the second toolbar row of the Dati view, so that the next restore draws it at its final size in the first paint.
    * Partial objects are merged into what is stored; `null` forgets it (high-resolution bench, no session).
-   * @param {{a?: number[], f?: string, fw?: number, s?: string} | null} riga a: which "+ panel" buttons, f: file selector label, fw: its width, s: side panel width
+   * @param {{a?: number[], f?: string, fw?: number, s?: string, d?: number} | null} riga a: which "+ panel" buttons, f: file selector label, fw: its width, s: side panel width, d: 1 when the buttons were folded into the + menu
    */
   function segnaRiga(riga) {
     if (!storageOk() || window.QQ_RESETTING) return;    // a reset just cleared it: the closing page must not write it back
@@ -144,6 +144,9 @@ const AVVIO = (function () {
     const g = (/** @type {string} */ id) => document.getElementById(id), v = g("v-data"), riga = leggiRiga();
     if (!v || !g("tools") || !riga) return;
     BOTTONI_RIGA.forEach((id, i) => { const b = g(id); if (b) b.hidden = !riga.a[i]; });
+    // The Add buttons are folded into the + menu or not, as the last session left them: nothing resizes when toolbar-groups.js takes over
+    const add = g("g-add"), menu = g("np-add-panel");
+    if (add && menu) { menu.hidden = !riga.d; add.classList.toggle("deck", !!riga.d); }
     const sel = /** @type {HTMLSelectElement | null} */ (g("fsel"));
     if (sel && !sel.options.length) { sel.add(new Option(riga.f)); sel.style.width = riga.fw + "px"; }
     document.documentElement.style.setProperty("--sb-w", riga.s);
@@ -157,17 +160,17 @@ const AVVIO = (function () {
     if (!v || v.hidden || v.classList.contains("riga") || !sel || !haSessione()) return;
     const a = BOTTONI_RIGA.map(id => { const b = g(id); return b && !b.hidden ? 1 : 0; });
     // the width the select asks for (its flex basis), not the width a tight row squeezed it to: the first paint then shrinks like the settled row does
-    const keep = sel.style.cssText; sel.style.flex = "none"; sel.style.width = "";
+    const keep = sel.style.cssText; sel.style.flex = "none";
     const fw = Math.round(sel.getBoundingClientRect().width); sel.style.cssText = keep;
     if (!a.some(Boolean) || (window.BANCO && window.BANCO.on())) segnaRiga(null);
-    else segnaRiga({ a, f: (sel.selectedOptions[0] || { text: "" }).text.slice(0, 120), fw, s: document.documentElement.style.getPropertyValue("--sb-w") });
+    else segnaRiga({ a, f: (sel.selectedOptions[0] || { text: "" }).text.slice(0, 120), fw, s: document.documentElement.style.getPropertyValue("--sb-w"), d: g("g-add")?.classList.contains("deck") ? 1 : 0 });
   }
 
   function finisciRiga() {
     if (typeof document === "undefined") return;
-    const v = document.getElementById("v-data"), sel = document.getElementById("fsel");
+    const v = document.getElementById("v-data");
     if (v) v.classList.remove("riga");
-    if (sel) sel.style.width = "";
+    // renderNav owns the live width and may already have replaced the restored one.
   }
 
   function segnaSessione(attiva) {
@@ -350,6 +353,26 @@ const AVVIO = (function () {
   }
 
   if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("pagehide", ricordaRiga);
+
+  // The «+» of the Add buttons sits low in the font: wrap it so the CSS can lift it. Done here, from the first paint, and again each time the language or the SIM/MRM wording rewrites a label
+  function alzaPiu() {
+    if (typeof document.querySelectorAll !== "function") return;
+    for (const b of document.querySelectorAll("#g-add button")) {
+      const wrap = () => {
+        const first = b.firstChild;
+        if (first?.nodeType !== Node.TEXT_NODE || !/^\s*\+/.test(first.textContent || "")) return;
+        const plus = document.createElement("span");
+        plus.className = "pl"; plus.textContent = "+";
+        first.textContent = (first.textContent || "").replace(/^\s*\+/, "");
+        b.insertBefore(plus, first);
+      };
+      wrap();
+      new MutationObserver(wrap).observe(b, { childList: true });
+    }
+  }
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", alzaPiu); else alzaPiu();
+  }
 
   if (typeof document !== "undefined") {
     applicaIndizioSessione();

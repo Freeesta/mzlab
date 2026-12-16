@@ -278,7 +278,7 @@ impl State {
             },
             "filemethod" => text(mzlab_core::filemethod::document(p["sample"].as_u64().map(|x| x as u32), Some(s("method")).filter(|m| !m.is_empty()), s("items"))?), "rawprofile" => text(mzlab_core::rawprofile::route_text(s("answers"), s("samples"), s("query"))?),
             "ionfacts" => text(mzlab_core::ionfacts::read_json(s("method"), s("scan_type"))?), "ms2decide" => text(mzlab_feat::ms2links::decide_text(s("before").as_bytes(), s("decision").as_bytes())?),
-            "isofit" => match mzlab_core::isofit_json::fit_any(s("request"))? { (b, true) => text(String::from_utf8_lossy(&b)), (b, false) => Ok(Answer::Bytes(b)) }, "specdeconv" => text(mzlab_core::specdeconv::deconvolve_text(s("request"))?), "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "libmatch" => text(mzlab_lib::libmatch_req::match_files(&p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str().map(std::path::PathBuf::from)).collect::<Vec<_>>()), s("request")).map_err(mzlab_lib::error::to_core)?), "specresidual" => text(mzlab_lib::specresid::residual_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?),
+            "isofit" => match mzlab_core::isofit_json::fit_any(s("request"))? { (b, true) => text(String::from_utf8_lossy(&b)), (b, false) => Ok(Answer::Bytes(b)) }, "specdeconv" => text(mzlab_core::specdeconv::deconvolve_text(s("request"))?), "speccompare" => text(mzlab_lib::speccmp::compare_text(s("params"), s("sides"))?), "libmatch" => text(mzlab_lib::libmatch_req::match_files(&p["paths"].as_array().map_or_else(Vec::new, |a| a.iter().filter_map(|x| x.as_str().map(std::path::PathBuf::from)).collect::<Vec<_>>()), s("request")).map_err(mzlab_lib::error::to_core)?), "specresidual" => text(mzlab_lib::specresid::residual_text(s("params"), s("sides"))?), "specexport" => text(mzlab_lib::specexport::export_text(s("format"), s("params"), s("spectra"))?), "specexportoptions" => text(mzlab_lib::specexport::options_text(s("analyzers"))?), "libpick" => text(mzlab_lib::pick::pick_json(s("catalog"), s("counts")).map_err(mzlab_lib::error::to_core)?),
             "ticbg" => opt(mzlab_core::ticbg_route::route_files(&mut eng.idx, u("slot"), p["blank"].as_i64().unwrap_or(-1), &q())?),
             "map" => {
                 let metas = session_items(s("items"))?;
@@ -383,7 +383,8 @@ impl State {
             "lr_cancel" => {
                 // «Cancel» of the loading: the index builds of these files stop now (`IdxBuilder::cancel`); it does not wait for the engine
                 let b = self.indexer()?;
-                p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).for_each(|n| b.cancel(n));
+                let stopped = p["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).fold(false, |a, n| b.cancel(n) | a);
+                if stopped { crate::job_signal::note_cancel(); }                            // the stop is the user's: the batch ends without a sign
                 return text("{}");
             }
             "lr_warm" => return self.lr_warm(p),                                            // the index of a file of the pointed folder, built ahead (`rpc_warm.rs`): it does not hold the engine

@@ -14,7 +14,7 @@ use self::filter::Filters;
 pub use self::json::{error_json, match_json, params_of_json};
 pub use self::lookup::{lookup_json, lookup_text};
 pub use self::resolution::HR_FRAG_DA;
-use crate::build::{build_in_memory, BuildOpts};
+use crate::build::{build_in_memory, complete_bytes, BuildOpts};
 use crate::contrib::{cosine_contributions, entropy_contributions, modified_cosine_contributions};
 use crate::decoy::{
     best_scores_with, fdr_note, is_decoy, lib_fdr, with_decoys, Best, DecoyKind, LibFdr,
@@ -68,7 +68,8 @@ fn bad<E>(_: E) -> Error {
 fn open_library(file: Named, decoys: bool) -> Result<Lib> {
     let bytes = if file.0.ends_with(".mzlib") {
         if !decoys {
-            file.1.to_vec()
+            // a slim package (no Flash index yet) is completed in memory first
+            complete_bytes(file.1.to_vec()).map_err(bad)?
         } else {
             // an `.mzlib` is read back to spectra, so the decoys are made as for a text library
             let lib = Library::open(file.1.to_vec(), CACHE_BYTES).map_err(bad)?;

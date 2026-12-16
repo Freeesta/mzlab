@@ -26,7 +26,7 @@ def fresh(p, f):
 try:
     with sync_playwright() as p:
         pg = fresh(p, "FullScan-0min.mzML")
-        pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); add_map(pg); ready(pg)
+        pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})"); pg.click("#np-map"); ready(pg)
         wait_for_js(pg, "E.panels.some(q=>q.type==='spec') && E.panels.some(q=>q.type==='map') && E.panels.some(q=>q.type==='xic')")
         def chrom():
             pick(pg, ".pnl.chrom")

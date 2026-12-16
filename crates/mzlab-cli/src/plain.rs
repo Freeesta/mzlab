@@ -46,6 +46,8 @@ pub(crate) mod mol_parent_cmd;
 pub(crate) mod mol_parent_ms2_cmd;
 #[path = "mol_sel_cmd.rs"]
 pub(crate) mod mol_sel_cmd;
+#[path = "ms2_annotate_cmd.rs"]
+pub(crate) mod ms2_annotate_cmd;
 #[path = "ms2_link_cmd.rs"]
 pub(crate) mod ms2_link_cmd;
 #[path = "peak_area_cmd.rs"]

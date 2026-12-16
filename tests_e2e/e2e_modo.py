@@ -34,7 +34,7 @@ try:
             assert all(dis("[data-o=norm]"))
         step("normalisation off without a reference file", norm)
         def toggle():
-            if not pg.evaluate("E.panels.some(p=>p.type==='map')"): add_map(pg); ready(pg)      # a map of a file that is no longer shown closes with it
+            if not pg.evaluate("E.panels.some(p=>p.type==='map')"): pg.click("#np-map"); ready(pg)      # a map of a file that is no longer shown closes with it
             on = lambda: pg.evaluate("[...document.querySelectorAll('[data-o=view]')].map(b=>b.classList.contains('on')+':'+b.dataset.v)")
             assert on() == ["false:3d"], on()                                    # a single «Open in 3D» button, no more 2D/3D switch
             pg.locator("[data-o=view][data-v='3d']").first.click(); pg.wait_for_timeout(1500)

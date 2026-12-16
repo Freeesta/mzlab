@@ -28,6 +28,10 @@ pub trait Sink {
 static CANCELLED: AtomicBool = AtomicBool::new(false);
 static FAILED: AtomicBool = AtomicBool::new(false);
 
+/// Lib tests that read or raise the two flags above hold this, so none of them sees another's events.
+#[cfg(test)]
+pub(crate) static EVENTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The user stopped queued work: the batch ends without a sign.
 pub fn note_cancel() {
     CANCELLED.store(true, Ordering::SeqCst);
@@ -36,6 +40,18 @@ pub fn note_cancel() {
 /// A job ended with an error: the bar shows the error state until the window is focused.
 pub fn note_failure() {
     FAILED.store(true, Ordering::SeqCst);
+}
+
+/// Whether an error of a job is a failure for the icon: a build stopped by «Cancel» is not (`note_cancel` covers it).
+pub fn is_failure(e: &mzlab_core::Error) -> bool {
+    e.key != "err.load.cancelled"
+}
+
+/// Notes the end of a job that failed: index builds, Flow runs and feature runs call it with their result.
+pub fn note_result<T>(r: &Result<T, mzlab_core::Error>) {
+    if r.as_ref().is_err_and(is_failure) {
+        note_failure();
+    }
 }
 
 /// What happened since the last look: `(cancelled, failed)`.

@@ -18,7 +18,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); pg.wait_for_timeout(800)
-        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); pg.wait_for_timeout(600)
+        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); pg.wait_for_timeout(600)
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         settle = lambda: (ready(pg), pg.wait_for_timeout(500))
         shown = lambda: pg.evaluate(f"(()=>{{const s={M}._mz.shown;return s&&s.sp?{{rt:s.pt.rt,mz:s.pt.mz,sid:s.sp.sid}}:null}})()")

@@ -56,7 +56,7 @@ try:
             assert "Annotation" in pg.inner_text("#asktxt"), pg.inner_text("#asktxt"); pg.click("#askno")
         step("D15: annotation window with the translated title", annot)
         def mapa():
-            open_kind(pg, "full"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
+            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
             MP = "E.panels.find(p=>p.type==='map')"; n = nspec()
             pg.evaluate(f"MAPPA.whole({MP})"); dblp(MP, 0.5, 0.5); wait_for_js(pg, f"E.panels.filter(p=>p.type==='spec').length=={n + 1}")
             assert nspec() == n + 1, "D10: whole map = spectrum at that RT"
@@ -94,12 +94,12 @@ try:
             axes_of(S, "p.zoom=[p._a.x0+10,p._a.x1-10];p.zoomY=[p._a.yfull[0],p._a.yfull[1]/2]")
         step("A3: spectrum axes", axes_spec)
         def axes_map():
-            open_kind(pg, "full"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
+            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
             MP = "E.panels.find(p=>p.type==='map')"
             axes_of(MP, "p.zoom=[p._a.x0+0.5,p._a.x1-0.5];p.zoomY=[p._a.y0+10,p._a.y1-10]")
         step("A4: map axes (RT = x, m/z = y)", axes_map)
         def axes_map_touch():                               # the map has its own double tap (mappa.js): a tap pair on an axis must do the same as the mouse
-            open_kind(pg, "full"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
+            open_kind(pg, "full"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.panels.some(p=>p.type==='map'&&p._a)")
             MP = "E.panels.find(p=>p.type==='map')"
             def taps(ax):
                 pg.evaluate(f"""(()=>{{const p={MP},cv=p.cv,r=cv.getBoundingClientRect(),a=p._a,

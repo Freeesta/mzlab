@@ -1,4 +1,6 @@
 {
+  "lib.cont.enabled": "Number of active contaminant lists. {n} = enabled count.",
+  "normative.lib.selected": "Regulatory filter summary. {selected} = checked lists including hidden rows, {n} = displayed rows.",
   "normative.import.err.parse": "Error importing an official file into the Library: the file cannot be read; {detail} = technical detail.",
   "normative.lib.import.done": "Message after importing an official file into the Library; {id} = list abbreviation, {entries} = entries read, {screenable} = entries with a structure, {unresolved} = entries without.",
   "normative.dl.err.catalog": "Regulatory lists download error: the catalog is not valid; {detail} = technical detail.",

@@ -1,4 +1,7 @@
 {
+  "draw.scheme.pick": "With several reaction arrows the editor needs a single selected arrow. The neutral mass display is independent of this selection.",
+  "draw.labels.auto": "Drawing mass precision selector. {digits} is the automatic number of decimal places for the active source.",
+  "draw.labels.autoSource": "Source of automatic precision in Drawing. {source} is the analyzer class and {level} is the MS level.",
   "draw.part.line": "Right-click menu row on a partial structure (in parentheses). {delta} = normalized Δ (e.g. +O -H2), {formula} = formula with the Δ, {mass} = neutral mass, {mz} = m/z of [M+H]+.",
   "draw.part.bad": "Warning when the Δ written for a parenthesis cannot be read; {delta} = the text written.",
   "draw.part.radical": "Warning when a group written for a parenthesis would leave an unpaired electron; {delta} = the text written.",
@@ -29,6 +32,9 @@
   "draw.cut.hetero.row": "Menu row after a heterolytic cut: which piece takes the + charge. {cation} and {anion} = formula, type and m/z of the two pieces.",
   "draw.card.expand": "Accessible name of the arrow button of a closed box of the Drawing; {name} = title of the box.",
   "draw.card.collapse": "Accessible name of the arrow button of an open box of the Drawing; {name} = title of the box.",
+  "draw.copy.formula": "Copy submenu. {formula} is the plain Hill formula with charge, abbreviated when long.",
+  "draw.copy.mass": "Copy submenu for neutral species. {mass} uses the current Draw precision.",
+  "draw.copy.mz": "Copy submenu for ions. {mass} is m/z at the current Draw precision.",
   "draw.ctx.copySmilesOf": "Entry of the right-click menu on the canvas; {smiles} = abbreviated SMILES.",
   "draw.export.failed": "Message below the export buttons when the export fails; {message} = technical error text.",
   "draw.export.metaDesc.clear": "Description field of the metadata of the exported PNG (transparent background); {scale} = scale factor.",

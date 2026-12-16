@@ -1,5 +1,11 @@
 //! The channel choice of the chromatogram cascade of the RT x m/z map (`api/mapcascade`, `docs/agenti/data-map.md`): from the grid of a map (row =
 //! RT, column = m/z cell) the columns with real signal, the highest first. Pure: the route in `maproute.rs` builds the grid and writes the answer.
+//! `figure` draws the chosen channels as one SVG (`fig=svg`), the same bytes everywhere.
+
+#[cfg(feature = "cascade-figure")]
+pub mod figure;
+#[cfg(feature = "cascade-figure")]
+pub mod figure_json;
 
 /// One chosen column: its index, the height of its highest row and that row.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lib-default/1",
+  "title": "lib-default/1: the result of lib default",
+  "description": "The library packages to download by default for the MS2 scans of the open files, the same choice as the button Download recommended libraries. Code: crates/mzlab-lib/src/pick.rs, crates/mzlab-cli/src/lib_default_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "polarity",
+    "reason",
+    "files",
+    "ms2_scans",
+    "gc_ei",
+    "packages",
+    "total_bytes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lib-default/1"
+    },
+    "polarity": {
+      "enum": [
+        "pos",
+        "neg",
+        "both",
+        "none"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "positive_only",
+        "negative_only",
+        "mixed",
+        "no_file",
+        "no_ms2",
+        "gc_ei"
+      ]
+    },
+    "files": {
+      "type": "integer"
+    },
+    "ms2_scans": {
+      "type": "object",
+      "required": [
+        "pos",
+        "neg",
+        "unknown"
+      ],
+      "properties": {
+        "pos": {
+          "type": "integer"
+        },
+        "neg": {
+          "type": "integer"
+        },
+        "unknown": {
+          "type": "integer"
+        }
+      }
+    },
+    "gc_ei": {
+      "type": "boolean"
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "polarity",
+          "size_bytes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "polarity": {
+            "enum": [
+              -1,
+              0,
+              1
+            ]
+          },
+          "size_bytes": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "total_bytes": {
+      "type": "integer"
+    }
+  }
+}

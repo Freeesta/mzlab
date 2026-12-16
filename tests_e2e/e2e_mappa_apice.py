@@ -18,7 +18,7 @@ try:
         pg = r.page(p)
         pg.set_input_files("#pick", [str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
-        add_map(pg); ready(pg); wait_for_js(pg, f"{M}&&{M}._a")
+        pg.click("#np-map"); ready(pg); wait_for_js(pg, f"{M}&&{M}._a")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         raw = pg.evaluate(f"""(async () => {{ const a = {M}._a; return await fetch(`api/mappunti3d?k=${{a.f.k}}&level=1&rt0=${{a.full[0]}}&rt1=${{a.full[1]}}&mz0=${{a.y0}}&mz1=${{a.y1}}&max=5`).then(r => r.json()); }})()""")
         top = {"rt": struct.unpack("<f", base64.b64decode(raw["rt"])[:4])[0], "mz": struct.unpack("<d", base64.b64decode(raw["mz"])[:8])[0]}     # the most intense true point of the file (the points come most intense first)

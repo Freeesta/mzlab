@@ -119,7 +119,7 @@ class Gestures(Bench):
                               "() => E.panels.some(p => p.type === 'map' && p._a) && __M.fe.every(r => r.t1)"))
             pg.evaluate("(() => { const q = E.panels.filter(p => p.type === 'map'); q.forEach(closePanel); })()"); frames(pg, 3)
         s.put("map_2d", rows)
-        add_map(pg); wait_for_js(pg, "E.panels.some(p => p.type === 'map' && p._a)", timeout=600000); frames(pg, 5)
+        pg.click("#np-map"); wait_for_js(pg, "E.panels.some(p => p.type === 'map' && p._a)", timeout=600000); frames(pg, 5)
         pg.evaluate("E.panels.find(p => p.type === 'map').el.scrollIntoView({block: 'center'})"); frames(pg, 20)
         if pg.locator(".pnl.map [data-o=view][data-v='3d']").count():
             rows = []

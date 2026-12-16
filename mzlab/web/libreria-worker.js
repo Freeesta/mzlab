@@ -204,10 +204,11 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
-      const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
+      const bad = (/** @type {string} */ what = "header") => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what } });
       if (!(await CARTELLA.readHead(file))) throw bad();
-      // the whole package: the engine opens it (directory and sections) before it replaces anything
-      try { w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)).free(); } catch (e) { throw bad(); }
+      // the whole package: the engine opens it (directory and sections) and checks every block against its CRC before it replaces anything
+      let lib; try { lib = w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)); } catch (e) { throw bad(); }
+      try { lib.verify(); } catch (e) { throw bad("crc"); } finally { try { lib.free(); } catch (e) { /* gone */ } }
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
       await FOLD.dir.write(key, file);
@@ -255,7 +256,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
         const pkg = FOLD.cat.libraries.find((/** @type {LibPkg} */ p) => p.id === id);
         if (!pkg) { failed.push({ id, key: "lib.dl.err.catalog", params: { detail: id } }); continue; }
         try {
-          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }),
+          await SCARICA.downloadPackage({ dir: FOLD.dir, pkg, base, signal: /** @type {AbortController} */ (DL.abort).signal, onProgress: (/** @type {{ id: string }} */ p) => postMessage({ type: "progress", reqId, ...p }), complete: SCARICA.engine.make({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root }),
             beforeReplace: async () => { const w = WLIBS.get(CARTELLA.idOf(id + ".mzlib")); if (w) { try { w.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(CARTELLA.idOf(id + ".mzlib")); rebalance(); } } });
           done.push(id);
         } catch (e_) { const e = /** @type {Lanciato} */ (e_);
@@ -320,14 +321,16 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const { ids, wIds, pending, byId } = await selection(m);
     if (!wIds.length && !pending) return { results: /** @type {LibHit[]} */ ([]), libs: 0, query: { mz: [], it: [] } };
     const w = await wasm(); if (!w) throw needWasm();
-    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null);
+    const [mz, it] = arrays(m.peaks), out = /** @type {LibHit[]} */ ([]); let query = /** @type {LibSpecOut | null | undefined} */ (null), massOnly = 0;
     for (const id of wIds) {
-      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50));
+      // candidates share at least one peak: spectra that only match the precursor mass are counted in `massOnly`
+      const lib = await wlib(id), r = JSON.parse(lib.identity(m.prec, m.pol, mz, it, m.tol.v, ppmOf(m.tol), m.frag, 50, 1));
+      massOnly += r.massOnly || 0;
       if (!query && r.query.mz.length) query = r.query;
       r.results.forEach((/** @type {LibHit} */ x) => { x.lib = byId.get(id).name; out.push(x); });
     }
     out.sort((a, b) => b.ent - a.ent || b.cos - a.cos);
-    return { results: out.slice(0, 50), libs: ids.length, query: query || { mz: [], it: [] } };
+    return { results: out.slice(0, 50), massOnly, libs: ids.length, query: query || { mz: [], it: [] } };
   }
   async function runAnalogs(/** @type {LibMsg} */ m) {
     const { ids, wIds, pending, byId } = await selection(m);
@@ -391,6 +394,7 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     match: async m => (await import("./libreria-match.js")).runMatch(m, { selection, wasm, needWasm, mzlibBlob, blobReader, arrays, ppmOf, FOLD, CARTELLA, smallDevice }),
     compare: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_compare(m.params, m.sides) }; },   // spectrum-compare/1, no JavaScript twin
     residual: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.spectrum_residual(m.params, m.sides) }; },   // residual/1, no JavaScript twin
+    pick: async m => { const w = await wasm(); if (!w) throw needWasm(); return { text: w.lib_pick(m.catalog, m.counts) }; },   // lib-default/1 (mzlab_lib::pick), no JavaScript twin
     isofit: async m => ({ text: (await isoMod()).iso_fit(m.request) }),   // iso-fit/1 (mzlab_core::isofit) of the `isofit` module, no JavaScript twin
     isofitBytes: async m => ({ bytes: (await isoMod()).iso_fit_bytes(m.request) }),   // the same request as bytes: the .xlsx workbook (mzlab_core::isofit_json::fit_bytes)
     specdeconv: async m => ({ text: (await lazyMod("specdeconv")).spec_deconv(m.request) }),   // spec-deconv/1 (mzlab_core::specdeconv) of the lazy `specdeconv` module

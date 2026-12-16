@@ -18,7 +18,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); ready(pg)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length>=1")
-        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg)
+        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg)
         pg.locator(BTN).scroll_into_view_if_needed()
         def opens():
             pg.locator(BTN).click(); pg.wait_for_selector("dialog.casc[open]")

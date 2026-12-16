@@ -42,12 +42,13 @@ try:
             names = pg.locator("#libwhat tr.row[data-k=id]:not([hidden]) td:nth-child(1)").all_inner_texts()
             assert names and (names[0].startswith("Voce di prova") or names[0].startswith("Gemella")), names
             head = pg.inner_text("#lw-list thead")
-            for col in ("Name", "Entropy", "Shared peaks", "Δ ppm", "Adduct", "Library"):
+            for col in ("Name", "Entropy", "Cosine", "Shared peaks", "Δ ppm", "Adduct", "Library"):
                 assert col in head, (col, head)
+            assert "Cosine" in pg.inner_text("#lw-detail .lw-meta")
             pg.click("#lw-more summary"); m = pg.inner_text("#lw-more")
             for col in ("Reverse", "Explained intensity", "Polarity", "License", "CC BY", "InChIKey"):
                 assert col in m, (col, m)
-        step("identity and analogs as two tabs; six columns in the table, the rare fields behind «Details»", result)
+        step("identity and analogs as two tabs; seven columns in the table, the rare fields behind «Details»", result)
         def layout():
             g = pg.evaluate("""(() => { const d = document.querySelector('#libwhat').getBoundingClientRect(), L = document.querySelector('#lw-list'), ths = [...L.querySelectorAll('thead th')].map(h => h.getBoundingClientRect());
               const tw = c => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().width; }, inner = c => { const k = getComputedStyle(c); return c.getBoundingClientRect().width - parseFloat(k.paddingLeft) - parseFloat(k.paddingRight); };
@@ -57,7 +58,7 @@ try:
             assert g["dw"] >= 0.9 * g["vw"], g                      # near full-screen
             assert g["over"] <= 1 and g["page"] <= 1, g             # no horizontal overflow
             assert g["ths"][0][2] >= 160, g["ths"]                  # the name is not squeezed
-            assert all(h[1] <= g["lr"] + 1 for h in g["ths"][:4]), g   # Name, Entropy, Shared peaks, Δ ppm visible at 1280 px
+            assert all(h[1] <= g["lr"] + 1 for h in g["ths"][:4]), g   # Name, Entropy, Cosine, Shared peaks visible at 1280 px
             assert g["cut"] == 0, (g["cut"], g["ws"])                # numbers on one line, never cut
         step("1280 px: near full-screen window, table without horizontal overflow, the first four columns visible, numbers on one line", layout)
         def groups():
@@ -66,6 +67,36 @@ try:
             assert pg.locator("#libwhat tr.mem[hidden]").count() == 1
             b.first.click(); wait_for_js(pg, "document.querySelectorAll('#libwhat tr.mem:not([hidden])').length === 1")
         step("entries of the same compound (first InChIKey block: stereoisomers) are grouped, expandable", groups)
+        def copy_candidate():
+            pg.evaluate("""() => { window.savedCopy = window.clipboardCopy; window.copiedFields = [];
+              window.clipboardCopy = async parts => { copiedFields.push(parts); }; }""")
+            try:
+                def copy(field, expected, key):
+                    b = pg.locator(f"#lw-detail [data-lw-copy={field}]")
+                    b.press(key)
+                    assert pg.evaluate("copiedFields.at(-1)") == {"text/plain": expected}
+                    assert b.evaluate("e => e === document.activeElement")
+                copy("formula", "C10H10", "Enter")
+                copy("smiles", "CC(C)(C)NCC(O)COc1nsnc1N1CCOCC1", "Space")
+                for row in ("tr.mem", "tr.row:not(.mem)"):
+                    entry = pg.locator("#lw-list " + row).first
+                    suffix = "B" if "Gemella" in entry.inner_text() else "A"
+                    entry.press("Enter")
+                    copy("ik", "A" * 14 + "-" + suffix * 10 + "-N", "Enter")
+                assert pg.evaluate("copiedFields.length === 4 && copiedFields[2]['text/plain'] !== copiedFields[3]['text/plain']")
+                pg.evaluate("() => { window.clipboardCopy = async () => { throw Error('denied'); }; }")
+                pg.locator("[data-lw-copy=formula]").press("Enter")
+                assert pg.is_visible(".lw-manual") and pg.input_value(".lw-manual") == "C10H10"
+                pg.locator("#lw-list tr.mem").first.click()
+                assert not pg.is_visible(".lw-manual")
+                pg.evaluate("() => { window.clipboardCopy = () => new Promise(resolve => window.finishCopy = resolve); }")
+                pg.locator("[data-lw-copy=ik]").press("Enter")
+                pg.locator("#lw-list tr.row:not(.mem)").first.press("Enter")
+                pg.evaluate("finishCopy()")
+                assert not pg.inner_text("#lw-detail .lw-meta [role=status]")
+            finally:
+                pg.evaluate("() => { window.clipboardCopy = window.savedCopy; }")
+        step("candidate copy uses the selected stereoisomer and offers manual copy on denial", copy_candidate)
         def sorting():
             pg.click("#lw-list [data-sort=name]"); wait_for_js(pg, "document.querySelector('#lw-list th[aria-sort=ascending] [data-sort=name]') !== null")
             n = pg.locator("#libwhat tr.row[data-k=id]:not(.mem) td:nth-child(1)").all_inner_texts(); assert n == sorted(n), n

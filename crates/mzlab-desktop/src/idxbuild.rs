@@ -32,6 +32,42 @@ pub struct IdxBuilder {
     pub(crate) stops: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// how far each running build is (`idxprogress`)
     pub(crate) board: Board,
+    /// name -> builds running or queued in `write` (so «Cancel» can say whether it stopped something)
+    pub(crate) active: Mutex<HashMap<String, usize>>,
+}
+
+/// Counts a build of `name` in `IdxBuilder::active` while it lives.
+pub(crate) struct ActiveBuild<'a>(&'a IdxBuilder, String);
+
+impl<'a> ActiveBuild<'a> {
+    pub(crate) fn new(b: &'a IdxBuilder, name: &str) -> Self {
+        *b.active
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(name.to_string())
+            .or_insert(0) += 1;
+        ActiveBuild(b, name.to_string())
+    }
+
+    /// As `new`, but also clears `stop` under the same `active` lock `cancel` holds: a «Cancel» is either before the registration (and cleared with the old flag) or after it (and noted).
+    pub(crate) fn begin(b: &'a IdxBuilder, name: &str, stop: &AtomicBool) -> Self {
+        let mut g = b.active.lock().unwrap_or_else(|e| e.into_inner());
+        stop.store(false, Ordering::Relaxed);
+        *g.entry(name.to_string()).or_insert(0) += 1;
+        ActiveBuild(b, name.to_string())
+    }
+}
+
+impl Drop for ActiveBuild<'_> {
+    fn drop(&mut self) {
+        let mut g = self.0.active.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(c) = g.get_mut(&self.1) {
+            *c -= 1;
+            if *c == 0 {
+                g.remove(&self.1);
+            }
+        }
+    }
 }
 
 /// The error of a build stopped by «Cancel»: the page then removes the file (`lr_remove`), as the site does.
@@ -142,6 +178,7 @@ impl IdxBuilder {
             dir,
             pool,
             stops: Mutex::default(),
+            active: Mutex::default(),
             board: Board::default(),
         })
     }
@@ -157,14 +194,20 @@ impl IdxBuilder {
     }
 
     /// «Cancel» of the loading of `name`: its builds (the index and the one as centroids) stop now and the ones asked later fail, until `resume`.
-    pub fn cancel(&self, name: &str) {
+    /// Returns whether a build of the name was running or queued, so the caller notes a cancel only when it stopped something.
+    pub fn cancel(&self, name: &str) -> bool {
+        let mut hit = false;
+        // `active` stays locked from the flag to the read: a build that sees the flag cannot drop its entry in between (its `Drop` takes the same lock)
+        let g = self.active.lock().unwrap_or_else(|e| e.into_inner());
         for n in [
             name.to_string(),
             format!("{name}.cen"),
             format!("{name}.msn"),
         ] {
             self.stop_of(&n).store(true, Ordering::Relaxed);
+            hit |= g.contains_key(&n);
         }
+        hit
     }
 
     /// A new upload of `name` (`lr_put`) builds afresh.
@@ -314,6 +357,7 @@ impl IdxBuilder {
             + Send,
     ) -> Result<Stats, Error> {
         let _indexing = crate::conv_queue::Indexing::new();
+        let _active = ActiveBuild::new(self, name);
         let dest = self.path(name)?;
         let stop = self.stop_of(name);
         let stopped = || stop.load(Ordering::Relaxed);
@@ -343,12 +387,19 @@ impl IdxBuilder {
         let _ = std::fs::remove_file(&sp);
         let r = if stopped() { Err(cancelled()) } else { r };
         match r {
-            Ok(st) => {
-                std::fs::rename(&part, &dest).map_err(|e| io_error(&e))?;
-                Ok(st)
-            }
+            Ok(st) => match std::fs::rename(&part, &dest) {
+                Ok(()) => Ok(st),
+                Err(e) => {
+                    let _ = std::fs::remove_file(&part);
+                    crate::job_signal::note_failure(); // the last step failed: the batch must not end silently
+                    Err(io_error(&e))
+                }
+            },
             Err(e) => {
                 let _ = std::fs::remove_file(&part);
+                if crate::job_signal::is_failure(&e) {
+                    crate::job_signal::note_failure();
+                }
                 Err(e)
             }
         }

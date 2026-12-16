@@ -3,14 +3,14 @@
 // Settings gear: one flat list (theme, font, chart colours, contrast, motion, XIC lens), then data and app groups. Classic script, loaded after explore.js/tabs.js
 // (uses UIP, PALS, setPal, paintFiles, Q, redrawAll from there). Everything is stored in localStorage inside try/catch: it may be blocked
 // (private window, strict settings) and the page must work without it.
-const UIP_DIR = document.currentScript instanceof HTMLScriptElement ? new URL(".", document.currentScript.src).href : "";      // where the sibling modules live (the built site keeps them under static/)
 const UIP_TONES = ["day", "paper", "sage", "lavender", "slate", "graphite"];      // the light tints: Daylight is "day"; Slate is the default
 const TONE_V = 2;      // saved with the tint: older settings are moved once to Slate
 const UIP_KEY = NOMI.KEY("prefs"); // kept from the old name: renaming it would lose the users' data
 const uipRead = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const uipWrite = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage not available: the setting lasts until the page is closed */ } };
 loadScript("pbar.js");   // the shared panel bar: always on
-function a11yRead() { return lsObj(NOMI.KEY("a11y")); }
+let a11yMem = /** @type {any} */ (null);          // the choices of this page session: a storage that refuses writes must not undo them at the next media event
+function a11yRead() { return a11yMem ? { ...a11yMem } : lsObj(NOMI.KEY("a11y")); }  // a copy: callers mutate it before COMMANDS.run takes its snapshot
 /** @param {any} o the saved a11y choices @returns {boolean} high contrast: the app's own switch when it was touched, else the system's «more contrast» / forced colours */
 function a11yHighContrast(o) {
   if (o.bg === "hc") return true;
@@ -30,10 +30,17 @@ function a11yApply(o) {
   if (rm) r.setAttribute("data-a11y-reduce", ""); else r.removeAttribute("data-a11y-reduce");      // the system setting only (no switch of its own: an old stored «motion» is ignored)
 }
 function a11yWrite(o) {
+  a11yMem = o;
   try { localStorage.setItem(NOMI.KEY("a11y"), JSON.stringify(o)); } catch (e) { /* storage blocked: the setting applies now and is not remembered */ }
   a11yApply(o);
 }
-if (/** @type {any} */ (window).matchMedia) for (const q of ["(prefers-contrast: more)", "(forced-colors: active)", "(prefers-reduced-motion: reduce)"]) matchMedia(q).addEventListener("change", () => a11yApply(a11yRead()));      // the system setting changes while the page is open
+if (/** @type {any} */ (window).matchMedia) for (const q of ["(prefers-contrast: more)", "(forced-colors: active)", "(prefers-reduced-motion: reduce)"]) matchMedia(q).addEventListener("change", () => {      // the system setting changes while the page is open
+  const r = document.documentElement, before = r.hasAttribute("data-a11y-bg");
+  a11yApply(a11yRead());
+  if (r.hasAttribute("data-a11y-bg") === before) return;
+  const sw = /** @type {HTMLInputElement | null} */ (document.getElementById("uip-hc")); if (sw) sw.checked = !before;      // an open Settings box shows the effective state
+  if (typeof redrawAll === "function") redrawAll();                                                                    // the charts read their colours only while drawing
+});
 window.QA11Y = window.QA11Y || { read: a11yRead, apply: a11yApply, write: a11yWrite };
 // calibration standards (MRM): one orange hue by concentration (used by paintFiles in explore.js)
 const STD_SEQ_LIGHT = ["#fdae6b", "#e6550d", "#a63603", "#5a1d02"];     // one orange hue, light (low concentration) to dark (high) on white
@@ -151,10 +158,6 @@ function uipRestore() {            // theme, colours, reading and high-resolutio
   uipDo(() => { Object.assign(UIP, { theme: "light", tone: "slate", pal: "file", palAuto: true, hrPpm: 5, hrDec: 4, xicLens: true, uvLens: true, xicFull: false }); uipSetOpening(true); QA11Y.write({}); });
   uipSave(); uipApply();
 }
-/** fetch (not run) the three form modules as soon as the panel opens: the field then shows at the click, not after a network round trip */
-function uipPreload() {
-  if (UIP_DIR) for (const f of ["bug-report.js", "bug-report-testo.js", "bug-report-dati.js"]) if (!document.querySelector(`link[rel=modulepreload][href="${UIP_DIR + f}"]`)) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = UIP_DIR + f; document.head.appendChild(l); }
-}
 function uipOpen(btn) {
   const old = Q("#uipset"); if (old) { old.remove(); return; }
   const C = window.IMPCOMP, T = (k, p) => I18N.t(k, p), esc = C.esc;
@@ -178,22 +181,17 @@ function uipOpen(btn) {
     ...(hr ? [fld(`<span class="ic">${C.GICON.lib}</span>${T("settings.libs.label")}`, T("settings.libs.title"), `<button id="uip-lib" type="button">${T("settings.libs.button")}</button>`),
       fld(T("settings.hrPpm"), T("settings.hrPpm.title"), `<input id="uip-ppm" data-num="1:50" value="${UIP.hrPpm}" style="width:64px" aria-label="${esc(T("settings.hrPpm"))}">`),
       fld(T("settings.hrDec"), T("settings.hrDec.title"), `<input id="uip-hdec" data-num="3:5 i" value="${UIP.hrDec}" style="width:56px" aria-label="${esc(T("settings.hrDec"))}">`)] : []), cen];
-  const hrTour = !!(window.BANCO && BANCO.on());      // the tour follows the world of the open files: low resolution, or the high-resolution bench
   const prof = uipProfile();
   // desktop app: only what a user acts on. Libraries from external sources moved to the Libraries window, the kept indexes have their own cap and go with «Full reset»
   const appItems = [window.DESKUPD ? DESKUPD.row() : "", window.DESKDEF ? DESKDEF.row() : ""];
-  const tour = `<div class="imp-fld imp-solo"><button id="uip-tour" type="button" title="${esc(T("settings.tour.tip"))}"><span class="ic">${C.GICON.play}</span>${T(files.length ? "tour.settings.redo" : "tour.settings.example")}</button></div>`;
   const flat = (id, icon, title, items) => C.flatOrRow(id, icon, T(title), items);          // a fold or a title only for a real group of several controls
   const grp = (id, icon, title, body, dflt, tip) => body ? C.group(id, icon, T(title), body, uipGroupOpen(id, dflt), T(tip)) : "";
   d.innerHTML = `<div class="a-hd"><h2>${T("settings.title")}</h2><button type="button" class="x" id="uip-x" aria-label="${esc(T("settings.close"))}" title="${esc(T("settings.close.tip"))}"></button></div>`
     + list + flat("uip-g-data", "data", "settings.g.data", dataItems) + flat("uip-g-app", "app", "settings.g.app", appItems)
-    + `<div class="imp-acts">${tour}${C.bugRow(T("settings.g.bug"), T("settings.g.bug.tip"))}${C.bugRow(T("settings.g.sug"), T("settings.g.sug.tip"), "sug")}</div><div id="uip-bug" hidden></div><div id="uip-sug" hidden></div>`
     + (prof === "research" && window.FEATURES && FEATURES.flow ? grp("uip-g-llm", "app", "llm.g", '<div id="uip-llm"></div>', false, "llm.g.tip") : "") + grp("uip-g-diag", "cont", "settings.g.diag", mem ? mem.html : "", false, "settings.g.diag.tip")
     + `<div class="row"><button type="button" id="uip-reset" title="${esc(T("settings.reset.title"))}">${T("settings.reset")}</button></div>`;
   document.body.appendChild(d);
   d.querySelectorAll("details.imp-g").forEach(g => g.addEventListener("toggle", () => { try { localStorage.setItem(UIP_GROUP_KEY(g.id), /** @type {HTMLDetailsElement} */ (g).open ? "1" : "0"); } catch (_) { /* not remembered */ } }));
-  C.bugBind(d, { bug: box => import("./bug-report.js").then(m => m.mount(box, "bug")), sug: box => import("./bug-report.js").then(m => m.mount(box, "suggestion")) });      // the form is fetched the first time its mode is chosen
-  uipPreload();
   if (window.DESKUPD) DESKUPD.bind(d);
   if (window.DESKDEF) DESKDEF.bind(d);
   if (mem) mem.bind(d);
@@ -216,12 +214,6 @@ function uipOpen(btn) {
   on("#uip-opening-animation", "change", e => { uipDo(() => { uipSetOpening(e.target.checked); }); uipSave(); });
   const pal = /** @type {HTMLSelectElement} */ (d.querySelector("#uip-pal")); pal.value = UIP.pal;
   pal.onchange = () => { uipDo(() => { UIP.palAuto = false; setPal(pal.value); }); uipSave(); uipApply(); };              // applied at once: file colours, lists, legends, every graph
-  on("#uip-tour", "click", () => {      // the tour of Dati lives in Dati; in Disegno the button starts the tour of Disegno
-    d.remove();
-    if (window.TOUR && typeof S !== "undefined" && S.view === "draw") { TOUR.disegno(); return; }
-    const go = () => { if (!window.TOUR) return; if (hrTour) TOUR.hr(); else if (files.length) TOUR.inizia(1, 0); else TOUR.caricaEsempio(); };
-    if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
-  });
   uipReset(d);
   on("#uip-lib", "click", () => { d.remove(); if (window.LIB) LIB.open(); });
   const hrChanged = () => {

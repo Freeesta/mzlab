@@ -21,7 +21,7 @@ try:
         pg.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
         pg.goto(f"http://127.0.0.1:{r.port}/"); wait_for_js(pg, "!!document.querySelector('#pick')")
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML")])
-        pg.click("#opbtn"); ready(pg); add_map(pg); ready(pg); wait_for_js(pg, f"!!{M}._mz")
+        pg.click("#opbtn"); ready(pg); pg.click("#np-map"); ready(pg); wait_for_js(pg, f"!!{M}._mz")
         pg.evaluate(M + ".el.scrollIntoView({block:'center'})")
         pg.evaluate(M + ".cv.focus()"); pg.keyboard.press("f"); ready(pg)                      # full screen turns the sight on
         wait_for_js(pg, f"!{M}._mz.sp.hidden && !{M}._mz.xc.hidden")

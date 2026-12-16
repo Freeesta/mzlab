@@ -1,0 +1,86 @@
+//! One channel of a file as the manual-integration table reads it: the `Trace`, its group key across files and the channel's label.
+
+use crate::json::Value;
+
+/// One channel of a file: its place in the file's list, Q1 / Q3 (absent when the reader gives none), name, times (min) and intensities. `dup`: how
+/// many earlier channels of the file round to the same Q1 / Q3 and name, so that two transitions closer than 0.005 Da stay two channels.
+pub(super) struct Trace {
+    pub(super) pos: usize,
+    pub(super) dup: usize,
+    pub(super) q1: Option<f64>,
+    pub(super) q3: Option<f64>,
+    pub(super) name: String,
+    /// Set by a page-supplied trace: the panel, the channel's own label, the unit of its area, the concentration of the sample and its unit.
+    pub(super) panel: Option<String>,
+    pub(super) label: Option<String>,
+    pub(super) unit: String,
+    pub(super) conc: Option<f64>,
+    pub(super) conc_unit: String,
+    pub(super) t: Vec<f64>,
+    pub(super) y: Vec<f64>,
+}
+
+/// The group of a channel across files: Q1 and Q3 at 0.01 (or the place in the list without Q1), the name the method gives it and `Trace::dup`.
+pub(super) type Key = (i64, i64, String, usize);
+
+pub(super) fn nums(v: Option<&Value>) -> Vec<f64> {
+    v.map_or(Vec::new(), |a| {
+        a.arr().iter().map(|x| x.f64().unwrap_or(0.0)).collect()
+    })
+}
+
+/// The channels of one `/api/mrm` transition list.
+pub(super) fn traces(list: &Value, conc: Option<f64>, conc_unit: &str) -> Vec<Trace> {
+    let mut out: Vec<Trace> = Vec::new();
+    for (pos, t) in list.arr().iter().enumerate() {
+        let (rt, y) = (nums(t.get("rt")), nums(t.get("y")));
+        let mut tr = Trace {
+            pos,
+            dup: 0,
+            q1: t.get("q1").and_then(Value::f64),
+            q3: t.get("q3").and_then(Value::f64),
+            name: t.get("name").and_then(Value::str).unwrap_or("").to_string(),
+            panel: t.get("panel").and_then(Value::str).map(str::to_string),
+            label: t.get("label").and_then(Value::str).map(str::to_string),
+            unit: t.get("unit").and_then(Value::str).unwrap_or("").to_string(),
+            conc,
+            conc_unit: conc_unit.to_string(),
+            t: rt,
+            y,
+        };
+        tr.dup = out.iter().filter(|o| key_of(o) == key_of(&tr)).count();
+        out.push(tr);
+    }
+    out
+}
+
+pub(super) fn key_of(tr: &Trace) -> Key {
+    let c = |v: f64| (v * 100.0).round() as i64;
+    // a trace with its own label is one channel by that label (and panel), whatever its place in its file's list
+    if let Some(l) = &tr.label {
+        return (
+            i64::MIN,
+            0,
+            format!("{}\u{1}{l}", tr.panel.as_deref().unwrap_or("")),
+            tr.dup,
+        );
+    }
+    (
+        tr.q1.map_or(-1 - tr.pos as i64, c),
+        tr.q3.map_or(-1, c),
+        tr.name.clone(),
+        tr.dup,
+    )
+}
+
+/// The channel as the page names it: the m/z of a SIM ion, «q1>q3» of a transition, `ion N` without Q1.
+pub(super) fn label_of(tr: &Trace) -> String {
+    if let Some(l) = &tr.label {
+        return l.clone();
+    }
+    match (tr.q1, tr.q3) {
+        (Some(q1), Some(q3)) => format!("{q1}>{q3}"),
+        (Some(q1), None) => format!("{q1}"),
+        _ => format!("ion {}", tr.pos + 1),
+    }
+}

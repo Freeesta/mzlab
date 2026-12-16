@@ -26,7 +26,7 @@ try:
         pg.click("text=Load data"); ready(pg)
         def offered():
             assert pg.evaluate("E.files[0].pda") is True
-            add_map(pg); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
+            pg.click("#np-map"); ready(pg); wait_for_js(pg, "E.files[0]._pdaMap === true")
             wait_for_js(pg, f"!!{M}.el.querySelector('select[data-o=mapKind]')")
         step("the map offers MS / PDA for a .wiff with the optical detector", offered)
         def drawn():

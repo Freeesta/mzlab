@@ -1,0 +1,121 @@
+use mzlab_core::json::parse;
+
+use crate::extract::tests::{dir, run, synthetic};
+
+const CAT: &str = r#"{"format":"libraries/2","piece":4194304,"libraries":[
+ {"id":"x-pos","name":"X ESI+","polarity":1,"size":20000000},
+ {"id":"x-neg","name":"X ESI-","polarity":-1,"size":8000000},
+ {"id":"std","name":"Standards","polarity":0,"size":40000}],"sources":[]}"#;
+
+fn catalog(name: &str) -> (std::path::PathBuf, String) {
+    let d = dir(name);
+    let p = d.join("catalogo.json");
+    std::fs::write(&p, CAT).unwrap();
+    let s = p.to_string_lossy().into_owned();
+    (d, s)
+}
+
+fn doc(o: crate::Outcome) -> mzlab_core::json::Value {
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    parse(String::from_utf8(o.stdout).unwrap().trim().as_bytes()).unwrap()
+}
+
+#[test]
+fn no_file_means_both_polarities_with_the_sizes_of_the_catalogue() {
+    let (d, cat) = catalog("libdef_none");
+    let v = doc(run(&["lib", "default", "--catalog", &cat]));
+    assert_eq!(v.get("schema").unwrap().str(), Some("lib-default/1"));
+    assert_eq!(
+        (
+            v.get("polarity").unwrap().str(),
+            v.get("reason").unwrap().str()
+        ),
+        (Some("both"), Some("no_file"))
+    );
+    assert_eq!(v.get("total_bytes").unwrap().f64(), Some(28_040_000.0));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn the_ms2_scans_of_a_file_decide_and_the_answer_is_the_one_of_the_rule() {
+    let Some(sd) = synthetic() else { return };
+    let (d, cat) = catalog("libdef_file");
+    let f = sd.join("B_MS2.mzML").to_string_lossy().into_owned();
+    let v = doc(run(&[
+        "lib",
+        "default",
+        &f,
+        "--catalog",
+        &cat,
+        "--dry-run",
+        "--json",
+    ]));
+    let n = |k: &str| v.get("ms2_scans").unwrap().get(k).unwrap().f64().unwrap();
+    assert!(
+        n("pos") + n("neg") + n("unknown") > 0.0,
+        "the file has MS2 scans"
+    );
+    // the same counts through the rule give the same packages
+    let counts = format!(
+        r#"{{"files":1,"pos":{},"neg":{},"unknown":{},"gc_ei":false}}"#,
+        n("pos"),
+        n("neg"),
+        n("unknown")
+    );
+    let want = mzlab_lib::pick::pick_json(CAT, &counts).unwrap();
+    let o = run(&["lib", "default", &f, "--catalog", &cat]);
+    assert_eq!(String::from_utf8(o.stdout).unwrap().trim(), want);
+    let _ = std::fs::remove_dir_all(d);
+    let _ = std::fs::remove_dir_all(sd);
+}
+
+#[test]
+fn a_chemstation_gc_file_alone_gets_no_lc_package() {
+    let (d, cat) = catalog("libdef_gc");
+    let gc = d.join("DATA.MS");
+    std::fs::write(&gc, [0x01, 0x32, 0, 0]).unwrap();
+    let v = doc(run(&[
+        "lib",
+        "default",
+        &gc.to_string_lossy(),
+        "--catalog",
+        &cat,
+    ]));
+    assert_eq!(
+        (
+            v.get("polarity").unwrap().str(),
+            v.get("reason").unwrap().str()
+        ),
+        (Some("none"), Some("gc_ei"))
+    );
+    assert_eq!(v.get("packages").unwrap().arr().len(), 0);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn usage_and_input_errors_have_their_own_exit_codes() {
+    let (d, cat) = catalog("libdef_err");
+    assert_eq!(run(&["lib", "default"]).code, 2, "no --catalog");
+    assert_eq!(
+        run(&["lib", "default", "--catalog", "/nonexistent/c.json"]).code,
+        4
+    );
+    assert_eq!(
+        run(&["lib", "default", "/nonexistent/x.mzML", "--catalog", &cat]).code,
+        4
+    );
+    let bad = d.join("bad.json");
+    std::fs::write(&bad, "{}").unwrap();
+    assert_eq!(
+        run(&["lib", "default", "--catalog", &bad.to_string_lossy()]).code,
+        4,
+        "not a libraries/2 catalogue"
+    );
+    assert_eq!(run(&["lib", "default", "--bogus"]).code, 2);
+    let h = run(&["lib", "default", "--help"]);
+    assert_eq!(h.code, 0);
+    assert!(String::from_utf8(h.stdout)
+        .unwrap()
+        .contains("lib-default/1"));
+    let _ = std::fs::remove_dir_all(d);
+}

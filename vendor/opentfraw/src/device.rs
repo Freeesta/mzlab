@@ -43,6 +43,8 @@ pub enum DeviceFamily {
     OrbitrapAstral,
     /// Triple quadrupole - TSQ Vantage / Quantum / Quantiva / Altis / Endura.
     TripleQuad,
+    /// Stellar - linear ion trap whose filters carry 4 decimals (the LTQ family writes 2).
+    Stellar,
     /// Unknown / undetected.
     Unknown,
 }
@@ -60,7 +62,16 @@ impl DeviceFamily {
             Self::ExplorisOrbitrap => "Orbitrap Exploris",
             Self::OrbitrapAstral => "Orbitrap Astral",
             Self::TripleQuad => "Triple quadrupole",
+            Self::Stellar => "Stellar (linear ion trap)",
             Self::Unknown => "unknown",
+        }
+    }
+
+    /// The decimals of an m/z in a scan filter: 2 on the LCQ and LTQ families (checked on an LCQ Deca XP Plus, LTQ FT, LTQ Velos, LTQ Orbitrap XL, Orbitrap Velos Pro and Elite), 4 on the others (a Stellar included).
+    pub fn filter_decimals(self) -> usize {
+        match self {
+            Self::LcqIonTrap | Self::LtqIonTrap | Self::LtqFt | Self::LtqOrbitrap => 2,
+            _ => 4,
         }
     }
 
@@ -131,6 +142,8 @@ const MODEL_REGISTRY: &[(&str, DeviceFamily)] = &[
     ("LCQ Classic", DeviceFamily::LcqIonTrap),
     ("LCQ DUO", DeviceFamily::LcqIonTrap),
     ("LCQ", DeviceFamily::LcqIonTrap),
+    // --- Stellar linear ion trap ---
+    ("Stellar", DeviceFamily::Stellar),
     // --- TSQ triple-quadrupoles ---
     ("TSQ Quantiva", DeviceFamily::TripleQuad),
     ("TSQ Quantum Ultra AM", DeviceFamily::TripleQuad),
@@ -452,6 +465,22 @@ mod tests {
         let det = DeviceFamily::detect_instrument(&hay, "", "", None);
         assert_eq!(det.model, Some("Orbitrap Fusion Lumos"));
         assert_eq!(det.family, DeviceFamily::Tribrid);
+    }
+
+    #[test]
+    fn a_stellar_is_named_and_writes_four_decimals_unlike_the_ltq_family() {
+        let det = DeviceFamily::detect_from_model_strings(&["Stellar".to_string()]).unwrap();
+        assert_eq!(det.model, Some("Stellar"));
+        assert_eq!(det.family, DeviceFamily::Stellar);
+        assert_eq!(DeviceFamily::Stellar.filter_decimals(), 4);
+        for ltq in [
+            DeviceFamily::LtqIonTrap,
+            DeviceFamily::LtqFt,
+            DeviceFamily::LtqOrbitrap,
+        ] {
+            assert_eq!(ltq.filter_decimals(), 2);
+        }
+        assert_eq!(DeviceFamily::QOrbitrap.filter_decimals(), 4);
     }
 
     #[test]

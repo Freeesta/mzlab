@@ -99,3 +99,78 @@ fn library_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
     assert_eq!(v["compounds"].as_array().unwrap().len(), 1);
     assert_eq!(v["compounds"][0]["spectra"].as_array().unwrap().len(), 2);
 }
+
+/// The EI match (`"ei": true`, no precursor) takes the same three routes: the app op, `spectrum match --set ei=true` and the library `.wasm`.
+#[test]
+fn ei_match_is_the_same_in_the_app_the_cli_and_the_wasm() {
+    let dir = tempfile::tempdir().unwrap();
+    let lib = dir.path().join("gc.mzlib");
+    let mk = |name: &str, key: &str, ri: f64, scale: f64| Spectrum {
+        prec: 0.0,
+        pol: 1,
+        mz: MZ.to_vec(),
+        it: IT.iter().map(|v| v * scale + 10.0).collect(),
+        meta: Meta {
+            name: name.into(),
+            inchikey: key.into(),
+            accession: format!("ACC-{name}"),
+            ..Meta::default()
+        },
+        rt: None,
+        ri: Some(ri),
+        ei: true,
+    };
+    let spectra = [
+        mk("alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N", 1000.0, 1.0),
+        mk("beta", "BBBBBBBBBBBBBB-AAAAAAAAAA-N", 1030.0, 0.5),
+    ];
+    std::fs::write(
+        &lib,
+        build_in_memory(&spectra, BuildOpts::default()).unwrap().0,
+    )
+    .unwrap();
+    let libs = [lib];
+    let request = json!({"ei": true, "mz": MZ, "it": IT, "ri": 1002, "ri_window": 20, "top": 15, "names": ["gc"]}).to_string();
+    let file = dir.path().join("request.json");
+    std::fs::write(&file, &request).unwrap();
+    let want = mzlab_lib::libmatch_req::match_files(&libs, &request).unwrap();
+    let st = State::new();
+    let app = match st
+        .rpc("libmatch", &json!({"paths": libs, "request": request}), &[])
+        .unwrap()
+    {
+        Answer::Text(t) => t,
+        Answer::Bytes(_) => panic!("bytes"),
+    };
+    assert_eq!(app, want);
+
+    let doc = dir.path().join("spec.json");
+    std::fs::write(&doc, json!({"mz": MZ, "it": IT}).to_string()).unwrap();
+    let a = vec![
+        "spectrum".to_string(),
+        "match".into(),
+        "--spectrum".into(),
+        doc.to_string_lossy().into_owned(),
+        "--lib".into(),
+        libs[0].to_string_lossy().into_owned(),
+        "--set".into(),
+        "ei=true,ri=1002,ri_window=20".into(),
+    ];
+    let o = mzlab_cli::execute(&a);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
+    if let Some(w) = wasm(&file, &libs) {
+        assert_eq!(w["s"].as_str(), Some(want.as_str()), "{w}");
+    }
+    let v: serde_json::Value = serde_json::from_str(&want).unwrap();
+    assert_eq!(
+        v["compounds"].as_array().unwrap().len(),
+        1,
+        "beta is 28 index units away: outside the window"
+    );
+    assert_eq!(v["compounds"][0]["name"], "alpha");
+    assert_eq!(
+        v["compounds"][0]["spectra"][0]["score_kind"],
+        "stein_cosine"
+    );
+}

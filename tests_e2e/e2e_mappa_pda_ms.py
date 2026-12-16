@@ -27,7 +27,7 @@ try:
         pg = r.page(p)
         pg.set_input_files("#pick", [str(D / f"{n}.wiff{x}") for n in "ab" for x in ("", ".scan")])
         pg.click("text=Load data"); ready(pg)
-        add_map(pg); ready(pg)
+        pg.click("#np-map"); ready(pg)
         wait_for_js(pg, "E.files.length === 2 && E.files.every(f => f.pda)")
         pg.evaluate(f"(() => {{ const p = {M}; p.mapKind = 'pda'; p.k = 0; ctl(p); draw(p); }})()")
         wait_for_js(pg, f"{M}._a && {M}._a.pda && {M}._a.mat && window.MAPDAD")

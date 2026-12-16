@@ -55,7 +55,7 @@ The code is under the MIT licence (`LICENSE`). Third-party material, each with i
 
 - Ketcher 3.18.0 (EPAM Systems), Apache-2.0: `mzlab/web/vendor/ketcher/`, https://github.com/epam/ketcher
 - OpenChemLib JS 9.25.1 (Zakodium / Actelion), BSD-3-Clause: `mzlab/web/vendor/openchemlib.js`, https://github.com/cheminfo/openchemlib-js
-- Example files (`mzlab/web/esempi/`): synthetic data, CC0 1.0.
+- Example files (`mzlab/web/esempi/`): laboratory example files of the project, CC0 1.0; the GC example `GC-EI.mzML` is a cut of Zenodo record 10.5281/zenodo.8312045, CC BY 4.0 (see `THIRD-PARTY-LICENSES.md`). The HRMS pair are cuts of the author's own series (full series: Zenodo 10.5281/zenodo.22798554).
 - Element masses and abundances (`elements.js`): masses from OpenChemLib, atomic weights from Ketcher, IUPAC abundances.
 
 ## How to cite

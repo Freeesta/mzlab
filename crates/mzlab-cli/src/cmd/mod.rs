@@ -15,6 +15,7 @@ mod ion;
 mod licenses;
 mod mapview;
 pub(crate) mod mcp;
+mod method;
 mod msn;
 mod peak;
 mod quant;
@@ -47,6 +48,7 @@ const JSON_FLAG: &[&str] = &[
     "quant targets",
     "quant union",
     "quant carryover",
+    "quant semi",
     "estimate",
     "commands",
     "file validate",
@@ -74,7 +76,9 @@ const JSON_FLAG: &[&str] = &[
 const JSON_DEFAULT: &[&str] = &[
     "mcp",
     "ion formula",
+    "ms2 annotate",
     "file method",
+    "method check",
     "table polpair",
     "table diff",
     "campaign decide",
@@ -85,6 +89,7 @@ const JSON_DEFAULT: &[&str] = &[
     "table uv",
     "flow report",
     "flow record",
+    "lib default",
     "msn lib add",
     "msn lib build",
     "msn lib search",
@@ -217,6 +222,7 @@ static FAMILIES: &[&[Entry]] = &[
     file::TABLE,
     figure::TABLE,
     mapview::TABLE,
+    method::TABLE,
     file_zip::TABLE,
     peak::TABLE,
     msn::TABLE,

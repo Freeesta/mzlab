@@ -82,6 +82,26 @@ Output: JSON.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
 
+## `sample preview`
+
+Fields read from file names, with span and rule.
+
+```
+mzlab-cli sample preview (NAME... | --names FILE|-)
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `NAME...` | value | no |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--names` | path | file of names, one per line |
+
+Output: JSON.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found).
+
 ## `sample import`
 
 Sample name, role, group from CSV.

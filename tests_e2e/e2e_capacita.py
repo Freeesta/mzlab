@@ -55,7 +55,7 @@ try:
                     pg.evaluate("LIB.open()"); wait_for_js(pg, "document.getElementById('lib-fchoose') && !document.getElementById('lib-fchoose').hidden")
                     assert pg.get_attribute("#lib-fchoose", "aria-disabled") == "true"
                 elif fn == "mappa3d":
-                    add_map(pg); ready(pg)
+                    pg.click("#np-map"); ready(pg)
                     pg.evaluate("E.panels.find(q=>q.type==='map').el.scrollIntoView({block:'center'})")
                     btn = pg.locator(".pnl.map [data-o=view][data-v='3d']"); btn.click()
                     assert btn.get_attribute("aria-disabled") == "true" and pg.locator("dialog.m3d").count() == 0

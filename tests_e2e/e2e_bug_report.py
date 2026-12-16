@@ -1,5 +1,5 @@
-"""«Report a bug» and «Suggest an improvement» (two groups of the settings panel, bug-report.js): one field, no header button, the two modes are a mutually exclusive toggle; Esc closes the panel and gives the focus
-back to the gear; the diagnostics are a list of fields the user can untick and hold NO name of a loaded file (a file with a recognisable name is loaded) nor of an error; «Copy» fills the clipboard;
+"""«Report a bug» and «Suggest an improvement» (two groups of the About panel, bug-report.js): one field, no header button, the two modes are a mutually exclusive toggle; Esc closes the panel and gives the focus
+back to the Info button; the diagnostics are a list of fields the user can untick and hold NO name of a loaded file (a file with a recognisable name is loaded) nor of an error; «Copy» fills the clipboard;
 «GitHub» has the expected link (form bug.yml / suggestion.yml, label, <= 6000 characters).
 Run from the repo root: python3 tests_e2e/e2e_bug_report.py"""
 # covers: mzlab/web/bug-report
@@ -23,40 +23,44 @@ try:
         pg.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{r.port}")
         pg.reload(); pg.wait_for_function('window.qqReady===true', timeout=60000)
         def opengroup():
-            if not pg.is_visible("#uipset"): pg.click("#np-set")
-            pg.wait_for_selector("#uipset")
+            if not pg.is_visible("#helppop"): pg.click("button.hq[data-help=header]")
+            pg.wait_for_selector("#helppop")
+            if pg.is_hidden("#uip-bugbtn"): pg.click(".hp-contact > summary")
             g = pg.locator("#uip-g-bug"); assert g.count() == 1 and g.locator("button svg").count() == 1, "plain button with the bug icon, no fold"
             if pg.locator("#uip-bug").is_hidden(): pg.click("#uip-bugbtn")      # a click on the other mode switches to this one
             pg.wait_for_selector("#bug-what", timeout=10000)
+        def groups(): pg.evaluate("document.querySelectorAll('#bug-diagtxt details.bg-g').forEach(d => { d.open = true; })")      # the checkboxes of a closed group are hidden
         def opensug():
-            if not pg.is_visible("#uipset"): pg.click("#np-set")
-            pg.wait_for_selector("#uipset")
+            if not pg.is_visible("#helppop"): pg.click("button.hq[data-help=header]")
+            pg.wait_for_selector("#helppop")
+            if pg.is_hidden("#uip-bugbtn"): pg.click(".hp-contact > summary")
             if pg.locator("#uip-sug").is_hidden(): pg.click("#uip-sugbtn")
             pg.wait_for_selector("#sug-what", timeout=10000)
         def closepanel():
             pg.focus("#uip-bugbtn")      # Esc goes to the focused document: in the drawing view the sketcher iframe can take the focus while the panel opens
             pg.keyboard.press("Escape")
-            try: pg.wait_for_selector("#uipset", state="detached", timeout=5000)
+            try: pg.wait_for_selector("#helppop", state="hidden", timeout=5000)
             except TimeoutError:
-                st = pg.evaluate("JSON.stringify({n: document.querySelectorAll('#uipset').length, ae: document.activeElement && (document.activeElement.id || document.activeElement.tagName), view: S.view, dlg: !!document.querySelector('dialog[open]'), pal: !!document.querySelector('#paletta:not([hidden])')})")
-                pg.keyboard.press("Escape"); late = pg.evaluate("document.querySelectorAll('#uipset').length")
-                raise AssertionError(f"Escape did not close the settings: {st}; after a second Escape: {late}")
+                st = pg.evaluate("JSON.stringify({n: document.querySelectorAll('#helppop').length, ae: document.activeElement && (document.activeElement.id || document.activeElement.tagName), view: S.view, dlg: !!document.querySelector('dialog[open]'), pal: !!document.querySelector('#paletta:not([hidden])')})")
+                pg.keyboard.press("Escape"); late = pg.evaluate("document.querySelectorAll('#helppop').length")
+                raise AssertionError(f"Escape did not close About: {st}; after a second Escape: {late}")
         def icon():
             assert pg.locator("#bug-btn").count() == 0, "no bug button in the header"
             assert pg.evaluate("typeof window.BUGREP") == "undefined", "the form is lazy: not loaded before the button opens it"
-            pg.click("#np-set"); pg.wait_for_selector("#uipset")
+            pg.click("button.hq[data-help=header]"); pg.wait_for_selector("#helppop")
+            if pg.is_hidden("#uip-bugbtn"): pg.click(".hp-contact > summary")
             assert pg.inner_text("#uip-bugbtn").strip() == "Report bug" and pg.locator("#bugdlg").count() == 0
             pg.keyboard.press("Escape")
-        step("no header button; the settings have the «Report a bug» button with the insect; form not loaded at start", icon)
+        step("no header button; About have the «Report a bug» button with the insect; form not loaded at start", icon)
         pg.set_input_files("#pick", [str(named)]); pg.wait_for_selector("text=Load data"); pg.click("text=Load data"); ready(pg)
         def opens():
             pg.evaluate("window.ERRORI && ERRORI.segnala(new Error('Cannot read %s.mzML and %s'), 'test')" % (SECRET, SECRET))
             opengroup()
-            assert pg.locator("#uipset #bug-what").count() == 1 and pg.locator("#uipset textarea").count() == 1, "ONE field, inside the settings panel"
+            assert pg.locator("#helppop #bug-what").count() == 1 and pg.locator("#helppop textarea").count() == 1, "ONE field, inside the About panel"
             assert pg.locator("#bug-prev").count() == 0 and pg.locator("#bug-exp").count() == 0 and pg.locator("#bug-diag").count() == 0
-            assert pg.evaluate("document.querySelector('#uipset').getAttribute('role')") == "dialog"
+            assert pg.evaluate("document.querySelector('#helppop').getAttribute('role')") == "dialog"
             assert pg.get_attribute("#bug-what", "id") == "bug-what" and pg.locator("label[for=bug-what]").count() == 1, "the field has a label"
-            pg.click("#uip-bug details > summary"); wait_for_js(pg, "document.querySelector('#bug-diagtxt').textContent !== ''")
+            pg.click("#uip-bug details > summary"); wait_for_js(pg, "document.querySelector('#bug-diagtxt').textContent !== ''"); groups()
             assert pg.is_visible("#bug-what"), "form still open"
             t = pg.inner_text("#bug-diagtxt")
             assert "- mzLab:" in t and "- Mode: web" in t and "- Loaded files: 1 (mzML" in t and "- Service worker:" in t and "Recent errors (last" in t, t[t.find("Loaded files") - 5:][:200]
@@ -112,6 +116,7 @@ try:
         step("Open on GitHub: expected link, new tab, never more than 6000 characters", link)
         def fields():
             opengroup(); pg.click("#uip-bug details > summary") if pg.locator("#bug-diagtxt").is_hidden() else None
+            groups()
             t = pg.inner_text("#bug-diagtxt")
             for need in ("- Language: en", "- Screen and window: screen ", "pixel ratio", "- Cross-origin isolated:", "- OPFS available:", "- Engine:", "- Active tool:", "- Open cards:", "- Changed settings:", "- Stored state:", "- Recent actions (oldest first):", "- Recent errors (last"):
                 assert need in t, (need, t)
@@ -119,6 +124,7 @@ try:
             n = pg.locator("#bug-diagtxt input[type=checkbox]").count(); assert n >= 12 and pg.locator("#bug-diagtxt input:checked").count() == 0, "every field is optional and visible"
         step("the diagnostics list the new fields, all optional, with no name", fields)
         def untick():
+            groups()
             for key in ("version", "errors", "actions"):
                 pg.check(f"#bug-diagtxt input[data-k={key}]")
             pg.fill("#bug-what", "boom"); assert "Recent errors" in report() and "Recent actions" in report()
@@ -126,6 +132,22 @@ try:
             r = report(); assert "Recent errors" not in r and "Recent actions" not in r and "- mzLab:" in r
             pg.check("#bug-diagtxt input[data-k=errors]"); pg.check("#bug-diagtxt input[data-k=actions]")
         step("a field can be unticked: it leaves the text and the JSON", untick)
+        def grouped():
+            gs = pg.locator("#bug-diagtxt details.bg-g")
+            assert 3 <= gs.count() <= 5, "the fields sit in a few groups"
+            assert pg.locator("#bug-diagtxt .bg-f").count() >= 12
+            pg.click("#bug-none"); assert pg.locator("#bug-diagtxt input:checked").count() == 0 and "## Diagnostics" not in report()
+            assert pg.is_disabled("#bug-none") and not pg.is_disabled("#bug-all")
+            pg.click("#bug-all"); n = pg.locator("#bug-diagtxt input[data-k]").count()
+            assert pg.locator("#bug-diagtxt input[data-k]:checked").count() == n and pg.locator("#bug-diagtxt input[data-g]:checked").count() == gs.count()
+            assert "- Language: en" in report() and "- Recent actions" in report() and pg.is_disabled("#bug-all")
+            pg.uncheck("#bug-diagtxt input[data-k=lang]")
+            assert pg.evaluate("[...document.querySelectorAll('#bug-diagtxt input[data-g]')].some(c => c.indeterminate)"), "a partly ticked group is shown as mixed"
+            g = pg.locator("#bug-diagtxt input[data-g]").first; g.check(); assert "- Language: en" in report(), "a click on a mixed box ticks the whole group"; g.uncheck()
+            assert pg.locator("#bug-diagtxt details.bg-g").first.locator("input[data-k]:checked").count() == 0 and "- mzLab:" not in report()
+            g.check(); assert "- mzLab:" in report() and "- Language: en" in report()
+            pg.click("#bug-none")
+        step("diagnostics come in a few groups: a box per group (mixed when partly ticked) and All / None for the whole list", grouped)
         def toggle():
             opengroup()
             vis = lambda i: not pg.locator(i).is_hidden()
@@ -144,7 +166,7 @@ try:
         def sug_open():
             assert pg.inner_text("#uip-sugbtn").strip() == "Suggest" and pg.locator("#uip-g-sug svg").count() == 1
             assert pg.evaluate("document.querySelector('#uip-g-bug').compareDocumentPosition(document.querySelector('#uip-g-sug')) & Node.DOCUMENT_POSITION_FOLLOWING"), "next to «Report a bug»"
-            pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#helppop", state="hidden")
             opensug()
             assert pg.locator("#sug-what").count() == 1 and pg.locator("#sug-doing").count() == 0 and pg.locator("label[for=sug-what]").count() == 1
             tip = lambda i: pg.get_attribute(i, "title") or pg.get_attribute(i, "data-tip") or ""
@@ -156,6 +178,7 @@ try:
             pg.fill("#sug-what", "Add a dark palette for " + SECRET)
             assert "## Diagnostics" not in report("suggestion")
             pg.click("#uip-sug details > summary")
+            assert pg.locator("#sug-diagtxt details").count() == 0 and pg.locator("#sug-all").count() == 0, "three fields stay a flat list"
             for key in ("version", "view", "lang"):
                 pg.check(f"#sug-diagtxt input[data-k={key}]")
             t = report("suggestion")
@@ -182,30 +205,31 @@ try:
             pg.uncheck("#sug-diagtxt input[data-k=lang]"); assert "- Language" not in report("suggestion")
         step("Suggestion: Copy works; a field can be unticked", sug_copy_dl)
         def sug_keys():
-            pg.focus("#sug-what"); pg.keyboard.press("Tab"); assert pg.evaluate("document.querySelector('#uipset').contains(document.activeElement) && document.activeElement.id !== 'sug-what'")
-            pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
-            assert pg.evaluate("document.activeElement.id") == "np-set"
+            pg.focus("#sug-what"); pg.keyboard.press("Tab"); assert pg.evaluate("document.querySelector('#helppop').contains(document.activeElement) && document.activeElement.id !== 'sug-what'")
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#helppop", state="hidden")
+            assert pg.evaluate("document.activeElement.matches('button.hq[data-help=header]')")
         step("Suggestion keyboard: Tab leaves the field inside the panel, Esc closes and returns the focus", sug_keys)
         def keys():
             opengroup(); pg.focus("#bug-what"); pg.keyboard.press("Tab")
-            assert pg.evaluate("document.querySelector('#uipset').contains(document.activeElement)")
-            pg.keyboard.press("Escape"); pg.wait_for_selector("#uipset", state="detached")
-            assert pg.evaluate("document.activeElement.id") == "np-set", "Esc closes the settings and gives the focus back to the gear"
-        step("keyboard: Tab moves through the panel, Esc closes it and returns the focus to the gear", keys)
+            assert pg.evaluate("document.querySelector('#helppop').contains(document.activeElement)")
+            pg.keyboard.press("Escape"); pg.wait_for_selector("#helppop", state="hidden")
+            assert pg.evaluate("document.activeElement.matches('button.hq[data-help=header]')"), "Esc closes About and gives the focus back to the Info button"
+        step("keyboard: Tab moves through the panel, Esc closes it and returns the focus to the Info button", keys)
         def other_views():
             pg.click("#nav button[data-v=draw]"); wait_for_js(pg, "document.querySelector('#nav button[data-v=draw]').classList.contains('on')")
             assert pg.locator("#bug-btn").count() == 0
-            # The editor takes focus as it starts. Open Settings only after that handoff.
+            # The editor takes focus as it starts. Open Info only after that handoff.
             pg.wait_for_function("() => !!window.TPDraw", timeout=60000)
             pg.evaluate("() => { TPDraw.when().then(() => { window.bugEditorReady = true; }); }")
             pg.wait_for_function("() => window.bugEditorReady === true", timeout=60000)
             opengroup()
             pg.click("#uip-bug details > summary")
+            groups()
             pg.check("#bug-diagtxt input[data-k=view]")
             assert "draw" in report()
             closepanel()
             pg.click("#nav button[data-v=data]")
-        step("the report is in the settings of Data and Drawing", other_views)
+        step("the report is in About of Data and Drawing", other_views)
         def english():
             opengroup()
             assert pg.inner_text("#uip-bugbtn").strip() == "Report bug" and pg.inner_text("#bug-go") == "GitHub" and pg.inner_text("#bug-copy") == "Copy"

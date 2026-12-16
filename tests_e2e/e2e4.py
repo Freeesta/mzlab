@@ -67,7 +67,7 @@ try:
         step("ctrl+wheel zoom, shift pan, fit button reset", wheelpan)
         # --- ion map
         def mapadd():
-            add_map(pg); ready(pg)
+            pg.click("#np-map"); ready(pg)
             i = pg.evaluate("E.panels.findIndex(p=>p.type==='map')"); assert i >= 0 and pg.evaluate(f"E.panels[{i}]._a !== null")
             pg.screenshot(path=SH + "47_map.png")
         step("add ion map", mapadd)

@@ -12,7 +12,15 @@ use crate::{
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["estimate", "/nonexistent/x.mzML"],
+    &[
+        "lib",
+        "default",
+        "/nonexistent/x.mzML",
+        "--catalog",
+        "/nonexistent/c.json",
+    ],
     &["campaign", "decide", "/nonexistent/c", "--decision", "{}"],
     &["mol", "parent-ms2", "/nonexistent/x.mzML", "--scan", "1"],
     &[
@@ -39,6 +47,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["quant", "targets", "--targets", "/no/t.csv", "/no/x.mzML"],
     &["quant", "union", "/no/t.csv"],
     &["quant", "carryover", "/no/t.csv", "--samples", "/no/s.json"],
+    &["quant", "semi", "/no/t.mzfeat", "--standards", "/no/s.csv"],
     &[
         "file",
         "convert",
@@ -59,6 +68,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["file", "channels", "/nonexistent/x.mzML"],
     &["file", "items", "/nonexistent/x.mzML"],
     &["file", "method", "/nonexistent/x.mzML"],
+    &["method", "check", "/no/x.dam", "/no/x.mzML"],
     &["file", "info", "/nonexistent/x.mzML"],
     &[
         "file",
@@ -109,6 +119,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     ],
     &["dad", "spectrum", "/nonexistent/x.mzML", "--rt", "1"],
     &["sample", "roles", "--names", "/nonexistent/n.txt"],
+    &["sample", "preview", "--names", "/nonexistent/n.txt"],
     &["sample", "list", "/nonexistent/x.mzML"],
     &["sample", "select", "/nonexistent/x.mzML", "--sample", "1"],
     &["file", "list", "/nonexistent/dir"],
@@ -324,7 +335,6 @@ const NO_FILE: &[&str] = &[
 ];
 #[path = "contract_schema_tests.rs"]
 mod schema_keys;
-
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

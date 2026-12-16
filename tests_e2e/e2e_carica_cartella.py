@@ -31,16 +31,20 @@ try:
             assert pg.get_attribute("#cartbody .cpone >> nth=0", "aria-label") == "Load a.mzML"
             pg.click("#cartbody .cpone >> nth=0"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
             pg.wait_for_function("document.querySelectorAll('#cartbody .cpone').length===1")        # the loaded one has no button any more
+            # Before a session exists, + opens the file picker instead of the Files panel.
+            pg.wait_for_function("!!S.sess && !S.opening && document.querySelector('#v-workspace').dataset.work === 'panels'", timeout=90000)
             pg.click("#addf"); pg.wait_for_selector("#cartgo", state="visible")      # the file is shown: «+» brings the loading screen back
             pg.click("#cartgo"); pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===2", timeout=90000)
             pg.wait_for_function("!document.querySelector('#cartgo') && !document.querySelector('#cartbody .cpone')")
             assert count(pg) == 2, count(pg)
         step("each file has its own «Load», «Load all» is under the folder, nothing is loaded twice", button)
+        r.b.close()  # The folder case is complete. Use a fresh browser for the duplicate checks.
         br2 = p.chromium.launch(); pg2 = br2.new_page(viewport={"width": 1280, "height": 1400}); pg2.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
         pg2.on("pageerror", lambda e: r.errs.append(("pageerror", str(e))))
-        pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_selector("#drop", timeout=60000); pg2.wait_for_function("window.MZLAB_LR !== undefined", timeout=60000)
+        pg2.goto(f"http://127.0.0.1:{r.port}/"); pg2.wait_for_selector("#drop", timeout=60000); pg2.wait_for_function("window.MZLAB_LR !== undefined && window.qqReady === true && !!document.querySelector('#pick').onchange", timeout=60000)
         def twice():
             pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length===1", timeout=90000)
+            pg2.wait_for_function("!!S.sess && !S.opening && document.querySelector('#v-workspace').dataset.work === 'panels'", timeout=90000)
             # the row flash lasts 1.8 s: record that it happened instead of racing it on a slow runner
             pg2.evaluate("window.__dupflash = false; new MutationObserver(() => { if (document.querySelector('#flist tr.dupflash')) window.__dupflash = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] })")
             pg2.click("#addf"); pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelector('#cartinfo') && /already loaded/.test(document.querySelector('#cartinfo').textContent)", timeout=30000)
@@ -62,9 +66,9 @@ try:
             pg2.set_input_files("#pick", [str(D / "a.mzML")]); pg2.wait_for_function("document.querySelector('#cartinfo') && /already loaded/.test(document.querySelector('#cartinfo').textContent)", timeout=30000)
             pg2.evaluate("OPENNOW.idle()"); assert count(pg2) == 1, count(pg2)      # nothing is left queued to open: a duplicate row would be there by now
         step("picked again right after its row appears, before the engine has opened it: same notice, no duplicate", opening)
-        r.b.close()
+        br2.close()
 finally:
-    pass
+    r.close()
 for s in steps: print(s)
 print("ERRORS", r.errs)
 assert steps and all(s[1] == "ok" for s in steps) and not r.errs

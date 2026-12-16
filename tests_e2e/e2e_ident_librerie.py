@@ -60,6 +60,26 @@ try:
             assert pg.get_attribute("#idn-go", "aria-disabled") == "true" and pg.get_attribute("#idn-go", "title") == "Turn on at least one library"
             pg.evaluate("document.querySelector('#idn-go').click()"); pg.wait_for_function("document.querySelector('#idn-msg').innerText.includes('Turn on at least one library')", timeout=10000)
         step("search: entropy and cosine of the libraries that are on, the mirror of the best, the list folds; with every switch off «Search» says why", search)
+        def mirror_tools():
+            assert pg.locator("#idn-mt button").count() == 4 and pg.locator("#idn-loss").get_attribute("role") == "switch"
+            assert not pg.evaluate("document.querySelector('#idn-mir').dataset.loss"), "no loss labels until the switch is on"
+            pg.click("#idn-loss"); pg.wait_for_function("document.querySelector('#idn-mir').dataset.loss", timeout=5000)
+            labels = pg.evaluate("JSON.parse(document.querySelector('#idn-mir').dataset.loss)")
+            assert len(labels) == 4 and all(x.startswith("−") for x in labels) and any(x.startswith("−220.1") for x in labels), labels      # 300.1 minus the four peaks of the entry
+            assert pg.is_checked("#idn-loss")
+            for kind in ("svg", "png"):
+                with pg.expect_download(timeout=15000) as dl: pg.click("#idn-" + kind)
+                name = dl.value.suggested_filename; assert name.startswith("mirror-Entry-Pos-pos") and name.endswith("." + kind), name
+                data = open(dl.value.path(), "rb").read()
+                if kind == "svg": txt = data.decode(); assert "Precursor m/z 300.1000" in txt and "Entry Pos" in txt and "−220.1" in txt and "Entropy" in txt, txt[:600]
+                else: assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 3000, len(data)
+            pg.evaluate("(() => { window.clipboardCopy = async o => { window.__cp = await o['text/plain']; }; })()")
+            pg.click("#idn-row"); pg.wait_for_function("window.__cp", timeout=5000)
+            rows = pg.evaluate("window.__cp").strip().split("\n"); cells = rows[-1].split("\t"); heads = rows[-2].split("\t")
+            assert heads[0] == "Name" and "Entropy" in heads and cells[0] == "Entry Pos" and cells[heads.index("Library")] == "pos" and cells[heads.index("Shared peaks")] == "4/4", (heads, cells)
+            pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
+            pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
+        step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy row, enlarge", mirror_tools)
         def folder():
             import tempfile; d = tempfile.mkdtemp(); open(d + "/c.msp", "w").write(msp("Entry C", "Positive")); open(d + "/nota.txt", "w").write("x"); open(d + "/vuota.msp", "w").write("")
             pg.set_input_files("#idn-din", d)
@@ -127,6 +147,31 @@ try:
             pg.mouse.click(xy[0], xy[1]); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 1", timeout=20000)
             pg.click("#idn-mute button.lnk"); pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0", timeout=20000)
         step("muting a peak (list or click on the mirror) searches again without it and lowers the score; its chip restores it", mute)
+        def order():
+            # the first search is answered late: its older peak list must not cover the newer one
+            pg.evaluate("(() => { const c = (window.__lc = LIB.call).bind(LIB); window.__ms = []; let first = true; LIB.call = async (n, a, f) => { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1800)); const x = await c(n, a, f); window.__late = true; return x; } } return c(n, a, f); }; })()")
+            pg.select_option("#idn-mute select", index=0); pg.click("#idn-mute button:not(.lnk)")
+            pg.select_option("#idn-mute select", index=1); pg.click("#idn-mute button:not(.lnk)")
+            pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 2", timeout=20000)
+            two = pg.evaluate("document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText")
+            wait_for_js(pg, "window.__late === true")        # the slow first answer has come back by now
+            assert pg.evaluate("document.querySelectorAll('#idn-res tbody tr td.num')[1].innerText") == two, "the late answer of the older search did not replace the newer one"
+            assert pg.get_attribute("#idn-res", "aria-busy") == "false" and len(pg.evaluate("window.__ms")) == 2
+            for k in (1, 0): pg.click("#idn-mute button.lnk"); wait_for_js(pg, "document.querySelectorAll('#idn-mute button.lnk').length === %d && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'" % k)
+            pg.wait_for_function("document.querySelectorAll('#idn-mute button.lnk').length === 0 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")                    # one wrapper at a time: the next step records again
+        step("two quick mutes with a slow first answer: the result of the latest peak list stays", order)
+        def pending():
+            # a scan picked while a search runs is searched by itself when that search ends
+            pg.evaluate("(() => { const c = window.__lc; let first = true; window.__ms = []; LIB.call = async function (n, a, f) { if (n === 'match') { window.__ms.push(a); if (first) { first = false; await new Promise(r => setTimeout(r, 1500)); } } return c.call(this, n, a, f); }; })()")
+            pg.evaluate("document.querySelector('#idn-go').click()")
+            pg.evaluate("LIB.queryOf = () => ({peaks: %s, prec: 300.1, pol: 1, f: {k: 1, label: 'g'}, rt: 6.5})" % __import__("json").dumps(PEAKS))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            pg.wait_for_function("window.__ms.length >= 2", timeout=20000)
+            assert pg.evaluate("window.__ms[1].rt") == 6.5, pg.evaluate("window.__ms")
+            pg.wait_for_function("document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            pg.evaluate("(() => { LIB.call = window.__lc; })()")
+        step("a scan picked while a search is busy is searched when that search ends", pending)
         def catalog():
             pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)"); pg.click("#idn-add"); pg.click("#cat-b"); pg.wait_for_selector("#cat-box .cat-it", timeout=10000)
             assert pg.locator("#cat-box .cat-it").count() >= 20 and "GNPS (All-no propagated)" in pg.inner_text("#cat-box") and "Zenodo" in pg.inner_text("#cat-box")

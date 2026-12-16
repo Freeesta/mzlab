@@ -5,8 +5,10 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import librerie_extra as ex  # noqa: E402
 import librerie_pacchetti as lp  # noqa: E402
+from librerie_stand_in import stand_in  # noqa: E402
 
 PEAKS = "91.0541 100\n119.0491 40\n"
 
@@ -39,21 +41,6 @@ def gnps_file(tmp_path):
     return p
 
 
-def stand_in(tmp_path):
-    """A «builder» that writes a .mzlib-like header with the number of records it was given (and notes the arguments)."""
-    s = tmp_path / "fake_builder.py"
-    s.write_text(
-        "import sys, struct\n"
-        "a = [x for x in sys.argv[1:] if not x.startswith('--')]\n"
-        "src, out = a[0], a[1]\n"
-        f"open({str(tmp_path / 'calls.txt')!r}, 'a').write(src.replace(chr(92), '/').rsplit('/', 1)[-1] + ' ' + ' '.join(x for x in sys.argv[1:] if x.startswith('--')) + '\\n')\n"
-        "t = open(src, encoding='utf-8').read()\n"
-        "n = t.count('END IONS') or t.count('\\n//')\n"
-        "h = b'MZLB' + struct.pack('<HHIIQII', 2, 1, n, 5, 2 * n, 0, 0) + struct.pack('<I', 0)\n"
-        "open(out, 'wb').write(h + b'x' * n)\n")
-    return [sys.executable, str(s)]
-
-
 def test_only_merged_ms2_of_msnlib_and_measured_cc0_of_gnps_are_kept(tmp_path):
     src = {"msnlib": [msnlib_file(tmp_path, "pos"), msnlib_file(tmp_path, "neg")], "gnps": [gnps_file(tmp_path)]}
     prov = ex.prepare(tmp_path / "cache", src)["packages"]
@@ -67,28 +54,32 @@ def test_only_merged_ms2_of_msnlib_and_measured_cc0_of_gnps_are_kept(tmp_path):
     assert all(len(f["sha256"]) == 64 for f in prov["gnps-pos"]["sources"])
 
 
-def test_the_packages_carry_their_licence_and_are_built_with_repeats_merged(tmp_path):
+def test_msnlib_and_gnps_go_into_the_merged_packages_after_massbank_with_gnps_cut_to_30_peaks(tmp_path):
     zp = tmp_path / "mb.zip"
     with zipfile.ZipFile(zp, "w") as z:
         z.writestr("x/readme.txt", "no records")
     src = {"msnlib": [msnlib_file(tmp_path, "pos")], "gnps": [gnps_file(tmp_path)]}
     out = tmp_path / "out"
-    cat = lp.run(out, zp, stand_in(tmp_path), extra_cache=tmp_path / "cache", extra_sources=src)
+    builder, completer = stand_in(tmp_path)
+    cat = lp.run(out, zp, builder, extra_cache=tmp_path / "cache", extra_sources=src, completer=completer)
     by = {x["id"]: x for x in cat["libraries"]}
-    assert {"msnlib-pos", "gnps-pos", "gnps-neg"} <= set(by) and "msnlib-neg" not in by
-    assert by["msnlib-pos"]["licenses"] == {"CC-BY-4.0": 2} and by["msnlib-pos"]["license"] == "CC BY 4.0"
-    assert by["gnps-pos"]["version"].startswith("snapshot ")
+    # no MassBank record here: the lab standards, then MSnLib, then GNPS (only the first of a repeat stays, so the order is the order of trust)
+    assert set(by) == {"mzlab-pos", "mzlab-neg"}
+    assert list(by["mzlab-pos"]["contributors"]) == ["Lab standards", "MSnLib", "GNPS"] and list(by["mzlab-neg"]["contributors"]) == ["Lab standards", "GNPS"]
+    assert by["mzlab-pos"]["contributors"]["MSnLib"] == 2 and by["mzlab-pos"]["contributors"]["GNPS"] == 2 and by["mzlab-neg"]["contributors"]["GNPS"] == 1
+    calls = (tmp_path / "calls.txt").read_text().splitlines()
+    assert calls[0] == "unito-pos.txt msnlib-pos.mgf gnps-pos.mgf@30 | --dedup --near --slim"
+    assert calls[1] == "unito-neg.txt gnps-neg.mgf@30 | --dedup --near --slim"
     for lib in cat["libraries"]:
         lic = (out / lib["license_file"]).read_text(encoding="utf-8")
-        assert "converted and merged by mzLab" in lic and lib["name"] in lic
-    assert "creativecommons.org/licenses/by/4.0" in (out / "msnlib-pos" / "LICENSE.txt").read_text(encoding="utf-8")
-    assert "publicdomain/zero" in (out / "gnps-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+        assert "converted and merged by mzLab" in lic and lib["name"] in lic and "30 highest peaks" in lic
+    pos = (out / "mzlab-pos" / "LICENSE.txt").read_text(encoding="utf-8")
+    assert "MSnLib" in pos and "CC BY 4.0" in pos and "CC0 1.0" in pos and "GNPS" in pos
+    # the version changes when any source does
+    assert by["mzlab-pos"]["version"].startswith(lp.VERSION + "+")
     site = {f["id"]: f for f in cat["sources"] if f["mode"] == "site"}
-    assert site["gnps-pos"]["size"] == by["gnps-pos"]["size"] and "msnlib-neg" not in site
-    # the extra packages go through the builder with --dedup, MassBank and the lab standards without
-    calls = dict(line.split(" ", 1) for line in (tmp_path / "calls.txt").read_text().splitlines())
-    assert calls["gnps-pos.mgf"].strip() == "--dedup" and calls["msnlib-pos.mgf"].strip() == "--dedup" and calls["unito.txt"].strip() == ""
-    assert json.loads((out / "catalogo.json").read_text(encoding="utf-8"))["libraries"][-1]["id"] == "gnps-neg"
+    assert site["mzlab-pos"]["size"] == by["mzlab-pos"]["size"]
+    assert json.loads((out / "catalogo.json").read_text(encoding="utf-8"))["libraries"][-1]["id"] == "mzlab-neg"
 
 
 def test_the_cache_is_reused_and_a_new_pin_rebuilds_it(tmp_path, monkeypatch):
@@ -123,3 +114,73 @@ def test_the_log_counts_how_many_records_give_a_key_an_inchi_or_a_smiles(tmp_pat
     assert (f["kept"], f["with_key"], f["with_inchi"], f["with_smiles"]) == (3, 1, 1, 1)
     assert f["fields"]["INCHI"] == 3
     assert "with an InChIKey 1, an InChI 1, a SMILES 1" in capsys.readouterr().out
+
+
+def test_a_single_byte_character_in_a_name_is_kept_not_replaced(tmp_path):
+    """Old GNPS exports write «²» as the byte 0xB2: it is read as Windows-1252, never turned into U+FFFD."""
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_bytes(mgf(NAME="ring[7.6.1.0²]", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1").encode("latin-1"))
+    outs = {"pos": open(tmp_path / "p.mgf", "w", encoding="utf-8"), "neg": open(tmp_path / "n.mgf", "w", encoding="utf-8")}
+    ex.filter_file(p, outs, lambda f, rec: True, "CC0-1.0", None, {})
+    for o in outs.values():
+        o.close()
+    assert "NAME=ring[7.6.1.0²]" in (tmp_path / "p.mgf").read_text(encoding="utf-8")
+
+
+def test_a_cr_only_file_is_split_into_lines(tmp_path):
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_bytes(mgf(NAME="Mac", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1").replace("\n", "\r").encode("utf-8"))
+    outs = {"pos": open(tmp_path / "p.mgf", "w", encoding="utf-8"), "neg": open(tmp_path / "n.mgf", "w", encoding="utf-8")}
+    n = ex.filter_file(p, outs, lambda f, rec: True, "CC0-1.0", None, {})
+    for o in outs.values():
+        o.close()
+    assert n == 1
+
+
+def terms_sources(tmp_path, extra_lines, kind):
+    """One approved record and one carrying `extra_lines` (raw lines) for the source `kind`."""
+    ok = "NAME=Ok\nPEPMASS=180.1019\nMSLEVEL=2\n" + ("SPECTYPE=ALL_ENERGIES\n" if kind == "msnlib" else "IONMODE=Positive\nLIBRARYQUALITY=1\n")
+    name = "20250101_x_pos_ms2.mgf" if kind == "msnlib" else "GNPS-LIBRARY.mgf"
+    p = tmp_path / name
+    rec = lambda head: f"BEGIN IONS\n{head}{PEAKS}END IONS\n\n"
+    p.write_text(rec(ok) + rec(ok.replace("Ok", "Bad") + extra_lines), encoding="utf-8")
+    return {kind: [p]}
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("kind,good", [("msnlib", "CC BY 4.0"), ("gnps", "cc0-1.0")])
+@pytest.mark.parametrize("key", ["LICENSE", "LICENCE", "licence ", "License"])
+@pytest.mark.parametrize("bad", ["CC-BY-NC-4.0", "", "N/A", "all rights reserved", "CC-BY-SA-4.0", "CC-BY-4.0 非営利", "CC-BY-4.0?", "CC0 1.0 NC"])
+def test_a_record_with_other_or_unknown_terms_is_refused_in_either_spelling(tmp_path, kind, good, key, bad):
+    base = ex.prepare(tmp_path / "ok", terms_sources(tmp_path, f"{key}={good}\n", kind))
+    assert sum(v["records"] for v in base["packages"].values()) == 2          # approved terms (any spelling of the name) stay
+    prov = ex.prepare(tmp_path / "c", terms_sources(tmp_path, f"{key}={bad}\n", kind))["packages"]
+    assert sum(v["records"] for v in prov.values()) == 1
+    assert max(v["refused_terms"] for v in prov.values()) == 1 and max(v["skipped"] for v in prov.values()) == 0
+    assert bad not in (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8") or bad == ""
+
+
+@pytest.mark.parametrize("kind", ["msnlib", "gnps"])
+def test_conflicting_terms_in_one_record_fail_closed_and_missing_terms_take_the_package_default(tmp_path, kind):
+    mixed = "LICENSE=CC0\nLICENCE=CC-BY-NC-4.0\n" if kind == "gnps" else "LICENSE=CC-BY-4.0\nLICENCE=CC-BY-NC-4.0\n"
+    prov = ex.prepare(tmp_path / "c", terms_sources(tmp_path, mixed, kind))["packages"]
+    assert sum(v["records"] for v in prov.values()) == 1 and max(v["refused_terms"] for v in prov.values()) == 1
+    text = (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8")
+    assert text.count("LICENSE=") == 1 and "NC" not in text                  # the kept record got the default line
+
+
+def test_the_licence_rule_is_part_of_the_cache_pin(monkeypatch):
+    before = ex.pin()
+    monkeypatch.setattr(ex, "LICENCE_RULE", "other")
+    assert ex.pin() != before
+
+
+@pytest.mark.parametrize("kind,good", [("msnlib", "CC-BY-4.0"), ("gnps", "CC0")])
+def test_an_accepted_value_under_a_key_the_rust_reader_misses_gets_the_default_line_and_an_alias_is_checked(tmp_path, kind, good):
+    p = ex.prepare(tmp_path / "c", terms_sources(tmp_path, f"LICENSE\t={good}\n", kind))["packages"]
+    text = (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8")
+    assert sum(v["records"] for v in p.values()) == 2 and text.count("LICENSE=") == 2        # both records, each with a plain line
+    hid = ex.prepare(tmp_path / "d", terms_sources(tmp_path, "LICEN-CE=CC-BY-NC-4.0\n", kind))["packages"]
+    assert sum(v["records"] for v in hid.values()) == 1 and max(v["refused_terms"] for v in hid.values()) == 1

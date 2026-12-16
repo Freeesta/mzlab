@@ -52,7 +52,7 @@ try:
             pg.keyboard.press(f"{mod}+Shift+z"); wait_for_js(pg, f"E.panels.length === {n0 - 1}")
         step("panel: the X asks nothing, Ctrl+Z reopens it in place with its zoom", panel_close)
         def marks():
-            add_map(pg); ready(pg)
+            pg.click("#np-map"); ready(pg)
             pg.evaluate(M + ".el.scrollIntoView({block:'start'})")
             pg.evaluate(f"MAPPA.addPointAt({M}, 9.0, 305.07, 0.2)"); pg.evaluate(f"MAPPA.addPointAt({M}, 14.3, 364.4, 0.2)")
             wait_for_js(pg, f"({M}._mz.rows || []).length === 2 && !!document.querySelector('.pnl.map .mztab')")

@@ -32,7 +32,7 @@ try:
         pg.set_input_files("#pick", [str(f) for f in files])
         pg.click("#opbtn"); ready(pg)
         pg.evaluate("(()=>{window.__maps=[];const f0=window.fetch;window.fetch=(u,...a)=>{if(/api\\/map\\?/.test(String(u)))__maps.push(String(u));return f0(u,...a)}})()")
-        add_map(pg); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
+        pg.click("#np-map"); ready(pg); wait_for_js(pg, "!!E.panels.find(q=>q.type==='map')")
         def one_map():                                           # 27 open files made the first drawing ask 27 whole maps (about 1 MB each) for their extents alone
             wait_for_js(pg, f"!!{M}._a"); asked = pg.evaluate("__maps")
             whole = [u for u in asked if not any(w in u for w in ("extent=1", "kind=pda", "warm=1"))]; ext = [u for u in asked if "extent=1" in u]

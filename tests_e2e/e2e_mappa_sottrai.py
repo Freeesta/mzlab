@@ -15,7 +15,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/"); pg.wait_for_timeout(800)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-15min.mzML"), str(EX / "FullScan-30min.mzML")]); pg.wait_for_timeout(800)
         pg.click("#opbtn"); ready(pg)
-        add_map(pg); ready(pg); pg.wait_for_timeout(800)
+        pg.click("#np-map"); ready(pg); pg.wait_for_timeout(800)
         SHOWN = "(()=>{const s=E.panels.find(q=>q.type==='map').el.querySelector('select[data-o=k]'); return s.options[s.selectedIndex].textContent})()"
         first = pg.evaluate(SHOWN)
         o0 = pg.evaluate(OPTS); assert len(o0) == 2 and first not in o0, (first, o0)
