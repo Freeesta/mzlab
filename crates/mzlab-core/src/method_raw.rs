@@ -331,6 +331,7 @@ pub fn from_raw<R: Read + Seek>(
 ) -> String {
     let s = &raw.seq_row;
     let path = crate::method_origin::join_path(&s.path, &s.file_name);
+    let path = Some(path).filter(|p| !p.is_empty());
     let (trailer, voci) = trailer_pass(raw, source);
     let ident = Ident {
         computer: raw.raw_file_info.computer_name.clone(),

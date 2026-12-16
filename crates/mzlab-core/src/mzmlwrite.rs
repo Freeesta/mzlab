@@ -28,7 +28,7 @@ pub struct Options {
     pub dad: bool,
     /// The PDA/UV detector delay moved onto the MS clock (`dad_delay.rs`); off: the file is the same as without it.
     pub dad_delay: crate::dad_delay::DadDelay,
-    /// The privacy rule of a converted file: the run keeps no folder, computer or user name (`method_origin::scrub`, `IDENTITY_PARAMS`). Off here: the readers
+    /// The privacy rule of a converted file: the run keeps no folder, computer or user name (`method_origin::scrub`, `is_identity_param`). Off here: the readers
     /// that open a file for the app's own use keep them; `compression_options` (the download, `file convert`) turns it on, `--keep-origin` turns it off.
     pub scrub_origin: bool,
 }
@@ -278,7 +278,7 @@ fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
     s += &step_methods(h);
     s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", xml_id(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
     let run_at = s.rfind("<run ").unwrap_or(s.len());
-    for (k, v) in h.run_params.iter().filter(|(k, _)| !(scrub && crate::method_origin::IDENTITY_PARAMS.contains(&k.as_str()))) {
+    for (k, v) in h.run_params.iter().filter(|(k, _)| !(scrub && crate::method_origin::is_identity_param(k))) {
         let open = format!("<userParam name=\"{}\" value=\"", esc(k));
         // the readers of the document read DOC_MAX bytes after `<run`: a longer one is cut to that room, never lost whole (`method_fit`)
         let v = if k == crate::method::USERPARAM {

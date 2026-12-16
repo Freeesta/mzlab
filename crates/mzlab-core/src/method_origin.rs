@@ -3,14 +3,11 @@
 
 use crate::json::{parse, write_value, Out, Value};
 
-/// `userParam`s of the mzML run that hold a folder, a file path, a computer or a person (the Thermo converter writes them as `opentfraw.*`).
-pub const IDENTITY_PARAMS: &[&str] = &[
-    "opentfraw.original_file_path",
-    "opentfraw.original_file_name",
-    "opentfraw.instrument_method_file",
-    "opentfraw.processing_method_file",
-    "opentfraw.computer_name",
-];
+/// A `userParam` of the mzML run that holds a folder, a file path, a method file or a computer (the Thermo converter writes them as `opentfraw.original_file_path`, `.original_file_name`, `.instrument_method_file`, `.processing_method_file`, `.computer_name`).
+pub fn is_identity_param(k: &str) -> bool {
+    k.starts_with("opentfraw.")
+        && (k.ends_with("_file") || k.ends_with("_path") || k.ends_with("_name"))
+}
 
 /// The part of a path after the last `\` or `/`.
 pub fn base_name(p: &str) -> &str {
@@ -23,110 +20,48 @@ pub fn is_win_path(v: &str) -> bool {
     (b.len() > 3 && b[0].is_ascii_alphabetic() && &b[1..3] == b":\\") || v.starts_with("\\\\")
 }
 
-/// The folder of a Thermo sequence row joined to its file name (`D:\Lab` + `a.raw`); the name alone when the folder is empty.
-pub fn join_path(dir: &str, name: &str) -> Option<String> {
-    let (dir, name) = (dir.trim(), name.trim());
-    if name.is_empty() && dir.is_empty() {
-        return None;
+/// The folder of a Thermo sequence row and its file name as one path (`D:\Lab` + `a.raw`); the file name alone when the folder is empty or the name has a folder.
+pub fn join_path(dir: &str, name: &str) -> String {
+    if dir.is_empty() || name.contains('\\') {
+        return name.to_string();
     }
-    if dir.is_empty() || base_name(name) != name {
-        return Some(if name.is_empty() { dir } else { name }.to_string());
-    }
-    let sep = if dir.contains('/') && !dir.contains('\\') {
-        '/'
-    } else {
-        '\\'
-    };
-    Some(format!("{}{sep}{name}", dir.trim_end_matches(['\\', '/'])))
+    [dir.trim_end_matches('\\'), "\\", name].concat()
 }
 
-/// The first drive path in `text` that ends with `ext` (`.wiff`, case ignored): the path a UTF-16 string of a file holds.
+/// The drive path that ends at the first `ext` (`.wiff`, case ignored) of `text`: the path a UTF-16 string of a file holds.
 pub fn path_ending(text: &str, ext: &str) -> Option<String> {
-    let low = text.to_ascii_lowercase();
-    let end = low.find(&ext.to_ascii_lowercase())? + ext.len();
+    let end = text.to_ascii_lowercase().find(ext)? + ext.len();
     let head = &text[..end];
-    (0..head.len())
-        .filter(|&i| head.is_char_boundary(i))
-        .map(|i| &head[i..])
-        .find(|s| is_win_path(s) && !s[..s.len() - ext.len()].contains(['\0', '\n', '\r', '"']))
-        .map(String::from)
+    let at = head.rfind(":\\")?.checked_sub(1)?;
+    (is_win_path(&head[at..]) && !head[at..].contains(['\0', '\n', '\r', '"']))
+        .then(|| head[at..].to_string())
 }
 
-/// `text` with every drive path or share cut to its file name (`D:\Lab\a.raw` gives `a.raw`).
-pub fn redact_paths(text: &str) -> String {
-    let stop =
-        |c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>' | '|' | ',' | ';' | ')');
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while !rest.is_empty() {
-        let at = rest
-            .char_indices()
-            .find(|&(i, c)| {
-                (c.is_ascii_alphabetic() || c == '\\')
-                    && is_win_path(&rest[i..])
-                    && !rest[..i].ends_with(|p: char| p.is_alphanumeric())
-            })
-            .map(|(i, _)| i);
-        let Some(i) = at else { break };
-        out += &rest[..i];
-        let tail = &rest[i..];
-        let end = tail.find(stop).unwrap_or(tail.len());
-        out += base_name(tail[..end].trim_end_matches(['\\', '/']));
-        rest = &tail[end..];
-    }
-    out + rest
-}
-
-fn redact_all(v: &mut Value) {
-    match v {
-        Value::Str(s) => *s = redact_paths(s),
-        Value::Arr(a) => a.iter_mut().for_each(redact_all),
-        Value::Obj(m) => m.iter_mut().for_each(|(_, x)| redact_all(x)),
-        _ => {}
-    }
-}
-
-fn drop_keys(v: &mut Value, keys: &[&str]) {
-    if let Value::Obj(m) = v {
-        m.retain(|(k, _)| !keys.contains(&k.as_str()));
-    }
-}
-
-fn base_of(v: &mut Value, key: &str) {
-    if let Value::Obj(m) = v
-        && let Some((_, x)) = m.iter_mut().find(|(k, _)| k == key)
-        && let Value::Str(s) = x
-        && base_name(s) != s
-    {
-        *s = base_name(s).to_string();
-    }
-}
-
-/// `method/1` with the privacy rule applied: `origin.source_path` and `sample.method_file` cut to the file name, the operator and computer
-/// out, the `fields` flagged `identity` and the ones whose value is a drive path out. A text that is not a document comes back as it was.
+/// `method/1` with the privacy rule applied: `origin.source_path` cut to the file name, `operator` and `sample.method_file` out, the
+/// `fields` flagged `identity` or valued with a drive path out. The free texts of `raw` are kept as they are. A text that is not a document
+/// comes back as it was.
 pub fn scrub(doc: &str) -> String {
     let Ok(mut v) = parse(doc.as_bytes()) else {
         return doc.to_string();
     };
     if let Value::Obj(root) = &mut v {
+        root.retain(|(k, _)| k != "operator");
         for (k, x) in root.iter_mut() {
-            match k.as_str() {
-                "origin" => base_of(x, "source_path"),
-                "sample" => base_of(x, "method_file"),
-                "fields" => {
-                    if let Value::Arr(a) = x {
-                        a.retain(|f| {
-                            f.get("identity").and_then(Value::bool) != Some(true)
-                                && !f.get("value").and_then(Value::str).is_some_and(is_win_path)
-                        });
+            match (k.as_str(), x) {
+                ("origin", Value::Obj(m)) => {
+                    if let Some((_, Value::Str(s))) = m.iter_mut().find(|(k, _)| k == "source_path")
+                    {
+                        *s = base_name(s).to_string();
                     }
                 }
-                "raw" => redact_all(x),
-                "operator" => drop_keys(x, &["user", "computer"]),
+                ("sample", Value::Obj(m)) => m.retain(|(k, _)| k != "method_file"),
+                ("fields", Value::Arr(a)) => a.retain(|f| {
+                    f.get("identity").and_then(Value::bool) != Some(true)
+                        && !f.get("value").and_then(Value::str).is_some_and(is_win_path)
+                }),
                 _ => {}
             }
         }
-        root.retain(|(k, x)| !(k == "operator" && x.entries().is_empty()));
     }
     let mut o = Out::default();
     write_value(&mut o, &v);

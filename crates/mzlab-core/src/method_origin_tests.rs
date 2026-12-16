@@ -3,16 +3,13 @@ use super::*;
 #[test]
 fn a_path_is_joined_and_cut_to_its_name() {
     assert_eq!(
-        join_path("D:\\Lab\\Study_A", "sample_01.raw").unwrap(),
+        join_path("D:\\Lab\\Study_A", "sample_01.raw"),
         "D:\\Lab\\Study_A\\sample_01.raw"
     );
-    assert_eq!(join_path("D:\\Lab\\", "a.raw").unwrap(), "D:\\Lab\\a.raw");
-    assert_eq!(join_path("", "a.raw").unwrap(), "a.raw");
-    assert_eq!(
-        join_path("D:\\Lab", "E:\\Other\\a.raw").unwrap(),
-        "E:\\Other\\a.raw"
-    );
-    assert!(join_path("", " ").is_none());
+    assert_eq!(join_path("D:\\Lab\\", "a.raw"), "D:\\Lab\\a.raw");
+    assert_eq!(join_path("", "a.raw"), "a.raw");
+    assert_eq!(join_path("D:\\Lab", "E:\\Other\\a.raw"), "E:\\Other\\a.raw");
+    assert_eq!(join_path("", ""), "");
     assert_eq!(base_name("D:\\Lab\\a.raw"), "a.raw");
     assert_eq!(base_name("/data/x.d/"), "");
 }
@@ -29,17 +26,8 @@ fn the_path_of_a_wiff_is_found_in_a_text() {
 }
 
 #[test]
-fn paths_in_a_text_are_cut_to_the_file_name() {
-    assert_eq!(
-        redact_paths("run at D:\\Lab\\Study\\a.d, then \\\\PC-EXAMPLE\\share\\b.raw."),
-        "run at a.d, then b.raw."
-    );
-    assert_eq!(redact_paths("no path, ratio 3:1"), "no path, ratio 3:1");
-}
-
-#[test]
 fn the_scrub_keeps_the_name_and_drops_the_identity() {
-    let doc = r#"{"schema":"method/1","origin":{"format":"thermo-raw","source_path":"D:\\Lab\\Study_A\\s1.raw","acquired":"2026-01-02T03:04:05"},"sample":{"method_file":"C:\\Methods\\m.meth","id":"s1"},"operator":{"user":"someone","computer":"PC-EXAMPLE"},"fields":[{"key":"Path","value":"D:\\Lab","identity":true},{"key":"Other","value":"E:\\x\\y"},{"key":"Keep","value":"1"}],"raw":[{"text":"in D:\\Lab\\a.d now"}]}"#;
+    let doc = r#"{"schema":"method/1","origin":{"format":"thermo-raw","source_path":"D:\\Lab\\Study_A\\s1.raw","acquired":"2026-01-02T03:04:05"},"sample":{"method_file":"C:\\Methods\\m.meth","id":"s1"},"operator":{"user":"someone","computer":"PC-EXAMPLE"},"fields":[{"key":"Path","value":"D:\\Lab","identity":true},{"key":"Other","value":"E:\\x\\y"},{"key":"Keep","value":"1"}],"raw":[{"text":"free text"}]}"#;
     let out = scrub(doc);
     for gone in [
         "Study_A",
@@ -48,15 +36,14 @@ fn the_scrub_keeps_the_name_and_drops_the_identity() {
         "C:\\\\Methods",
         "D:\\\\Lab",
         "E:\\\\x",
+        "method_file",
     ] {
         assert!(!out.contains(gone), "{gone} in {out}");
     }
     for kept in [
         "\"source_path\":\"s1.raw\"",
-        "\"method_file\":\"m.meth\"",
         "\"acquired\":\"2026-01-02T03:04:05\"",
         "\"Keep\"",
-        "in a.d now",
     ] {
         assert!(out.contains(kept), "{kept} not in {out}");
     }
