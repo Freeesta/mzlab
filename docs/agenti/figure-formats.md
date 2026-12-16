@@ -26,3 +26,22 @@ Two Linux runs with Chromium 156 gave Python peak RSS of 47044 and 47136 KiB inc
 The tools are local comparisons only. ReportLab 4.4.9 uses a BSD license, Pillow 13.0.0 uses MIT-CMU, Playwright 1.62.0 uses Apache-2.0. Python uses zlib (zlib license) for Deflate. Poppler tools (GPL) run as separate commands. Chromium has its own third-party notices. The fixture reads system DejaVu Sans under the Bitstream Vera terms with public-domain DejaVu changes. No fonts or generated documents are redistributed. Review the exact font license, embedding rights and notices before shipping any font.
 
 A release needs a common Rust implementation for CLI, desktop and lazy web WASM, matching JSON errors and byte fixtures, a startup budget check and peak memory measurements on target devices. The probe does not demonstrate those properties. Keep identifiers opt-in and verify cancellation, repeated saves, dark backgrounds, dense labels and lossless replay of the captured scene before exposing a format.
+
+## Embedded fonts and searchable PDF labels (#4900)
+
+Keep PDF opt-in. Neither bundled family covers the complete test alphabet. Both lack the subscript and superscript signs `₊₋⁺⁻`. Atkinson also lacks subscript digits, superscript 0 and 4 through 9, the arrow, several Greek letters and U+00B5 (micro sign). It covers U+03BC (Greek small mu). Preserve the original code points. Never silently remove a charge, substitute a similar glyph or change an identifier.
+
+Run `python3 tools/figure_pdf_font_probe.py` with optional fontTools 4.61.1 (MIT), Brotli decoding, PyMuPDF 1.26.6 (AGPL or commercial) and Poppler's pdftotext (GPL). The measurement used Node's local Brotli decoder via a test adapter. Installing fontTools with its woff extra supplies a Python decoder. These are offline developer tools only. No fonts, PDFs or new dependencies enter the shipped application.
+
+The probe reads the shipped WOFF2 character maps, decodes each font to SFNT, subsets the supported fixture, embeds it in a one-line PDF and requires a ToUnicode reference. Poppler must recover the exact string, including punctuation. All four recovered `m/z 123.4567 · MS² – MS³ −1 ±2 ×3 Δ μ é`. Both OpenDyslexic faces additionally recovered `H₂O → CO₂ αβγ λ µ`. The sizes below are bytes for those different fixtures. Compressed PDF size includes the document wrapper and font, without plot geometry.
+
+| Face | WOFF2 | SFNT | Subset | PDF |
+| --- | ---: | ---: | ---: | ---: |
+| Atkinson Hyperlegible Next Regular | 24896 | 64656 | 10004 | 7674 |
+| Atkinson Hyperlegible Next Bold | 25928 | 66400 | 10140 | 7737 |
+| OpenDyslexic Regular | 103336 | 176260 | 6176 | 6920 |
+| OpenDyslexic Bold | 108068 | 184860 | 6180 | 6957 |
+
+Both families declare SIL OFL 1.1 in their metadata and the accompanying `mzlab/web/fonts/OFL-*.txt` files. The OS/2 fsType values are 0 (installable) and 8 (editable), respectively. Neither sets the no-subsetting flag. OFL permits embedding. Retain copyright and licence notices with redistributed fonts, respect the OpenDyslexic Reserved Font Name for modified fonts and review the exact subset naming and distribution before release.
+
+The production Rust encoder still uses base Helvetica. This experiment verifies extraction on supported strings only. A release requires a reviewed fallback or complete font, deterministic subsetting and Unicode mapping in Rust, measured memory, label bounds and matching desktop, CLI and WASM output.
