@@ -68,6 +68,7 @@
   },
   "LIB-MGF-INCHIKEY-FOLLOWUP": {
     "branch": "claude/lib-mgf-inchikey-followup",
+    "checkout": "84a3da6e9ef240fbb800e6a62f296395",
     "created": 1797392977,
     "expires": 1797421777,
     "lease": 28800,
