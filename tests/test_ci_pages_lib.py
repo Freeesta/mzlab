@@ -26,6 +26,9 @@ def save(root, libraries):
     (root / "catalogo.json").write_text(json.dumps(catalog), encoding="utf-8")
 
 
+OPTIONAL = ("mzlab-ei",)                 # the GC-EI package holds MassBank records only
+
+
 def build(tmp_path, ids):
     libs = []
     for key in ids:
@@ -38,7 +41,7 @@ def build(tmp_path, ids):
             name = f"{key}/{i:03}.bin"
             (tmp_path / name).write_bytes(data)
             pieces.append({"file": name, **metadata(data)})
-        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
+        libs.append({"id": key, "license_file": license_file, "pieces": pieces, "index": "rebuild", "full": {"size": 10, "sha256": "0" * 64}, "contributors": dict.fromkeys(("MassBank Europe",) if key in OPTIONAL else ci.REQUIRED_SOURCES, 3), **metadata(b"".join(chunks))})
     save(tmp_path, libs)
     return libs
 

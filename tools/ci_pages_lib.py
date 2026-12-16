@@ -45,7 +45,8 @@ def valid(root: Path) -> bool:
                 return False
             # a bundle built while a source was missing (a failed download) is published but never reused
             contributors = lib.get("contributors")
-            if not isinstance(contributors, dict) or any(not contributors.get(src) for src in REQUIRED_SOURCES):
+            required = ("MassBank Europe",) if name in OPTIONAL_IDS else REQUIRED_SOURCES      # GC-EI has no MSnLib or GNPS input
+            if not isinstance(contributors, dict) or any(not contributors.get(src) for src in required):
                 return False
             files.add(license_file)
             digest = hashlib.sha256()
