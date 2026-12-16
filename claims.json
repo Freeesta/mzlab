@@ -242,6 +242,17 @@
     ],
     "seen": 1797413171
   },
+  "REVIEW-4732-TABLEDIFF": {
+    "branch": "claude/review-4732-tablediff",
+    "created": 1797413856,
+    "expires": 1797428256,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/tablediff/text.rs"
+    ],
+    "seen": 1797413856
+  },
   "THERMO-PRECURSOR-INTENSITY": {
     "branch": "claude/precursor-intensity",
     "checkout": "ac05807e5f2c4da49e626a71c4801327",
