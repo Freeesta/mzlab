@@ -155,6 +155,6 @@ fn messages_name_the_file_and_the_cache_flag() {
 fn a_layout_not_read_yet_points_to_the_file_offer_form() {
     let h = super::default_hint("err.file.rawVersion");
     assert!(h.contains("template=file-offer.yml"), "{h}");
-    assert!(h.contains("never attach"), "{h}");
+    assert!(h.contains("under CC0"), "{h}");
     assert!(!super::default_hint("err.cli.file").contains("file-offer"));
 }
