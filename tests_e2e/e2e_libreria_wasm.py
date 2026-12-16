@@ -83,7 +83,7 @@ try:
         step("import: an index in `.mzlab/` of the OPFS folder, no temporary file, one record discarded", imp)
         def search():
             r = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1])
-            assert r["names"][0] == "Match" and "Negativo" not in r["names"] and "Lontano" not in r["names"] and "Parziale" in r["names"] and "Spostato" not in r["names"], r   # Spostato shares no peak: counted in massOnly, not listed
+            assert r["names"][0] == "Match" and "Negativo" not in r["names"] and "Lontano" not in r["names"] and "Parziale" in r["names"] and "Spostato" not in r["names"], r   # the shifted spectrum shares no peak: counted in massOnly, not listed
             assert r["massOnly"] == 1, r
             assert r["ent"][0] > 0.999 and r["cos"][0] > 0.999 and r["shared"][0] == 6, r
             assert r["ent"] == sorted(r["ent"], reverse=True) and r["q"] == 6, r
@@ -135,7 +135,7 @@ try:
             l = pg.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.name, x.store, x.n]))")
             assert l == [["vecchia", "mzlib", 3]], l
             f = pg.evaluate(FILES); assert any(x.endswith(".mzlib") for x in f) and not any(x.endswith((".idx", ".peaks", ".meta.json")) for x in f), f
-            r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and r1["massOnly"] == 1, r1
+            r1 = pg.evaluate(SEARCH, [QPEAKS, 300.1, 1]); assert r1["names"][0] == "Match" and r1["ent"][0] > 0.99 and "Parziale" in r1["names"] and "Spostato" not in r1["names"] and r1["massOnly"] == 1, r1
             pg.evaluate("LIB.call('list').then(r => Promise.all(r.libs.map(x => LIB.call('remove', { id: x.id }))))")
         step("an old MZL1 archive is converted once, the old files go, the search still works", migrate)
         def migrate_fails():
