@@ -102,6 +102,7 @@
   },
   "LIB-CANDIDATES-E2E": {
     "branch": "claude/lib-candidates-e2e",
+    "checkout": "f0bdf8cb1d664c5882df67c91d378494",
     "created": 1797381648,
     "expires": 1797396048,
     "lease": 14400,
