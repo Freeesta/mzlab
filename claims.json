@@ -30,6 +30,17 @@
     ],
     "seen": 1797442642
   },
+  "FIGURE-TIFF-REVISION": {
+    "branch": "codex/figure-tiff-revision",
+    "created": 1797444188,
+    "expires": 1797472988,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-tiff-browser.md"
+    ],
+    "seen": 1797444188
+  },
   "INT-RECALC-LR": {
     "branch": "codex/int-recalc-lr",
     "checkout": "4ca65de606e24766890dfa1094afbe6b",
