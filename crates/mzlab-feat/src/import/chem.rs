@@ -24,11 +24,16 @@ pub fn formula_mass(f: &str) -> Option<f64> {
     let plain = !b.is_empty()
         && b[0].is_ascii_uppercase()
         && b.iter().all(u8::is_ascii_alphanumeric)
-        && !b.windows(2).any(|w| w[0].is_ascii_digit() && w[1].is_ascii_lowercase())
-        && !b.windows(3).any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_lowercase())
-        && !b.split(|c| c.is_ascii_uppercase()).skip(1).any(|r| {
-            r.iter().take_while(|c| c.is_ascii_digit()).count() > 18
-        });
+        && !b
+            .windows(2)
+            .any(|w| w[0].is_ascii_digit() && w[1].is_ascii_lowercase())
+        && !b
+            .windows(3)
+            .any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_lowercase())
+        && !b
+            .split(|c| c.is_ascii_uppercase())
+            .skip(1)
+            .any(|r| r.iter().take_while(|c| c.is_ascii_digit()).count() > 18);
     if !plain {
         return None;
     }
@@ -283,7 +288,11 @@ mod adduct_tests {
     /// The shifts the check wrote by hand before it read the catalogue: the catalogue must give the same ones.
     #[test]
     fn the_catalogue_gives_the_hand_written_shifts() {
-        let (h, o, c) = (mass_of("H").unwrap(), mass_of("O").unwrap(), mass_of("C").unwrap());
+        let (h, o, c) = (
+            mass_of("H").unwrap(),
+            mass_of("O").unwrap(),
+            mass_of("C").unwrap(),
+        );
         let hand = [
             ("[M+H]+", proton()),
             ("[M+Na]+", mass_of("Na").unwrap() - ELECTRON),
