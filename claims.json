@@ -80,6 +80,7 @@
   },
   "INT-BATCH-PROVENANCE": {
     "branch": "codex/int-batch-provenance",
+    "checkout": "d1efe6ac71cf462aa8dd338343b295a5",
     "created": 1797427700,
     "expires": 1797456500,
     "lease": 28800,
