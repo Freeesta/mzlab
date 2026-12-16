@@ -1,6 +1,8 @@
 //! The family `aperti`: formats with a public specification that the engine does not read (docs/agenti/readers-open.md). One module per format, each with its `ENTRY`.
 
 pub mod mzdata;
+mod mzdata_head;
+mod mzdata_pass;
 mod mzdata_scan;
 pub mod mzml_enc;
 pub mod mzml_gz;
