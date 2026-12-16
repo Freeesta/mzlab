@@ -9,7 +9,7 @@
 /** @type {Record<string, Famiglia>} */
 const LETTORI_FAM = {
   aperti: { ext: [".mzml", ".mzml.gz", ".mzxml", ".mzdata"], membri: [], errori: ["err.file.numpress", "err.file.zstd"], soloModulo: [".mzml.gz", ".mzxml", ".mzdata"] },
-  hdf5: { ext: [".mzmlb"], membri: [], errori: [], soloModulo: [".mzmlb"] },
+  hdf5: { ext: [".mzmlb", ".mz5"], membri: [], errori: [], soloModulo: [".mzmlb", ".mz5"] },
   andi: { ext: [".cdf", ".nc"], membri: [], errori: [], soloModulo: [".cdf", ".nc"] },
   thermo: { ext: [".raw", ".meth"], membri: [], errori: [], soloModulo: [".meth"] },
   // bruker before agilent: both are `.d` folders and `famigliaDi` takes the first family that matches, so the members `analysis.*` decide, never the extension

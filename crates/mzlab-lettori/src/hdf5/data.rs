@@ -6,6 +6,8 @@ use mzlab_core::error::{Error, Result};
 
 pub struct Dataset {
     pub dtype: Dtype,
+    /// The datatype message as the file stores it (`File::table` decodes compounds from it).
+    pub(crate) type_msg: Vec<u8>,
     /// Number of elements (the product of the dimensions).
     pub len: u64,
     layout: Layout,
@@ -41,6 +43,7 @@ impl File {
             .unwrap_or_default();
         Ok(Some(Dataset {
             dtype: object::datatype(ty)?,
+            type_msg: ty.to_vec(),
             len,
             layout: object::layout(lay, self.osz, self.lsz)?,
             filters,

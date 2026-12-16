@@ -86,6 +86,53 @@ def write(path, counts, chunk=None, mz_type="<f8", big=False):
     return n
 
 
+def mz5(path, counts, delta=True):
+    """A small mz5 file: the tables the reader needs with strings of variable length. h5py cannot write lists of records, so the lists of a spectrum (scans, precursors) are left out."""
+    vs = h5py.string_dtype()
+    span = np.dtype([(k, "<u4") for k in ("cvstart", "cvend", "usrstart", "usrend", "refstart", "refend")])
+    none = np.zeros((), dtype=span)
+
+    def params(cv=(0, 0)):
+        p = np.zeros((), dtype=span)
+        p["cvstart"], p["cvend"] = cv
+        return p
+
+    terms = [("", "??", 0), ("ms level", "MS", 1000511), ("centroid spectrum", "MS", 1000127), ("m/z array", "MS", 1000514),
+             ("intensity array", "MS", 1000515), ("total ion current chromatogram", "MS", 1000235), ("time array", "MS", 1000595), ("minute", "UO", 31)]
+    cvs = [("1", 1, 0), ("", 2, 0), ("", 3, 0), ("", 4, 0), ("", 5, 0), ("", 6, 7)]
+    ct = np.dtype([("name", vs), ("prefix", vs), ("accession", "<u4")])
+    pt = np.dtype([("value", vs), ("cvRefID", "<u4"), ("uRefID", "<u4")])
+    mt = np.dtype([("id", vs), ("spotID", vs), ("params", span), ("index", "<u4")])
+    bt = np.dtype([("xParams", span), ("yParams", span)])
+    lt = np.dtype([("id", vs), ("params", span), ("index", "<u4")])
+    ends = np.cumsum(counts).astype("<u8")
+    allmz = np.concatenate([mz(k, c) for k, c in enumerate(counts)])
+    stored = allmz
+    if delta:  # the first value of each spectrum is raw, the next ones are differences
+        stored = np.concatenate([np.concatenate([[mz(k, c)[0]], np.diff(mz(k, c))]) if c else np.zeros(0) for k, c in enumerate(counts)])
+    with h5py.File(path, "w") as f:
+        f.create_dataset("FileInformation", data=np.array([(0, 10, 0, int(delta), 0)], dtype=[(k, "u1") for k in ("major", "minor", "didFiltering", "deltaMZ", "translateInten")]))
+        f.create_dataset("CVReference", data=np.array(terms, dtype=ct))
+        f.create_dataset("CVParam", data=np.array(cvs, dtype=pt))
+        f.create_dataset("ControlledVocabulary", data=np.array([("MS", "PSI-MS", "4.1", "https://example.org/ms"), ("UO", "Units", "1", "https://example.org/uo")], dtype=[(k, vs) for k in ("id", "fullname", "version", "uri")]))
+        f.create_dataset("Run", data=np.array([("run1",)], dtype=[("id", vs)]))
+        meta = np.zeros(len(counts), dtype=mt)
+        data = np.zeros(len(counts), dtype=bt)
+        for k in range(len(counts)):
+            meta[k] = (f"scan={k + 1}", "", params((0, 2)), k)
+            data[k] = (params((2, 3)), params((3, 4)))
+        f.create_dataset("SpectrumMetaData", data=meta)
+        f.create_dataset("SpectrumListBinaryData", data=data)
+        f.create_dataset("SpectrumIndex", data=ends)
+        f.create_dataset("SpectrumMZ", data=stored)
+        f.create_dataset("SpectrumIntensity", data=np.concatenate([inten(k, c) for k, c in enumerate(counts)]))
+        f.create_dataset("ChromatogramList", data=np.array([("tic", params((4, 5)), 0)], dtype=lt))
+        f.create_dataset("ChromatogramListBinaryData", data=np.array([(params((5, 6)), params((3, 4)))], dtype=bt))
+        f.create_dataset("ChromatogramIndex", data=np.array([6], dtype="<u8"))
+        f.create_dataset("ChomatogramTime", data=0.5 * np.arange(1, 7))
+        f.create_dataset("ChromatogramIntensity", data=(100.0 * np.arange(1, 7)).astype("float32"))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     write(OUT / "synth.mzMLb", [5, 3, 8], chunk=4)
@@ -94,5 +141,7 @@ if __name__ == "__main__":
     write(OUT / "synth_many_chunks.mzMLb", [3000, 2, 5], chunk=8)
     with h5py.File(OUT / "not_mzmlb.h5", "w") as f:  # HDF5, but not an mzMLb file: no dataset `mzML`
         f.create_dataset("x", data=np.arange(4, dtype="int32"))
-    for p in sorted(OUT.glob("*.mzMLb")):
+    mz5(OUT / "synth.mz5", [5, 0, 8])
+    mz5(OUT / "synth_plain.mz5", [5, 3], delta=False)
+    for p in sorted(list(OUT.glob("*.mzMLb")) + list(OUT.glob("*.mz5"))):
         print(p.name, p.stat().st_size)
