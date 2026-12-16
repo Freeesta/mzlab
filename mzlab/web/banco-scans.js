@@ -41,7 +41,7 @@ const fields = [
   column("prec", I18N.t("bn.l.prec") + " m/z", 7, v => v == null ? "" : (+v).toFixed(3)),
   column("tic", "TIC", 6, v => (+v).toExponential(2)),
   column("bpmz", I18N.t("bn.l.bp") + " m/z", 9, v => (+v).toFixed(4)),
-  column("bpint", I18N.t("bn.sub.th.int"), 6, v => (+v).toExponential(2))
+  column("bpint", I18N.t("bn.l.int"), 6, v => (+v).toExponential(2))
 ];
 
 function markup(t, stand) {
