@@ -76,11 +76,6 @@ pub fn lettori_andi(data: &[u8]) {
     lettori_famiglia(&["x.cdf"], data);
 }
 
-/// The reader(s) of the family `hdf5` (mzMLb) over arbitrary bytes.
-pub fn lettori_hdf5(data: &[u8]) {
-    lettori_famiglia(&["x.mzMLb"], data);
-}
-
 /// The reader(s) of the family `thermo` over arbitrary bytes.
 pub fn lettori_thermo(data: &[u8]) {
     lettori_famiglia(&["x.raw"], data);
