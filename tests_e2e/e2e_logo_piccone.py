@@ -31,6 +31,22 @@ def run(p, reduced):
         assert pg.get_attribute(LOGO, "tabindex") == "0" and pg.get_attribute(LOGO, "role") == "button"
         assert pg.get_attribute(LOGO, "alt") and pg.get_attribute(LOGO, "title") and gold(pg)[0] is False
     step(tag + "logo in the Info box reachable by keyboard, label kept, not gold", a11y)
+    def deliberate():
+        info(pg)
+        pg.focus(LOGO)
+        try:
+            for _ in range(5): pg.keyboard.down("Space")
+        finally:
+            pg.keyboard.up("Space")
+        assert cracks(pg) == 1 and not gold(pg)[0]
+        assert pg.locator("#helppop .hp-logo #lg-fx").is_visible()
+        pg.click("#helppop .x")
+        assert not pg.is_visible("#lg-fx")
+        info(pg)
+        pg.click(LOGO)
+        assert cracks(pg) == 1 and not gold(pg)[0]
+        pg.click("#helppop .x")
+    step(tag + "held Space counts once, closing About clears the overlay and resets progress", deliberate)
     def heal():
         info(pg)
         pg.click(LOGO); pg.click(LOGO)

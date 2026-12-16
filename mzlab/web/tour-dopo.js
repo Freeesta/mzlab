@@ -1,6 +1,6 @@
 // @ts-strict
 "use strict";
-// The first-visit tour invitation of tour.js (TOURINVITO): built here, centred under the side panel (TOURDOPO), gone by itself after INVITO_MS; after «Not now» a bubble on the gear
+// The first-visit tour invitation of tour.js (TOURINVITO): built here, centred under the side panel (TOURDOPO), gone by itself after INVITO_MS; after «Not now» a bubble on Info
 // says where the tour can be taken again (gone by itself after 10 s, on a click or on Esc). Classic script.
 const TOURDOPO = (() => {
   /** Makes the invitation as wide as the side panel, with equal margins at both sides; follows the panel while it opens or is resized. @param {HTMLElement} div */
@@ -17,28 +17,32 @@ const TOURDOPO = (() => {
     const stop = FRAME.ro(side, apply);
     apply();
   }
-  /** Shows the bubble under the gear of the header (once; the invitation itself appears once per browser). */
+  /** Shows the bubble under the Info button (once; the invitation itself appears once per browser). */
   function mostra() {
-    const gear = document.getElementById("np-set");
-    if (!gear || document.getElementById("tour-later")) return;
+    const info = document.querySelector("button.hq[data-help=header]");
+    if (!info || document.getElementById("tour-later")) return;
     const b = document.createElement("div");
     b.id = "tour-later";
     b.setAttribute("role", "status");
     b.setAttribute("aria-live", "polite");
     b.textContent = I18N.t("tour.invite.later");
     document.body.appendChild(b);
-    const g = gear.getBoundingClientRect();
-    const w = b.offsetWidth;
-    const left = Math.max(8, Math.min(window.innerWidth - w - 8, g.right - w));
-    b.style.left = left + "px";
-    b.style.top = (g.bottom + 10) + "px";
-    b.style.setProperty("--tip", Math.max(8, Math.min(w - 20, left + w - (g.left + g.width / 2) - 5)) + "px");
-    FRAME.next(() => b.classList.add("on"));
+    const place = () => {
+      const g = info.getBoundingClientRect(), w = b.offsetWidth;
+      const left = Math.max(8, Math.min(window.innerWidth - w - 8, g.right - w));
+      b.style.left = left + "px";
+      b.style.top = (g.bottom + 10) + "px";
+      b.style.setProperty("--tip", Math.max(8, Math.min(w - 20, left + w - (g.left + g.width / 2) - 5)) + "px");
+    };
+    place();
+    window.addEventListener("resize", place);
     let gone = false;
+    FRAME.next(() => { if (!gone) b.classList.add("on"); });
     const off = () => {
       if (gone) return;
       gone = true;
       clearTimeout(timer);
+      window.removeEventListener("resize", place);
       document.removeEventListener("pointerdown", off, true);
       document.removeEventListener("keydown", onKey, true);
       b.classList.remove("on");
@@ -46,10 +50,10 @@ const TOURDOPO = (() => {
       setTimeout(() => b.remove(), reduced ? 0 : 320);
     };
     /** @param {KeyboardEvent} e */
-    const onKey = e => { if (e.key === "Escape") off(); };
+    const onKey = e => { if (e.key === "Escape" || (e.target === info && (e.key === "Enter" || e.key === " "))) off(); };
     const timer = setTimeout(off, 10000);
-    // the click that closed the invitation is already over: listen from the next turn
-    setTimeout(() => { document.addEventListener("pointerdown", off, true); document.addEventListener("keydown", onKey, true); }, 0);
+    document.addEventListener("pointerdown", off, true);
+    document.addEventListener("keydown", onKey, true);
   }
   return { centra, mostra };
 })();
@@ -79,11 +83,17 @@ const TOURINVITO = (() => {
       if (div.parentNode) div.remove();
       document.removeEventListener("keydown", onKey);
     };
-    // no answer counts as «Not now» (the invitation is already marked as offered): same bubble on the gear, focus left where it is
-    const run = () => { if (idle || !div.parentNode) return; since = Date.now(); idle = setTimeout(() => { close(); TOURDOPO.mostra(); }, left); };
+    // no answer counts as «Not now» (the invitation is already marked as offered): same bubble on Info, focus left where it is
+    const run = () => { if (idle || !div.parentNode) return; since = Date.now(); idle = setTimeout(() => later(false), left); };
     const pause = () => { if (!idle) return; clearTimeout(idle); idle = 0; left = Math.max(1000, left - (Date.now() - since)); };
+    const later = (focus = true) => {
+      close(); TOURDOPO.mostra();
+      if (!focus) return;
+      const info = document.querySelector("button.hq[data-help=header]");
+      if (info instanceof HTMLElement) info.focus({ preventScroll: true });
+    };
     /** @param {KeyboardEvent} e */
-    const onKey = e => { if (e.key === "Escape") { close(); TOURDOPO.mostra(); } };
+    const onKey = e => { if (e.key === "Escape") later(div.contains(document.activeElement)); };
     run(); document.addEventListener("keydown", onKey);
     try { /** @type {HTMLElement} */ (div.querySelector("#tour-inv-si")).focus({ preventScroll: true }); } catch (_) { /* focus is only a help: the invitation works without it */ }
     // whoever is reading or choosing keeps it: the countdown stops while the pointer or a focus move is inside and goes on after
@@ -95,10 +105,7 @@ const TOURINVITO = (() => {
     div.addEventListener("focusin", () => { focusIn = true; sync(); });
     div.addEventListener("focusout", e => { focusIn = div.contains(/** @type {Node|null} */ (e.relatedTarget)); sync(); });
     /** @type {HTMLElement} */ (div.querySelector("#tour-inv-si")).onclick = () => { close(); start(); };
-    /** @type {HTMLElement} */ (div.querySelector("#tour-inv-no")).onclick = () => {
-      close(); TOURDOPO.mostra();
-      try { document.getElementById("np-set")?.focus({ preventScroll: true }); } catch (_) { /* focus is only a help: the settings panel works without it */ }
-    };
+    /** @type {HTMLElement} */ (div.querySelector("#tour-inv-no")).onclick = () => later();
     return close;
   }
   return { apri };

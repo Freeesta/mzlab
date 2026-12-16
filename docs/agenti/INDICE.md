@@ -210,6 +210,7 @@ Existing rows are sorted by filename. For a new area guide add one matching row 
 | pairing samples with a table for the TP steps (`order_for_roles`, `left_out`/`proposed` notes, `pairing` key of dig and network results, `sample pair` check route and exit codes) | `docs/agenti/samples-pair.md` |
 | sample file roles, times and metadata (`samples/1`, `mzlab-core/src/samples/`: proposals from names, name patterns, CSV, free columns, data from file, indexes for the TP path, `sample import`) | `docs/agenti/samples.md` |
 | scandump, RFR oracle | `docs/agenti/scandump.md` |
+| semi-quantitative estimate from the user's standards (`quant semi`, step `quant.semi_estimate`, `semiquant/1`, `flow_semi.rs`) | `docs/agenti/semiquant.md` |
 | service worker, per-version site cache, `sw-manifest.json`, updates | `docs/agenti/service-worker.md` |
 | Shimadzu `.qgd` and `.lcd` reader (`crates/mzlab-lettori/src/shimadzu/`, `shimadzu` module) | `docs/agenti/shimadzu.md` |
 | faster site opening: the five levers (engine `.wasm` flags, cache, CSS and fonts, name mangling, joined scripts) measured over HTTP/2, verdicts and next steps (`tests_e2e/misura_h2.py`, `h2_mirror.mjs`) | `docs/agenti/site-speed-roadmap.md` |

@@ -57,6 +57,7 @@ pub mod presence_noise;
 pub mod flow_drift;
 pub mod flow_export_annot;
 pub mod flow_fbmn;
+pub mod flow_semi;
 #[cfg(feature = "untargeted")]
 pub mod flow_formula_ms1;
 #[cfg(feature = "flow_formula")]

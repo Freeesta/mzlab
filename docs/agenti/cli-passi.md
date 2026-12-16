@@ -73,6 +73,7 @@ List of the steps run by `FileRunner`, with file, inputs, output and test; rules
 - `report.methods` (`flow_methods.rs` → `methods_text`): the methods text in English from a `run-report/2` (`run`): steps, versions, parameters, mzLab version. Tests `flow_qcreport_tests.rs`, `methods/tests.rs`.
 - `export.annotations` (`flow_export_annot.rs` → `mzlab_feat::flow_export_annot`): one CSV per feature with the candidates of each method and the `annot` level side by side; unjoined rows counted on stderr. Test `flow_export_annot_tests.rs`.
 - `export.fbmn_bundle` (`flow_fbmn.rs` → `mzlab_feat::flow_fbmn`): the GNPS FBMN files: quant CSV, one MGF record per feature (`SCANS` = row ID), ion identity pairs CSV (score 0 where `ionnet/1` has none). Tests `flow_fbmn_tests.rs`, `test_flowtab_fbmn_wasm.py`.
+- `quant.semi_estimate` (`flow_semi.rs` → `mzlab_feat::flow_semi`): estimate + 90 % interval per feature from the user's standards; `semiquant.md`. Tests `flow_semi_tests.rs`, `test_flowtab_semi_wasm.py`.
 - `tp.network` (`flow_network.rs` → `network::network_text`): `rete/1` of the products of a `tp.link` table (`tp`, `table`, `samples`). Test `flow_network_tests.rs`.
 - `tp.pillars` (`flow_tablecmp.rs` → `mzlab_feat::flow_pillars`): `pillars/1`, the three pieces of evidence (MS2, RT side, kinetics) of each row of `tp`. Test `flow_pillars_tests.rs`.
 - `tp.review` (`flow_review.rs` → `interp::review`): the chemist's `decisions` (`tpdec/1`) on the rows of `tp`, checked with the level rules, as `review/1`. Test `flow_review_tests.rs`.
