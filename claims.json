@@ -36,22 +36,6 @@
     ],
     "seen": 1797428888
   },
-  "UI-PEAK-ACTIONS": {
-    "branch": "codex/ui-peak-actions",
-    "checkout": "479450dc83ab4d62a93af4de22cf79fc",
-    "created": 1797457445,
-    "expires": 1797486245,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/lang/contesto/commands.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_menu_limpio.py"
-    ],
-    "seen": 1797457445
-  },
   "WASM-ENGINE-DAD-MODULE": {
     "branch": "claude/engine-dad-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
