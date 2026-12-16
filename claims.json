@@ -194,19 +194,6 @@
     ],
     "seen": 1797393435
   },
-  "UI-PALETTE-GLYPHS": {
-    "branch": "codex/palette-glyphs",
-    "checkout": "4637a2ca8b5b44babe6544ff3876397d",
-    "created": 1797392666,
-    "expires": 1797421466,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra.js",
-      "tests/test_palette_glyphs.py"
-    ],
-    "seen": 1797392666
-  },
   "UI-PANEL-HOVER-FIX": {
     "branch": "codex/panel-hover-fix",
     "checkout": "56641f7ca8cb448986718af19baeca2f",
