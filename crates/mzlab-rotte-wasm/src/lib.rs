@@ -74,6 +74,12 @@ pub fn estimate_set(body: &str) -> Result<String, JsValue> {
     mzlab_core::estimates::route(body).map_err(|e| error_json(&e))
 }
 
+/// Check a saved panel layout (`layout/1`) and say which of its panels each data file can show, `layout_check/1` (`mzlab_core::viewlayout::route`): JSON in, JSON out.
+#[wasm_bindgen]
+pub fn layout_check(body: &str) -> Result<String, JsValue> {
+    mzlab_core::viewlayout::route(body).map_err(|e| error_json(&e))
+}
+
 /// The short command line of a plan, or the plan with the `--set` of a line applied (`mzlab_core::flow::line_route`): JSON in, text out.
 #[wasm_bindgen]
 pub fn flow_line(body: &str) -> Result<String, JsValue> {

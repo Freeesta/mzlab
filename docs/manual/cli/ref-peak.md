@@ -200,7 +200,7 @@ mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line]
 | `--split` | string | split rule |
 | `--file` | string | MS2 file name |
 | `--line` | string | baseline T0,Y0,T1,Y1 |
-| `--depth` | string | valley depth, fraction of lower |
+| `--depth` | string | valley depth, fraction |
 | `--label` | string | the name of the window (column 4, label, of the table) |
 | `--out` | path | output file |
 
@@ -224,10 +224,10 @@ mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--w
 |---|---|---|
 | `--traces` | path | traces JSON |
 | `--auto` | bool | engine peaks, as JSON |
-| `--windows` | path | JSON file of windows |
+| `--windows` | path | windows JSON |
 | `--with-table` | bool | with --auto: add table |
 | `--columns` | string | sn,fig,quality,state,auto |
-| `--max-shift` | number | max window shift, min |
+| `--max-shift` | number | max shift, min |
 | `--rt-ref` | string | RT ref: off, auto, id |
 | `--sums` | bool | after the windows of each channel a row sum with the sum of their areas |
 | `--times` | path | a JSON object {"<sample>": MINUTES or null} that replaces the time point a sample's name carries (null = none); the others keep theirs |
