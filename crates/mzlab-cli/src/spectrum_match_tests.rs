@@ -225,7 +225,11 @@ fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
 #[test]
 fn a_zero_scan_time_is_sent_as_absent() {
     let doc = |rt: &str| format!(r#"{{"mz":[60],"it":[1],"prec":200,"polarity":1,"rt":{rt}}}"#);
-    let has_rt = |rt: &str| super::match_cmd::request(&doc(rt), &[]).unwrap().contains("\"rt\"");
+    let has_rt = |rt: &str| {
+        super::match_cmd::request(&doc(rt), &[])
+            .unwrap()
+            .contains("\"rt\"")
+    };
     assert!(!has_rt("0"));
     assert!(has_rt("5.5"));
 }
