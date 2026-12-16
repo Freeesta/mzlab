@@ -183,6 +183,21 @@
     ],
     "seen": 1797426511
   },
+  "SPEC-LABEL-COMPOSITION": {
+    "branch": "claude/spec-label-composition",
+    "created": 1797426694,
+    "expires": 1797455494,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/ms2-annotations.js",
+      "mzlab/web/peak-info.js",
+      "tests_e2e/e2e_ms2_annotations.py"
+    ],
+    "seen": 1797426694
+  },
   "SPEC-LIST-TABLET": {
     "branch": "codex/spec-list-tablet",
     "checkout": "c75a49eda8bf470ebf312f2a4170e35c",
