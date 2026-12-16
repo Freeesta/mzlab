@@ -38,25 +38,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "SITE-READ-BRUKER": {
-    "branch": "claude/site-read-bruker",
-    "checkout": "2e81bb400e984b4a8395e4bf70471f46",
-    "created": 1797447548,
-    "expires": 1797461948,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/external_parity_bruker.rs",
-      "docs/agenti/bruker.md",
-      "docs/agenti/parity.md",
-      "mzlab/web/agilent-d.js",
-      "mzlab/web/lettore-esterno.js",
-      "tests_e2e/e2e_bruker_native.py",
-      "tests_e2e/fixtures/bruker_pasef/x.d/analysis.tdf",
-      "tests_e2e/fixtures/bruker_pasef/x.d/analysis.tdf_bin",
-      "tools/verifica.py"
-    ],
-    "seen": 1797447548
   }
 }
