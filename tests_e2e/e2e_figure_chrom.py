@@ -1,6 +1,8 @@
 """A zoomed TIC keeps its original pixels. Only explicit choices add identifiers."""
-# covers: mzlab/web/grafici.js, mzlab/web/pannelli.js, mzlab/web/figure-chrom.js, mzlab/web/figure-preview.js
+# covers: mzlab/web/grafici.js, mzlab/web/pannelli.js, mzlab/web/figure-chrom.js, mzlab/web/figure-preview.js, mzlab/web/figure-scene.js
 import hashlib
+import re
+import xml.etree.ElementTree as ET
 
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load
@@ -79,6 +81,75 @@ def check_export(pg, touch):
                 assert (token.encode() in data) == (action == "identified")
         dialog.wait_for(state="detached")
         assert pg.evaluate(STATE) == before, "Preview changed the plot or the linked session"
+    check_vectors(pg, touch, identifiers)
+
+
+def check_vectors(pg, touch, identifiers):
+    expected = pg.evaluate("""async () => {
+        const p = E.panels.find(q => q.type === 'chrom'), g = p.cv.getContext('2d');
+        const {captureChromatogram} = await import('/static/figure-scene.js');
+        const points = [], texts = [];
+        for (const name of ['moveTo','lineTo','fillText']) {
+            const original = g[name];
+            g[name] = function(x, y) {
+                if (name === 'fillText') texts.push(String(x));
+                else if (this.lineJoin === 'round' && this.lineCap === 'round') points.push([x,y]);
+                return original.apply(this, arguments);
+            };
+        }
+        try { await draw(p); } finally { for (const name of ['moveTo','lineTo','fillText']) delete g[name]; }
+        const scene = captureChromatogram(p), a = p._a;
+        if (!scene) throw Error('Expected a plain TIC scene');
+        const scale = g.getTransform().a;
+        const visible = points.filter(([x]) => x > M.l + 1.5 && x < a.W - M.r);
+        if (!visible.length) throw Error('No visible path');
+        const trace = scene.primitives.filter(i => i.Polyline).at(-1).Polyline.points;
+        const inner = trace.filter(([x]) => x > (M.l+1.5)*scale && x < (a.W-M.r)*scale);
+        if (inner.length !== visible.length || inner.some(([x,y],i) =>
+            x !== visible[i][0]*scale || y !== visible[i][1]*scale)) throw Error('Trace differs from canvas');
+        const saved = a.lbls;
+        try {
+            a.lbls = [{text:'private',rt:1,etpk:true}];
+            if (captureChromatogram(p)) throw Error('Unapproved label');
+        } finally { a.lbls = saved; }
+        return texts;
+    }""")
+    before = pg.evaluate(STATE)
+    for fmt in ("svg", "pdf"):
+        if fmt == "pdf":
+            pg.evaluate("history.replaceState(null, '', '?figurepdf=1')")
+        dialog = open_preview(pg, touch)
+        options = dialog.locator("[name=format]")
+        if fmt == "svg":
+            assert not options.locator('option[value=pdf]').count()
+        options.select_option(fmt)
+        with pg.expect_download() as download:
+            dialog.get_by_role("button", name="Save " + fmt.upper()).click()
+        assert download.value.suggested_filename == "figure." + fmt
+        data = download.value.path().read_bytes()
+        if fmt == "svg":
+            root = ET.fromstring(data)
+            assert not root.findall(".//{*}image")
+            labels = [t.text for t in root.findall("{*}text")]
+        else:
+            assert data.startswith(b"%PDF-1.4")
+            labels = [bytes.fromhex(t.decode()).decode("ascii") for t in re.findall(rb"<([0-9A-F]+)> Tj", data)]
+        assert sorted(labels) == sorted(expected)
+        assert all(token.encode() not in data for token in identifiers)
+        assert pg.evaluate(STATE) == before
+    pg.evaluate("""async () => {
+        const p = E.panels.find(q => q.type === 'chrom');
+        p.log = true;
+        await draw(p);
+    }""")
+    dialog = open_preview(pg, touch)
+    assert not dialog.locator("[name=format]").count()
+    pg.keyboard.press("Escape")
+    pg.evaluate("""async () => {
+        const p = E.panels.find(q => q.type === 'chrom');
+        p.log = false;
+        await draw(p);
+    }""")
 
 
 def check_exclusions(pg):
@@ -119,6 +190,8 @@ def check_exclusions(pg):
         p.kind = 'bpc';
         await draw(p);
         if (!p._a.chromFigure?.()) throw new Error('No BPC frame');
+        const {captureChromatogram} = await import('/static/figure-scene.js');
+        if (!captureChromatogram(p)) throw Error('Expected a plain BPC scene');
         const snap = snapshotPanel(p);
         try {
             for (const scale of [0, 2, 3]) {
@@ -147,7 +220,7 @@ def run_case(pw, width, touch):
         check_exclusions(pg)
         errors = [e for e in r.errs if e[0] in ("pageerror", "console.error")]
         assert not errors, errors
-        print("OK", width, "zoomed TIC, preview parity, cancellation, privacy and size limits")
+        print("OK", width, "zoomed TIC, BPC scene, PNG/SVG/PDF parity, fallback and privacy")
     finally:
         r.close()
 
