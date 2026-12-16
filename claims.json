@@ -194,6 +194,20 @@
     ],
     "seen": 1797393154
   },
+  "UI-SCAN-LIST": {
+    "branch": "codex/scan-list-ui",
+    "created": 1797395011,
+    "expires": 1797423811,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/banco-scans.js",
+      "mzlab/web/banco.js",
+      "tests_e2e/e2e_banco_file.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797395011
+  },
   "XIC-LENS-REVIEW": {
     "branch": "claude/xic-lens-review-fixes-1797373996",
     "checkout": "43e46518a8794eb5b2b90cca3380d230",
