@@ -96,6 +96,66 @@ function historyRows(/** @type {Bag} */ c) {
 }
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.exportHistory", group: "tools", order: 0, views: ["chrom", "xic", "mrm"],
   iconKey: "save", visible: (/** @type {Bag} */ c) => !!historyTarget(c), rows: historyRows });
+// A removed peak has no area label. Use the same trace and time for both actions,
+// never the strongest signal or the synthetic y position of a keyboard menu.
+function autoWindow(/** @type {Bag} */ c, /** @type {boolean} */ allow) {
+  const {p, x} = c;
+  if (!p?._a?.sr || p._cmp || p._split || !Number.isFinite(x) || !E.panels.includes(p)) return null;
+  const keyboard = c.e?.kbd || c.e?.type === "keydown";
+  if (keyboard && p.cur !== x) return null;
+  const visible = p._a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s) && (!p.intf || p.intf === "all" || s.key === p.intf));
+  if (visible.length !== 1 || hrTrace(visible[0])) return null;
+  const s = visible[0], file = E.files[s.k], hash = file?.sha256;
+  if (file?.gone || file?.excluded || file?.vis === false || typeof hash !== "string" || !/^[a-f0-9]{64}$/i.test(hash) ||
+      E.files.filter((/** @type {Bag} */ f) => typeof f?.sha256 === "string" && f.sha256.toLowerCase() === hash.toLowerCase()).length !== 1) return null;
+  const matches = (/** @type {Bag} */ w) => w?.k === s.k && w.key === s.key && w.ion === (s.ion || s.name) && x >= w.a && x <= w.b;
+  const exclusions = (p.intExclusions || []).filter((/** @type {Bag} */ e) => e?.source === hash && Array.isArray(e.windows) && e.windows.some(matches));
+  if (allow) {
+    const entry = exclusions[0];
+    return exclusions.length === 1 && savedExclusions([entry])?.length ? {entry, file} : null;
+  }
+  const peaks = p.ints.filter(matches), entry = peaks[0], h = entry?.peakHistory;
+  const label = keyboard ? null : hit(p, c.px, c.py);
+  if (label && label.int !== entry) return null;
+  if (peaks.length !== 1 || exclusions.length || entry.fol || entry.none || entry.wait || entry.batch ||
+      h?.version !== 1 || h.route !== "lr" || !h.original || h.source !== hash ||
+      p.ints.some((/** @type {Bag} */ it) => it !== entry && it.id === entry.id)) return null;
+  return {entry, file};
+}
+
+function autoWindowRows(/** @type {Bag} */ c, /** @type {boolean} */ allow) {
+  const choice = autoWindow(c, allow);
+  if (!choice) return [];
+  const {entry, file} = choice, p = c.p, before = intSnap(p);
+  const name = I18N.t(allow ? "int.allowAuto.menu" : "int.exclude.menu");
+  const tip = I18N.t(allow ? "int.allowAuto.tip" : "int.exclude.tip");
+  return [{ name, tip, run: async () => {
+    const {exclusion, originalOf} = await import("./integra-originale.js");
+    const now = autoWindow(c, allow);
+    if (!now || now.entry !== entry || now.file !== file || intSnap(p) !== before) return nearMsg(I18N.t("int.restore.stale"));
+    const list = p.intExclusions || [];
+    if (allow) {
+      pushIh(p, before);
+      p.intExclusions = list.filter((/** @type {Bag} */ e) => e !== entry);
+    } else {
+      if (!originalOf(entry, file.sha256)) return nearMsg(I18N.t("int.restore.unavailable"));
+      const item = exclusion(entry, file.sha256, {gesture:"exclude"});
+      if (!savedExclusions([item])?.length) return nearMsg(I18N.t("int.restore.stale"));
+      pushIh(p, before);
+      p.intExclusions = [...list, item];
+      p.ints = p.ints.filter((/** @type {Bag} */ it) => it !== entry);
+      if (p.isel === entry.id) p.isel = null;
+    }
+    draw(p); uiSave(); /** @type {any} */ (window).MANINT?.sync();
+    nearMsg(I18N.t(allow ? "int.allowAuto.done" : "int.exclude.done"));
+  } }];
+}
+if (typeof AZIONI !== "undefined") {
+  AZIONI.register({ id: "int.exclude", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "filter",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, false), rows: (/** @type {Bag} */ c) => autoWindowRows(c, false) });
+  AZIONI.register({ id: "int.allowAuto", group: "tools", order: 1, views: ["chrom", "xic", "mrm"], iconKey: "area",
+    visible: (/** @type {Bag} */ c) => !!autoWindow(c, true), rows: (/** @type {Bag} */ c) => autoWindowRows(c, true) });
+}
 // the baseline of the integration under the pointer or selected (key B): its dialog in integra-base.js, loaded on demand
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.baseline", group: "tools", order: 0, views: ["chrom", "xic", "mrm"], shortcut: { key: "b", where: "chart", label: "scorc.base" },
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.base.menu"),

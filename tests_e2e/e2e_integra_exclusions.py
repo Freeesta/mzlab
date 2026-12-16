@@ -1,5 +1,5 @@
 """Integration exclusions survive undo and notebook reload without becoming measured rows."""
-# covers: mzlab/web/picchi.js, mzlab/web/history.js, mzlab/web/explore.js, mzlab/web/integra-originale.js
+# covers: mzlab/web/picchi.js, mzlab/web/history.js, mzlab/web/explore.js, mzlab/web/integra-originale.js, mzlab/web/area-copia.js
 import sys
 
 from lib import HERE, ROOT, Run, free_port, open_kind, ready, sync_playwright, wait_for_js
@@ -13,17 +13,33 @@ from synthetic_data_jagged import jagged_file
 PANEL = "E.panels.find(p => p.type === 'mrm')"
 
 
+def menu_action(page, window, action):
+    # Use the displayed window after each draw, including when no area label remains.
+    rt = (window["a"] + window["b"]) / 2
+    x, y = page.evaluate("""([p, rt]) => {
+        const rect = p.cv.getBoundingClientRect();
+        return [rect.left + p._a.X(rt), rect.top + rect.height * 0.7];
+    }""", [page.evaluate_handle(PANEL), rt])
+    page.mouse.click(x, y, button="right")
+    menu = page.locator("#ctx")
+    menu.wait_for(state="visible")
+    item = menu.locator(f'[data-azione="{action}"]')
+    if not item.count() and menu.locator('[data-azione="menu.more"]').count():
+        menu.locator('[data-azione="menu.more"]').press("Enter")
+    item.press("Enter", timeout=5000)
+    menu.wait_for(state="hidden")
+
+
 def exclude_middle(page):
-    # Exercise the state operation directly. A normal delete does not create an exclusion.
-    return page.evaluate("""p => {
-        const it = [...p.ints].sort((a,b) => a.a - b.a)[1];
-        const e = INTORIGINAL.exclusion(it, E.files[it.k].sha256, {gesture:'exclude'});
-        pushIh(p);
-        p.intExclusions = [e];
-        p.ints = p.ints.filter(i => i !== it);
-        draw(p);
-        return e;
+    target = page.evaluate("""p => {
+        const {id, a, b} = [...p.ints].sort((u,v) => u.a - v.a)[1];
+        return {id, a, b};
     }""", page.evaluate_handle(PANEL))
+    menu_action(page, target, "int.exclude")
+    wait_for_js(page, f"{PANEL}.intExclusions?.length === 1 && {PANEL}.ints.length === 2")
+    exclusion = page.evaluate(f"{PANEL}.intExclusions[0]")
+    assert all(exclusion["windows"][0][key] == value for key, value in target.items())
+    return exclusion
 
 
 def check_snapshot(page):
@@ -61,7 +77,13 @@ def check_reload(page, exclusion):
     page.evaluate(f"INTTUTTI.run({PANEL})")
     assert page.evaluate(f"{PANEL}.ints.length") == 2, "Automatic integration recovered the excluded peak"
     # Positive control: the same run must find the omitted peak without the exclusion.
-    page.evaluate(f"{PANEL}.intExclusions = []")
+    ready(page)
+    menu_action(page, exclusion["windows"][0], "int.allowAuto")
+    wait_for_js(page, f"!{PANEL}.intExclusions?.length && {PANEL}.ints.length === 2")
+    page.evaluate("HISTORY.undo()")
+    assert page.evaluate(f"{PANEL}.intExclusions") == [exclusion]
+    page.evaluate("HISTORY.redo()")
+    assert page.evaluate(f"!{PANEL}.intExclusions?.length && {PANEL}.ints.length === 2")
     page.evaluate(f"INTTUTTI.run({PANEL})")
     assert page.evaluate(f"{PANEL}.ints.length") == 3
 
