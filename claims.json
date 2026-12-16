@@ -87,6 +87,24 @@
     ],
     "seen": 1797420713
   },
+  "SMOOTH-POINTS": {
+    "branch": "claude/smooth-points",
+    "created": 1797423109,
+    "expires": 1797437509,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/en/ctl.js",
+      "mzlab/web/lang/en/settings.js",
+      "mzlab/web/pbar.js",
+      "mzlab/web/provenienza.js",
+      "mzlab/web/smooth-punti.js",
+      "tests_e2e/e2e_smooth_punti.py"
+    ],
+    "seen": 1797423109
+  },
   "SPEC-LABEL-FIELDS": {
     "branch": "claude/spec-label-fields",
     "checkout": "48ace024d76246e1a96822f1e7c3bd07",
