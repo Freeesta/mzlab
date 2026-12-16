@@ -23,10 +23,10 @@ const METODO_DOC = (() => {
   const withUnit = (/** @type {any} */ p) => `${n(p.value)}${p.unit ? " " + p.unit : ""}`;
   const join = (/** @type {any[]} */ a, /** @type {string} */ sep = " · ") => a.filter(x => x != null && x !== "").join(sep);
 
-  function head(/** @type {any} */ d) {
+  function head(/** @type {any} */ d, /** @type {string} */ origin = "") {
     const o = d.origin || {}, c = d.sample || {}, s = d.instrument || {}, u = d.operator || {};
     const files = (o.file || []).map((/** @type {any} */ f) => rowOf(f.name, join([o.format, f.byte != null ? Number(f.byte) + " B" : "", f.sha1 ? "SHA-1 " + f.sha1 : ""]))).join("");
-    return files + rowOf(T("method.doc.created"), o.file_created)
+    return files + origin + rowOf(T("method.doc.created"), o.file_created)
       + rowOf(T("method.doc.name"), c.name) + rowOf("Vial", c.vial) + rowOf("ID", c.id) + rowOf(T("method.doc.inject"), c.injection_uL != null ? n(c.injection_uL) + " µL" : "") + rowOf(T("method.doc.methodFile"), c.method_file)
       + rowOf(T("method.doc.instrument"), join([s.manufacturer, s.model], " ")) + rowOf(T("method.doc.serial"), s.series) + rowOf("Hardware", s.hardware) + rowOf("Firmware", s.firmware)
       + (s.software || []).map((/** @type {any} */ x) => rowOf(x.name, x.version)).join("")
@@ -73,7 +73,8 @@ const METODO_DOC = (() => {
     try { d = ((await J("api/metodo?k=" + f.k)) || {}).method; } catch (_) { d = null; }
     if (!d) return `<section class="msec">${title}<div class="muted sm">${EH(T("method.doc.none"))}</div></section>`;
     const pmax = (d.lc || {}).pressure_max;
-    const rows = head(d) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "");
+    const org = await loadScript("m:metodo-origine.js").then(() => /** @type {any} */ (window).METODO_ORIGIN.rows(d.origin), () => "");   // lazy: acquired and original location
+    const rows = head(d, org) + ms(d) + rowOf(T("method.doc.pmax"), pmax ? withUnit(pmax) : "");
     // the parameters by segment (file_method/1): a lazy module, never a reason to lose the rest of the section
     if (seg == null) seg = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.html(f), () => "");
     return `<section class="msec">${title}${notes(d)}${seg}${METODO_INCL.html(d, f)}${rows ? `<table>${rows}</table>` : ""}${detectors(d)}${all(d, f)}</section>`;

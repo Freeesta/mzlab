@@ -21,3 +21,4 @@ mzlab/web/liste.js	contaminanti
 mzlab/web/picchi.js	picchi
 mzlab/web/settings.js	ricerca
 mzlab/web/eventi.js	api/metodo?k=
+mzlab/web/banco.js	api/metodo?k=
