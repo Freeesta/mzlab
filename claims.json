@@ -77,5 +77,18 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797445309
+  },
+  "READ-REPORT-ONE": {
+    "branch": "claude/read-report-site",
+    "created": 1797445656,
+    "expires": 1797460056,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori-wasm/src/reading/session.rs",
+      "crates/mzlab-lettori-wasm/src/reading/session_tests.rs"
+    ],
+    "seen": 1797445656
   }
 }
