@@ -60,7 +60,7 @@ def test_a_record_without_ri_is_kept_when_an_ionization_field_says_ei(tmp_path):
 def test_a_mona_zip_is_read_and_a_record_with_no_peaks_is_left_out(tmp_path):
     z = tmp_path / "mona.zip"
     with zipfile.ZipFile(z, "w") as f:
-        f.writestr("MoNA-export-GC-MS.msp", mona("a") + "Name: empty\nRetention_index: 900\nComments: \"license=CC0\"\nNum Peaks: 0\n")
+        f.writestr("MoNA-export-GC-MS.msp", mona("a") + "Name: empty\nIon_mode: P\nRetention_index: 900\nComments: \"license=CC0\"\nNum Peaks: 0\n")
         f.writestr("README.md", "# not a spectrum\n")
     prov = ei.prepare(tmp_path / "cache", None, {"mona": [z]})
     assert prov["mona-ei"]["records"] == 1 and prov["mona-ei"]["left_out"] == {"no peaks": 1}
@@ -100,3 +100,39 @@ def test_a_checksum_that_does_not_match_stops_only_that_source(tmp_path, capsys)
     def fetch(url, dest, md5=None):
         raise SystemExit(f"{dest}: MD5 differs")
     assert ei.prepare(tmp_path / "cache", fetch) == {} and capsys.readouterr().out.count("::warning::") == 2
+
+
+def test_a_record_after_another_without_a_blank_line_is_judged_on_its_own_licence(tmp_path):
+    text = msdial("first").rstrip("\n") + "\n" + msdial("second", lic="CC BY-NC 4.0") + msdial("third", lic="CC0")
+    prov, cache = run(tmp_path, "msdial", text.replace("\n\nNAME", "\nNAME"))
+    out = (cache / "msdial-ei.msp").read_text(encoding="utf-8")
+    assert prov["msdial-ei"]["records"] == 2 and "NAME: second" not in out and "NAME: third" in out
+
+
+def test_a_licence_must_be_a_clear_grant_not_a_mention(tmp_path):
+    for bad in ("Not public domain", "no CC0 here", "see public domain note", "Zero licence", "CC BY-SA excluded"):
+        assert not ei.affirmative(bad), bad
+    for good in ("CC0", "CC0 1.0 Universal", "CC BY 4.0", "CC-BY-SA-4.0", "CC BY-SA 4.0 (Kazusa)", "Public domain", "Creative Commons Attribution 4.0"):
+        assert ei.affirmative(good), good
+    text = msdial("a", lic="Not public domain") + msdial("b", lic="CC BY-SA 4.0")
+    prov, _ = run(tmp_path, "msdial", text)
+    assert prov["msdial-ei"]["records"] == 1 and prov["msdial-ei"]["left_out"] == {"licence not a clear grant": 1}
+
+
+def test_the_polarity_is_read_as_the_engine_reads_it(tmp_path):
+    def rec(name, mode="", extra=""):
+        return f"Name: {name}\n{mode}{extra}Retention_index: 900\nComments: \"license=CC0\"\nNum Peaks: 1\n50 10\n\n"
+    text = (rec("explicit", "Ion_mode: P\n") + rec("negative", "Ion-mode: N\n") + rec("adduct", extra="Precursor_type: [M]+\n")
+            + rec("negative adduct", extra="Precursor_type: [M-H]-\n") + rec("unknown"))
+    prov, cache = run(tmp_path, "mona", text)
+    assert prov["mona-ei"]["records"] == 2 and prov["mona-ei"]["left_out"] == {"negative mode": 2, "no polarity": 1}
+
+
+def test_a_hyphenated_precursor_key_is_a_precursor(tmp_path):
+    text = mona("a").replace("Name: a\n", "Name: a\nPrecursor-mz: 500\n")
+    assert run(tmp_path, "mona", text)[0]["mona-ei"]["left_out"] == {"has a precursor": 1}
+
+
+def test_the_licence_line_copies_the_text_the_record_names_with_its_version(tmp_path):
+    prov, cache = run(tmp_path, "mona", mona("a"))
+    assert "LICENSE: CC BY-SA 4.0\n" in (cache / "mona-ei.msp").read_text(encoding="utf-8")

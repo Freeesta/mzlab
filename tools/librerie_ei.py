@@ -19,12 +19,15 @@ MSDIAL_URL = "https://zenodo.org/records/10951913/files/GCMS%20DB-Public-KovatsR
 MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "1"                                            # raise when a rule below changes: the CI cache starts again
+RULES = "2"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_KEY = re.compile(r"(?:^|[ \t\"';,])licen[cs]e[ \t]*[=:][ \t]*\"?([^\"';,\n]+)", re.I)
 PRECURSOR_KEYS = ("precursormz", "precursor", "pepmass", "precursorm/z")
 RI_KEYS = ("retentionindex", "ri", "kovats", "kovatsri", "kovatsretentionindex")
 ION_KEYS = ("ionization", "ionizationtype", "ionisation")
 MODE_KEYS = ("ionmode", "polarity", "ionizationmode")
+ADDUCT_KEYS = ("precursortype", "adduct")
+NEGATION = re.compile(r"\b(not|no|non|never|without|except|unless|exclud\w*|forbidden|prohibited)\b", re.I)
+GRANT = re.compile(r"(cc ?0|cc zero|cc ?by|by( |$)|creative commons|attribution|public domain)")
 
 
 def classify(text: str | None) -> str:
@@ -55,21 +58,21 @@ def licence_text(rec: str) -> str | None:
 
 
 def split_msp(text: str):
-    """The records of an MSP file: blocks of text separated by blank lines."""
-    for part in re.split(r"\n\s*\n", text):
+    """The records of an MSP file: blocks of text separated by blank lines, and a `Name:` line always starts a record (the engine does the same)."""
+    for part in re.split(r"\n\s*\n|\n(?=[ \t]*Name[ \t]*:)", text, flags=re.I):
         if part.strip():
             yield part
 
 
 def header(rec: str) -> dict[str, str]:
-    """The `Key: value` lines before the peaks, keys in lower case without spaces or underscores (`Retention_index` -> `retentionindex`)."""
+    """The `Key: value` lines before the peaks, keys as the engine reads them: lower case without spaces, `_` or `-` (`Retention_index` -> `retentionindex`)."""
     out: dict[str, str] = {}
     for line in rec.splitlines():
         if re.match(r"\s*num[ _]?peaks\s*[:=]", line, re.I):
             break
         k, sep, v = line.partition(":")
         if sep:
-            out.setdefault(re.sub(r"[\s_]+", "", k.strip().lower()), v.strip())
+            out.setdefault(re.sub(r"[\s_\-]+", "", k.strip().lower()), v.strip())
     return out
 
 
@@ -95,29 +98,56 @@ def is_ei(h: dict[str, str]) -> bool:
     return any(number(h.get(k)) > 0 for k in RI_KEYS)
 
 
+def affirmative(text: str | None) -> bool:
+    """True when the licence text opens with a grant (CC0, CC BY, CC BY-SA, public domain) and denies nothing: «Not public domain» is not a grant."""
+    t = re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    return bool(GRANT.match(t)) and not NEGATION.search(t)
+
+
+def polarity(h: dict[str, str]) -> int:
+    """+1, -1 or 0 (unknown) as the engine reads it: the mode field, else the adduct, else the sign of the charge."""
+    for k in MODE_KEYS:
+        v = h.get(k, "").strip().lower()
+        if v[:3] in ("pos", "p") or v == "+":
+            return 1
+        if v[:3] in ("neg", "n") or v == "-":
+            return -1
+    for k in (*ADDUCT_KEYS, "charge"):
+        v = h.get(k, "").strip()
+        if v.endswith("+"):
+            return 1
+        if v.endswith("-"):
+            return -1
+    return 0
+
+
 def verdict(rec: str) -> tuple[str, str | None]:
     """(`keep`, licence class) for a record that goes into the package, else (reason it stays out, licence class or None)."""
-    lic = classify(licence_text(rec))
+    text = licence_text(rec)
+    lic = classify(text)
     if lic not in FREE:
         return ("licence " + lic.split(":")[0]), lic
+    if not affirmative(text):
+        return "licence not a clear grant", lic
     h = header(rec)
     if any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS):
         return "has a precursor", lic
-    if any(h.get(k, "").strip().lower() in ("n", "neg", "negative", "-") for k in MODE_KEYS):
-        return "negative mode", lic
+    pol = polarity(h)
+    if pol != 1:
+        return ("negative mode" if pol < 0 else "no polarity"), lic
     if not is_ei(h):
         return "not EI", lic
     return ("keep", lic) if has_peaks(rec) else ("no peaks", lic)
 
 
-def with_licence(rec: str, lic: str) -> str:
-    """The record, with a `LICENSE:` line before the peaks when it had none of its own."""
+def with_licence(rec: str, text: str) -> str:
+    """The record, with a `LICENSE:` line carrying the licence text it names when it had none of its own (MoNA: only in the comments)."""
     if re.search(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=]", rec, re.M | re.I):
         return rec
     lines = rec.splitlines()
     for i, line in enumerate(lines):
         if re.match(r"\s*num[ _]?peaks\s*[:=]", line, re.I):
-            return "\n".join(lines[:i] + [f"LICENSE: {lic}"] + lines[i:])
+            return "\n".join(lines[:i] + [f"LICENSE: {text.strip()}"] + lines[i:])
     return rec
 
 
@@ -153,7 +183,7 @@ def filter_file(src: Path, out, counts: dict) -> int:
             if why != "keep":
                 counts["left_out"][why] = counts["left_out"].get(why, 0) + 1
                 continue
-            out.write(with_licence(rec.strip("\n"), lic) + "\n\n")
+            out.write(with_licence(rec.strip("\n"), licence_text(rec) or lic) + "\n\n")
             counts["licences"][lic] = counts["licences"].get(lic, 0) + 1
             n += 1
     return n

@@ -112,9 +112,9 @@ def test_free_gc_ei_records_make_a_package_of_their_own(tmp_path, ei_zip_path):
 
 def test_ms_dial_and_mona_gc_ei_records_join_the_massbank_ones_in_one_optional_package(tmp_path, ei_zip_path):
     ms = tmp_path / "ms-dial.msp"
-    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n\nNAME: B\nRETENTIONINDEX: 950\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
+    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n\nNAME: B\nRETENTIONINDEX: 950\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
     mo = tmp_path / "mona.msp"
-    mo.write_text('Name: C\nRetention_index: 1000\nComments: "license=CC0"\nNum Peaks: 1\n50 10\n', encoding="utf-8")
+    mo.write_text('Name: C\nIon_mode: P\nRetention_index: 1000\nComments: "license=CC0"\nNum Peaks: 1\n50 10\n', encoding="utf-8")
     cat, out = go(tmp_path, ei_zip_path, extra_cache=tmp_path / "cache", extra_sources={"msnlib": [], "gnps": [], "msdial": [ms], "mona": [mo]})
     by = {x["id"]: x for x in cat["libraries"]}
     ei = by["mzlab-ei"]
@@ -127,7 +127,7 @@ def test_ms_dial_and_mona_gc_ei_records_join_the_massbank_ones_in_one_optional_p
 
 def test_a_gc_ei_package_is_built_from_ms_dial_alone_when_massbank_has_no_free_ei_record(tmp_path, zip_path):
     ms = tmp_path / "ms-dial.msp"
-    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
+    ms.write_text("NAME: A\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC BY-SA 4.0\nNum Peaks: 1\n50\t10\n", encoding="utf-8")
     cat, _ = go(tmp_path, zip_path, extra_cache=tmp_path / "cache", extra_sources={"msnlib": [], "gnps": [], "msdial": [ms]})
     ei = {x["id"]: x for x in cat["libraries"]}["mzlab-ei"]
     assert ei["contributors"] == {"MS-DIAL public GC-MS library": 1} and ei["source"] == "MS-DIAL public GC-MS library"
