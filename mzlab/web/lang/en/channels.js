@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "canali.batch.apply": "Apply ({n})",
   "canali.sg.PREC": "Prec",
   "canali.sg.NL": "NL",
   "canali.sg.NG": "NG",
@@ -62,6 +63,9 @@ I18N.add("en", {
   "canali.sim.ion": "ion {n}",
   "canali.tr.extract": "Extract transition",
   "canali.manint.title": "Manual integrations ({n})",
+  "canali.manint.batchJson": "Batch JSON",
+  "canali.manint.batchTip": "Download Batch JSON with provenance and current saved windows",
+  "canali.manint.batchUnavailable": "Cannot export batch windows. Check the target files and saved integrations.",
   "canali.manint.csv": "Download CSV",
   "canali.manint.copy": "Copy table",
   "canali.manint.note": "The areas are measured again from the files, as in the CSV.",

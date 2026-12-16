@@ -185,8 +185,7 @@ assert.equal(recalculate({...p, ints: [it]}, it, [samples.lr], source, clash).st
 """)
 
 
-def test_every_peak_keeps_signed_result_through_undo_and_notebook_reopen():
-    check(r"""
+LR_SETUP = r"""
 const {run} = await import("./integra-tutti.js");
 const hash = "b".repeat(64), file = {sha256: hash, label: "sample", file: "s.mzML", time: null};
 const trace = {k: 0, key: "m|0|tx", name: "trace", ion: "tx", x: [1,2.1,2.3,3,4], y: [3,0,4,0,1]};
@@ -212,6 +211,107 @@ const {intRec, snapBase, intSnap, panelRec, reopenPanel} = Function(
   explore.slice(explore.indexOf("function reopenPanel("), explore.indexOf("function restoreUi(")) +
   "return {intRec, snapBase, intSnap, panelRec, reopenPanel};")();
 Object.assign(globalThis, {intRec, snapBase});
+"""
+
+
+TWO_TRACES = LR_SETUP + r"""
+E.panels = [p];
+E.files.push({...file, sha256:"c".repeat(64)});
+p._a.sr.push({...trace, k:1, key:"m|1|tx"});
+const manual = {id:42, k:0, key:trace.key, ion:trace.ion, a:2.2, b:2.8, area:19};
+let notice;
+globalThis.nearMsg = text => { notice = text; };
+"""
+
+
+def test_automatic_runs_respect_exclusions_without_turning_deletes_into_exclusions():
+    check(TWO_TRACES + r"""
+const {runFiles} = await import("./integra-tutti.js");
+I18N.num = String;
+window.MANINT = {report() {}, async now() {}};
+globalThis.getMrm = async () => [{id:"tx"}];
+globalThis.fetch = async () => Response.json({tol:0.1, log:[], windows:[0,1].map(file => ({
+  file, tr:0, a:2.1, b:3, line:[2.1,1,3,3], grp:2.3, origin:"auto", sn:6
+}))});
+for (const integrate of [run, runFiles]) {
+  const count = frames.length;
+  p.ints = [];
+  p.intExclusions = reopen([exclusion(manual, hash)]);
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [1]);
+  assert.match(notice, /canali.batch.excluded/);
+  assert.equal(frames.length, count + 1);
+  p.intExclusions.push(exclusion({...manual, k:1, key:"m|1|tx"}, E.files[1].sha256));
+  p.ints = [];
+  await integrate(p);
+  assert.deepEqual(p.ints, []);
+  assert.equal(frames.length, count + 1);
+  assert.match(notice, /canali.batch.excluded/);
+  p.intExclusions = [exclusion(manual, "d".repeat(64))];
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [0,1]);
+  p.ints = [];
+  await integrate(p);
+  assert.deepEqual(p.ints.map(it => it.k), [0,1]);
+}
+""")
+
+
+def test_late_manual_window_or_exclusion_protects_the_first_staged_peak():
+    check(TWO_TRACES + r"""
+for (const action of ["manual", "exclude", "changed", "gone"]) {
+  p.ints = [];
+  p.intExclusions = [];
+  file.sha256 = hash;
+  file.gone = false;
+  const count = frames.length;
+  let calls = 0;
+  QUALITA.lrAuto = async () => {
+    if (++calls === 2) {
+      if (action === "manual") p.ints.push(manual);
+      if (action === "exclude") p.intExclusions.push(exclusion(manual, hash));
+      if (action === "changed") file.sha256 = "d".repeat(64);
+      if (action === "gone") file.gone = true;
+    }
+    return JSON.stringify(reply);
+  };
+  await run(p);
+  assert.equal(calls, 2);
+  if (action === "changed" || action === "gone") {
+    assert.deepEqual(p.ints, []);
+    assert.equal(frames.length, count);
+  } else {
+    assert.deepEqual(p.ints.filter(i => i.auto).map(i => i.k), [1]);
+    assert.equal(frames.length, count + 1);
+    assert.deepEqual(JSON.parse(frames.at(-1)).i, action === "manual" ? [manual] : []);
+    if (action === "manual") assert.equal(p.ints[0], manual);
+  }
+}
+""")
+
+
+def test_peak_tail_flag_survives_edit_reopen_and_restore():
+    check(LR_SETUP + r"""
+for (const [range, tail] of [[[2.2, 3.1], true], [[2, 2.7], true], [[2.1, 3], undefined]]) {
+  p.ints = [];
+  let message;
+  globalThis.nearMsg = text => { message = text; };
+  await run(p, range);
+  const it = p.ints[0];
+  assert.equal(it.auto.tail, tail);
+  assert.equal(message.includes("int.lrAll.tail"), !!tail);
+  p.ints[0] = commitEdit(it, {...it, a:2.2, area:14}, hash);
+  const panel = reopenPanel(reopen(panelRec(p))), edited = panel.ints[0];
+  assert.equal(originalOf(edited, hash).auto.tail, tail);
+  const {record} = restoreAuto(panel, edited, hash, clash);
+  assert.equal(record.auto.tail, tail);
+  assert.deepEqual([record.a, record.b, record.area], [2.1, 3, -7]);
+}
+""")
+
+
+def test_every_peak_keeps_signed_result_through_undo_and_notebook_reopen():
+    check(LR_SETUP + r"""
 await run(p);
 assert.equal(frames.length, 1);
 assert.deepEqual(JSON.parse(frames[0]).i, []);

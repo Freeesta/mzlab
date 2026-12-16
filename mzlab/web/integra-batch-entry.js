@@ -1,12 +1,12 @@
 // @ts-check
-import { measureBatch } from "./integra-batch-measure.js";
+import { prepareBatchPlan } from "./integra-batch-plan.js";
 import { previewLiveBatch } from "./integra-batch-live.js";
 
 const t = (/** @type {string} */ key, /** @type {Record<string,string>} */ args = {}) => I18N.t(key, args);
-// A revision is valid only for one verified, read-only preview.
+// A revision is valid only for one verified preview.
 let revision = 0;
 
-/** @typedef {{ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
+/** @typedef {{panel:any, ks:number[], files:any[], view:()=>boolean, tr:number, key:string, label:string,
  * window:{file:number,tr:number,a:number,b:number,baseline:string}, editing:(key:string)=>boolean, protectedKey:(key:string)=>boolean}} Context */
 
 /** @param {{p:any, it:any, k:number, tr:number}} rec
@@ -28,7 +28,7 @@ export async function openBatch({p, it, k, tr}, followKey, baseOf, label) {
     return E.panels.includes(p) && p.ints?.includes(it) && !it.splits?.length && followKey(it) === sig && windows() === original &&
       current.size === ks.length && files.every((f, i) => f && !f.gone && f.sha256 === hashes[i] && E.files[ks[i]] === f && current.has(ks[i]));
   };
-  if (view()) await showPreview({ks, files, view, tr, key:it.key, label,
+  if (view()) await showPreview({panel:p, ks, files, view, tr, key:it.key, label,
     window:{file:0, tr, a:Math.min(it.a,it.b), b:Math.max(it.a,it.b), ...baseOf(it)},
     editing:key => E.panels.some(panel => panel._cmp?.ref?.key === key),
     protectedKey:key => E.panels.some(panel => panel?.ints?.some(i => i.key === key && i !== it))});
@@ -45,6 +45,31 @@ function watchSignals(lists, source) {
       times.every((x,i) => x === rt[i]) && values.every((x,i) => x === y[i]);
   }));
   return () => checks.every(check => check());
+}
+
+// Notebook restore resolves digests across the entire session, including
+// hidden and offline files that were not sent to manfollow.
+function duplicateDigests() {
+  const seen = new Set(), duplicates = new Set();
+  for (const f of E.files) {
+    if (typeof f?.sha256 !== "string" || !f.sha256) continue;
+    const id = f.sha256.toLowerCase();
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return duplicates;
+}
+
+/** Show each worker-identified target, even when it differs from the source.
+ * @param {{channel:string, polarity:string, status:string, origin?:unknown}} row
+ * @param {{q1:number,q3?:number|null,intensity_unit?:string}|undefined} target
+ * @param {string|undefined} sourceUnit */
+function targetDetails(row, target, sourceUnit) {
+  const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
+    row.status === "ready" && row.origin === "shifted" ? "shift" : row.status;
+  if (!row.channel || !target) return {status, channel:"–"};
+  const masses = target.q3 == null ? String(target.q1) : `${target.q1} > ${target.q3}`;
+  return {status, channel:`${row.channel} ${row.polarity} ${masses}`};
 }
 
 /** Let manfollow select the target transition in each file. Its address is only
@@ -82,7 +107,11 @@ async function preview(ctx, signal) {
       manual:i > 0 && ctx.protectedKey(`m|${ks[i]}|${lists[i][indices[i]]?.id}`), excluded:!!sample.excluded,
     }));
   };
-  const rows = await previewLiveBatch(read, async () => replies, signal);
+  const verified = await previewLiveBatch(read, async () => replies, signal);
+  const duplicates = duplicateDigests();
+  const rows = verified.map(row => row.status === "ready" &&
+    (duplicates.has(files[0].sha256.toLowerCase()) || duplicates.has(row.fileId))
+    ? {...row, status:"ambiguous"} : row);
   const live = read();
   const baseline = ctx.window.baseline;
   const selected = rows.flatMap((row,j) => {
@@ -95,33 +124,60 @@ async function preview(ctx, signal) {
   });
   const windows = new Map(selected.map(({i,preview}) => [i,preview]));
   const values = new Map();
+  let apply;
   if (selected.length && (baseline === "edges" || baseline === "zero")) {
     // Use the raw samples of the worker-verified transition, never the
     // plotted series, source area or values embedded in the follow reply.
-    const result = await measureBatch(() => {
+    const result = await prepareBatchPlan(() => {
       const current = read();
       return {source:files[0], revision:current[0].revision, baseline, targets:selected.map(({preview,i}) => {
         const item = current[i], trace = lists[i][item.tr];
         return {...item, preview, rt:trace.rt, y:trace.y, q1:trace.q1, q3:trace.q3 ?? null};
       })};
     }, signal);
-    for (const {target,display} of result.rows) values.set(target.fileId,display);
+    for (const {target,display} of result.measured.rows) values.set(target.fileId,display);
+    const ids = lists.map((list,i) => list[indices[i]]?.id);
+    apply = () => commitBatch(ctx, result, selected.map(row => row.i), ids, [...values.keys()]);
   }
-  const latest = read();
-  if (latest.some((row,i) => row.manual !== live[i].manual)) throw new Error("Stale preview");
+  if (read().some((row,i) => row.manual !== live[i].manual)) throw new Error("Stale preview");
   const sourceUnit = lists[0][tr].intensity_unit, labels = reasons();
   const data = rows.map((row, j) => {
-    const i = j + 1, target = lists[i][indices[i]];
-    const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
-      row.status === "ready" && "origin" in row && row.origin === "shifted" ? "shift" : row.status;
+    const i = j + 1, {status, channel} = targetDetails(row, lists[i][indices[i]], sourceUnit);
     const matched = windows.get(i);
     const bounds = matched ? [matched.a.toFixed(3), matched.b.toFixed(3)] : ["–","–"];
     const display = row.status === "ready" ? values.get(row.fileId) : null;
     const cells = values.size ? [display?.area ?? "–",display?.snr ?? "–"] : [];
-    return [files[i].label || files[i].file, row.channel ? row.channel + " " + row.polarity : "–", row.unit || "–",
+    return [files[i].label || files[i].file, channel, row.unit || "–",
       ...bounds, ...cells, row.status === "ready" && !display ? t("canali.batch.bounds") : labels[status] || t("canali.batch.invalid")];
   });
-  return {data, measured:values.size > 0};
+  return {data, count:values.size, apply};
+}
+
+/** @param {Context} ctx @param {Awaited<ReturnType<typeof prepareBatchPlan>>} result
+ * @param {number[]} positions @param {string[]} ids @param {string[]} fileIds */
+function commitBatch(ctx, result, positions, ids, fileIds) {
+  const {ks, files} = ctx;
+  const plan = result.stage({approved:true, fileIds});
+  const duplicates = duplicateDigests();
+  if (duplicates.has(plan.sourceId) || plan.windows.some(w => duplicates.has(w.fileId)))
+    throw new Error("Ambiguous acquisition");
+  const p = ctx.panel;
+  // Resolve every destination before recording history. Never propagate
+  // to qualifier panels or inherit the current baseline preferences.
+  const records = plan.windows.map((w,j) => {
+    const i = positions[j], k = ks[i], f = files[i];
+    const key = `m|${k}|${ids[i]}`;
+    const series = p._a.sr.filter(s => s.k === k && s.key === key);
+    if (series.length !== 1 || f.sha256 !== w.fileId || ctx.protectedKey(key))
+      throw new Error("Stale destination");
+    const s = series[0], {a,b,...identity} = w;
+    return {id:E.seq + j, k, key, a, b, name:s.name, ion:s.ion || s.name, file:f.label || "",
+      time:f.time, panel:p.title, bm:plan.baseline, batch:{version:1, sourceId:plan.sourceId, ...identity}};
+  });
+  const next = [...p.ints, ...records];
+  pushIh(p);
+  E.seq += records.length;
+  p.ints = next;
 }
 
 const reasons = () => /** @type {Record<string,string>} */ ({
@@ -147,17 +203,32 @@ async function showPreview(ctx) {
   d.oncancel = () => abort.abort();
   d.showModal();
   try {
-    const {data:rows, measured} = await preview(ctx, abort.signal);
+    const {data:rows, count, apply} = await preview(ctx, abort.signal);
     if (!d.open || abort.signal.aborted) return;
     const table = document.createElement("table"), head = table.createTHead().insertRow(), body = table.createTBody();
     for (const label of [t("canali.manint.h.sample"),t("canali.manint.h.channel"),t("canali.batch.unit"),
       t("canali.manint.h.start"),t("canali.manint.h.end"),
-      ...(measured ? [t("canali.batch.area"), t("canali.manint.h.snr")] : []),t("canali.batch.status")]) {
+      ...(count ? [t("canali.batch.area"), t("canali.manint.h.snr")] : []),t("canali.batch.status")]) {
       const th = document.createElement("th"); th.scope = "col"; th.textContent = label; head.append(th);
     }
     for (const fields of rows) {
       const row = body.insertRow();
       for (const field of fields) row.insertCell().textContent = field;
+    }
+    if (apply && count) {
+      const confirm = document.createElement("button");
+      confirm.type = "button"; confirm.dataset.batchApply = "";
+      confirm.textContent = t("canali.batch.apply", {n:String(count)});
+      confirm.onclick = () => {
+        if (confirm.disabled || !d.open || abort.signal.aborted) return;
+        confirm.disabled = true;
+        try { apply(); } catch {
+          confirm.remove(); content.textContent = t("canali.batch.stale"); close.focus(); return;
+        }
+        d.close();
+        draw(ctx.panel); uiSave();
+      };
+      close.before(confirm);
     }
     content.className = "td-sc"; content.tabIndex = 0; content.replaceChildren(table);
   } catch {

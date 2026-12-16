@@ -121,7 +121,7 @@ mzlab-cli msn lib build MANIFEST.tsv [--dry-run]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--dry-run` | bool | check only |
-| `--dir` | path | folder of the files |
+| `--dir` | path | files folder |
 | `--out` | path | output file |
 
 Output: JSON, schema `msn-lib-op/1`.
@@ -142,7 +142,7 @@ mzlab-cli msn lib export LIB.json
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--clean` | bool | explained peaks only |
+| `--clean` | bool | explained only |
 | `--all` | bool | every MS level |
 | `--annotate` | bool | annotate the peaks |
 | `--format` | msp\|massbank | see usage line |
@@ -192,7 +192,7 @@ mzlab-cli msn rules RECORD... [--rules] [--decoy SEED]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--rules` | bool | use the rules |
-| `--decoy` | int | decoy spectra seed |
+| `--decoy` | int | decoy seed |
 | `--list` | path | list names |
 | `--smiles` | string | the structure, when the record has none (one record) |
 | `--activation` | string | cid (trap type) or hcd (beam type), for a file that does not say (MSP) |

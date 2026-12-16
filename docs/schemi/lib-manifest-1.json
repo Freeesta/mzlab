@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lib-manifest/1",
+  "title": "lib-manifest/1: the result of lib manifest",
+  "description": "The installed spectral libraries as a portable list, and its comparison with the list of another machine. Code: crates/mzlab-lib/src/manifest.rs, crates/mzlab-cli/src/lib_manifest_cmd.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "libraries"
+  ],
+  "properties": {
+    "schema": {
+      "const": "lib-manifest/1"
+    },
+    "libraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "tech",
+          "source",
+          "version",
+          "sha256",
+          "fingerprint",
+          "spectra",
+          "licenses"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tech": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "spectra": {
+            "type": "integer"
+          },
+          "licenses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "diff": {
+      "type": "object",
+      "required": [
+        "same",
+        "changed",
+        "only_here",
+        "only_there"
+      ],
+      "properties": {
+        "same": {
+          "type": "integer"
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "here",
+              "there"
+            ],
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "here": {
+                "type": "string"
+              },
+              "there": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "only_here": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "source",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "only_there": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "source",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

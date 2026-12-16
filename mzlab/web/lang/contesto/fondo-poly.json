@@ -1,0 +1,16 @@
+{
+  "corr.poly": "Entry of the \"Subtract the background\" menu: the background is a polynomial curve fitted under the peaks.",
+  "corr.poly.desc": "Subtitle of the \"polynomial\" entry.",
+  "corr.note.poly": "Note in the legend of a trace after the polynomial baseline is subtracted; follows the trace name.",
+  "fondo.poly.chip": "Start of the chip above the plot while the polynomial background is on.",
+  "fondo.poly.aria": "Screen-reader name of the group of fields in the polynomial background chip.",
+  "fondo.poly.order": "Label of the order field (degree of the polynomial) in the chip.",
+  "fondo.poly.order.title": "Tooltip of the order field.",
+  "fondo.poly.below": "Text after the percent field: share of points below the fitted curve.",
+  "fondo.poly.below.title": "Tooltip of the percent-below field.",
+  "fondo.poly.tol": "Label of the tolerance field in the chip.",
+  "fondo.poly.tol.title": "Tooltip of the tolerance field.",
+  "fondo.poly.show": "Label of the check box that shows the fitted line over the raw trace.",
+  "fondo.poly.show.title": "Tooltip of the show-fit check box.",
+  "fondo.poly.text": "Text for exports and the provenance record; {order}, {below} (percent) and {tol} are numbers."
+}

@@ -6,6 +6,9 @@ Before putting the tag `vX.Y.Z`: move the entries of «Unreleased» below into t
 
 ## [Unreleased]
 
+### Changed
+- Add Paola Calza and Debora Fabbri to the authors of the citation (Zenodo, `CITATION.cff`, README, manual, in-app citation).
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

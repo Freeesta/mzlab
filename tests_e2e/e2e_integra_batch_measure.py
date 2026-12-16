@@ -3,12 +3,12 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lib import Run, free_port, sync_playwright
+from lib import BROWSER, Run, free_port, sync_playwright
 
 CHECK = r"""async () => {
     const {measureBatch} = await import('./static/integra-batch-measure.js');
     const row = (id, y) => {
-        const fileId = id.repeat(64);
+        const fileId = id.length === 1 ? id.repeat(64) : id;
         return {sample:{sha256:fileId}, revision:1, manual:false, excluded:false, conflict:false,
             preview:{fileId, channel:'mrm', transition:'one', polarity:'positive', unit:'counts',
                 revision:1, status:'ready', a:0, b:6, origin:'shifted'},
@@ -44,10 +44,57 @@ CHECK = r"""async () => {
         let first = true;
         await reject(() => { if (!first) return {...src,...change}; first=false; return src; });
     }
+
+    async function largeSeries() {
+        const targets = Array.from({length:128}, (_,i) => {
+            const n = 1024 + (i % 3) * 256;
+            const y = Float64Array.from({length:n+1}, (_,j) => (i+1) * (1-Math.abs(2*j/n-1)));
+            return row(i.toString(16).padStart(64,'0'), y);
+        });
+        const read = () => ({...src, targets});
+        const stop = new AbortController();
+        const original = window.fetch;
+        let calls = 0, pending = 0, peak = 0;
+        window.fetch = async (path, options) => {
+            if (path !== 'api/mantraces') return original(path, options);
+            peak = Math.max(peak, ++pending);
+            try {
+                const reply = await original(path, options);
+                if (++calls === 64) stop.abort();
+                return reply;
+            } finally { pending--; }
+        };
+        try {
+            await measureBatch(read, stop.signal);
+            throw Error('Partial result after cancellation');
+        } catch (error) {
+            if (error.name !== 'AbortError') throw error;
+        } finally { window.fetch = original; }
+        if (calls !== 64 || peak !== 1 || pending) throw Error(JSON.stringify({calls,peak,pending}));
+
+        const signal = new AbortController().signal;
+        const batch = await measureBatch(read, signal);
+        if (batch.rows.length !== targets.length) throw Error('Missing measurements');
+        for (const [i,r] of batch.rows.entries()) {
+            // Triangle, six minutes wide, integrated in seconds.
+            if (r.target.fileId !== targets[i].sample.sha256 || +r.display.area !== 180*(i+1))
+                throw Error('Unexpected measurement at ' + i);
+        }
+        for (const i of [0,63,64,127]) {
+            const one = await measureBatch(() => ({...src, targets:[targets[i]]}), signal);
+            if (JSON.stringify(one.rows[0]) !== JSON.stringify(batch.rows[i])) throw Error('Single mismatch');
+        }
+        // Result retention must scale with descriptors, not sampled points.
+        const bytes = targets.reduce((n,t) => n+t.y.byteLength+t.rt.byteLength, 0);
+        const retained = new TextEncoder().encode(JSON.stringify(batch)).length;
+        if (retained >= bytes/10) throw Error('Unexpected result size: ' + retained);
+        return {bytes, retained};
+    }
     const pending = reject(() => src);
     controller.abort();
     await pending;
     if (a.manual || b.manual || a.y[3] !== 100 || b.y[2] !== 200) throw Error('Unexpected edit');
+    return largeSeries();
 }"""
 
 
@@ -56,7 +103,13 @@ with TemporaryDirectory() as tmp:
     try:
         with sync_playwright() as pw:
             page = server.page(pw, service_workers="block")
-            page.evaluate(CHECK)
+            session = page.context.new_cdp_session(page) if BROWSER == "chromium" else None
+            before = session.send("Runtime.getHeapUsage") if session else None
+            sizes = page.evaluate(CHECK)
+            if session and before:
+                after = session.send("Runtime.getHeapUsage")
+                print("Renderer JS heap before and after (bytes)", before["usedSize"], after["usedSize"])
+            print("OK 128 targets, mid-series abort, input and serialized result sizes", sizes)
             print("OK target area and S/N, protected windows, stale selection and atomic cancellation")
     finally:
         server.close()

@@ -1,7 +1,7 @@
 """«Integrate every peak shown» (the ▾ next to the automatic tool, integra-tutti.js) on a jagged 3200 QTRAP-like MRM file (tools/synthetic_data_jagged.py):
 every peak of the transition shown (three touching peaks, two valleys) in one undoable step, split at the valleys, the page area equal to the engine's, the JSON of the page
 engine (QUALITA.lrAuto, the .wasm) byte for byte the one of `mzlab-cli peak auto-lr` on the same trace, the settings of the dialog reach the engine, and the shape gates of the dialog keep a peak that misses one as forced, with its failed check."""
-# covers: mzlab/web/integra-tutti.js, mzlab/web/integra-valli.js, mzlab/web/integra-originale.js
+# covers: mzlab/web/integra-tutti.js, mzlab/web/integra-valli.js, mzlab/web/integra-originale.js, mzlab/web/integra-confronto.js
 import sys, os, json, subprocess; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 from lib_hr import load
@@ -97,6 +97,81 @@ try:
             pg.evaluate(f"INTTUTTI.run({M}).then(()=>1)")                        # run() is async: evaluate waits until it has drawn
             assert pg.evaluate(f"{M}.ints.length") == n                                     # a second run adds nothing over the peaks already there
         step("undo removes all peaks, redo preserves originals and another run adds no overlaps", undo_again)
+        def restore_noise():
+            pg.evaluate("Promise.all([loadScript('m:integra-confronto.js'), loadScript('noise-info.js')])")
+            wait_for_js(pg, f"{M}._a.lbls.some(b => b.copy != null && b.int?.peakHistory)")
+            peak = pg.evaluate(f"""() => {{
+                const p = {M}, it = p._a.lbls.find(b => b.copy != null && b.int?.peakHistory).int;
+                pushIh(p);
+                p.noise = {{...p.noise, [it.ion]: [0.1, 0.2]}};
+                NOISEINFO.pick(p, it, [0.3, 0.4]);
+                draw(p);
+                return it.id;
+            }}""")
+            target = f"{M}.ints.find(i => i.id === {peak})"
+            zone = f"NOISEINFO.zoneOf({M}, {target})"
+            visible = f"AZIONI.shown(AZIONI.get('int.restore'), {{view:'mrm', p:{M}, x:{target}.rt}})"
+            try:
+                assert pg.evaluate(zone) == [0.3, 0.4]
+                assert pg.evaluate(visible), "Restore auto hidden after a per-file noise pick"
+                x, y = pg.evaluate(f"""() => {{
+                    const p = {M}, b = p._a.lbls.find(l => l.copy != null && l.int === {target});
+                    const r = p.cv.getBoundingClientRect();
+                    return [r.left + b.x + b.w / 2, r.top + b.y + b.h / 2];
+                }}""")
+                pg.mouse.click(x, y, button="right")
+                pg.wait_for_selector("#ctx:visible")
+                entry = pg.locator('#ctx [data-azione="int.restore"]')
+                if not entry.count() and pg.locator('#ctx [data-azione="menu.more"]').count():
+                    pg.locator('#ctx [data-azione="menu.more"]').press("Enter")
+                entry.press("Enter", timeout=5000)
+                wait_for_js(pg, f"{target}.peakHistory.revisions.at(-1).action === 'restore' && Number.isFinite({target}.area)")
+                assert not pg.evaluate(visible) and pg.evaluate(zone) == [0.1, 0.2]
+                assert pg.evaluate(originals) == first
+                pg.evaluate("HISTORY.undo()")
+                assert pg.evaluate(zone) == [0.3, 0.4]
+                pg.evaluate("HISTORY.redo()")
+                assert pg.evaluate(zone) == [0.1, 0.2] and pg.evaluate(f"!{target}.nz")
+                pg.evaluate("HISTORY.undo()")
+            finally:
+                pg.evaluate("HISTORY.undo()")
+        step("Restore auto clears a per-file noise pick and keeps shared noise through undo and redo", restore_noise)
+        def restore_keyboard():
+            wait_for_js(pg, f"{M}._a.lbls.some(b => b.copy != null && b.int?.peakHistory && {M}.ints.includes(b.int))")
+            before = pg.evaluate("HISTORY.stack.v.length")
+            try:
+                peak, other = pg.evaluate(f"""() => {{
+                    const p = {M}, labels = p._a.lbls;
+                    const it = labels.find(b => b.copy != null && b.int?.peakHistory && p.ints.includes(b.int)).int;
+                    const neighbor = p.ints.find(i => i !== it && i.peakHistory);
+                    pushIh(p);
+                    it.nz = {{z:[0.3,0.4], scope:'file'}};
+                    p.cur = (it.a + it.b) / 2;
+                    const px = p._a.X(p.cur), py = p.cv.getBoundingClientRect().height / 2;
+                    // Place the neighbor's label exactly at the keyboard menu anchor, independent of font and viewport.
+                    labels.unshift({{int:neighbor, copy:'1', x:px-5, y:py-5, w:10, h:10}});
+                    try {{
+                        const shown = e => AZIONI.shown(AZIONI.get('int.restore'), {{view:p.type,p,x:p.cur,px,py,e}});
+                        if (!shown({{kbd:true}}) || shown({{type:'contextmenu'}}))
+                            throw Error('Shift+F10 must use the cursor and a right click must use the label');
+                        neighbor.nz = {{z:[0.5,0.6], scope:'file'}};
+                        p.cv.dispatchEvent(new KeyboardEvent('keydown', {{key:'R', shiftKey:true, bubbles:true, cancelable:true}}));
+                    }} finally {{ labels.shift(); }}
+                    return [it.id, neighbor.id];
+                }}""")
+                target = f"{M}.ints.find(i => i.id === {peak})"
+                neighbor = f"{M}.ints.find(i => i.id === {other})"
+                wait_for_js(pg, f"!{target}.nz && {target}.peakHistory.revisions.at(-1).action === 'restore'")
+                assert pg.evaluate(f"{neighbor}.nz.z") == [0.5, 0.6]
+                assert pg.evaluate(f"{neighbor}.peakHistory.revisions.at(-1).action") == "auto"
+                pg.evaluate("HISTORY.undo()")
+                assert pg.evaluate(f"{target}.nz.z") == [0.3, 0.4]
+                pg.evaluate("HISTORY.redo()")
+                assert pg.evaluate(f"!{target}.nz") and pg.evaluate(f"{neighbor}.nz.z") == [0.5, 0.6]
+            finally:
+                for _ in range(pg.evaluate("HISTORY.stack.v.length") - before):
+                    pg.evaluate("HISTORY.undo()")
+        step("Shift+R and the keyboard menu restore the cursor peak under a neighboring label", restore_keyboard)
         def split_history():
             target = f"{M}.ints[0]"
             history = f"{target}.peakHistory.revisions"

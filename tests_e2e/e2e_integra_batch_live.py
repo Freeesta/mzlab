@@ -97,11 +97,14 @@ def check_worker(page):
     print("OK SIM and MRM worker preview, duplicate siblings, protected targets and cancellation")
 
 
-def check_results(page):
+def install_dialog_routes(page):
     # check_live has installed the two identity modules on this isolated origin.
-    for name in ["integra-batch-entry.js", "integra-batch-measure.js"]:
+    for name in ["integra-batch-entry.js", "integra-batch-plan.js", "integra-batch-measure.js"]:
         page.route("http://localhost/" + name, lambda r: r.fulfill(
             path=str(ROOT / "mzlab/web" / r.request.url.split("/")[-1]), content_type="text/javascript"))
+
+
+def check_dialog(page, checks):
     page.evaluate("""async () => {
         window.I18N = {t: k => k};
         const {openBatch} = await import('/integra-batch-entry.js');
@@ -114,13 +117,16 @@ def check_results(page):
         const lists = files.map((_,i) => [{...ion,y:[0,0,50,100*i,50,0,0]}]);
         window.getMrm = k => lists[k];
         const marker = JSON.stringify(E);
-        const identity = {channel:'MRM',transition:'one',unit:'counts',polarity:'+'};
+        const identity = t => t.intensity_unit ? {
+            channel:t.q3 === null ? 'SIM' : 'MRM', unit:t.intensity_unit, polarity:t.polarity || '+',
+            transition:JSON.stringify([t.q3 === null ? String(t.q1) : t.q1 + '>' + t.q3,null,null])
+        } : null;
         let requests = 0, change = () => {};
         window.fetch = async (url,init) => {
             if (url.startsWith('api/manfollow')) return Response.json([1,2].map(file =>
                 ({file,tr:0,a:0,b:6,origin:'applied',area:999})));
             const body = JSON.parse(init.body);
-            if (body.batch_identity) return Response.json(files.map((_,file) => ({file,tr:0,identity})));
+            if (body.batch_identity) return Response.json(JSON.parse(body.files).map((f,file) => ({file,tr:0,identity:identity(f.transitions[0])})));
             requests++;
             if (JSON.parse(body.files)[0].transitions[0].y[3] !== 100) throw Error('Wrong trace');
             await change(init.signal);
@@ -133,6 +139,11 @@ def check_results(page):
             const d = dialog();
             await new Promise(resolve => { d.addEventListener('close',resolve,{once:true}); d.close(); });
         };
+    """ + checks + "}")
+
+
+def check_results(page):
+    check_dialog(page, """
         await open();
         const rows = [...dialog().querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent));
         if (requests !== 1 || rows[0][5] !== '12000' || rows[0][6] !== '1.7' ||
@@ -150,8 +161,68 @@ def check_results(page):
         change = async signal => { await close(); aborted = signal.aborted; };
         await open();
         if (!aborted || dialog() || marker !== JSON.stringify(E)) throw Error(JSON.stringify({aborted,requests,open:dialog()?.open,changed:marker !== JSON.stringify(E)}));
-    }""")
-    print("OK read-only target measurements, custom line, exclusion, stale source and cancellation")
+    """)
+    print("OK target measurements, custom line, exclusion, stale source and cancellation")
+
+
+def check_transition_labels(page):
+    check_dialog(page, """
+        const rows = () => [...dialog().querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent));
+        delete files[2].excluded;
+        Object.assign(lists[2][0], {q1:180.10001, q3:90.00002, polarity:'-'});
+        await open();
+        const mrm = rows();
+        if (mrm[0][1] !== 'MRM + 180.1 > 90' || mrm[1][1] !== 'MRM - 180.10001 > 90.00002' ||
+            mrm[1][7] !== 'canali.batch.incompatible' || mrm[1][5] !== '–' || requests !== 1)
+            throw Error('Wrong target transition: ' + JSON.stringify(mrm));
+        await close();
+        for (const list of lists) list[0].q3 = null;
+        delete lists[2][0].intensity_unit;
+        await open();
+        const sim = rows();
+        if (sim[0][1] !== 'SIM + 180.1' || sim[1][1] !== '–' ||
+            sim[1][7] !== 'canali.batch.unknown' || requests !== 2)
+            throw Error('Wrong SIM or unverified identity: ' + JSON.stringify(sim));
+        await close();
+    """)
+    print("OK exact target masses and polarity for MRM, SIM and missing identity")
+
+
+def check_hidden_duplicates(page):
+    check_dialog(page, """
+        // A hidden file is absent from the follow request, but present on notebook reopen.
+        const apply = () => dialog().querySelector('[data-batch-apply]');
+        for (const hash of [files[0].sha256, files[1].sha256.toUpperCase()]) {
+            files.push({sha256:hash, vis:false});
+            await open();
+            if (apply() || !dialog().textContent.includes('canali.batch.ambiguous'))
+                throw Error('A hidden duplicate allowed a batch measurement');
+            await close();
+            files.pop();
+        }
+        // Both targets are now eligible. Duplicating only the second after preview
+        // must not write the first, allocate an ID or touch the undo stack.
+        delete files[2].excluded;
+        lists[2][0].y[3] = 100;
+        p._a.sr.forEach(s => s.key = 'm|' + s.k + '|7');
+        let undo = 0;
+        E.seq = 20;
+        window.pushIh = () => undo++;
+        window.draw = window.uiSave = () => {};
+        await open();
+        files.push({sha256:files[2].sha256.toUpperCase(), vis:false});
+        apply().click();
+        if (p.ints.length !== 1 || undo || E.seq !== 20 || !dialog().textContent.includes('canali.batch.stale'))
+            throw Error('Late hidden duplicate did not cancel the entire batch');
+        await close();
+        files.pop();
+        await open();
+        files.push({sha256:'f'.repeat(64), vis:false});
+        apply().click();
+        if (p.ints.length !== 3 || undo !== 1 || E.seq !== 22 || dialog()?.open)
+            throw Error('Unrelated hidden file blocked the batch');
+    """)
+    print("OK hidden source and target duplicates, late duplicate and unrelated file")
 
 
 with TemporaryDirectory() as tmp:
@@ -161,6 +232,9 @@ with TemporaryDirectory() as tmp:
             page = server.page(pw, service_workers="block")
             check_worker(page)
             check_live(page)
+            install_dialog_routes(page)
             check_results(page)
+            check_transition_labels(page)
+            check_hidden_duplicates(page)
     finally:
         server.close()

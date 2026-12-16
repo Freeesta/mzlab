@@ -95,7 +95,7 @@ mzlab-cli dad ms-at FILE ...
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--offset` | string | m/z offset |
-| `--level` | string | MS level of the scans |
+| `--level` | string | MS level |
 
 Output: JSON.
 
@@ -122,7 +122,7 @@ See also: [`dad peaks`](#dad-peaks), [`dad ms-at`](#dad-ms-at), `file convert`.
 
 ## `dad peaks`
 
-UV peaks, lambda-max, MS ions.
+UV peaks.
 
 ```
 mzlab-cli dad peaks FILE ...
@@ -138,7 +138,7 @@ mzlab-cli dad peaks FILE ...
 | `--nm` | string | wavelength(s), nm |
 | `--top` | string | bins kept by net, 0 all |
 | `--offset` | string | m/z offset |
-| `--level` | string | MS level of the scans |
+| `--level` | string | MS level |
 | `--format` | json\|csv | see usage line |
 
 Output: JSON.

@@ -11,7 +11,7 @@ try:
             for width, height in ((1440, 900), (820, 1180)):
                 screen = r.page(p, touch=width == 820, viewport={"width": width, "height": height})
                 screen.wait_for_selector("#drop")
-                screen.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
+                assert not screen.is_visible("#demochoice"), "examples start closed"; screen.click("#demobtn"); screen.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
                 screen.evaluate("document.fonts.ready")
                 frames(screen, 3)
                 screen.screenshot(path=os.path.join(shots, f"landing-{width}.png"))

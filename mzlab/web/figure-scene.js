@@ -1,5 +1,5 @@
-// Capture a single absolute-intensity MS1 spectrum for vector export. Add the numeric
-// frame and requested captions separately from the transparent centroid layer.
+// Capture a single absolute-intensity MS1 spectrum or TIC/BPC for vector export.
+// Add the numeric frame and requested captions separately from the trace.
 // Externally tagged variants follow mzlab-core/src/figure_scene.rs.
 const MAX_PRIMITIVES = 4096;
 function rgb(/** @type {string} */ hex) {
@@ -13,7 +13,7 @@ function rgb(/** @type {string} */ hex) {
  */
 export function captureCentroidLayer(p) {
   const a = p?._a, cv = p?.cv, selection = a?.figureSelection;
-  if (p?.type !== "spec" || p.level !== 1 || p.uv || p.iso || p.dots || p.meas || p.rul ||
+  if (p?.type !== "spec" || p.level !== 1 || p.uv || p.iso || p.dots || p.sty || p.meas || p.rul ||
       p.amp?.length || p.fm?.length || p.anns?.length || p.noCont || p.zoomY || p._exp ||
       p._spectrumList?.mode === "list" || !cv?.isConnected || !selection ||
       a.figureToken == null || a.figureToken !== p._tok ||
@@ -70,15 +70,54 @@ export function captureCentroidLayer(p) {
   return Object.freeze({width, height, background:null, primitives:Object.freeze(primitives)});
 }
 
+// Use the actual decimated vertices retained by drawLines, never raw scans.
+// The canvas clips the trace just inside the y axis. Clip the same monotone
+// polyline at the two x boundaries, including the interpolated crossing points.
+/** @param {Bag} p */
+function chromLayer(p) {
+  const a = p._a, {cv} = p, {W, H, figurePaint: paint, chromLine: line} = a;
+  if (p.type !== "chrom" || !a.chromFigure?.() || !line || a.tri?.length || !paint ||
+      paint.l !== M.l || paint.r !== M.r || paint.t !== M.t || paint.b !== M.b ||
+      W !== cv.clientWidth || H !== cv.clientHeight || !cv.isConnected) return null;
+  const range = p.zoom ?? a.full, {width, height} = cv, t = cv.getContext("2d")?.getTransform();
+  if (!t || t.a !== t.d || t.b || t.c || t.e || t.f || t.a <= 0 ||
+      Math.round(t.a * W) !== width || Math.round(t.a * H) !== height ||
+      width > 16384 || range[0] !== a.x0 || range[1] !== a.x1) return null;
+  const s = t.a, color = rgb(line.color), ink = rgb(paint.ink), v = line.v;
+  if (!color || !ink || !(line.width*s >= 0.001 && line.width*s <= 128) ||
+      v.length < 4 || v.length > 131072 || v.length % 2) return null;
+  const left = M.l + 1.5, right = W - M.r, points = [];
+  if (left >= right) return null;
+  for (let i = 0; i < v.length; i += 2) {
+    const x = v[i], y = v[i+1], prev = v[i-2];
+    if (!Number.isFinite(x) || !(y >= M.t && y <= H - M.b) || (i && x < prev)) return null;
+    if (i && prev < left && x > left) points.push([left*s, (v[i-1] + (y-v[i-1])*(left-prev)/(x-prev))*s]);
+    if (x >= left && x <= right) points.push([x*s, y*s]);
+    if (i && prev < right && x > right) points.push([right*s, (v[i-1] + (y-v[i-1])*(right-prev)/(x-prev))*s]);
+  }
+  if (points.length < 2) return null;
+  /** @type {Bag[]} */
+  const primitives = [{Polyline:{points, width:line.width*s, color}}];
+  for (const l of a.lbls || []) {
+    // Only the numeric RT at the baseline painted by etichette-picchi.js.
+    if (!l.etpk || !Number.isFinite(l.rt) || l.text !== l.rt.toFixed(2) ||
+        !(l.x >= 0 && l.x+l.w <= W && l.y >= 0 && l.y+l.h <= H)) return null;
+    primitives.push({Label:{at:[(l.x+3)*s, (l.y+l.h-4)*s], text:l.text, size:paint.size*s, color:ink}});
+  }
+  return {width, height, primitives};
+}
+
 // Replay only the shared numeric frame on a detached context. The captured
 // y ticks and live renderer supply exactly the same numbers and collision rules.
 // The Rust scene has horizontal labels, so move the y title above the plot.
 /** @param {Bag} p */
-export function captureSpectrum(p) {
-  // Desktop ships no rotte encoder. Keep the PNG dialog without offering a broken SVG option.
-  if (window.MZLAB_DESKTOP) return null;
+export function captureSpectrum(p) { return capturePlot(p, false); }
+/** @param {Bag} p */
+export function captureChromatogram(p) { return capturePlot(p, true); }
+/** @param {Bag} p @param {boolean} chrom */
+function capturePlot(p, chrom) {
   try {
-    const layer = captureCentroidLayer(p);
+    const layer = chrom ? chromLayer(p) : captureCentroidLayer(p);
     if (!layer) return null;
     const a = p._a, { W, H, x0, x1, yticks, figurePaint } = a;
     const s = p.cv.getContext("2d").getTransform().a, z = fz();
@@ -102,11 +141,11 @@ export function captureSpectrum(p) {
       if (left < 0 || left + w > W || y < 0 || y > H) throw new RangeError();
       primitives.push({Label:{at:[left*s, y*s], text:String(text), size:parseFloat(g.font)*s, color:rgb(String(g.fillStyle))}});
     };
-    const n = Math.max(10, Math.round((W - M.l - M.r) / (48*z)));
+    const n = Math.max(chrom ? 8 : 10, Math.round((W - M.l - M.r) / ((chrom ? 75 : 48)*z)));
     const ticks = nice(x0, x1, n).map((/** @type {number} */ x) => [a.X(x), +x.toFixed(2)]);
     frame(g, W, H, ticks, yticks.map((/** @type {number} */ y) => [a.Y(y), fmt(y)]));
     g.fillStyle = figurePaint.ink; g.textAlign = "center";
-    g.fillText("m/z", (M.l + W - M.r) / 2, H - 6*z);
+    g.fillText(chrom ? I18N.t("axis.rt") : "m/z", (M.l + W - M.r) / 2, H - 6*z);
     if (primitives.length + layer.primitives.length + 1 > MAX_PRIMITIVES ||
         primitives.some(item => !(item.Label || item.Polyline).color)) return null;
     const title = {at:[M.l*s, extra*0.7], text:I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
@@ -135,6 +174,38 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
     if (text.trim()) primitives.push({Label:{at:[pad*scale, (pad+step*(i+0.5)+font*0.35)*scale], size:font*scale, color:title.color, text}});
   });
   return {width, height, background, primitives};
+}
+
+// The app's RPC returns the core encoder's bytes directly. Only frozen scene JSON
+// goes to this local protocol, with no reference to files or to a live panel.
+/** @param {string} body @param {boolean} pdf @param {AbortSignal} signal */
+export async function desktopFigure(body, pdf, signal) {
+  if (typeof window === "undefined" || !window.MZLAB_DESKTOP) throw new Error();
+  const url = /Windows/.test(navigator.userAgent) ? "http://mzlab.localhost/rpc" : "mzlab://localhost/rpc";
+  const response = await fetch(url, {method:"POST", signal, redirect:"error",
+    body:JSON.stringify({op:pdf ? "lr_figure_pdf" : "lr_figure_svg", body})});
+  if (!response.ok || response.headers.get("content-type") !== "application/octet-stream") throw new Error();
+  const data = await response.blob();
+  if (data.size > 8388608 || !(await data.slice(0, 8).text()).startsWith(pdf ? "%PDF-" : "<svg ")) throw new Error();
+  return data.slice(0, data.size, pdf ? "application/pdf" : "image/svg+xml");
+}
+
+// Web assets may be newer than the installed app. Probe with an anonymous line,
+// never the user's scene. Leave PNG available even if the probe fails.
+/** @param {HTMLSelectElement | HTMLInputElement} format @param {HTMLDialogElement} dialog */
+export function checkDesktopFormats(format, dialog) {
+  const label = format.parentElement, next = label?.nextElementSibling;
+  if (!label || !next) return;
+  label.remove();
+  const controller = new AbortController();
+  dialog.addEventListener("close", () => controller.abort(), {once:true});
+  const sample = JSON.stringify({dpi:96, scene:{width:16, height:16, background:null,
+    primitives:[{Polyline:{points:[[1,1],[8,8]],width:1,color:[0,0,0]}}]}});
+  desktopFigure(sample, false, controller.signal).then(async () => {
+    const pdf = format.querySelector("option[value=pdf]");
+    if (pdf) await desktopFigure(sample, true, controller.signal).catch(() => pdf.remove());
+    if (dialog.open) next.before(label);
+  }).catch(() => {});
 }
 
 // This module doubles as the dialog's short-lived encoding worker. Never send

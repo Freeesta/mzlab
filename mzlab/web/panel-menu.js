@@ -33,14 +33,15 @@ window.PANELMENU = (() => {
   const parts = it => it.fila || [it];
   const forContext = A.forContext;
   A.forContext = (/** @type {Ctx} */ c) => {
-    const rows = forContext(c).filter((/** @type {any} */ it) => it !== "-").map((/** @type {any} */ it) => {
+    const rows = forContext(c).filter((/** @type {any} */ it) => it !== "-" &&
+      (!c.panelOnly || parts(it).every(e => A.get(e.id)?.scope === "panel"))).map((/** @type {any} */ it) => {
       const a = A.get(parts(it)[0].id);
       parts(it).forEach((/** @type {any} */ e) => { e.scope = a.scope; if (a.shortcut) e.key = A.keyText(a.shortcut); });
       return { it, sec: block(a) + a.group, b: block(a) };
     }).sort((x, y) => x.b - y.b);
     const out = /** @type {any[]} */ ([]);
     rows.forEach((r, i) => { if (i && r.sec !== rows[i - 1].sec) out.push("-"); out.push(r.it); });
-    return ms2(c) ? ms2MenuRows(out, c.has ? c.lab : "") : out;
+    return !c.panelOnly && ms2(c) ? ms2MenuRows(out, c.has ? c.lab : "") : out;
   };
   const clean = A.clean;
   A.clean = (/** @type {any[]} */ items) => {

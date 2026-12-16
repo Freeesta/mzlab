@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json table`. Every command also has `--json
 
 ## `table compare`
 
-Each feature vs reference and blank.
+Feature vs reference, blank.
 
 ```
 mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [--quantity area|height] [--factor F] [--pseudocount auto|noise|median|N] [--index LIST] [--format json|csv] [--json] [--dry-run] [--out PATH]
@@ -135,8 +135,8 @@ mzlab-cli table card TABLE.mzfeat --id N [--samples F] [--links F] [--index DIR]
 | `--links` | string | ms2links/1 file |
 | `--index` | path | .mzidx folder |
 | `--ppm` | string | ppm |
-| `--decisions` | string | feature-decisions/1 file |
-| `--uv` | string | feature-uv/1 file |
+| `--decisions` | string | feature-decisions/1 |
+| `--uv` | string | feature-uv/1 |
 | `--out` | path | output file |
 
 Output: Text, schema `feature-card/1`.

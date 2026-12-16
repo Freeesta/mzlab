@@ -19,19 +19,27 @@ def test_title_and_license_are_the_same():
     assert _cff("license") == ZEN["license"]
 
 
-def test_author_and_affiliation_are_the_same():
-    fam = re.search(r"family-names:\s*(.+)", CFF).group(1).strip()
-    giv = re.search(r"given-names:\s*(.+)", CFF).group(1).strip()
-    m = re.search(r"affiliation:\s*\"?(.*?)\"?\s*$", CFF, re.M)
-    c = ZEN["creators"][0]
-    assert c["name"] == f"{fam}, {giv}"
-    assert c.get("affiliation") == (m.group(1) if m else None), "the affiliation is optional but must be in both files or in neither"
+def _cff_authors():
+    block = re.search(r"^authors:\n((?:  .+\n)+)", CFF, re.M).group(1)
+    return [re.split(r"(?m)^  - ", block)[i] for i in range(1, len(re.split(r"(?m)^  - ", block)))]
 
 
-def test_orcid_is_in_both_or_in_neither():
-    cff = re.search(r"^\s*orcid:\s*\"https://orcid\.org/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\"", CFF, re.M)
-    zen = ZEN["creators"][0].get("orcid")
-    assert (cff.group(1) if cff else None) == zen, "write the ORCID in CITATION.cff AND in .zenodo.json (docs/zenodo.md, step 6)"
+def test_authors_and_their_order_are_the_same():
+    names = []
+    for item in _cff_authors():
+        fam = re.search(r"family-names:\s*(.+)", item).group(1).strip()
+        giv = re.search(r"given-names:\s*(.+)", item).group(1).strip()
+        names.append(f"{fam}, {giv}")
+    assert names == [c["name"] for c in ZEN["creators"]]
+    assert names[-1] == "Fabbri, Debora"
+
+
+def test_affiliation_and_orcid_are_in_both_or_in_neither():
+    for item, c in zip(_cff_authors(), ZEN["creators"]):
+        aff = re.search(r"affiliation:\s*\"?(.*?)\"?\s*$", item, re.M)
+        assert c.get("affiliation") == (aff.group(1) if aff else None), "the affiliation is optional but must be in both files or in neither"
+        orc = re.search(r"orcid:\s*\"https://orcid\.org/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\"", item)
+        assert (orc.group(1) if orc else None) == c.get("orcid"), "write the ORCID in CITATION.cff AND in .zenodo.json (docs/zenodo.md, step 6)"
 
 
 def test_keywords_are_the_same():

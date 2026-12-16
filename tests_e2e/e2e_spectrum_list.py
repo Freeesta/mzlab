@@ -1,5 +1,8 @@
 """Spectrum view switching, peak selection and Excel clipboard on a loaded demo scan."""
 # covers: mzlab/web/spectrum-list.js, mzlab/web/spectrum-list.css, mzlab/web/tabella-picchi.js, mzlab/web/explore.js, mzlab/web/peak-info.js
+from cli_cmd import cli_command
+from spectrum_list_csv import check_csv
+from spectrum_list_filters import check_filtered_marker, check_normalization, check_tied_cutoff
 from lib import ROOT, Run, ready, stage, sync_playwright, wait_for_js, frames
 
 SPEC = "E.panels.find(p => p.type === 'spec' && p.tab === E.tab)"
@@ -250,40 +253,6 @@ def check_all(pg, table, snapshot):
     assert [row[:2] for row in pasted[1:]] == expected
 
 
-def check_filtered_marker(pg, listing):
-    pg.mouse.move(1, 1)
-    defaults = pg.evaluate(f"""() => {{
-        const p = {SPEC}, {{sort, max}} = p._tp;
-        Object.assign(p._tp, {{sort:"int", max:10}});
-        p._spectrumList.sync();
-        return {{sort, max}};
-    }}""")
-    rows = listing.locator("tbody tr")
-    target = rows.nth(1)
-    peak = target.get_attribute("data-j")
-    target.get_by_role("button").focus()
-    listing.get_by_role("button", name="Copy list", exact=True).focus()
-    left = pg.evaluate(f"{SPEC}._pkhi.style.left")
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.sort = 'mz'; p._spectrumList.sync(); }}")
-    assert listing.locator(f'tbody tr[data-j="{peak}"] button').get_attribute("aria-pressed") == "true"
-    assert pg.evaluate(f"!{SPEC}._pkhi.hidden && {SPEC}._pkhi.style.left") == left
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.max = 1; p._spectrumList.sync(); }}")
-    assert rows.count() == 1 and rows.first.get_attribute("data-j") != peak
-    assert pg.evaluate(f"{SPEC}._pkhi.hidden"), "marker survived removal of the selected peak"
-    pg.evaluate(f"() => {{ const p = {SPEC}; p._tp.max = 10; p._spectrumList.sync(); }}")
-    listing.locator(f'tbody tr[data-j="{peak}"] button').focus()
-    listing.get_by_role("button", name="Copy list", exact=True).focus()
-    assert pg.evaluate(f"""() => {{
-        const p = {SPEC};
-        PEAKINFO.stick(p, {{px:40, y0:4, y1:24}});
-        const before = p._pkhi.style.cssText;
-        p._tp.max = 1;
-        p._spectrumList.sync();
-        return !p._pkhi.hidden && p._pkhi.style.cssText === before;
-    }}"""), "a newer marker belongs to the plot"
-    pg.evaluate(f"v => {{ const p = {SPEC}; Object.assign(p._tp,v); p._spectrumList.sync(); }}", defaults)
-
-
 def check_restore(pg):
     switch(pg, "both")
     # Emulate an acknowledged save from a second tab while this panel stays open.
@@ -352,12 +321,15 @@ def check_restore(pg):
 
 
 def check_legacy(pg):
-    pg.evaluate("""async () => {
+    # Both tabs must derive the slot from the same legacy revision. A later
+    # save can change _t, which is part of the slot hash along with _v and index.
+    legacy = pg.evaluate("""async () => {
         uiSave(true);
         await nbFlight;
         const remote = await (await fetch("api/notebook")).json();
         for (const p of remote.ui.panels) delete p.spectrumSlot;
         await fetch("api/notebook", {method:"POST", body:JSON.stringify(remote)});
+        return remote;
     }""")
     pg.reload()
     wait_for_js(pg, f"typeof E !== 'undefined' && {SPEC}?._spectrumList", 60000)
@@ -383,9 +355,10 @@ def check_legacy(pg):
                 && !document.querySelector("dialog[open]");
         }} finally {{ Storage.prototype.setItem = write; }}
     }}""")
+    return legacy
 
 
-def check_shared_storage(pg):
+def check_shared_storage(pg, remote):
     # A lightweight second tab runs the same persistence code against the same origin.
     with pg.expect_popup() as popup:
         pg.evaluate("() => { window.open(new URL('static/nomi.js', location.href)); }")
@@ -394,7 +367,6 @@ def check_shared_storage(pg):
         other.wait_for_load_state()
         for script in ("nomi.js", "nb-pendiente.js"):
             other.add_script_tag(url=pg.evaluate("s => new URL('static/' + s, location.href).href", script))
-        remote = pg.evaluate("fetch('api/notebook').then(r => r.json())")
         slot = pg.evaluate(f"{SPEC}.spectrumSlot")
         assert other.evaluate("""async n => {
             await NBP.legacySlots(n);
@@ -422,6 +394,45 @@ def check_shared_storage(pg):
         other.close()
 
 
+def check_tablet(pg, listing):
+    """Tap measured rows without hover, on the same scan as the desktop checks."""
+    snapshot = pg.evaluate(f"({SNAPSHOT})({SPEC})")
+    viewport = pg.viewport_size
+    session = pg.context.new_cdp_session(pg)
+    try:
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        pg.emulate_media(forced_colors="active")
+        pg.set_viewport_size({"width": 740, "height": 1120})
+        ready(pg)
+        wait_for_js(pg, "matchMedia('(pointer:coarse)').matches && matchMedia('(forced-colors:active)').matches")
+        assert listing.evaluate("""l => l.getBoundingClientRect().top >=
+            l.parentElement.querySelector('canvas').getBoundingClientRect().bottom - 1""")
+        for index in (0, 1):
+            row = listing.locator("tbody tr").nth(index)
+            button = row.locator("th button")
+            button.evaluate("b => b.scrollIntoView({block:'center'})")
+            frames(pg)
+            box = button.bounding_box()
+            assert box["height"] >= 44 and box["width"] >= 44, box
+            point = {axis: box[axis] + box[dim] / 2 for axis, dim in (("x", "width"), ("y", "height"))}
+            session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
+            session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            row.locator('th button[aria-pressed=true]').wait_for(timeout=5000)
+            assert listing.locator("tbody button[aria-pressed=true]").count() == 1
+            assert row.evaluate("r => parseFloat(getComputedStyle(r).outlineWidth) >= 2")
+            assert pg.evaluate(f"""j => {{
+                const p = {SPEC}, mark = p._pkhi;
+                return mark && !mark.hidden && Math.abs(parseFloat(mark.style.left) - p.cv.offsetLeft - p._a.X(p._a.data[0].d.mz[j])) < 1;
+            }}""", int(row.get_attribute("data-j")))
+        assert pg.evaluate(f"({SNAPSHOT})({SPEC})") == snapshot
+    finally:
+        session.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+        session.detach()
+        pg.emulate_media(forced_colors="none")
+        pg.set_viewport_size(viewport)
+        ready(pg)
+
+
 run = Run(port=9273, wd="/tmp/wd9273")
 try:
     with sync_playwright() as pw:
@@ -438,6 +449,7 @@ try:
         assert page.evaluate(f"{SPEC}.cv.clientWidth > 0")
         check_switches(page)
         switch(page, "both")
+        check_csv(page, SPEC, before, cli_command())
         check_list(page, listing)
         check_stacked(page, listing)
         check_link(page, listing)
@@ -453,7 +465,10 @@ try:
         page.evaluate(f"TABPICCHI.sync({SPEC})")
         assert first_row.evaluate("row => row.isConnected"), "unchanged data rebuilt the list"
         switch(page, "both")
-        check_filtered_marker(page, listing)
+        check_normalization(listing, SPEC)
+        check_tied_cutoff(page, listing, SPEC)
+        check_filtered_marker(page, listing, SPEC)
+        check_tablet(page, listing)
         page.mouse.move(1, 1)  # Avoid hovering a new row when the scan changes.
         listing.locator("tbody tr").first.get_by_role("button").focus()
         listing.get_by_role("button", name="Copy list", exact=True).focus()
@@ -467,8 +482,8 @@ try:
         current = listing.locator("tbody tr").evaluate_all("rs => rs.map(r => [+r.dataset.j, [...r.cells].map(c => c.textContent)])")
         assert dict(current) == dict(zip(expected["ix"], expected["body"])), "stale rows after a linked scan"
         check_restore(page)
-        check_legacy(page)
-        check_shared_storage(page)
+        legacy = check_legacy(page)
+        check_shared_storage(page, legacy)
         assert not [e for e in run.errs if e[0] == "pageerror"], run.errs
         print("OK spectrum views, selection, numeric order, copy list and copy all peaks")
 finally:

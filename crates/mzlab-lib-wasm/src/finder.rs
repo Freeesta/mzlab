@@ -1,0 +1,43 @@
+//! `Finder`: the `.wasm` side of `lib-find/1` (`mzlab_lib::find`). The site's worker adds the installed libraries and asks once or more.
+use crate::{js_err, Lib};
+use wasm_bindgen::prelude::*;
+
+/// `lib-find/1` (`mzlab_lib::find`, also `mzlab-cli lib find` and the app's `libfind` op): a name, formula, InChIKey or m/z looked up in several libraries.
+/// Add the libraries (an `.mzlib` through its `Lib`, read in pieces; a text library as bytes), then call `find` as often as needed. Errors as `{"error_key", "params"}`.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct Finder {
+    cats: Vec<mzlab_lib::find::Catalog>,
+}
+
+#[wasm_bindgen]
+impl Finder {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Finder {
+        Finder::default()
+    }
+
+    #[wasm_bindgen(js_name = addLib)]
+    pub fn add_lib(&mut self, name: &str, lib: &Lib) -> std::result::Result<(), JsValue> {
+        let c = mzlab_lib::find::Catalog::from_lib(name, &lib.inner).map_err(js_err)?;
+        self.cats.push(c);
+        Ok(())
+    }
+
+    #[wasm_bindgen(js_name = addText)]
+    pub fn add_text(&mut self, name: &str, bytes: &[u8]) -> std::result::Result<(), JsValue> {
+        let c = mzlab_lib::find::Catalog::from_named((name, bytes))
+            .map_err(|e| JsValue::from_str(&mzlab_lib::flowmatch::error_json(&e)))?;
+        self.cats.push(c);
+        Ok(())
+    }
+
+    pub fn find(&self, request_json: &str) -> std::result::Result<String, JsValue> {
+        mzlab_lib::find::find_request(request_json, &self.cats).map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// `lib-manifest/1` of the added libraries; `against` is the document of another machine (empty: no comparison).
+    pub fn manifest(&self, against: &str) -> std::result::Result<String, JsValue> {
+        mzlab_lib::manifest::manifest_json(&self.cats, against).map_err(|e| JsValue::from_str(&e))
+    }
+}

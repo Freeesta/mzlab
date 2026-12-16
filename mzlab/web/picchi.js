@@ -20,6 +20,23 @@ function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
   const c = /** @type {any} */ (window).XICBTN?.chosen?.(p);
   return typeof c === "number" && Math.abs(c - m) < 0.3 ? `<div class="sm">${I18N.t("tip.xicion")}</div>` : "";
 }
+/** the plotting style chosen for a spectrum panel: null = automatic, else "stick" | "line" | "fill" (p.sticks is the older form of "stick") @param {Bag} p */
+function specStyle(p) { return p.sty || (p.sticks ? "stick" : null); }
+/** the styles of the choice and their text keys (written out: the i18n check looks for whole keys) */
+const STY_KEYS = /** @type {Record<string, string>} */ ({ auto: "spec.par.sty.auto", stick: "spec.par.sty.stick", line: "spec.par.sty.line", fill: "spec.par.sty.fill" });
+const PSEUDO = new WeakMap();
+/** centroid peaks as a line: zero, the peak, zero (half a peak width each side, never past the half gap to the neighbour). Cached per scan. @param {Bag} d @param {boolean} hr @returns {number[][]} */
+function pseudoProfile(d, hr) {
+  const key = hr ? 1 : 0, hit = PSEUDO.get(d); if (hit && hit.key === key && hit.n === d.mz.length) return hit.v;
+  const w = hr ? 0.005 : 0.35, n = d.mz.length, mz = [], y = [];
+  for (let j = 0; j < n; j++) {
+    const m = d.mz[j], l = j ? (m - d.mz[j - 1]) / 2 : w, r = j < n - 1 ? (d.mz[j + 1] - m) / 2 : w;
+    mz.push(m - Math.min(w, l), m, m + Math.min(w, r)); y.push(0, d.y[j], 0);
+  }
+  const v = [mz, y]; PSEUDO.set(d, { key, n, v }); return v;
+}
+/** the choices of what 100 % is and their text keys (written out: the i18n check looks for whole keys) */
+const NRM_KEYS = /** @type {Record<string, string>} */ ({ auto: "spec.nrm.auto", scan: "spec.nrm.scan", view: "spec.nrm.view", all: "spec.nrm.all" });
 function pkSave() { try { localStorage.setItem(NOMI.KEY("peaks"), JSON.stringify(PK)); } catch (e) { /* no storage */ } }
 // Automatic peak edges. Savitzky-Golay smoothing (quadratic polynomial fitted in a sliding window: keeps height and width of the peak, unlike a
 // moving average) and its first derivative (slope of the same polynomial). The window follows the peak: about 60% of its width at half height
@@ -320,10 +337,13 @@ async function drawSpec(p, snapped) {
   if (tok !== p._tok || Object.entries(figureSelection).some(([key, value]) => p[key] !== value)) return false;
   const rel = specRel(p);   // y axis in % of the highest peak of each scan (default for MSn, level >= 2) or in cps (MS1)
   const hrp = !!window.HR && HR.anyHr(files, p.level), DECP = p.dec ?? (window.HR ? HR.dec(files, p.level) : 1);       // high resolution: the m/z are the centroids of the file, written with the decimals of the profile
-  const relScale = (/** @type {Bag} */ d) => { let mx = 1e-9; for (const v of d.y) if (v > mx) mx = v; const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v >= mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v >= mx ? 100 : v * k) : d.py }; };
+  // what 100 % is (p.nrm): null/"scan" the largest peak of each whole scan, "view" the largest peak inside the zoom window of each scan, "all" the largest peak of all the scans drawn
+  const topOf = (/** @type {Bag} */ d, /** @type {boolean} */ win) => { let mx = 1e-9; const z = win && p.zoom ? p.zoom : null; for (let j = 0; j < d.y.length; j++) if (d.y[j] > mx && (!z || d.mz[j] >= z[0] && d.mz[j] <= z[1])) mx = d.y[j]; return mx; };
+  const relScale = (/** @type {Bag} */ d, /** @type {number} */ mx) => { const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v === mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v === mx ? 100 : v * k) : d.py }; };
   const reqs = spectrumRequests(files, figureSelection);
-  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d: rel && !d.diff ? relScale(d) : d }))));
+  const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
   if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
+  if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
   /** @type {any} */ let isoFit = null, isoErr = null;
@@ -349,17 +369,20 @@ async function drawSpec(p, snapped) {
   const { g, W, H: HF } = setup(p.cv); /** @type {any} */ (window).EMPTYHINT?.clear(p);
   const H = HF;
   const isDiff = data.some(x => x.d.diff), relY = rel && !isDiff;            // a difference from the reference: bars up (higher in the sample) and down (higher in the reference)
-  const lineOf = (/** @type {Bag} */ x) => x.d.pmz && !p.sticks;                  // a profile file is drawn as a line (the peaks are drawn as bars only if the student asks)
+  // plotting style: p.sty null = automatic (profile file → line with a light fill, centroids → bars); "stick" bars, "line", "fill" (shaded) also for centroid data (a triangle at every peak)
+  const sty = specStyle(p);
+  const profOf = (/** @type {Bag} */ x) => sty === "stick" ? null : x.d.pmz ? [x.d.pmz, x.d.py] : sty ? pseudoProfile(x.d, !!hrp) : null;
+  const lineOf = (/** @type {Bag} */ x) => !!profOf(x);
   const inRange = (/** @type {number} */ lo, /** @type {number} */ hi) => {
     let top = 1e-9;
-    for (const x of data) { const [mz, y] = lineOf(x) ? [x.d.pmz, x.d.py] : [x.d.mz, x.d.y]; top = Math.max(top, winTop(mz, y, lo, hi)); }
+    for (const x of data) { const [mz, y] = profOf(x) || [x.d.mz, x.d.y]; top = Math.max(top, winTop(mz, y, lo, hi)); }
     return top;
   };
   // the m/z axis is always the widest range of all the scans of the file(s) (level / precursor of the panel): it only changes with a zoom, another file or another precursor
   const wide = files.reduce((/** @type {number[]} */ r, /** @type {Bag} */ f) => { const a = p.level > 1 ? f.mz2_min : f.mz_min, b = p.level > 1 ? f.mz2_max : f.mz_max; return a != null && b != null ? [Math.min(r[0], a), Math.max(r[1], b)] : r; }, [Infinity, -Infinity]);
   const full = wide[0] < wide[1] ? [Math.max(0, wide[0] - 1), wide[1] + 1] : [minOf(data.map((/** @type {Bag} */ x) => minOf(x.d.mz))) - 2, maxOf(data.map((/** @type {Bag} */ x) => maxOf(x.d.mz))) + 2];
   // an MSn spectrum fits its own peaks (the range of the file also holds the fragments of other precursors): +5%, at least the precursor + 5; MS1 keeps the range of the file
-  const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = lineOf(x) ? x.d.pmz : x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
+  const own = p.level > 1 ? data.flatMap((/** @type {Bag} */ x) => { const m = profOf(x)?.[0] || x.d.mz; return m && m.length ? [m[0], m[m.length - 1], ...(x.prec > 0 ? [+x.prec + 5] : [])] : []; }) : [];
   const lo = own.reduce((a, v) => Math.min(a, v), Infinity), hi = own.reduce((a, v) => Math.max(a, v), -Infinity);   if (own.length > 1 && lo < hi) { const w = (hi - lo) * 0.05; full[0] = Math.max(0, lo - w - 1); full[1] = hi + w + 1; }
   const x0 = p.zoom ? p.zoom[0] : full[0], x1 = p.zoom ? p.zoom[1] : full[1];
   let ymax = relY ? 100 : inRange(x0, x1) * 1.12 / (1 - (p._legPad || 0));   // in %: exactly 0-100, the base peak touches the top (its label overflows into the card margin above the plot)
@@ -408,7 +431,7 @@ async function drawSpec(p, snapped) {
       const [a0, a1] = spanOf(mz, x0, x1);
       for (let j = a0; j < a1; j++) { const m = mz[j]; if (m < x0 || m > x1 || y[j] <= 0) continue; g.beginPath(); g.arc(X(m), Y(y[j]), r, 0, 6.2832); g.fill(); }
     } else if (lineOf(x)) {                                                     // profile: continuous line with a light fill under it
-      const pm = x.d.pmz, py = x.d.py; let on = false;
+      const [pm, py] = /** @type {number[][]} */ (profOf(x)); let on = false;
       let curX = -999, minY = 0, maxY = 0, firstY = 0, lastY = 0, minFirst = true;
       const flush = (/** @type {number} */ cx) => { if (curX === -999) return; if (!on) { g.moveTo(cx, firstY); on = true; } else g.lineTo(cx, firstY); if (minFirst) { g.lineTo(cx, minY); g.lineTo(cx, maxY); } else { g.lineTo(cx, maxY); g.lineTo(cx, minY); } g.lineTo(cx, lastY); };
       const [a0, a1] = spanOf(pm, x0 - 0.5, x1 + 0.5);
@@ -417,7 +440,7 @@ async function drawSpec(p, snapped) {
         else { if (pvy < minY) { minY = pvy; if (maxY === firstY) minFirst = true; } if (pvy > maxY) { maxY = pvy; if (minY === firstY) minFirst = false; } lastY = pvy; }
       }
       flush(curX);
-      g.stroke(); if (on) { g.save(); g.lineTo(X(Math.min(x1 + 0.5, pm[pm.length - 1])), Y(0)); g.lineTo(X(Math.max(x0 - 0.5, pm[0])), Y(0)); g.closePath(); g.globalAlpha = 0.12; g.fillStyle = color; g.fill(); g.restore(); }
+      g.stroke(); if (on) { g.save(); g.lineTo(X(Math.min(x1 + 0.5, pm[pm.length - 1])), Y(0)); g.lineTo(X(Math.max(x0 - 0.5, pm[0])), Y(0)); g.closePath(); g.globalAlpha = sty === "line" ? 0 : sty === "fill" ? 0.3 : 0.12; g.fillStyle = color; g.fill(); g.restore(); }
       g.beginPath();
     } else if (x.d.diff) {                                             // difference: orange up (higher in the sample), blue down (higher in the reference)
       [[1, ecss("--diff-pos")], [-1, ecss("--diff-neg")]].forEach(([sg, col]) => { g.strokeStyle = col; g.beginPath(); for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] * sg <= 0) continue; g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke(); });

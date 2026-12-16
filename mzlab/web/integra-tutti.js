@@ -4,7 +4,7 @@
 // finds the peaks on a smoothed copy, splits touching ones at the valley and integrates the raw trace above its baseline (ends never raised to zero, never above
 // the trace); high resolution keeps autoAll (peakq_auto.rs). Every choice the engine made goes on each record (`auto`, areas in counts x s) and in the
 // notice; the baseline is always the engine's line, never the dialog's baseline setting. Loaded by picchi.js (intAll); `runFiles` by the menu of the automatic tool.
-import { captureLr } from "./integra-originale.js";
+import { captureLr, isExcluded } from "./integra-originale.js";
 /** @typedef {Record<string, any>} Bag */
 const G = /** @type {any} */ (window);
 const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ v = {}) => I18N.t(k, v);
@@ -33,9 +33,27 @@ function records(p, s, r, search) {
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,
       b0: k.b0, b1: k.b1, clamp0: k.clamp0, clamp1: k.clamp1, area: k.area, below: k.below, area_zero: k.area_zero };       // the engine's areas, already counts x s (area_unit default)
+    // The full peak can extend beyond the apex search. Save that flag with the original.
+    if (iLo(it) < search[0] - 1e-9 || iHi(it) > search[1] + 1e-9) it.auto.tail = true;
     captureLr(it, k, f?.sha256, metadata);
     return it;
   });
+}
+
+/** Check all candidates against the live panel after the final await. A manual
+ * window or exclusion can arrive while a different trace is being measured.
+ * @param {Bag} p @param {Bag[]} staged */
+function eligible(p, staged) {
+  let skip = 0, excluded = 0;
+  const add = staged.filter(it => {
+    const source = E.files[it.k]?.sha256;
+    if (source && isExcluded(p, it, source, intClash)) { excluded++; return false; }
+    if (intClash(p, it.key, iLo(it), iHi(it))) { skip++; return false; }
+    return true;
+  });
+  const note = excluded ? T("canali.batch.excluded") + ": " + excluded : "";
+  if (!add.length) nearMsg(note || T(skip ? "int.clash" : "int.autoNone"));
+  return {add, skip, note};
 }
 
 /** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p @param {number[]} [range] the selection [from, to]: the peaks whose apex lies in it, each integrated over its own full width (the engine's ends are never cut at the selection); else the stretch shown */
@@ -49,31 +67,32 @@ async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ 
   const whole = scope !== "view" && a.full ? a.full : null, lo = whole ? whole[0] : a.x0, hi = whole ? whole[1] : a.x1;
   const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = range ? Math.max(lo, range[0]) : lo, x1 = range ? Math.min(hi, range[1]) : hi, ep = engineParams(PK);
   if (!(x1 > x0)) { nearMsg(T("int.autoNone")); return; }
-  const files = E.files, order = files.slice();
+  const files = E.files, order = files.slice(), hashes = files.map(f => f?.sha256);
   for (const s of shown) if (hrTrace(s)) await autoAll(p, s);
   if (!lr.length) return;
-  /** @type {Bag[]} */ const add = [];
-  let skip = 0, last = null;
+  /** @type {Bag[]} */ const staged = [];
+  let last = null;
   for (const s of lr) {
     const txt = await QUALITA.lrAuto(s.x, s.y, x0, x1, ep);
     if (txt == null || txt[0] === "E") { nearMsg(txt ? engErr(txt) : T("int.autoOff")); return; }
     const r = JSON.parse(txt); last = r.params;
     if (files !== E.files || files[s.k] !== order[s.k]) return; // A file index may now name another source.
-    records(p, s, r, [x0, x1]).forEach((/** @type {Bag} */ it) => { if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it); });
+    for (const it of records(p, s, r, [x0, x1])) staged.push(it);
   }
   // Earlier results are still staged while later traces run. A reorder can invalidate any of them.
-  if (order.length !== files.length || order.some((/** @type {Bag} */ f, /** @type {number} */ k) => files[k] !== f)) return;
-  if (!add.length) { nearMsg(T(skip ? "int.clash" : "int.autoNone")); return; }
+  if (order.length !== files.length || order.some((/** @type {Bag} */ f, /** @type {number} */ k) => files[k] !== f) ||
+      lr.some((/** @type {Bag} */ s) => files[s.k]?.gone || files[s.k]?.sha256 !== hashes[s.k])) return;
+  const {add, skip, note} = eligible(p, staged);
+  if (!add.length) return;
   pushIh(p);
   p.ints.push(...add);
   draw(p); uiSave();
   const n = (/** @type {number} */ v) => I18N.sciE(v), au = add.map(it => it.auto);
-  const tails = add.filter(it => iLo(it) < x0 - 1e-9 || iHi(it) > x1 + 1e-9);        // apex inside the stretch, a tail outside it: integrated in full, said in the notice
-  for (const it of tails) it.auto.tail = true;
+  const tails = au.filter(q => q.tail).length;
   const clamped = au.reduce((c, q) => c + (q.clamp0 !== "none" ? 1 : 0) + (q.clamp1 !== "none" ? 1 : 0), 0), below = au.reduce((c, q) => c + q.below, 0);
   nearMsg(T("int.lrAll.done", { n: add.length, w: 2 * last.half + 1, a: last.half_auto ? T("int.lrAll.auto") : "", v: Math.round(last.valley * 100), sn: last.sn, noise: n(last.noise),
-    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "") + (tails.length ? ". " + T("int.lrAll.tail", { n: tails.length }) : "")
-    + forcedTail(add.filter(it => it.gate).map(it => T("int.gate.peak", { rt: it.gate.rt, why: it.gate.why }))));
+    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "") + (tails ? ". " + T("int.lrAll.tail", { n: tails }) : "")
+    + (note ? ". " + note : "") + forcedTail(add.filter(it => it.gate).map(it => T("int.gate.peak", { rt: it.gate.rt, why: it.gate.why }))));
 }
 
 /** «Integrate peaks in all selected files»: the engine (api/manauto, manint_auto.rs, the bytes of `mzlab-cli peak table --auto`) finds every peak of the SIM/MRM
@@ -103,15 +122,16 @@ export async function runFiles(p, extra = {}) {
   });
   if (!lists || !current()) return;
   const trace = (/** @type {number} */ file, /** @type {number} */ tr) => { const k = ks[file], id = lists[file][tr] && lists[file][tr].id; return shown.find((/** @type {Bag} */ s) => s.k === k && s.key === `m|${k}|${id}`); };
-  /** @type {Bag[]} */ const add = []; let skip = 0;
+  /** @type {Bag[]} */ const staged = [];
   for (const w of r.windows) {
     const s = trace(w.file, w.tr); if (!s) continue;
     const it = intRec(p, s, w.a, w.b); it.snap = { a: "man", b: "man" }; it.my = { a: w.line[1], b: w.line[3] }; snapBase(s, it);
     it.grp = w.grp; it.org = w.origin; it.sn = w.sn;
     const why = missed(w); if (why) it.gate = { state: w.state, checks: w.shape_checks, why, rt: `${I18N.num(w.a, 2)}–${I18N.num(w.b, 2)}` };
-    if (intClash(p, it.key, iLo(it), iHi(it))) skip++; else add.push(it);
+    staged.push(it);
   }
-  if (!add.length) { nearMsg(T(skip ? "int.clash" : "int.autoNone")); return; }
+  const {add, skip, note} = eligible(p, staged);
+  if (!add.length) return;
   pushIh(p); p.ints.push(...add);
   const log = /** @type {Bag[]} */ (r.log).map(l => ({ s: trace(l.file, l.tr), peaks: l.peaks })).filter(l => l.s).map(l => {
     const f = E.files[l.s.k], c = l.s.name;
@@ -119,7 +139,7 @@ export async function runFiles(p, extra = {}) {
   const grp = new Set(add.map(it => it.key.replace(/^m\|\d+\|/, "") + "|" + it.grp)).size, un = add.filter(it => it.org === "unmatched").length;
   const msg = T("canali.manint.auto.done", { n: add.length, f: ks.length, g: grp, u: un, tol: I18N.num(r.tol, 2), v: pk.lrValley, sn: pk.lrSn,
     sm: pk.lrHalf ? T("canali.manint.auto.sm", { w: 2 * pk.lrHalf + 1 }) : T("int.lrAll.auto").replace(/^ \(|\)$/g, ""), split: T(pk.lrSplit ? "pk.split.1" : "pk.split.0") }) + (skip ? ". " + T("canali.manint.auto.skip", { n: skip }) : "")
-    + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
+    + (note ? ". " + note : "") + forcedTail(add.filter(it => it.gate).map(it => { const s = shown.find((/** @type {Bag} */ q) => q.key === it.key); return T("int.gate.peak", { rt: `${s ? E.files[s.k].label + " · " + s.name + " · " : ""}${it.gate.rt}`, why: it.gate.why }); }));
   draw(p); uiSave();
   if (!G.MANINT) await loadScript("m:integrazioni-manuali.js");
   if (!current()) return;

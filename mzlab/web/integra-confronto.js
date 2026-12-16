@@ -105,9 +105,16 @@ export async function restore(p, it) {
   pushIh(p, snap); p.ints[p.ints.indexOf(it)] = r.record; p.isel = r.record.id; draw(p); uiSave(); G.MANINT?.sync();
   return true;
 }
-const restorable = c => { const l = AREACOPY.target(c.p, c.x, c.px, c.py), it = l && l.int; return it && !it.fol && it.peakHistory?.original && src(it) === it.peakHistory.source ? it : null; };
+// A noise pick belongs to the peak, but is independent of pending handle edits.
+const restoreKeys = [...KEYS, "nz"];
+const restorable = c => {
+  // Shift+R and Shift+F10 use the chart midpoint for menu placement. Only a pointer can select a label there.
+  const keyboard = c.e?.kbd || c.e?.type === "keydown";
+  const it = AREACOPY.target(c.p, c.x, keyboard ? NaN : c.px, c.py)?.int;
+  return it && !it.fol && it.peakHistory?.original && src(it) === it.peakHistory.source ? it : null;
+};
 AZIONI.register({ id: "int.restore", group: "tools", order: 2, views: ["xic", "mrm"], shortcut: { key: "r", shift: true, where: "chart", label: "int.restore.menu" },
-  visible: c => { const it = restorable(c); return !!it && JSON.stringify(KEYS.map(k => it[k])) !== JSON.stringify(KEYS.map(k => it.peakHistory.original[k])); },
+  visible: c => { const it = restorable(c); return !!it && JSON.stringify(restoreKeys.map(k => it[k])) !== JSON.stringify(restoreKeys.map(k => it.peakHistory.original[k])); },
   name: () => T("int.restore.menu"), tip: () => T("int.restore.tip"), run: c => { const it = restorable(c); if (it) restore(c.p, it); } });
 {
   const st = document.createElement("style");

@@ -29,17 +29,20 @@ def test_form_parses_and_labels_are_known(path):
 def test_offer_form_asks_little_and_one_declaration():
     d = yaml.safe_load((ROOT / ".github/ISSUE_TEMPLATE/file-offer.yml").read_text(encoding="utf-8"))
     body = {b.get("id"): b for b in d["body"]}
-    assert "Do not attach the file" in d["body"][0]["attributes"]["value"]
+    assert "becomes public" in d["body"][0]["attributes"]["value"]
     required = {i for i, b in body.items() if b.get("validations", {}).get("required")}
-    assert required == {"instrument", "licence"}, required
+    assert required == {"instrument", "file"}, required
+    assert body["file"]["type"] == "textarea" and "licence" not in body
     boxes = body["consent"]["attributes"]["options"]
     assert len(boxes) == 1 and boxes[0]["required"]
     for word in ("share", "personal data", "CC0"):
         assert word in boxes[0]["label"], word
-    assert body["licence"]["attributes"]["options"][0].startswith("Public, CC0")
     assert not body["credit"].get("validations", {}).get("required")
     # the fields the «Donate this file» link fills
     assert {"format", "message"} <= set(body)
+    # the file (attached or as a link) is required and the box says the file is public; no private option in the public form
+    assert "link" in body["file"]["attributes"]["description"] and "25 MB" in body["file"]["attributes"]["description"]
+    assert "public" in boxes[0]["label"]
 
 
 def test_links_name_the_offer_form():

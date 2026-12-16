@@ -38,6 +38,19 @@ try:
                 t = pg.evaluate(TOP, "#pbar .pbchip"); assert t and t["in"], ("bar chip covered", y, t)
             assert pg.evaluate("scrollY") > 0
         step("header and panel bar stay on top of the panels at three scroll positions", bar_on_top)
+        def tools_row_sticks():
+            # the tools row (back, file, undo, + panels, Method) stays right under the header, the panel bar right under it, at desktop, tablet and 440 px
+            for w, h in ((1440, 700), (1024, 768), (768, 1024), (440, 800)):
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
+                for y in (300, 900):
+                    pg.evaluate("y=>scrollTo(0,y)", y); frames(pg, 3)
+                    hh = pg.evaluate("document.querySelector('header').getBoundingClientRect().bottom")
+                    t, b = pg.evaluate(TOP, "#tools"), pg.evaluate(TOP, "#pbar")
+                    assert t and t["in"] and abs(t["y"] - hh) <= 3, ("tools row not under the header", w, y, t, hh)
+                    assert b and b["in"] and b["y"] >= t["y"] + t["h"] - 1, ("panel bar not under the tools row", w, y, b, t)
+                    m = pg.evaluate(TOP, "#np-method"); assert m and m["in"], ("Method covered", w, y, m)
+            pg.set_viewport_size({"width": 1440, "height": 700})
+        step("the tools row sticks under the header and the panel bar under it (1440, 1024, 768, 440 px)", tools_row_sticks)
         def int_tools():
             pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic'); setActive(p)})()"); frames(pg, 2)
             for a in ("iauto", "iall", "iman", "idel"):

@@ -38,18 +38,18 @@ try:
             assert pg.get_attribute(".hp-contact a[href$=discussions]", "href") == repo + "/discussions"
             offer = pg.locator(".hp-contact a[href*='offer-files']")
             assert offer.get_attribute("href") == repo + "/discussions/new?category=offer-files"
-            assert offer.inner_text().strip() == "Offer a file" and "No attachments" in offer.get_attribute("title")
+            assert offer.inner_text().strip() == "Offer a file" and "no attachments" in offer.get_attribute("title")
             assert pg.locator(".hp-contact small").count() == 0
             pg.click(".hp-cite > summary")
             ref = pg.locator(".hp-reference")
             doi = "10.5281/zenodo.24946752"
             url = "https://doi.org/" + doi
-            assert ref.is_visible() and ref.inner_text().startswith("Cristaudo F. mzLab: an open-source platform")
+            assert ref.is_visible() and ref.inner_text().startswith("Cristaudo F, Calza P, Fabbri D. mzLab: an open-source platform")
             assert "Zenodo; 2026." in ref.inner_text() and ref.locator("a").get_attribute("href") == url
             assert pg.inner_text("#helppop [data-cite=text]") == "Copy citation"
             assert pg.inner_text("#helppop [data-cite=bibtex]") == "BibTeX"
             pg.evaluate("() => { window.previousCopy = window.clipboardCopy; window.clipboardCopy = async parts => { window.citation = parts['text/plain']; }; }")
-            for kind, start in (("text", "Cristaudo F. mzLab: an open-source platform"), ("bibtex", "@software{")):
+            for kind, start in (("text", "Cristaudo F, Calza P, Fabbri D. mzLab: an open-source platform"), ("bibtex", "@software{")):
                 pg.click(f"#helppop [data-cite={kind}]")
                 got = pg.evaluate("window.citation")
                 assert got.startswith(start) and url in got and pg.evaluate("MZLAB_VERSION") in got and "{version}" not in got and "{lb}" not in got and "{rb}" not in got, got
@@ -88,8 +88,8 @@ try:
             assert pg.locator(".pnl.xic select[data-o=corr]").count() == 0, "no longer a plain select"
             b.click(); pg.wait_for_timeout(150)
             assert pg.locator(".pnl.xic .corrm legend").all_inner_texts() == ["From a file", "From the background"], "one menu, two labelled groups"
-            items = pg.locator('.pnl.xic .corrg[data-g="1"] .corri'); assert items.count() == 4 and all(items.nth(i).locator("svg").count() == 1 for i in range(items.count()))
-            t = pg.inner_text('.pnl.xic .corrg[data-g="1"]'); assert "None" in t and "Background of a stretch" in t and "Background: flat window" in t and "Automatic background" in t, t
+            items = pg.locator('.pnl.xic .corrg[data-g="1"] .corri'); assert items.count() == 5 and all(items.nth(i).locator("svg").count() == 1 for i in range(items.count()))
+            t = pg.inner_text('.pnl.xic .corrg[data-g="1"]'); assert "None" in t and "Background of a stretch" in t and "Background: flat window" in t and "Automatic background" in t and "Background: polynomial" in t, t
             pg.click('.pnl.xic .corri[data-c="snip"]'); pg.wait_for_timeout(800)
             assert pg.evaluate("E.panels.find(p=>p.type==='xic').fondo.mode") == "auto" and "Automatic background" in pg.get_attribute('.pnl.xic [data-o="corr"]', "aria-label")
             pg.screenshot(path=SH + "correzione.png")

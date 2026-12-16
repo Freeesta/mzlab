@@ -53,7 +53,7 @@ mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]
 | `--role` | set | role name words |
 | `--text` | bool | plain table, not JSON |
 | `--out` | path | output file |
-| `--names` | path | names file, one a line |
+| `--names` | path | names, one a line |
 
 Output: JSON.
 
@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Blank, QC or wash from name words.
+Roles from name words.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -75,7 +75,7 @@ mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names file, one a line |
+| `--names` | path | names, one a line |
 | `--candidates` | bool | add unvalidated |
 
 Output: JSON.
@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields from file names, span and rule.
+Fields from file names.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)
@@ -96,7 +96,7 @@ mzlab-cli sample preview (NAME... | --names FILE|-)
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--names` | path | names file, one a line |
+| `--names` | path | names, one a line |
 
 Output: JSON.
 

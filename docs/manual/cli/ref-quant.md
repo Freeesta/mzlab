@@ -20,9 +20,9 @@ mzlab-cli quant targets --targets FILE|- INPUT... [--da D] [--min-sn N] [--offse
 |---|---|---|
 | `--targets` | path | targets CSV or JSON |
 | `--da` | string | tolerance, Da |
-| `--min-sn` | string | lowest detected S/N |
+| `--min-sn` | string | min S/N |
 | `--offset` | string | m/z offset |
-| `--blank-pattern` | string | blank file name globs |
+| `--blank-pattern` | string | blank name globs |
 | `--rt-ref` | string | RT ref: off, auto, id |
 | `--sample` | list | ids: 1,3,5 or 2-4 |
 | `--set` | set | NAME=VALUE |
@@ -58,7 +58,7 @@ mzlab-cli quant union TABLE.csv... [--da D] [--rt-tol MIN] [--rt-warp off|piecew
 | `--da` | string | tolerance, Da |
 | `--rt-tol` | string | RT window, min |
 | `--rt-warp` | off\|piecewise | RT map: off\|piecewise |
-| `--rt-gap` | string | max anchor RT gap, min |
+| `--rt-gap` | string | max RT gap, min |
 | `--min-series` | string | targets in >=N series |
 | `--pad` | string | widen windows, min |
 | `--polarity` | string | + or - |
