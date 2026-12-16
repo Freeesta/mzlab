@@ -6,9 +6,18 @@ use crate::json::{self, fmt_g, Out, Value};
 use crate::methodcheck::{check_against, method_kind, write_rows};
 use crate::methodinfo::{read_methods, Kind, Method};
 
+// the Thermo `.meth` rides on the `thermo` feature: the engine (mzlab-wasm) leaves it off and the site reads a `.meth` through the readers module
+#[cfg(feature = "thermo")]
+mod meth;
+
 impl Lab {
-    /// Reads a `.dam`; a broken file never breaks the page (the reason is kept).
+    /// Reads a `.dam` (or a Thermo `.meth`); a broken file never breaks the page (the reason is kept).
     pub fn read(name: &str, data: Vec<u8>) -> Lab {
+        #[cfg(feature = "thermo")]
+        if name.to_lowercase().ends_with(".meth") {
+            let res = meth::read(name, data).map_err(|e| why(&e));
+            return Lab { name: name.to_string(), res };
+        }
         let res = match read_methods(data, name) {
             Ok(mut v) if !v.is_empty() => {
                 let mut m = v.swap_remove(0);

@@ -118,3 +118,41 @@ fn a_method_that_cannot_be_read_is_exit_4_and_the_usage_errors_are_exit_2() {
     assert_eq!(run(&["method", "check", &wiff.to_string_lossy()]).code, 2);
     assert_eq!(run(&["method", "check", "--sample"]).code, 2);
 }
+
+/// METHOD-LOAD-MEMO-THERMO-ENGINE: a Thermo `.meth` (the synthetic Fusion summary of `tools/meth_sintetico.py`) is a method like a `.dam`:
+/// the rows are written with its name, a scan method against a product-ion sample differs in nothing it cannot compare, and a broken `.meth` is exit 4.
+#[test]
+fn a_thermo_meth_is_checked_like_a_dam_and_a_broken_one_is_exit_4() {
+    let Some((wiff, dam)) = fixture() else { return };
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let out = dam.join("fusion.meth");
+    let made = Command::new("python3")
+        .arg(tools.join("meth_sintetico.py"))
+        .arg(&out)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    assert!(made && out.exists(), "meth_sintetico.py wrote no file");
+    let o = run(&[
+        "method",
+        "check",
+        &out.to_string_lossy(),
+        &wiff.to_string_lossy(),
+    ]);
+    assert!(o.code <= 1, "{} {}", o.code, o.stderr);
+    let d = doc(&o);
+    assert_eq!(d.get("schema").and_then(Value::str), Some("method_check/1"));
+    assert_eq!(d.get("method").and_then(Value::str), Some("fusion.meth"));
+    assert_eq!(check(&dam, "garbage.dam", &wiff).code, 4);
+    let bad = dam.join("broken.meth");
+    std::fs::write(&bad, b"not a container").unwrap();
+    assert_eq!(
+        run(&[
+            "method",
+            "check",
+            &bad.to_string_lossy(),
+            &wiff.to_string_lossy()
+        ])
+        .code,
+        4
+    );
+}
