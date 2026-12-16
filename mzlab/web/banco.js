@@ -405,9 +405,11 @@ const BANCO = (() => {
     const j = await J(`api/fileinfo?k=${f.k}`).catch(e => ({ error: e.message }));
     if (tok !== ist.tok) return;
     if (j.error) return void (b.innerHTML = `<span class="fail">${esc(j.error)}</span>`);
-    await loadScript("m:banco-file.js");
+    await Promise.all([loadScript("m:banco-file.js"), loadScript("m:metodo-origine.js")]);
     if (tok !== ist.tok) return;
-    b.innerHTML = BFIL.fileHtml(j);
+    const mo = await J(`api/metodo?k=${f.k}`).then(r => ((r || {}).method || {}).origin || null, () => null);       // the original location lives in method/1
+    if (tok !== ist.tok) return;
+    b.innerHTML = BFIL.fileHtml(j, mo);
   }
   // the spectra already drawn by the cell: m/z of its highest peak, for the launchers
   const topMz = p => { const d = p && p._a && p._a.data && p._a.data[0] && p._a.data[0].d; if (!d || !d.y || !d.y.length) return null; let j = 0; d.y.forEach((v, i) => { if (v > d.y[j]) j = i; }); return d.mz[j]; };
