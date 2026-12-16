@@ -54,6 +54,18 @@
     ],
     "seen": 1797420426
   },
+  "FIGURE-DESKTOP-TIFF": {
+    "branch": "codex/figure-desktop-tiff",
+    "created": 1797425438,
+    "expires": 1797454238,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/src/protocol.rs",
+      "crates/mzlab-desktop/tests/parity_figure_tiff.rs"
+    ],
+    "seen": 1797425438
+  },
   "GUIDE-NO-POINTER": {
     "branch": "claude/guide-no-pointer-word",
     "checkout": "13b043461f4e47409ef2a032a1165a26",
