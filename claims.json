@@ -161,23 +161,6 @@
     ],
     "seen": 1797393424
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-report-cli",
-    "checkout": "2396d84e88aa41f1bf5c2736922a8e9a",
-    "created": 1797409214,
-    "expires": 1797423614,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/file_info_cmd.rs",
-      "crates/mzlab-cli/src/partial_read.rs",
-      "crates/mzlab-cli/src/partial_read_tests.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "docs/schemi/file_info-1.json",
-      "docs/schemi/read-report-1.json"
-    ],
-    "seen": 1797409214
-  },
   "UI-PANEL-PAIR-HIT": {
     "branch": "codex/panel-pair-hit",
     "checkout": "aca9545f58d2408dad929b38498618c8",
