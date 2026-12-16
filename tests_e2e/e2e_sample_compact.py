@@ -6,7 +6,7 @@ from lib import Run, frames, free_port, sync_playwright
 def check_row(pg, width, height, touch):
     pg.set_viewport_size({"width": width, "height": height})
     frames(pg, 3)
-    for selector in ("#demobtn", "#dlrow", "#reader-formats"):
+    for selector in ("#demobtn", "#dlrow"):
         assert not pg.is_visible(selector), (selector, width)
     row, title, browse, folder = [pg.locator(q).bounding_box() for q in ("#dropwrap", "#drop b", "#drop u", "#cartpick")]
     assert row["height"] <= 68, (width, row)

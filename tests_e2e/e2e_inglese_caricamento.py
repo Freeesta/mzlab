@@ -39,9 +39,8 @@ try:
             assert "Drop files here" in pg.inner_text("#drop")
             assert "Try example files" in pg.inner_text("#demobtn")
             assert not pg.get_attribute("#drop", "title")
-            assert pg.get_attribute("#drop", "aria-describedby") == "reader-formats"
-            pg.wait_for_selector("#reader-formats")
-            assert " ".join(pg.inner_text("#reader-formats").split()) == "mzML · .raw · .wiff + .wiff.scan"
+            assert not pg.get_attribute("#drop", "aria-describedby")
+            assert not pg.locator("#reader-formats").count()
             assert not italian_on_screen(pg), italian_on_screen(pg)
         step("start screen in English, no Italian words", start)
         def demo():

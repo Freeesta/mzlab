@@ -1,6 +1,6 @@
 """The header and the shared panel bar stay above every panel while the page scrolls, however many times panels were brought to the front;
 the integration tools of an XIC of a high resolution file are in that bar, enabled and reachable."""
-# covers: mzlab/web/app.css, mzlab/web/pbar.js, mzlab/web/pannelli.js, mzlab/web/xic-spettro.js, mzlab/web/azioni-barra.js
+# covers: mzlab/web/app.css, mzlab/web/pbar.js, mzlab/web/pannelli.js, mzlab/web/xic-spettro.js, mzlab/web/azioni-barra.js, mzlab/web/app-pbar.css, mzlab/web/xwc.js, mzlab/web/dda-elenco.js, mzlab/web/tic-fondo-ui.js
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -48,6 +48,13 @@ try:
             pg.click('#pbar [data-a="iauto"]')
             assert pg.evaluate("E.panels.find(q=>q.type==='xic').imode") == "auto"
         step("XIC of a high resolution file: the integration tools are in the bar, enabled and clickable", int_tools)
+        def popups_clear_of_the_bar():
+            # the shared helper of the four bar popups (xwcs, ddaw, ticbg, the XIC ion): with the header scrolled under the bar the popup starts below the bar
+            pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic'); setActive(p); const bar=document.getElementById('pbar').getBoundingClientRect(), hd=p.el.querySelector('.hd').getBoundingClientRect(); scrollBy(0, hd.bottom - (bar.top + bar.height / 2))})()"); frames(pg, 2)
+            r = pg.evaluate("(()=>{const p=E.panels.find(q=>q.type==='xic'), bar=document.getElementById('pbar').getBoundingClientRect(), hd=p.el.querySelector('.hd').getBoundingClientRect(); const top=AZIONI.popTop(p, hd.bottom); return {hd: hd.bottom, barTop: bar.top, barBottom: bar.bottom, popTop: p.el.getBoundingClientRect().top + top}})()")
+            assert r["hd"] < r["barBottom"], ("header not under the bar", r)
+            assert r["popTop"] >= r["barBottom"], ("popup behind the bar", r)
+        step("a popup of a panel whose header is under the bar starts below the bar", popups_clear_of_the_bar)
         def hr_area():
             n = pg.evaluate("E.panels.find(q=>q.type==='xic' && q.ints.length).ints.length"); assert n >= 1, n
         step("the XIC extracted from a spectrum peak brings its automatic integration", hr_area)

@@ -12,38 +12,20 @@ body:
   - type: input
     id: instrument
     attributes:
-      label: Instrument
-      description: Maker, model and acquisition software with its version, if you know them.
+      label: Instrument and maker
+      description: Model and software version, if you know them.
     validations:
       required: true
   - type: input
     id: format
     attributes:
-      label: Format and size
-      description: For example ".raw, 300 MB" or "Agilent .D folder, 1.2 GB".
-    validations:
-      required: true
-  - type: dropdown
-    id: outcome
-    attributes:
-      label: What did mzLab do?
-      options:
-        - Refused it or stopped with an error
-        - Opened it in part
-        - Opened it, but some values are wrong
-        - I have not tried
-    validations:
-      required: true
+      label: File type
+      description: Filled in by the «Donate this file» link. You can leave it empty.
   - type: textarea
     id: message
     attributes:
-      label: Message from mzLab
-      description: Filled in by the «Donate this file» link. It holds no file name or path; check it before you submit.
-  - type: textarea
-    id: content
-    attributes:
-      label: What is in the file?
-      description: Acquisition (full scan, MRM, DDA, DIA...), polarity, anything unusual. Do not write real sample names.
+      label: Message from mzLab or note
+      description: Filled in by the «Donate this file» link. It holds no file name or path; check it before you submit. You can also add what you know about the file. Do not write real sample names.
   - type: dropdown
     id: licence
     attributes:
@@ -58,20 +40,11 @@ body:
     id: credit
     attributes:
       label: Name for the thanks page (optional)
-      description: Your name, your lab, or both, as you want it written. If you fill this in, you agree that it is published on the thanks page. Leave it empty to stay anonymous.
+      description: Your name, your lab, or both. If you fill this in, you agree that it is published on the thanks page. Leave it empty to stay anonymous.
   - type: checkboxes
     id: consent
     attributes:
       label: Your declaration
-      description: All boxes are needed. If one is not true, please do not offer the file.
       options:
-        - label: I have the right to share this file. If it belongs to my lab, employer or a client, they agree.
-          required: true
-        - label: It holds no personal data. No patient or donor data, and no names of people in sample names, comments or the instrument log.
-          required: true
-        - label: It is not covered by a confidentiality agreement (NDA) or a contract that forbids sharing it.
-          required: true
-        - label: If I chose CC0, I understand the file becomes free for everyone, for any use, and that this cannot be withdrawn once it is published.
-          required: true
-        - label: I have read the legal notes (LEGAL.md, section «Files you share»).
+        - label: I may share this file, and it holds no personal data. I release it under CC0, unless I chose the private option.
           required: true

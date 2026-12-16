@@ -501,6 +501,14 @@ const soon = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };
 /** The notice and the per-file log of an automatic integration, shown at the next draw of the card. @param {string} say @param {string[]} log */
 const report = (say, log) => { st.say = say; st.log = log; st.sig = ""; };
 
-G.MANINT = { rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
+/** «Copy peak list» of the chart menu: the same TSV as the table button, after the latest sync. @param {number} x @param {number} y */
+async function copyList(x, y) {
+  const job = await refresh(); if (!job || !st.csv) return false;
+  let ok = true;
+  try { await G.clipboardCopy({ "text/plain": await PROV.tsv(rows(st.csv).map(r => r.join("\t")).join("\n") + "\n", { table: "manint" }) }); } catch (_) { ok = false; }
+  if (G.AREACOPY) G.AREACOPY.say(x, y, ok);
+  return ok;
+}
+G.MANINT = { copyList, rows, report, opts: optCols, wrap: withCols, sync: soon, now: refresh, valleys, parts, follow, state: () => ({ ks: [...st.ks], windows: st.windows, csv: st.csv, names: st.ks.map(k => E.files[k].file), times: Object.fromEntries(st.ks.map(k => [E.files[k].label, E.files[k].time ?? null])) }) };
 document.addEventListener("samples", soon);      // a time point typed in the sample table changes the column
 soon();

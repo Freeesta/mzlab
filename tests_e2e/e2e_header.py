@@ -34,7 +34,7 @@ try:
             assert pg.is_visible("#uip-tour") and pg.is_hidden("#uip-bugbtn")
             pg.click(".hp-contact > summary")
             assert pg.is_visible("#uip-bugbtn") and pg.is_visible("#uip-sugbtn")
-            assert pg.get_attribute(".hp-contact a[href^=mailto]", "href").startswith("mailto:")
+            assert pg.locator(".hp-contact a[href^=mailto]").count() == 0 and "@" not in pg.inner_text("#helppop")
             assert pg.get_attribute(".hp-contact a[href$=discussions]", "href") == repo + "/discussions"
             offer = pg.locator(".hp-contact a[href*='offer-files']")
             assert offer.get_attribute("href") == repo + "/discussions/new?category=offer-files"
@@ -61,7 +61,7 @@ try:
             assert "Minimum computer" not in pg.inner_text("#helppop"), "no minimum line: a notice shows only when the browser or computer is below it"
             assert pg.locator("#helppop").evaluate("p => p.scrollWidth <= p.clientWidth")
             pg.keyboard.press("Escape")
-        step("the header info button opens the box with the mailto link", info)
+        step("the header info button opens the box with no email address", info)
         def centred():
             from PIL import Image; import io
             for scale in (1, 1.5, 2):

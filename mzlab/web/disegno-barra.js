@@ -66,12 +66,22 @@ function cutButton(/** @type {Document} */ d, /** @type {(key: string) => string
   return cut;
 }
 
+/** the visible way to the right-click menu, for touch and mouse users who do not know it */
+function moreButton(/** @type {Document} */ d, /** @type {(key: string) => string} */ t, /** @type {() => void} */ closeAll, /** @type {(at: DOMRect) => void} */ onMore) {
+  const more = d.createElement("button"); more.type = "button"; more.dataset.tp = "more"; more.setAttribute("aria-haspopup", "menu");
+  more.setAttribute("aria-label", t("draw.bar.more")); more.title = t("draw.bar.more");
+  more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+  more.onclick = () => { closeAll(); onMore(more.getBoundingClientRect()); };
+  return more;
+}
+
 /** Builds the bar in the document `d` of Ketcher's iframe.
  * @param {Document} d
  * @param {(key: string) => string} t translator
  * @param {Own} [own] the mzLab tools of the items with `icon`
+ * @param {(at: DOMRect) => void} [onMore] opens the canvas menu next to the «more actions» button (the visible way to the right-click menu)
  * @returns {{ update: (choice: Record<string, boolean>) => void, destroy: () => void, sync: () => void, state: string } | null} null when nothing could be replaced */
-export function mountBar(d, t, own = {}) {
+export function mountBar(d, t, own = {}, onMore = undefined) {
   const root = d.querySelector('[class*="LeftToolbar-module_root"]');
   const found = (/** @type {string} */ id) => /** @type {HTMLElement | null} */ (d.querySelector(`[data-testid="${id}"]`));
   const usable = GROUPS.filter(g => g.items.every(i => i.icon ? !!own[i.id] : found(i.id) && found(i.id)?.querySelector("svg")));
@@ -123,6 +133,7 @@ export function mountBar(d, t, own = {}) {
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
   bar.append(cutButton(d, t, closeAll));
+  if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 
   // the proxy shows the icon of the item last chosen (or the selected one) and looks selected while one of its real buttons is

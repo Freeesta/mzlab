@@ -26,10 +26,19 @@ try:
         step("the flags switch is in the spectrum header, on by default, 24 px, not repeated in the shared bar", in_header)
         def toggles():
             pg.evaluate(f"{S1}.el.scrollIntoView({{block:'center'}})"); pg.evaluate(f"{BTN}.click()")
-            wait_for_js(pg, f"(()=>{{const s={S1};return markOn(s)===false&&{BTN}.getAttribute('aria-pressed')==='false'}})()")
+            wait_for_js(pg, f"(()=>{{const s={S1};return markLvl(s)===2&&{BTN}.getAttribute('aria-pressed')==='true'&&{BTN}.title.includes('±0.5')}})()")
             pg.evaluate(f"{BTN}.click()")
-            wait_for_js(pg, f"(()=>{{const s={S1};return markOn(s)===true&&{BTN}.getAttribute('aria-pressed')==='true'}})()")
-        step("a click hides the flags and a second click shows them again", toggles)
+            wait_for_js(pg, f"(()=>{{const s={S1};return markLvl(s)===0&&{BTN}.getAttribute('aria-pressed')==='false'}})()")
+            pg.evaluate(f"{BTN}.click()")
+            wait_for_js(pg, f"(()=>{{const s={S1};return markLvl(s)===1&&{BTN}.getAttribute('aria-pressed')==='true'}})()")
+        step("clicks go 1 (this scan) -> 2 (+ nearby scans) -> 0 (off) -> 1", toggles)
+        def near_only_at_two():
+            wait_for_js(pg, f"{S1}._a.nearN===0")
+            pg.evaluate(f"(()=>{{const s={S1};s.mk=2;draw(s)}})()")
+            wait_for_js(pg, f"(()=>{{const s={S1},a=s._a;return a.nearN===a.lbls.filter(b=>b.nb&&b.tip.includes('±0.5')).length}})()")
+            pg.evaluate(f"(()=>{{const s={S1};s.mk=1;draw(s)}})()")
+            wait_for_js(pg, f"{S1}._a.nearN===0")
+        step("state 1 draws no open triangle; state 2 draws those of scans within ±0.5 min", near_only_at_two)
         def narrow():
             for w in (600, 420):
                 pg.set_viewport_size({"width": w, "height": 1400})
@@ -45,11 +54,11 @@ try:
         def space():
             pg.set_viewport_size({"width": 1500, "height": 2200})
             wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&b.getBoundingClientRect().width>=24&&!b.closest('.hmore')}})()")
-            on = bool(pg.evaluate(f"!!markOn({S1})"))
+            lvl = pg.evaluate(f"markLvl({S1})")
             pg.evaluate(f"{BTN}.focus()")
             assert pg.evaluate(f"document.activeElement==={BTN}"), "the switch did not take focus"
             pg.keyboard.press("Space")
-            wait_for_js(pg, f"!!markOn({S1})==={'false' if on else 'true'}")
+            wait_for_js(pg, f"markLvl({S1})==={[1, 2, 0][lvl]}")
         step("Space on the focused switch toggles it (it does not start the scan playback)", space)
     r.close()
 except Exception as e:

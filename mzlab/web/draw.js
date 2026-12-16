@@ -231,7 +231,8 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     const changed = () => { if (kBar) kBar.sync(); FRAME.next(drawLabels); };
     const rad = mountRadical({ d, K: () => K, changed });
     const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost); kVar = vb;   // variable bond on a ring (disegno-variabile.js)
-    kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on }, ...bracketTools(() => K, fragHelpers, () => { vb.off(); rad.off(); }, changed) });
+    kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on }, ...bracketTools(() => K, fragHelpers, () => { vb.off(); rad.off(); }, changed) },
+      at => d.body.dispatchEvent(new (/** @type {any} */ (d.defaultView)).MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.right + 6, clientY: at.top })));
     applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
