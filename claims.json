@@ -1,6 +1,7 @@
 {
   "MS2-KEEP-REFERENCE": {
     "branch": "codex/ms2-keep-reference",
+    "checkout": "2a26cf11d22841d496917086fc6b4b5c",
     "created": 1797421487,
     "expires": 1797450287,
     "lease": 28800,
