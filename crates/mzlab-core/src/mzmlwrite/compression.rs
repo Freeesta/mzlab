@@ -5,7 +5,10 @@ use super::Options;
 /// The three choices of the download dialog (the one table of the page, the desktop app and the CLI): `standard` = zlib (the default), `smallest` = zlib and
 /// MS-Numpress, `none` = arrays not compressed. `None` for any other name.
 pub fn compression_options(kind: &str) -> Option<Options> {
-    let base = Options::default();
+    let base = Options {
+        scrub_origin: true,
+        ..Options::default()
+    };
     match kind {
         "standard" => Some(base),
         "smallest" => Some(Options {

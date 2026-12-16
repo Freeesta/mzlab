@@ -16,7 +16,7 @@ const PANELKIND = (() => {
   };
   /** @param {Pannello} p @param {string} to */
   function make(p, to) {
-    const k = fileOf(p), r = rangeOf(p), f = E.files[k], keep = { x: p.x, y: p.y, w: p.w, h: p.h, full: p.full, riga: p.riga, quota: p.quota, tab: p.tab === "mrm" ? "full" : p.tab };
+    const k = fileOf(p), r = rangeOf(p), f = E.files[k], keep = { x: p.x, y: p.y, w: p.w, h: p.h, full: p.full, riga: p.riga, quota: p.quota, tab: ({ mrm: "full" })[p.tab] ?? p.tab };
     const o = to === "spec" ? { ...keep, k, level: f?.lv || 1, r0: r ? r[0] : undefined, r1: r ? r[1] : undefined, link: null }
       : to === "map" ? { ...keep, k, zoom: r ? [r[0], r[1]] : null, tab: "full" }
       : { ...keep, kind: "tic", ks: [k], zoom: r };

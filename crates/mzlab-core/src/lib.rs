@@ -157,6 +157,7 @@ pub mod method;
 pub mod method_fit;
 pub mod method_fields;
 pub mod method_mzml;
+pub mod method_origin;
 #[cfg(feature = "thermo")]
 pub mod method_raw;
 pub mod method_wiff;

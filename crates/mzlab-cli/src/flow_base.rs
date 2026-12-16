@@ -322,6 +322,11 @@ pub(crate) fn convert_job(r: &FileRunner, job: &Job) -> Result<Made> {
             .iter()
             .any(|(k, v)| k == "dad" && v.bool() == Some(true)),
         dad_delay: crate::convert::delay::of_params(&job.resolved.params)?,
+        scrub_origin: !job
+            .resolved
+            .params
+            .iter()
+            .any(|(k, v)| k == "keep_origin" && v.bool() == Some(true)),
         ..Options::default()
     };
     let out = r.work.join(convert_file(

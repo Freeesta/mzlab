@@ -185,7 +185,7 @@ fn the_file_is_the_one_the_site_writes() {
         .unwrap();
         let site = Conversion {
             steps: Some(&[]),
-            opz: Options::default(),
+            opz: mzlab_core::mzmlwrite::compression_options("standard").unwrap(),
             ..Conversion::default()
         }
         .write(&mut *l, 0, Vec::new(), &mut |_, _| {})
