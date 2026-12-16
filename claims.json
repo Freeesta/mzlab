@@ -190,6 +190,7 @@
   },
   "TINT-SKY": {
     "branch": "claude/tint-sky",
+    "checkout": "02beeedf70c14886a65851edf52e7906",
     "created": 1797419253,
     "expires": 1797433653,
     "lease": 14400,
