@@ -1,19 +1,4 @@
 {
-  "DRAW-SECTIONS-I18N": {
-    "branch": "codex/draw-sections-i18n",
-    "checkout": "ae9d801cd5d5404aa1d647e05e8d7628",
-    "created": 1797457132,
-    "expires": 1797485932,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_taglio.py"
-    ],
-    "seen": 1797457132
-  },
   "E2E-APERTURA-TIMING": {
     "branch": "claude/e2e-apertura-fuzz",
     "checkout": "c30e80194cf74790a003a0fec26a2729",
