@@ -56,6 +56,7 @@
   },
   "FIGURE-DESKTOP-TIFF": {
     "branch": "codex/figure-desktop-tiff",
+    "checkout": "2058cc80c7d84addb322dd011596e74a",
     "created": 1797425438,
     "expires": 1797454238,
     "lease": 28800,
