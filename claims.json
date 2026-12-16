@@ -127,6 +127,7 @@
   },
   "PEAKS-TOGGLE-ALL": {
     "branch": "claude/peaks-toggle-all",
+    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
     "created": 1797428766,
     "expires": 1797443166,
     "lease": 14400,
