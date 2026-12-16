@@ -107,6 +107,18 @@
     ],
     "seen": 1797393424
   },
+  "NIGHT-RED-15DEC": {
+    "branch": "claude/app-start-check-windows",
+    "created": 1797404897,
+    "expires": 1797433697,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/opening.rs",
+      "crates/mzlab-desktop/src/smoke.rs"
+    ],
+    "seen": 1797404897
+  },
   "UI-PANEL-CLOSE-FIT": {
     "branch": "codex/panel-close-fit",
     "checkout": "f6c80a8cf5bd485aa71ed2d0411e90bd",
