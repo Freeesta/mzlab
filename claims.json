@@ -175,18 +175,6 @@
     ],
     "seen": 1797413417
   },
-  "MS2-MENU-STUDY-FIX": {
-    "branch": "claude/ms2-menu-study-fix",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797414877,
-    "expires": 1797422077,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "docs/studies/MS2_MENU_STUDY.md"
-    ],
-    "seen": 1797414877
-  },
   "RAW-OPEN-AUDIT": {
     "branch": "claude/raw-open-audit",
     "created": 1797413238,
