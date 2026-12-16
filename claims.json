@@ -87,18 +87,5 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1797428928
-  },
-  "UI-LOCAL-PREFLIGHT": {
-    "branch": "codex/ui-local-preflight",
-    "checkout": "bd672ee314814b05b2e3b6d0d8bc3648",
-    "created": 1797427590,
-    "expires": 1797456390,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests/test_pre_pr.py",
-      "tools/pre_pr.py"
-    ],
-    "seen": 1797427590
   }
 }
