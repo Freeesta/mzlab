@@ -453,7 +453,7 @@ $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported(
 async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFilePicker||!(g.MZLAB_FS_PICKER??!navigator.webdriver)){$("#pick").click();return}
   try{const hs=await g.showOpenFilePicker({multiple:true,id:"mzlab-data",types:[{description:I18N.t("load.pick.types"),accept:{"application/octet-stream":[".mzml",".mzxml",".raw",".wiff",".scan",".gz",".json"]}}]});
     const files=await Promise.all(hs.map((/** @type {any} */ h)=>h.getFile()));hs.forEach((/** @type {any} */ h)=>DROP.handles.set(h.name.toLowerCase(),h));upload(files,"data")}catch(x){if(!x||/** @type {{ name?: string }} */ (x).name!=="AbortError")$("#pick").click()}}
-$("#drop").onclick=()=>pickFiles();$("#drop").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#drop").click()}};$("#pick").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload([...e.target.files],"data");e.target.value=""};
+$("#drop").onclick=()=>pickFiles();$("#drop").onkeydown=(/** @type {KeyboardEvent} */ e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("#drop").click()}};$("#pick").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{upload(withoutSequences([...e.target.files]),"data");e.target.value=""};
 DROP.target($("#drop"),{});
 // Files dropped on the side panel of the data view open as any other (OPENNOW): a progress row each in the list (UPROWS), a note at the end of the batch
 const DIRECT={tm:0};
