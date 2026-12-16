@@ -10,7 +10,7 @@ def step(name, fn):
     try: fn(); steps.append((name, "ok"))
     except Exception as e: steps.append((name, "FAIL " + str(e)[:400]))
 # the page-level keydown listeners that are alive, by the text of their code: the paste Esc (disegno-appunti.js) and the radical Esc (disegno-radicale.js)
-COUNT = """() => { const L = window.__kd || [], n = re => L.filter(f => re.test(f.toString())).length; return { paste: n(/armed/), radical: n(/\\bon\\s*&&\\s*e\\.key/), variable: n(/e\\.key\\s*===\\s*"Escape"\\s*&&\\s*on\\b/) }; }"""
+COUNT = """() => { const L = window.__kd || [], n = re => L.filter(f => re.test(f.toString())).length; return { paste: n(/armed/), radical: n(/\\bon\\s*&&\\s*e\\.key/), variable: n(/e\\.key\\s*===\\s*"Escape"\\s*&&\\s*on\\)\\s*set\\(false\\)/) }; }"""
 INIT = """(() => { const add = document.addEventListener.bind(document), rem = document.removeEventListener.bind(document); window.__kd = [];
   document.addEventListener = (t, f, o) => { if (t === 'keydown' && typeof f === 'function') window.__kd.push(f); return add(t, f, o); };
   document.removeEventListener = (t, f, o) => { if (t === 'keydown') window.__kd = window.__kd.filter(x => x !== f); return rem(t, f, o); }; })()"""
