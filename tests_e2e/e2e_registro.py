@@ -68,6 +68,13 @@ try:
             sel = pg.evaluate("[...document.querySelectorAll('.can-pop:not([hidden]) .can-row[aria-selected=true]')].map(r => r.dataset.kind)")
             assert sel == ["reg:status:Temperatures/Ambient Temperature (°C)"], sel
             pg.keyboard.press("Escape")
+            # the log dropdown moves to another series: the button follows, and one undo brings the temperature back
+            other = pg.evaluate(f"[...{TIC}.el.querySelectorAll('select[data-o=reg] option')].map(o => o.value).find(v => v && v !== {TIC}.reg)")
+            pg.select_option("select[data-o=reg]", other); ready(pg)
+            assert pg.evaluate(f"{TIC}.reg") == other
+            assert pg.evaluate(f"{TIC}.el.querySelector('[data-o=kind] .can-bt').textContent") != "Ambient Temperature", "the button follows the log dropdown"
+            pg.evaluate("HISTORY.undo()"); ready(pg)
+            assert pg.evaluate(f"{TIC}.reg") == "status:Temperatures/Ambient Temperature (°C)", "one undo step for the series"
             pg.evaluate(f"(()=>{{const p={TIC};p.kind='tic';p.reg=undefined;ctl(p)}})()")      # the next steps start from the first series, as a file just opened
         step("a status-log temperature is a row under Instrument and plots when chosen", temperature_rows)
         def pick():
