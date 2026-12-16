@@ -86,6 +86,7 @@
   },
   "FIGURE-TIFF-BROWSER-PROBE": {
     "branch": "codex/figure-tiff-browser-probe",
+    "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
     "created": 1797418857,
     "expires": 1797447657,
     "lease": 28800,
