@@ -30,3 +30,6 @@
 .fcount{white-space:nowrap;flex:0 0 auto}
 #fpop{box-sizing:border-box;max-width:calc(100vw - 16px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media (pointer:coarse){#fpop label,#fpop .fpb button{min-height:44px;box-sizing:border-box}#fpop .fn{flex:1;align-self:stretch;display:flex;align-items:center}}
+
+/* tight header of an MS² panel: the formulas button gives way (ellipsis, full text in its title) so the close X stays inside at 440 px */
+.pnl.spec .hd.hd-tight>[data-ms2-setup]{flex-shrink:1;min-width:3ch}
