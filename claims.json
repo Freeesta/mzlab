@@ -137,6 +137,7 @@
   },
   "LIB-LICENCE-AUDIT2": {
     "branch": "claude/lib-licence-audit-2",
+    "checkout": "9e3a98c589534a01af1d10147100a89f",
     "created": 1797420190,
     "expires": 1797434590,
     "lease": 14400,
