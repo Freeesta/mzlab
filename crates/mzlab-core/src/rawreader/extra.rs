@@ -376,6 +376,9 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         }
     }
     e.params = user_params(&l.raw, params, &m, row);
+    if e.params.iter().any(|(n, _)| n == DAMAGED_HEADER) {
+        l.headers.insert(k);
+    }
     Some(e)
 }
 

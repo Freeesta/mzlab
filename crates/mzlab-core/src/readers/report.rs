@@ -52,7 +52,7 @@ pub fn read_percent(l: &Losses) -> f64 {
 /// The report of one read. `notes` are the `{key, place}` entries of the method document's `warnings`; entries without a text are ignored.
 pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Value {
     let unit = losses.unit_word();
-    let mut parts = vec![if losses.partial() {
+    let mut parts = vec![if losses.read < losses.declared || losses.traces > 0 {
         part(
             unit,
             SKIPPED,
@@ -72,6 +72,14 @@ pub fn build(losses: &Losses, notes: &[Value], version: Option<Version>) -> Valu
             "chromatograms",
             SKIPPED,
             &format!("{} damaged, kept without points", losses.traces),
+            losses.cause,
+        ));
+    }
+    if losses.headers > 0 {
+        parts.push(part(
+            "headers",
+            NOT_DECODED,
+            &format!("damaged headers: {} scans", losses.headers),
             losses.cause,
         ));
     }

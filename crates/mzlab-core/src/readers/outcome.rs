@@ -19,6 +19,8 @@ pub struct Losses {
     pub traces: usize,
     /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
     pub rewidth: usize,
+    /// Scans of a Thermo `.raw` read with every point but with trailer values no instrument writes left out of the header (`warn.raw.headerDamaged`).
+    pub headers: usize,
 }
 
 impl Losses {
@@ -31,6 +33,7 @@ impl Losses {
             unit: "",
             traces: 0,
             rewidth: 0,
+            headers: 0,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -43,6 +46,7 @@ impl Losses {
             unit: "",
             traces: 0,
             rewidth: 0,
+            headers: 0,
         }
     }
     /// The same read with `spectra` spectra and `traces` chromatograms whose own data were damaged (an mzML parse): they stay in the file as rows with
@@ -55,6 +59,19 @@ impl Losses {
             read: self.read.saturating_sub(spectra),
             cause: super::SPECTRUM_DAMAGED,
             traces,
+            ..self
+        }
+    }
+    /// The same read with `n` scans whose header lost values no instrument writes: the points are right, so `read` stays, but the read is partial
+    /// (the header is data the user trusts) and, when no item is missing, its cause is `HEADER_DAMAGED`.
+    pub fn with_headers(self, n: usize) -> Losses {
+        Losses {
+            headers: n,
+            cause: if n > 0 && self.cause.is_empty() {
+                HEADER_DAMAGED
+            } else {
+                self.cause
+            },
             ..self
         }
     }
@@ -112,7 +129,7 @@ impl Losses {
         }
     }
     pub fn partial(&self) -> bool {
-        self.read < self.declared || self.traces > 0
+        self.read < self.declared || self.traces > 0 || self.headers > 0
     }
     pub fn lost(&self) -> usize {
         self.declared - self.read
@@ -140,10 +157,15 @@ impl Losses {
         } else {
             String::new()
         };
+        let heads = if self.headers > 0 {
+            format!(", damaged headers: {}", self.headers)
+        } else {
+            String::new()
+        };
         let width = self.width_notice(file);
         let partial = self.partial().then(|| {
             format!(
-                "{}: {}: {} of {} {} read{end}{traces}",
+                "{}: {}: {} of {} {} read{end}{traces}{heads}",
                 self.cause,
                 file.display(),
                 self.read,
@@ -168,6 +190,9 @@ impl Losses {
         }
         if self.rewidth > 0 {
             v.push(("rewidth".into(), Value::Num(self.rewidth as f64)));
+        }
+        if self.headers > 0 {
+            v.push(("headers".into(), Value::Num(self.headers as f64)));
         }
         Value::Obj(v)
     }
@@ -199,6 +224,10 @@ pub const DAMAGED: &str = "warn.wiff.damaged";
 /// its row with no points, the other scans are read.
 pub const RAW_DAMAGED: &str = "warn.raw.damaged";
 
+/// Cause of the scans of a Thermo `.raw` whose trailer holds a value no instrument writes: the scan is read, the value is left out of its header and
+/// the field is named in `mzLab damaged header`.
+pub const HEADER_DAMAGED: &str = "warn.raw.headerDamaged";
+
 /// Cause of the scans of an Agilent `.D` whose index record is damaged (no time, points outside the data file, a `data.ms` record that does not frame):
 /// left out of the index, the others are read.
 pub const AGILENT_DAMAGED: &str = "warn.agilent.damaged";
@@ -229,6 +258,7 @@ pub fn cause_key(s: &str) -> Option<&'static str> {
         DAMAGED,
         EVENTS_REFUSED,
         RAW_DAMAGED,
+        HEADER_DAMAGED,
         MEMBER_MISSING,
         RECORD_WIDTH,
         WATERS_DAMAGED,

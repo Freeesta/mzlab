@@ -128,6 +128,7 @@ pub(crate) fn static_cause(c: &str) -> &'static str {
         r::TRUNCATED,
         r::DAMAGED,
         r::RAW_DAMAGED,
+        r::HEADER_DAMAGED,
         r::AGILENT_DAMAGED,
         r::WATERS_DAMAGED,
         r::SPECTRUM_DAMAGED,
