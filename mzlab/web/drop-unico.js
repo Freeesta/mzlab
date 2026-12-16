@@ -5,7 +5,7 @@
 /** a Thermo sequence file (.sld) is not a sample: its rows go to the Sequence window (sequence-window.js); the other files are returned */
 function withoutSequences(/** @type {File[]} */ files) {
   const sld = files.filter(f => /\.sld$/i.test(f.name));
-  if (sld.length) loadScript("m:sequence-window.js").then(() => window.SEQUENCE.open(sld)).catch(() => {});
+  if (sld.length) loadScript("m:sequence-window.js").then(() => /** @type {any} */ (window).SEQUENCE.open(sld)).catch(() => {});
   return sld.length ? files.filter(f => !/\.sld$/i.test(f.name)) : files;
 }
 
