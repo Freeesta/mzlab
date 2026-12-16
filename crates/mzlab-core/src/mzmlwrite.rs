@@ -28,11 +28,14 @@ pub struct Options {
     pub dad: bool,
     /// The PDA/UV detector delay moved onto the MS clock (`dad_delay.rs`); off: the file is the same as without it.
     pub dad_delay: crate::dad_delay::DadDelay,
+    /// The privacy rule of a converted file: the run keeps no folder, computer or user name (`method_origin::scrub`, `IDENTITY_PARAMS`). Off here: the readers
+    /// that open a file for the app's own use keep them; `compression_options` (the download, `file convert`) turns it on, `--keep-origin` turns it off.
+    pub scrub_origin: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { livello: ZLIB_LEVEL, numpress: false, thread: default_threads(), dad: false, dad_delay: crate::dad_delay::DadDelay::Off }
+        Options { livello: ZLIB_LEVEL, numpress: false, thread: default_threads(), dad: false, dad_delay: crate::dad_delay::DadDelay::Off, scrub_origin: false }
     }
 }
 
@@ -49,7 +52,7 @@ impl<W: Write> MzmlWriter<W> {
 
     fn start(out: W, h: &Header, opz: Options, indexed: bool) -> Result<Self> {
         let indexed = indexed && cfg!(any(not(target_family = "wasm"), feature = "indice"));
-        let s = head_text(h, indexed);
+        let s = head_text(h, indexed, opz.scrub_origin);
         let mut w = MzmlWriter { out, spectra: 0, chroms: 0, opz, enc: Encoding::new(opz), text: String::new(), idx: indexed.then(index::Index::new) };
         w.put(s.as_bytes())?;
         Ok(w)
@@ -250,7 +253,7 @@ pub struct SpectrumExtra {
 const INDEXED_OPEN: &str = "<indexedmzML xmlns=\"http://psi.hupo.org/ms/mzml\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://psi.hupo.org/ms/mzml http://psi.hupo.org/ms/mzml/mzML1.1.2_idx.xsd\">\n";
 
 /// The header of the mzML up to the `userParam`s of `<run>`; not generic over the writer, so one copy whatever `W`.
-fn head_text(h: &Header, indexed: bool) -> String {
+fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
     let mut s = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
     if indexed { s += INDEXED_OPEN; }
     s += "<mzML xmlns=\"http://psi.hupo.org/ms/mzml\" version=\"1.1.0\" id=\"mzlab\">\n";
@@ -275,10 +278,12 @@ fn head_text(h: &Header, indexed: bool) -> String {
     s += &step_methods(h);
     s += &format!("</processingMethod></dataProcessing></dataProcessingList>\n<run id=\"{}\" defaultInstrumentConfigurationRef=\"IC1\"{}>\n", xml_id(&h.run), h.acquired.as_ref().map(|t| format!(" startTimeStamp=\"{}\"", esc(t))).unwrap_or_default());
     let run_at = s.rfind("<run ").unwrap_or(s.len());
-    for (k, v) in &h.run_params {
+    for (k, v) in h.run_params.iter().filter(|(k, _)| !(scrub && crate::method_origin::IDENTITY_PARAMS.contains(&k.as_str()))) {
         let open = format!("<userParam name=\"{}\" value=\"", esc(k));
         // the readers of the document read DOC_MAX bytes after `<run`: a longer one is cut to that room, never lost whole (`method_fit`)
         let v = if k == crate::method::USERPARAM {
+            let scrubbed;
+            let v = if scrub { scrubbed = crate::method_origin::scrub(v); &scrubbed } else { v };
             let room = crate::method_fit::DOC_MAX.saturating_sub(s.len() - run_at + open.len() + 4);
             crate::method_fit::fit(v, room, &|d| esc(d).len())
         } else {
