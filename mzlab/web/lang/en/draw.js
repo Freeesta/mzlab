@@ -272,6 +272,7 @@ I18N.add("en", {
   "draw.cut.line.title": "Drag a line on the canvas across the bonds to break; Esc to leave",
   "draw.cut.preview": "Bonds to cut when you release: {n}",
   "draw.cut.preview.ring": "Bonds to cut when you release: {n}. They only open a ring: no new piece.",
+  "draw.cut.hcap": "Candidates closed with H, not observed products: {pieces}",
   "draw.cut.none": "No bond to cut",
   "draw.cut.hetero.two": "A heterolytic cleavage needs a cut that gives two pieces.",
   "draw.cut.hetero.row": "Cation {cation} · anion {anion}",

@@ -119,6 +119,15 @@ try:
             pg.mouse.up(); pg.keyboard.press("Escape")
             load("CC(=O)Nc1ccc(F)cc1", 11)
         step("a cut line across one ring bond says in the preview that it only opens the ring", ring_preview)
+        def hcap():
+            load("CC(=O)Nc1ccc(F)cc1", 11); pg.check("input[name=cut-mode][value=hydrogen]")
+            if pg.get_attribute("#cut-line", "aria-pressed") != "true": pg.click("#cut-line")
+            slash(bond_pt("C", "N"))
+            wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 10")
+            wait_for_js(pg, "/Candidates closed with H, not observed products/.test(document.querySelector('#cut-note').textContent)", timeout=10000)
+            note = pg.inner_text("#cut-note"); assert "C6H5F" in note and "C2H5NO" in note and "•" not in note, note      # both pieces closed with H, no radical mark
+            pg.check("input[name=cut-mode][value=homolytic]"); pg.keyboard.press("Escape")
+        step("the +H shorthand lists its pieces as candidates closed with H, not as observed products", hcap)
 finally:
     r.close()
 r.report()

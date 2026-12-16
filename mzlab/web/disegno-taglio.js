@@ -79,7 +79,7 @@ export function pieceLine(/** @type {Label} */ l, /** @type {Helpers} */ h) {
 
 /**
  * Cuts Ketcher's bonds `bids` in `mode`. Heterolytic asks `pick` which of the two pieces takes the + (rows for both ways, from the engine); a cut that
- * does not give two pieces cannot be heterolytic. Returns an empty text when it worked, or the text of an error.
+ * does not give two pieces cannot be heterolytic. Returns an empty text when it worked (for «+H», the candidates), or the text of an error.
  * @param {(rows: { text: string, run: () => void }[]) => void} pick
  */
 export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bids, /** @type {string} */ mode, /** @type {Helpers} */ h, pick) {
@@ -87,7 +87,9 @@ export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bid
   const first = await cutOf(r.req);
   if (!first) return h.t("draw.frag.off");
   if ("error" in first) return h.t(/** @type {string} */ (first.error));
-  const done = async (/** @type {Cut} */ c) => (await applyCut(K, r.ids, r.req.bonds, c)) ? "" : h.t("draw.cut.none");
+  // the «+H» shorthand closes each piece with H: those are candidates to judge, not products anyone observed, and the note says so for each piece
+  const done = async (/** @type {Cut} */ c) => !(await applyCut(K, r.ids, r.req.bonds, c)) ? h.t("draw.cut.none")
+    : mode === "hydrogen" ? h.t("draw.cut.hcap", { pieces: c.pieces.map(p => pieceLine(p.label, h)).join("  |  ") }) : "";
   if (mode !== "heterolytic") return done(/** @type {Cut} */ (first));
   if (first.pieces.length !== 2) return h.t("draw.cut.hetero.two");
   const ways = await Promise.all(first.pieces.map(p => cutOf({ ...r.req, mode, cation: r.req.bonds.map(([a, b]) => p.atoms.includes(a) ? a : b) })));

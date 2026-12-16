@@ -31,6 +31,7 @@
   "draw.mech.all.bad": "Status row of the mechanism; {n} = number of arrows that are not well formed.",
   "draw.cut.preview": "Status line while the cut line is dragged; {n} = number of bonds the line crosses so far (broken on release).",
   "draw.cut.preview.ring": "Status line while the cut line is dragged when the bonds crossed only open a ring (no new piece); {n} = number of bonds crossed.",
+  "draw.cut.hcap": "Status line after a cut in the +H shorthand; {pieces} = one line per piece (formula, type, exact mass), separated by |.",
   "draw.cut.hetero.row": "Menu row after a heterolytic cut: which piece takes the + charge. {cation} and {anion} = formula, type and m/z of the two pieces.",
   "draw.card.expand": "Accessible name of the arrow button of a closed box of the Drawing; {name} = title of the box.",
   "draw.card.collapse": "Accessible name of the arrow button of an open box of the Drawing; {name} = title of the box.",
