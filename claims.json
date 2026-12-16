@@ -55,6 +55,7 @@
   },
   "INT-ORIGINAL-EXPORT": {
     "branch": "codex/int-original-export",
+    "checkout": "b5e9df78b3c84f60bf8d461641ecb89e",
     "created": 1797435952,
     "expires": 1797464752,
     "lease": 28800,
