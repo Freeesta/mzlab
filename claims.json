@@ -32,6 +32,7 @@
   },
   "FUKUI-REFERENCE": {
     "branch": "claude/fukui-xtb-reference",
+    "checkout": "8f7310a69e14416f9475cbffaa283e08",
     "created": 1797445441,
     "expires": 1797459841,
     "lease": 14400,
