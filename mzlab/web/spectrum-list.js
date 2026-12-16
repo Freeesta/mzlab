@@ -318,7 +318,7 @@ function renderRows({rows, hidden, candidate}, body, result, x) {
 function listInputs(p, x) {
   const a = p._a, d = x?.d, s = p._tp;
   return [x?.f, d?.mz, d?.y0 || d?.y, p.level, p.prec, p.si, p.r0, p.r1,
-    a?.hrp, a?.dec, p.zoom && a?.x0, p.zoom && a?.x1,
+    a?.hrp, a?.dec, p.nrm, p.zoom && a?.x0, p.zoom && a?.x1,
     s?.thr, s?.max, s?.lab, s?.sort, s?.lab && a?.lbls];
 }
 
@@ -408,7 +408,8 @@ export function spectrumList(p, {toolbar, layout, plot, options, candidate = nul
     copyList.disabled = !rows.size;
     copyAll.disabled = !state.data?.mz.length;
     count.textContent = rows.size ? I18N.t("tabp.rows",{n:rows.size}) : t("none");
-    reference.textContent = rows.size ? t(p.zoom ? "zoom":"all") : "";
+    const inView = p.zoom && p.nrm !== "scan" && p.nrm !== "all";
+    reference.textContent = rows.size ? t(inView ? "zoom" : "all") : "";
     if (key !== null) select(state.data,key);
     if (focused) (state.anchor || scroll).focus();
   }
