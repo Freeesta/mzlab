@@ -98,6 +98,7 @@
   },
   "PANEL-REDO-CHAIN": {
     "branch": "claude/panel-redo-chain",
+    "checkout": "b3c2d1023d0946a4a96a01c607574c86",
     "created": 1797424793,
     "expires": 1797439193,
     "lease": 14400,
