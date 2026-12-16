@@ -16,6 +16,26 @@
     ],
     "seen": 1797441084
   },
+  "DASH-FREE-FILES": {
+    "branch": "claude/no-dashed-files",
+    "created": 1797444634,
+    "expires": 1797473434,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco.js",
+      "mzlab/web/canali.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/grafici.js",
+      "mzlab/web/registro-serie.js",
+      "mzlab/web/sim-ui.js",
+      "mzlab/web/tic-fondo-ui.js",
+      "mzlab/web/xwc.js",
+      "tests_e2e/e2e25.py",
+      "tests_e2e/e2e_colori_default.py"
+    ],
+    "seen": 1797444634
+  },
   "FIGURE-PDF-FALLBACK": {
     "branch": "codex/figure-pdf-fallback",
     "checkout": "786761633a2b40f2bfd8667c53a92729",
