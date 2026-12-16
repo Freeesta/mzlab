@@ -129,7 +129,10 @@
     const b = host(); if (!b) return;
     b.hidden = false; sync();
     // --pbh: the sticky bar's height, so a control scrolled into view stops below it (app.css scroll-padding)
-    FRAME.ro(b, () => document.documentElement.style.setProperty("--pbh", (b.offsetParent ? b.offsetHeight + 6 : 0) + "px"));
+    // --tbh: the height of the sticky tools row above it (back, file, + panels, Method), so the panel bar sticks right under it and scrolled controls stop below both
+    const t = document.getElementById("tools"), root = document.documentElement.style;
+    const size = () => { const th = t && t.offsetParent ? Math.ceil(t.getBoundingClientRect().height) + 4 : 0; root.setProperty("--tbh", th + "px"); root.setProperty("--pbh", (b.offsetParent ? b.offsetHeight + 6 + th : 0) + "px"); };
+    FRAME.ro(b, size); if (t) FRAME.ro(t, size);
   }
   const key = (/** @type {KeyboardEvent} */ e) => {   // arrows, Home and End move inside the bar (one Tab stop)
     const l = tools(), i = l.indexOf(/** @type {HTMLElement} */ (document.activeElement)); if (i < 0 || /SELECT/.test(document.activeElement?.tagName || "")) return;
