@@ -163,6 +163,21 @@
     ],
     "seen": 1797408057
   },
+  "UI-PHONE-LANDSCAPE": {
+    "branch": "codex/phone-landscape",
+    "created": 1797409895,
+    "expires": 1797438695,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-phone.css",
+      "mzlab/web/lang/en/phone.js",
+      "mzlab/web/telefono-scheda.js",
+      "mzlab/web/telefono.js",
+      "tests_e2e/e2e_telefono.py"
+    ],
+    "seen": 1797409895
+  },
   "UI-SAMPLE-COMPACT": {
     "branch": "codex/sample-tablet-font",
     "checkout": "2f38974d1cc444d4800446b9dbb19fa9",
