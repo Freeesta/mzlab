@@ -54,6 +54,10 @@
           "conversion": {
             "type": "object"
           },
+          "read_report": {
+            "type": "object",
+            "description": "read-report/1 of the read of this input (the shape of `file_info/1` `read_report`): read_percent, complete, version, parts, losses. A written file only."
+          },
           "warnings": {
             "type": "array",
             "items": {
