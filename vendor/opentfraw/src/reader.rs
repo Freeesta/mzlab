@@ -16,6 +16,7 @@ use crate::scan_event::{ScanEvent, ScanEventPreamble, ScanEventTable};
 use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
+mod guess;
 mod head;
 pub use head::ScanHead;
 
@@ -554,8 +555,11 @@ impl RawFileReader {
             let _ = r.seek_to(run_header.error_log_addr);
             if n_errors > 0 {
                 let read = (|| -> Result<Vec<ErrorEntry>> {
-                    if version >= 64 {
-                        let _preamble = r.read_u32()?;
+                    // from 64 on a u32 precedes the entries; before it, the files of 62 write there the count of the entries, the older ones nothing
+                    let at = r.position();
+                    let preamble = r.read_u32()?;
+                    if version < 64 && preamble != n_errors {
+                        r.seek_to(at)?;
                     }
                     r.check_count(n_errors as u64, 8)?;
                     let mut log = Vec::with_capacity(n_errors as usize);
@@ -574,50 +578,60 @@ impl RawFileReader {
             }
             let after_error_log = r.position();
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
-                Ok(if version >= 64 {
-                    let scan_distance =
-                        run_header.scan_trailer_addr.saturating_sub(after_error_log);
-                    let file_size = r.length()?;
-                    let tail = file_size.saturating_sub(run_header.scan_params_addr);
-                    let expected_record_size = if num_scans > 0 && tail > 0 {
-                        let per_scan = tail / num_scans as u64;
-                        (per_scan >= 4).then_some(per_scan as usize)
-                    } else {
-                        None
-                    };
-                    match GenericDataHeader::find_forward(
-                        &mut r,
-                        scan_distance,
-                        expected_record_size,
-                    )? {
-                        Some(hdr)
-                            if !trailer_records_fit(tail, num_scans, hdr.fixed_record_size()) =>
-                        {
-                            (
+                // the files of 50, 60 and 62 keep the schema of the trailer after the error log as 64 and later do (checked on a real file of each)
+                Ok(
+                    if version >= 64
+                        || crate::robust::trailer_after_error_log(header.found_version)
+                        || crate::robust::trailer_after_error_log(version)
+                    {
+                        let scan_distance =
+                            run_header.scan_trailer_addr.saturating_sub(after_error_log);
+                        let file_size = r.length()?;
+                        let tail = file_size.saturating_sub(run_header.scan_params_addr);
+                        let expected_record_size = if num_scans > 0 && tail > 0 {
+                            let per_scan = tail / num_scans as u64;
+                            (per_scan >= 4).then_some(per_scan as usize)
+                        } else {
+                            None
+                        };
+                        match GenericDataHeader::find_forward(
+                            &mut r,
+                            scan_distance,
+                            expected_record_size,
+                        )? {
+                            Some(hdr)
+                                if !trailer_records_fit(
+                                    tail,
+                                    num_scans,
+                                    hdr.fixed_record_size(),
+                                ) =>
+                            {
+                                (
+                                    GenericDataHeader { fields: Vec::new() },
+                                    GenericRecordStream::empty(),
+                                )
+                            }
+                            Some(hdr) => {
+                                let params = GenericRecordStream::new(
+                                    &mut r,
+                                    &hdr,
+                                    run_header.scan_params_addr,
+                                    num_scans as usize,
+                                )?;
+                                (hdr, params)
+                            }
+                            None => (
                                 GenericDataHeader { fields: Vec::new() },
                                 GenericRecordStream::empty(),
-                            )
+                            ),
                         }
-                        Some(hdr) => {
-                            let params = GenericRecordStream::new(
-                                &mut r,
-                                &hdr,
-                                run_header.scan_params_addr,
-                                num_scans as usize,
-                            )?;
-                            (hdr, params)
-                        }
-                        None => (
+                    } else {
+                        (
                             GenericDataHeader { fields: Vec::new() },
                             GenericRecordStream::empty(),
-                        ),
-                    }
-                } else {
-                    (
-                        GenericDataHeader { fields: Vec::new() },
-                        GenericRecordStream::empty(),
-                    )
-                })
+                        )
+                    },
+                )
             })();
             let trailer_pair = trailer.unwrap_or_else(|e| {
                 skipped(
@@ -810,7 +824,7 @@ impl RawFileReader {
             &srm_ce_by_event,
         );
 
-        let reader = Self {
+        let mut reader = Self {
             header,
             seq_row,
             as_info,
@@ -842,6 +856,7 @@ impl RawFileReader {
             srm_ce_by_event,
             srm_filters,
         };
+        reader.check_guessed_layout(&mut source)?;
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
             if traces.is_empty() {
@@ -891,7 +906,15 @@ impl RawFileReader {
             }
         };
         let v = header.version;
-        let _ = writeln!(out, "FileHeader: v{v}");
+        if crate::robust::is_verified(header.found_version, v) {
+            let _ = writeln!(out, "FileHeader: v{}", header.found_version);
+        } else {
+            let _ = writeln!(
+                out,
+                "FileHeader: v{} (not verified, read as v{v})",
+                header.found_version
+            );
+        }
         let info = (|| -> Result<RawFileInfo> {
             SeqRow::read(&mut r, v)?;
             r.read_bytes(24)?;
@@ -1157,6 +1180,27 @@ impl RawFileReader {
         scan_number: u32,
     ) -> Result<ScanDataPacket> {
         let entry = self.scan_index_entry(scan_number)?;
+        if self.scan_format == crate::scan_format::ScanDataFormat::FixedPointV50 {
+            // no packet in this layout: the peaks, with a header that says so
+            let peaks = self.read_scan_fixed_point(source, scan_number)?;
+            return Ok(ScanDataPacket {
+                header: crate::scan_data::PacketHeader {
+                    windows: 1,
+                    profile_size: 0,
+                    peak_list_size: entry.data_size,
+                    layout: 0,
+                    descriptor_list_size: 0,
+                    unknown_stream_size: 0,
+                    triplet_stream_size: 0,
+                    low_mz: entry.low_mz as f32,
+                    high_mz: entry.high_mz as f32,
+                },
+                profile: None,
+                peaks,
+                resolutions: Vec::new(),
+                noise_nodes: Vec::new(),
+            });
+        }
         // Both are untrusted u64 values read from the file (a
         // RawFileInfo address and a ScanIndexEntry offset); saturate
         // instead of panicking on overflow for a corrupt combination.
@@ -1177,6 +1221,9 @@ impl RawFileReader {
         int: &mut Vec<f32>,
     ) -> Result<bool> {
         let entry = self.scan_index_entry(scan_number)?;
+        if self.scan_format == crate::scan_format::ScanDataFormat::FixedPointV50 {
+            return Ok(false);
+        }
         let abs_offset = self.data_addr.saturating_add(entry.offset);
         source.seek(SeekFrom::Start(abs_offset))?;
         let mut r = BinaryReader::new(source);
@@ -1207,6 +1254,21 @@ impl RawFileReader {
         source.seek(SeekFrom::Start(abs_offset))?;
         let mut r = BinaryReader::new(source);
         ScanDataPacket::read_skip_profile(&mut r)
+    }
+
+    /// The peaks of a scan of the first LCQ layout (format version 50, [`crate::scan_legacy`]): centroids only.
+    pub fn read_scan_fixed_point<R: Read + Seek>(
+        &self,
+        source: &mut R,
+        scan_number: u32,
+    ) -> Result<Vec<Peak>> {
+        let entry = self.scan_index_entry(scan_number)?;
+        crate::scan_legacy::read_fixed_point_peaks(
+            source,
+            self.data_addr,
+            entry.offset,
+            entry.data_size,
+        )
     }
 
     /// Read a single scan as flat peaks (TSQ/SRM format).
@@ -1314,6 +1376,7 @@ impl RawFileReader {
             }
             ScanDataFormat::FlatV63 => self.read_scan_flat(source, scan_number),
             ScanDataFormat::FlatV66 => self.read_scan_srm_v66(source, scan_number),
+            ScanDataFormat::FixedPointV50 => self.read_scan_fixed_point(source, scan_number),
         }
     }
 
@@ -1344,6 +1407,7 @@ impl RawFileReader {
             }
             ScanDataFormat::FlatV63 => self.read_scan_flat(source, scan_number),
             ScanDataFormat::FlatV66 => self.read_scan_srm_v66(source, scan_number),
+            ScanDataFormat::FixedPointV50 => self.read_scan_fixed_point(source, scan_number),
         }
     }
 

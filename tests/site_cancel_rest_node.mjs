@@ -2,7 +2,8 @@
 //  1. a cancelled conversion leaves no partial mzML in OPFS conv/ although the stopped worker still holds the file for a moment (rust-nativo-pagina.js, rust-centroidi.js);
 //  2. two first calls of getPool (flow-web-run.js) make one pool;
 //  3. two alignments raised to the high memory budget at once put the budget back only when the last one ends (flow-live-jobs.js raiseBudget);
-//  4. a Flow session whose plan was replaced stops its jobs of the pool and never speaks to the scheduler again (flow-live.js).
+//  4. a Flow session whose plan was replaced stops its jobs of the pool and never speaks to the scheduler again (flow-live.js);
+//  5. an alignment still waiting for the big-memory lock when its session is replaced submits nothing to the pool (flow-live-jobs.js).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -124,6 +125,29 @@ Object.defineProperty(globalThis, "navigator", { value: { storage: opfs, hardwar
   assert.ok(live.state() !== old && live.state().S === S2);
   await live.attach(S2, true).catch(() => {});
   assert.deepEqual(cancelled, ["detect1|a.mzidx"], "the same plan again retires nothing");
+}
+// ---- 5. an alignment that waits for the big-memory lock while its session is replaced
+{
+  globalThis.FLOW = { runners: { web: { kit: {} } } };
+  load("flow/lazy/flow-live-jobs.js");
+  const aligned = [], finished = [];
+  let openGate; const gate = new Promise(r => { openGate = r; });
+  // the run lock (taken without waiting) is granted at once; the big-memory lock waits for the gate
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { locks: { request: async (name, a, b) => {
+    if (typeof a === "object") return b({ name }); await gate; return (b || a)();
+  } } } });
+  const pool = { fs: { exists: async () => false, read: async () => new Uint8Array(1), write: async () => {}, remove: async () => {} }, align: async () => { aligned.push(1); return new Uint8Array(1); }, setBudget: () => 0 };
+  const inst = { id: "a1", step: "align" }, spec = { instance: "a1", item: null, key: "k1" };
+  globalThis.FLOW.runners.web.kit = { getPool: async () => pool, recipeOf: async () => "r", stima: async () => ({ mb: 2000, via: "whole" }), highMb: () => 4000 };
+  const x = { retired: false, errors: new Map(), info: new Map(), allowed: new Set(), keys: new Map(), plan: {}, registry: {},
+    alignOf: () => ({}), onlyFilled: () => false, fillers: () => [], upstream: () => [{ key: "u1", path: "u1.mzidx" }], jk: () => "jk",
+    call: async (what, body) => { if (what === "finished") finished.push(body.result.error_key); return {}; } };
+  const r = await globalThis.FLOW.liveJobs["features.align"](x, spec, inst);
+  x.retired = true;                          // the session is replaced while the alignment waits for the lock
+  openGate();
+  await r.done;
+  assert.deepEqual(aligned, [], "a retired session must not start the alignment");
+  assert.deepEqual(finished, ["err.flow.cancelled"]);
 }
 console.log("ok");
 process.exit(0);

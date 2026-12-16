@@ -44,6 +44,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--sample", "ids: 1,3,5 or 2-4"),
     ("--no-points", "omit the MS2 points"),
     ("--samples", "samples/1 file"),
+    ("--standards", "CSV id,conc"),
+    ("--unit", "label of the concentration"),
     ("--links", "ms2links/1 file"),
     ("--pillars", "pillars/1 file"),
     ("--ms2", "mzML with MS2 scans"),
@@ -241,7 +243,7 @@ const FLAG_DEFAULT: &[(&str, &str, &str)] = &[
 ];
 
 /// Commands whose stdout is a CSV table.
-const CSV: &[&str] = &["features", "peak table", "quant carryover"];
+const CSV: &[&str] = &["features", "peak table", "quant carryover", "quant semi"];
 /// What the exit codes mean (`exit.rs`).
 pub(crate) const EXIT_MEANING: &[(u8, &str)] = &[
     (exit::OK, "ok"),

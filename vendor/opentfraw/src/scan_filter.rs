@@ -63,6 +63,9 @@ pub fn build_filter(
     )
 }
 
+/// Where the analyzer sits in the event preamble (the preamble of the first LCQ files ends before it).
+const ANALYZER_BYTE: usize = 40;
+
 /// [`build_filter`] with the decimals of the m/z values (precursors and scan range): the LTQ family writes 2, the others 4.
 pub fn build_filter_with(
     event: &ScanEvent,
@@ -79,10 +82,11 @@ pub fn build_filter_with(
     // Analyzer (FTMS, ITMS, TQMS, ...)
     if let Some(a) = analyzer {
         out.push_str(a.as_str());
-    } else {
-        out.push_str("MS");
+        out.push(' ');
+    } else if p.bytes.len() > ANALYZER_BYTE {
+        out.push_str("MS ");
     }
-    out.push(' ');
+    // else: the event of the first LCQ files has no analyzer byte, and Xcalibur writes none
 
     // Polarity
     if let Some(pol) = p.polarity() {
@@ -498,6 +502,25 @@ mod tests {
             s,
             "FTMS + c NSI d Full ms2 645.8311@hcd28.00 [150.0000-2000.0000]"
         );
+    }
+
+    #[test]
+    fn the_first_lcq_events_have_no_analyzer_byte_and_the_filter_no_analyzer_word() {
+        let mut pre = make_preamble(1, 0, 1, 0);
+        pre.bytes.truncate(40);
+        let ev = ScanEvent {
+            preamble: pre,
+            reactions: Vec::new(),
+            fraction_collectors: vec![FractionCollector {
+                low_mz: 450.0,
+                high_mz: 2000.0,
+            }],
+            coefficients: vec![],
+            voltages: Vec::new(),
+        };
+        let idx = make_index(450.0, 2000.0);
+        let s = build_filter_with(&ev, &idx, None, None, None, 2);
+        assert_eq!(s, "+ c NSI Full ms [450.00-2000.00]");
     }
 
     #[test]

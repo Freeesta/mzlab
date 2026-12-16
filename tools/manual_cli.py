@@ -24,6 +24,7 @@ FAMILIES = {
     "ms2": "Formulas of the peaks of an MS2 spectrum and the losses against a reference.",
     "msn": "MSn fragmentation graphs, the MSn library and fragmentation rules.",
     "mol": "Structures: labels, checks, drawings and searches.",
+    "method": "An acquisition method against a data file.",
     "sample": "Sample names, roles, groups and designs.",
     "features": "The non-targeted feature table of a series of files.",
     "table": "Work on feature tables.",

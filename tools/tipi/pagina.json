@@ -342,6 +342,7 @@
     "../../flow/lazy/flow-web-qcreport.js",
     "../../flow/lazy/flow-web-export-annot.js",
     "../../flow/lazy/flow-web-fbmn.js",
+    "../../flow/lazy/flow-web-semi.js",
     "../../flow/lazy/flow-web-inclusion.js",
     "../../flow/lazy/flow-web-qc.js",
     "../../flow/lazy/flow-web-ms2links.js",

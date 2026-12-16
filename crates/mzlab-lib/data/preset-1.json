@@ -2,9 +2,9 @@
  "formato": "preset/1",
  "preset": [
   {"id": "experimental", "kinds": ["experimental"], "ids": []},
-  {"id": "environmental", "kinds": [], "ids": ["massbank-*", "dimspec-pfas", "multims2", "msdial-*"]},
-  {"id": "metabolomics", "kinds": [], "ids": ["msdial-*", "mona-*", "gnps-*", "msnlib-*", "lipidblast-*"]},
-  {"id": "natural_products", "kinds": [], "ids": ["gnps-*", "isdb-*"]},
+  {"id": "environmental", "kinds": [], "ids": ["mzlab-*", "massbank-*", "dimspec-pfas", "multims2", "msdial-*"]},
+  {"id": "metabolomics", "kinds": [], "ids": ["mzlab-*", "msdial-*", "mona-*", "gnps-*", "msnlib-*", "lipidblast-*"]},
+  {"id": "natural_products", "kinds": [], "ids": ["mzlab-*", "gnps-*", "isdb-*"]},
   {"id": "forensic", "kinds": [], "ids": ["swgdrug"]}
  ]
 }

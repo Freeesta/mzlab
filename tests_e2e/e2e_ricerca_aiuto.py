@@ -27,8 +27,12 @@ try:
         step("«how to read the S/N»: the help note opens", question)
         def cite():
             pg.keyboard.press("Escape"); opn(); typ("cite", "Cite mzLab")
+            pg.evaluate("navigator.clipboard.writeText = async text => { window.copiedCitation = text }")
             pg.locator("#pal-l li[role=option]", has_text="Cite mzLab").first.click()
             wait_for_js(pg, "document.querySelector('#toast-container') && document.querySelector('#toast-container').innerText.includes('Copied')")
+            reference = pg.evaluate("window.copiedCitation")
+            version = pg.evaluate("window.MZLAB_VERSION || '?'")
+            assert reference.endswith(f"https://doi.org/10.5281/zenodo.24946752\nmzLab {version}"), reference
         step("«cite»: a row copies the reference", cite)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
 finally:

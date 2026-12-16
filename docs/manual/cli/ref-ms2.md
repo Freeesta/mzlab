@@ -23,7 +23,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 | `--request` | path | request JSON file |
 | `--out` | path | output file |
 | `--tol` | string | 10ppm or 0.2da |
-| `--unit` | ppm\|mda | ppm (default) or mda, the unit of --tol |
+| `--unit` | ppm\|mda | label of the concentration |
 | `--res` | hr\|lr | hr (default) or lr: the tolerance when --tol is not given |
 | `--max` | string | right border, min |
 | `--elements` | string | limits on the fragments, `C:1-20,N:0-2,Cl:0` (a fragment never has more atoms than the precursor) |

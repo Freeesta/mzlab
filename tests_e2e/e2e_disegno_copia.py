@@ -23,7 +23,9 @@ try:
                 pg.evaluate(OPEN)
                 try: pg.wait_for_selector("#ctx:not([hidden]) div[role=menuitem]", timeout=3000); break
                 except Exception: pass
-            pg.locator("#ctx div[role=menuitem]").first.click()
+            pg.locator("#ctx [data-row=copy-values]").focus()
+            pg.keyboard.press("ArrowRight")
+            pg.locator("#ctx [data-row=copy-smiles]").click()
             wait_for_js(pg, "window.__t.length > 0")
             return pg.evaluate("window.__t.join('|')")
         def refused():
