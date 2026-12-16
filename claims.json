@@ -24,19 +24,6 @@
     ],
     "seen": 1797393202
   },
-  "JS-MASS-CLEANUP": {
-    "branch": "claude/js-mass-cleanup",
-    "checkout": "d58efb7b594d4c0ca833317a598ec74f",
-    "created": 1797394503,
-    "expires": 1797423303,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/calc-qui-ui.js",
-      "mzlab/web/tables.js"
-    ],
-    "seen": 1797394503
-  },
   "LIB-QUERY-CHECKS": {
     "branch": "claude/lib-query-checks-engine",
     "checkout": "fc6122ada46e4516bfa43647cb486119",
