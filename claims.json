@@ -11,18 +11,6 @@
     ],
     "seen": 1797428888
   },
-  "STICKY-TOOLS-BAR2": {
-    "branch": "claude/sticky-tools-bar",
-    "checkout": "a6e1ecee84d44c3faabcceb322782b86",
-    "created": 1797432632,
-    "expires": 1797447032,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_impaginazione.py"
-    ],
-    "seen": 1797432632
-  },
   "UI-EXAMPLES-COMPACT": {
     "branch": "claude/examples-compact",
     "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
