@@ -53,6 +53,19 @@
     ],
     "seen": 1797403883
   },
+  "FIGURE-TIFF-BROWSER-PROBE": {
+    "branch": "codex/figure-tiff-browser-probe",
+    "created": 1797409021,
+    "expires": 1797437821,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-tiff-browser.md",
+      "docs/agenti/index/figure-formats.md",
+      "tools/figure_tiff_browser_probe.py"
+    ],
+    "seen": 1797409021
+  },
   "INT-BATCH-PLAN": {
     "branch": "codex/int-batch-plan",
     "checkout": "3c6d3dce08d44788a88637489f4d9a62",
