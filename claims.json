@@ -25,6 +25,7 @@
   },
   "INT-BATCH-MEASURE": {
     "branch": "codex/int-batch-measure",
+    "checkout": "4ef12ea93d424f798fd88561f4565d52",
     "created": 1797395939,
     "expires": 1797424739,
     "lease": 28800,
