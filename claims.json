@@ -1,6 +1,7 @@
 {
   "APP-METHOD-DOC": {
     "branch": "claude/app-method-doc",
+    "checkout": "57c3f0885e7841d8b1bdf6359e4301b3",
     "created": 1797394195,
     "expires": 1797422995,
     "lease": 28800,
