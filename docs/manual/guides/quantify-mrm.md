@@ -11,3 +11,5 @@ Goal: areas and concentrations from triple-quadrupole MRM files, with standards 
 7. Download it. «Download» writes an Excel file (.xlsx). Fit the calibration line there, or in the program you use for statistics, with the areas of the standards against their concentrations, and apply it to the samples.
 
 Areas are always computed on the raw signal, whatever smoothing you chose for the drawing. For many series, [`mzlab-cli`](../cli/index.md) integrates the same traces from a script.
+
+A full walk-through on the example files, with the command-line version and a script for a short video, is in the [MRM tutorial](https://github.com/mzCommons/mzlab/blob/main/docs/users/tutorial-mrm.md).
