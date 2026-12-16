@@ -41,26 +41,21 @@ Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write 
 
 ## `ms2 checks`
 
-Precursor purity, isotope score.
+Purity.
 
 ```
-mzlab-cli ms2 checks (MZ --ms1 FILE|- [--window LO,HI] [--formula F]... | --request REQUEST.json) [--out PATH] [--json]
+mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
 | `MZ` | value | no |
-| `[--formula F]...` | value | no |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ms1` | path |  |
-| `--window` | string |  |
-| `--request` | path | request JSON file |
+| `--ms1` | path | MS1 |
+| `--request` | string | request JSON file |
 | `--out` | path | output file |
-| `--charge` | string | charge of the ions (default 1) |
-| `--res` | hr\|lr | hr (default) or lr: the isotope score is only computed for hr |
-| `--tag` | string | written back in the answer as a string |
 
 Output: JSON, schema `querychecks/1`.
 

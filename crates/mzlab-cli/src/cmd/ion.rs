@@ -17,7 +17,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("ion fit", "mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum", crate::ion_pattern_cmd::fit::run).schema("iso-fit/1").exits(&[0, 1, 2, 4]),
     Entry::new("ion formula", "mzlab-cli ion formula MZ [--json]   formulas of an m/z", crate::plain::ion_composition_cmd::run).exits(&[0, 2, 4, 6]),
     Entry::new("ms2 annotate", "mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses", crate::plain::ms2_annotate_cmd::run_cmd).schema("ms2-annot/1").exits(&[0, 2, 4, 6]),
-    Entry::new("ms2 checks", "mzlab-cli ms2 checks (MZ --ms1 FILE|- [--window LO,HI] [--formula F]... | --request REQUEST.json) [--out PATH] [--json]   precursor purity, isotope score", crate::plain::ms2_checks_cmd::run_cmd).schema("querychecks/1").exits(&[0, 2, 4, 6]),
+    Entry::new("ms2 checks", "mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity", crate::plain::ms2_checks_cmd::run_cmd).schema("querychecks/1").exits(&[0, 2, 4, 6]),
     Entry::new("ion match", "mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be", crate::plain::match_mz_cmd::run).schema("mz-match/1").exits(&[0, 2, 4, 6]),
     Entry::new("search", "mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box", crate::plain::search_cmd::run).schema("search/1"),
     Entry::new("ion elements", "mzlab-cli ion elements [--json]   periodic table", crate::plain::elements_cmd::run).schema("elements/1").exits(&[0, 2, 6]),
