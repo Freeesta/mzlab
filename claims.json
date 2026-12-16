@@ -1,4 +1,16 @@
 {
+  "5525": {
+    "branch": "claude/origin-fields",
+    "created": 1797424958,
+    "expires": 1797432158,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/convert_tests_spectrum.rs",
+      "tests/data/assist/reg/fuori_tema.jsonl"
+    ],
+    "seen": 1797424958
+  },
   "5528": {
     "branch": "claude/wasm-agilent-gate",
     "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
