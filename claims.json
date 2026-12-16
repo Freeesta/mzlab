@@ -47,6 +47,7 @@
   },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
+    "checkout": "b088ac8db36f4fbf924481b3eee192c4",
     "created": 1797415057,
     "expires": 1797443857,
     "lease": 28800,
