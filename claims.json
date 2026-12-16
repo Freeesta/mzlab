@@ -34,6 +34,18 @@
     ],
     "seen": 1797414911
   },
+  "FIGURE-DESKTOP-VECTOR": {
+    "branch": "codex/figure-desktop-vector",
+    "created": 1797415057,
+    "expires": 1797443857,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/tests/parity_figure_vector.rs"
+    ],
+    "seen": 1797415057
+  },
   "FIGURE-TIFF-BROWSER-PROBE": {
     "branch": "codex/figure-tiff-browser-probe",
     "checkout": "da1d82dd1dc841a5ad314c5cbfa5e1d5",
