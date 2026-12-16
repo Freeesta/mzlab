@@ -320,6 +320,7 @@ const NO_FILE: &[&str] = &[
     "db normative build",
     "ion pattern",
     "ion mz",
+    "ion read",
     "mol search",
     "mol find",
     "help-md",

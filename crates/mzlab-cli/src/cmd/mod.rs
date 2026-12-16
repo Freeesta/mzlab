@@ -148,6 +148,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion fit",
     "ion mz",
     "ion match",
+    "ion read",
     "trace background",
     "trace cascade",
     "db ref-list",

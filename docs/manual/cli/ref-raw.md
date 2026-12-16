@@ -274,7 +274,7 @@ See also: [`raw xic`](#raw-xic), [`raw where`](#raw-where), [`raw scan`](#raw-sc
 M+1, M+2 vs a formula.
 
 ```
-mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH] [--out PATH]
+mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set NAME=VALUE,...] [--figure PATH]
 ```
 
 | Argument | Kind | Required |
@@ -289,13 +289,13 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 | `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
-| `--out` | path | output file |
 | `--bin` | string | bins: nominal or 0.1 |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--dry-run` | bool | check only |
+| `--out` | path | output file |
 
 Output: JSON, schema `raw-isotopes/1`.
 
@@ -308,7 +308,7 @@ See also: `ion pattern`, [`raw xic`](#raw-xic), [`raw scan`](#raw-scan).
 Masses moving with M.
 
 ```
-mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...] [--out PATH]
+mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH] [--set NAME=VALUE,...]
 ```
 
 | Argument | Kind | Required |
@@ -322,13 +322,13 @@ mzlab-cli raw companions FILE... --mz M --rt A,B [--mz-range LO,HI] [--list PATH
 | `--mz-range` | string | m/z range LO,HI |
 | `--list` | path | list names |
 | `--set` | set | NAME=VALUE |
-| `--out` | path | output file |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--limit` | string | max rows (50) |
 | `--dry-run` | bool | check only |
+| `--out` | path | output file |
 
 Output: JSON, schema `raw-companions/1`.
 
@@ -341,7 +341,7 @@ See also: `features.companions`, [`raw isotopes`](#raw-isotopes), [`raw scan`](#
 Time course, shape per series.
 
 ```
-mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run] [--out PATH]
+mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|height] [--set NAME=VALUE,...] [--figure PATH] [--dry-run]
 ```
 
 | Argument | Kind | Required |
@@ -357,12 +357,12 @@ mzlab-cli raw profile FILE... --mz M --rt A,B --samples PATH [--quantity area|he
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--dry-run` | bool | check only |
-| `--out` | path | output file |
 | `--da` | string | tolerance, Da |
 | `--ms-level` | string | MS level (1) |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--out` | path | output file |
 
 Output: JSON, schema `raw-profile/1`.
 

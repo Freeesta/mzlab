@@ -322,3 +322,43 @@ fn measure_a_chromatogram_of_a_million_points() {
         n
     );
 }
+
+/// The site says the read as `file info` does: the `read-report/1` that `readers::report::build` writes over the losses of the sample.
+#[test]
+fn the_read_report_is_the_one_of_the_core() {
+    let mut s = Sessions::default();
+    let h = s.insert(Box::new(Fake {
+        samples: vec![Sample {
+            id: 1,
+            name: "a".into(),
+            scansioni: 3,
+            size: None,
+        }],
+        index: (0..3)
+            .map(|k| ScanEntry {
+                id: format!("scan={k}"),
+                rt: 0.5,
+                livello: 1,
+                polarita: 1,
+                tic: 1.0,
+                base_peak: None,
+                filtro: "f".into(),
+                precursore: None,
+                position: None,
+            })
+            .collect(),
+    }));
+    let mut want = mzlab_core::json::Out::default();
+    let whole = mzlab_core::readers::Losses::complete(3);
+    mzlab_core::json::write_value(
+        &mut want,
+        &mzlab_core::readers::report::build(&whole, &[], None),
+    );
+    let got = s.read_report(h, 0).unwrap();
+    assert_eq!(got, want.0);
+    let v: Value = serde_json::from_str(&got).unwrap();
+    assert_eq!(
+        (v["schema"].as_str(), v["complete"].as_bool()),
+        (Some("read-report/1"), Some(true))
+    );
+}

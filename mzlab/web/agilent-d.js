@@ -16,11 +16,19 @@ const BrukerD = {
   /** the missing half of a database and bin pair (as `bruker::tdf_aiuti::riconosci`) */
   missing: (/** @type {any} */ r) => [["tdf", "tdfbin"], ["tsf", "tsfbin"]].flatMap(([a, b]) => r.files[a] && !r.files[b] ? [b] : !r.files[a] && r.files[b] ? [a] : []).map(k => BrukerD.BRUKER[k]),
   /** a Bruker run: an error with a key, or a sample the module writes as mzML (shell.js moduloToMzml) */
-  toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm) {
+  async toModulo(/** @type {any} */ r, /** @type {any} */ out, /** @type {any} */ T, /** @type {string} */ nm, /** @type {any} */ rb) {
     const M = window.LETTORI_MOD, mem = Object.entries(r.files).filter(([n]) => !BrukerD.LEGACY.includes(n) && BrukerD.BRUKER[n]).map(([n, f]) => ({ name: r.name + "/" + BrukerD.BRUKER[n], blob: f }));
     if (r.missing.length) out.errs.push([T("err.file.brukerNoBin", { name: r.name, file: r.missing[0] }), r.name]);
     else if (!mem.length) out.errs.push([T(BrukerD.legacyKey(r)), r.name]);
     else if (!M) out.errs.push([T("err.file.notAccepted", { name: r.name }), r.name]);
+    else if (rb && !rb.disabled && rb.nativeSamples) {
+      // read as it is: the members are copied into OPFS and the engine reads them through the module `bruker` (lettore-esterno.js), no mzML in between
+      try {
+        if (await NATIVO.cachedOne(rb, mem, ST.files || [])) return;      // the same folder again (same members, its copy and index stored): its sample stays the one of the list
+        const s = (await rb.nativeSamples(mem)).samples;
+        out.files.push(NATIVO.sample(nm, NATIVO.key(r.name), mem, 0, s.length ? s[0].id : 1, false));
+      } catch (e_) { const e = /** @type {Lanciato} */ (e_); out.errs.push([e.json ? I18N.err(e.json).message : e.message, r.name]); }
+    }
     else if (NATIVO.cachedModulo(mem, ST.files || [])) return;      // the same folder again: its sample stays the one of the list
     else out.files.push(M.stand(nm, mem, 0, "bruker"));
   },
@@ -91,7 +99,7 @@ const AgilentD = (() => {
     const rb = window.MZLAB_RUST_READY ? await window.MZLAB_RUST_READY : null;
     const taken = (ST.files || []).map(x => x.name);
     for (const r of runs) {
-      if (r.bruker) BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]));
+      if (r.bruker) await BrukerD.toModulo(r, out, T, mzmlName(r, [...taken, ...out.files.map(f => f.name)]), rb);
       else if (r.missing.length) out.errs.push([T("err.file.notAgilentDList", { name: r.name, count: r.found.length, found: agFoundText(r) }), r.name]);
       else if (!rb || rb.disabled || !rb.nativeSamples) out.errs.push([T("err.file.agilentNoEngine", { name: r.name }), r.name]);
       else {

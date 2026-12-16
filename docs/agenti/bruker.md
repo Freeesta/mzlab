@@ -55,3 +55,7 @@ They are raw counts (those of the block). `SummedIntensities` and `MaxIntensity`
 - Inverse mobility 1/K0 (`TimsCalibration`, `ModelType` 2): the formula is not known nor derivable from the files, so it is not computed; the scan ranges are written (DEV-10 will use the points with mobility).
 - BAF is not read (it needs the Bruker SDK).
 - TIC of the index: the factor `AccumulationTime/100` assumes `SummedIntensities` is normalized to 100 ms in every schema version; it is not verified on all versions (no synthetic file or document decides it), so the rule stays this one.
+- Site: a `.d` folder with `analysis.tdf`/`.tsf` is a native sample (`BrukerD.toModulo` in `agilent-d.js`, `famigliaEsterna` names `bruker`).
+  Its members are copied into OPFS as they are and the engine reads them through the module: no mzML in OPFS, it is written on "Download .mzML". Without the engine the module converts as before.
+  Parity: `external_parity_bruker.rs` (mzML, index rows, chromatograms through the session = linked reader, synthetic PASEF folder).
+  Browser: `tests_e2e/e2e_bruker_native.py` on the committed folder `tests_e2e/fixtures/bruker_pasef/` (`MZLAB_WRITE_FIXTURE=1` rewrites it).
