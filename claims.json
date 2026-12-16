@@ -1,6 +1,7 @@
 {
   "DESIGN-RECORDS": {
     "branch": "codex/design-records",
+    "checkout": "16ec72387fef4a52ba719ca123247810",
     "created": 1797461136,
     "expires": 1797489936,
     "lease": 28800,
