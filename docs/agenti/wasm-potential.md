@@ -79,7 +79,7 @@ Bench: a test crate outside the repository with the real `mzlab-core` functions 
 - **Packages**: `ruzstd` for Bruker; `rayon` native only.
 
 ## 6. Open levers
-- **Real LTO on the site** (§10): with `crate-type = ["cdylib", "rlib"]` cargo discards `lto = true`; `cargo rustc --crate-type cdylib` restores it. Measured in the bench (`lto1`, `lto16`), not adopted: HR mzML read −12 % with `lto16` in Chromium, but "200 XIC from the HR index" +9-27 %.
+- **Real LTO on the site** (§10): with `crate-type = ["cdylib", "rlib"]` cargo discards `lto = true`; `cargo rustc --crate-type cdylib` restores it. Adopted for every site module since 15 Dec 2026 and for the engine since PR 5445 (engine 2,729,787 → 2,425,243 B, −11.2 %); the old bench worry ("200 XIC" +9-27 %) did not hold: Chromium XIC ratio 1.000, same output (#5457 review).
 - **O3 on the readers**: among the readers only `opentfraw` is at 3.
 - **One large file across several workers**: across files the pool already scales ×4; within ONE large file, without threads, the index could be split by scan ranges across the pool workers (separate study if real files call for it).
 
@@ -118,4 +118,4 @@ Measurements (4 vCPU, Chromium and Node, median of 5 runs, same checksums in all
 
 "200 XIC from the HR index" is slower than `base` in both variants and in both engines (+9-27 %); jobs under 30 ms fluctuate by a few ms between runs.
 
-**Readers modules (Dec 2026): adopted.** `MZLAB_WASM_CDYLIB=1` makes `tools/cargo_wasm.sh build` a `cargo rustc --crate-type cdylib`; `tools/build_lettori_wasm.sh` and `tools/build_misura_ci.sh` set it for `wasm-lettori/*` only (the engine and the feature modules keep their build: the XIC regression above). After `wasm-opt`, same bytes out and same speed in Node (`tools/bench_raw.py`): thermo −8.9 %, aperti −8.0 %, sciex −8.4 %, waters −9.1 %, andi −9.8 %, bruker −6.3 %, agilent, shimadzu, valida and wiffwrite −3 to −8 %.
+**Readers modules (Dec 2026): adopted.** `MZLAB_WASM_CDYLIB=1` makes `tools/cargo_wasm.sh build` a `cargo rustc --crate-type cdylib`; `tools/build_lettori_wasm.sh` and `tools/build_misura_ci.sh` set it for every site module; the engine joined in PR 5445 (the XIC regression above did not show in the A/B of #5457). After `wasm-opt`, same bytes out and same speed in Node (`tools/bench_raw.py`): thermo −8.9 %, aperti −8.0 %, sciex −8.4 %, waters −9.1 %, andi −9.8 %, bruker −6.3 %, agilent, shimadzu, valida and wiffwrite −3 to −8 %.

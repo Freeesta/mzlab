@@ -88,6 +88,7 @@ try:
         def pass_over():
             pg.evaluate("LEAFWIND.replay('pear')")
             pg.emulate_media(reduced_motion="no-preference")
+            wait_for_js(pg, "document.querySelector('#fl-hint svg.leaf').style.touchAction === 'none'")
             result = pg.evaluate("""() => {
               const svg = document.querySelector('#fl-hint svg.leaf'), box = svg.getBoundingClientRect();
               const hint = svg.parentElement;
@@ -109,6 +110,33 @@ try:
             wait_for_js(pg, "!LEAFWIND.state().active", 5000)
             assert pg.evaluate("0 < LEAFWIND.state().x && LEAFWIND.state().x < 150"), pg.evaluate("LEAFWIND.state()")
         step("a close stroke pushes the pear, distant motion, jitter and drags do not", pass_over)
+        def carry():
+            pg.emulate_media(reduced_motion="reduce")
+            pg.evaluate("LEAFWIND.replay('electron')")
+            pg.emulate_media(reduced_motion="no-preference")
+            wait_for_js(pg, "document.querySelector('#fl-hint svg.leaf').style.touchAction === 'none'")
+            pg.evaluate("""() => {
+              const svg = document.querySelector('#fl-hint svg.leaf'), r = svg.getBoundingClientRect();
+              const x = r.left + r.width/2, y = r.top + r.height/2;
+              window._beforeLeaf = document.activeElement;
+              let time = 0;
+              window._moveLeaf = (dx,dy) => {
+                const ev = new PointerEvent('pointermove', {isPrimary:true, pointerType:'touch', buttons:1,
+                  bubbles:true, clientX:x+dx, clientY:y+dy});
+                Object.defineProperty(ev,'timeStamp',{value:time+=16});
+                svg.dispatchEvent(ev);
+              };
+              for (let i=0; i<=12; i++) _moveLeaf(i,-3*i);
+            }""")
+            wait_for_js(pg, "LEAFWIND.state().regime === 'magnet' && !LEAFWIND.state().active", 2000)
+            assert abs(pg.evaluate("LEAFWIND.state().y") + 36) < 1
+            pg.evaluate("_moveLeaf(64,-36)")
+            assert pg.evaluate("LEAFWIND.state().regime !== 'magnet' && _beforeLeaf === document.activeElement")
+            pg.emulate_media(reduced_motion="reduce")
+            wait_for_js(pg, "!LEAFWIND.state().active && !document.querySelector('#fl-hint svg.leaf').style.touchAction")
+            pg.evaluate("_moveLeaf(0,0); _moveLeaf(4,-4)")
+            assert pg.evaluate("LEAFWIND.state().regime === 'idle'")
+        step("slow touch carries the icon, a flick releases it, reduced motion stops tracking", carry)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

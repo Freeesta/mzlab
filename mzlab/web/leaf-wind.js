@@ -12,6 +12,8 @@
 
 import { guests, drawGuest, launch, stepGuest, windGain, drawIndex, squash } from "./leaf-guests.js";
 
+import { magnet, position } from "./leaf-magnet.js";
+let input = /** @type {ReturnType<typeof magnet> | null} */ (null);
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
 const SETTLE_S = 0.38;
@@ -87,7 +89,7 @@ const sim = {
   mounted: false,
   wasVisible: false,
   active: false,
-  regime: /** @type {"idle" | "fall" | "wind"} */ ("idle"),
+  regime: /** @type {"idle" | "fall" | "wind" | "magnet"} */ ("idle"),
   raf: 0,
   lastMs: 0,
   fallElapsed: 0,
@@ -99,7 +101,6 @@ const sim = {
   vspin: 0,
   /** @type {number | null} */ samaraTarget: null,
   bias: 0, opacity: 1,
-  /** @type {{ x: number, y: number, t: number } | null} */ ptrPrev: null
 };
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(hi, v));
@@ -136,10 +137,7 @@ function applyModel(m) {
   if (!sim.svg || !sim.hint) return;
   // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
   sim.bias = (Math.random() * 2 - 1) * .78;
-  const offset = 'calc(' + (50 * sim.bias) + '% - ' + (44 * sim.bias) + 'px)';
-  sim.svg.style.position = "relative";
-  sim.svg.style.left = offset;
-  if (sim.sh) sim.sh.style.left = 'calc(50% + ' + offset + ')';
+  position(sim);
   sim.svg.style.transformOrigin = m.origin;
   sim.hint.dataset.leafKind = m.id;
   pose = null;
@@ -347,7 +345,11 @@ function startLoop() {
     if (FRAME.calm() || !isVisible()) { settleNow(); return; }
     const dt = Math.min(Math.max(0.001, (ms - sim.lastMs) / 1000), 0.033);
     sim.lastMs = ms;
-    if (sim.regime === "fall") {
+    if (sim.regime === "magnet") {
+      const still = input?.step(dt);
+      renderLeaf();
+      if (still) { sim.active = false; sim.raf = 0; return; }
+    } else if (sim.regime === "fall") {
       stepFall(dt);
       renderLeaf();
       if (sim.fallElapsed >= sim.fallT + SETTLE_S) { settleNow(); return; }
@@ -362,19 +364,10 @@ function startLoop() {
   sim.raf = FRAME.next(tick);
 }
 
-/** @param {PointerEvent} ev */
-function onPointerMove(ev) {
-  if (!ev.isPrimary || ev.buttons || ev.pointerType === "touch") { sim.ptrPrev = null; return; }
-  if (FRAME.calm() || !isVisible() || !sim.svg) return;
-  const x = ev.clientX, y = ev.clientY, t = ev.timeStamp, prev = sim.ptrPrev;
-  if (prev && t - prev.t < 4) return;
-  sim.ptrPrev = { x, y, t };
-  if (!prev || t - prev.t > 100) return;
-  const dx = x - prev.x, dy = y - prev.y, distance = Math.hypot(dx, dy);
-  const dts = (t - prev.t) / 1000, speed = distance / dts;
+/** @param {number} dx @param {number} dy @param {number} rx @param {number} ry @param {number} dts */
+function stroke(dx, dy, rx, ry, dts) {
+  const distance = Math.hypot(dx, dy), speed = distance / dts;
   if (speed < 40) return;
-  const r = sim.svg.getBoundingClientRect();
-  const rx = x - dx / 2 - r.left - r.width / 2, ry = y - dy / 2 - r.top - r.height / 2;
   // The object is dragged toward a share of the pointer velocity: the push grows with the pointer speed
   // and not with the event rate (couple scales with dt). The cap keeps a fast flick inside the panel.
   const near = 1 - smoothstep(14, 70, Math.hypot(rx, ry));
@@ -399,7 +392,7 @@ function onPointerMove(ev) {
 /** @param {string} [kind] */
 function replay(kind) {
   if (!mount()) return;
-  sim.ptrPrev = null;
+  input?.reset(); input?.sync();
   applyModel(pickModel(kind));
   if (FRAME.calm() || !isVisible()) { settleNow(); return; }
   sim.regime = "fall";
@@ -428,7 +421,7 @@ function gust(ev) {
   const dx = ev ? r.left + r.width / 2 - ev.clientX : 0;
   // Keep the hollow centers tappable without counting the empty corners of the SVG.
   if (ev && ev.target === sim.svg && Math.hypot(dx / r.width, (r.top + r.height / 2 - ev.clientY) / r.height) > .5) return;
-  sim.regime = "wind"; sim.samaraTarget = null; sim.ptrPrev = null;
+  sim.regime = "wind"; sim.samaraTarget = null; input?.reset();
   const dir = ev ? clamp(dx / 24, -1, 1) : Math.random() > .5 ? 1 : -1;
   const gain = sim.model.wind.gustGain;
   sim.vx = sim.vx * .35 + dir * 75 * gain;
@@ -452,17 +445,14 @@ function mount() {
   hint.insertBefore(sh, svg);
   sim.sh = sh;
   hint.dataset.leafLive = "1";
-  svg.addEventListener("click", gust, { passive: true });
-  hint.addEventListener("pointerleave", () => { sim.ptrPrev = null; });
-  hint.addEventListener("pointermove", onPointerMove, { passive: true });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) settleNow(); });
+  input = magnet(hint, svg, sim, { live: isVisible, wake: startLoop, settle: settleNow, tap: gust, stroke, maxAmpX });
   sim.mounted = true;
   return true;
 }
 
 function pause() {
   sim.wasVisible = false;
-  sim.ptrPrev = null;
+  input?.pause();
   if (sim.mounted) settleNow();
 }
 
@@ -470,6 +460,7 @@ function sync() {
   if (!mount()) return;
   const vis = isVisible();
   if (!vis) { pause(); return; }
+  input?.sync();
   if (sim.wasVisible) return;
   sim.wasVisible = true;
   // a still page keeps the leaf of index.html where it is: a random species or resting spot here would change the first drawing (e2e_primo_disegno)
