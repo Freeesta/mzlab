@@ -95,6 +95,7 @@
   },
   "INT-RESTORE-NOISE": {
     "branch": "codex/int-restore-noise",
+    "checkout": "6b23c36a4a1042dfb77cfefb5906e41c",
     "created": 1797426469,
     "expires": 1797455269,
     "lease": 28800,
