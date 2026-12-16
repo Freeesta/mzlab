@@ -15,7 +15,7 @@ andi = []
 hdf5 = ["mzlab-core/precursori"]
 thermo = ["mzlab-core/thermo", "mzlab-core/precursori"]
 agilent = ["mzlab-core/agilent-d"]
-sciex = ["mzlab-core/sciex"]
+sciex = ["mzlab-core/sciex", "mzlab-core/mappa-dad"]
 waters = []
 shimadzu = []
 # the SQLite reader is written in the crate (bruker/sqlite_min.rs); ruzstd (MIT, pure Rust) decodes the blocks of analysis.tdf_bin

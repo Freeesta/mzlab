@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from cargo_util import build, cli_bin, run, wasm_leg, wasm_module
+from cargo_util import build, cli_bin, run, wasm_leg, wasm_module, with_sciex
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark, test_the_tools_are_there_in_ci = wasm_leg()
@@ -27,6 +27,7 @@ def work(tmp_path_factory):
     build("--target", "wasm32-unknown-unknown", "-p", "mzlab-wasm")
     build("-p", "mzlab-cli")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "eng"), str(WASM / "mzlab_wasm.wasm"))
+    with_sciex(d)   # the engine has no .wiff reader: the `sciex` module opens the pair
     subprocess.run([sys.executable, str(ROOT / "tools" / "wiff_cromatogrammi.py"), str(d / "in")], check=True, capture_output=True)
     for n in PAIRS:
         run(str(cli_bin()), "file", "convert", str(d / "in" / f"{n}.wiff"), "--out", str(d / "cli"))

@@ -39,8 +39,16 @@ impl Finished {
 /// A SCIEX pair opened for sample `c` only (`wiff::reader::open_only`), behind the guard: the index worker of the site's engine and of the readers
 /// module open a `.wiff` this way, the registry (`readers::open`, `open_bare`) for every sample.
 pub fn wiff_sample(fs: FileSet, limits: &Limits, c: usize) -> Result<Box<dyn Reader>> {
-    let l = crate::wiff::reader::open_only(fs, limits, Some(c))?;
-    Ok(Box::new(Finished::new(l)))
+    #[cfg(feature = "wiff-reader")]
+    {
+        let l = crate::wiff::reader::open_only(fs, limits, Some(c))?;
+        Ok(Box::new(Finished::new(l)))
+    }
+    #[cfg(not(feature = "wiff-reader"))]
+    {
+        let _ = (limits, c);
+        Err(fs.not_accepted())
+    }
 }
 
 fn broken(location: &str, who: &str, what: &str, v: f64) -> Error {

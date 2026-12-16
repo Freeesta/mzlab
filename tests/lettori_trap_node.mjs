@@ -54,17 +54,14 @@ assert.strictEqual(ext.earlyTic("agilent"), null, "a module not loaded has no ea
 globalThis.fakeMode = "trap";
 assert.throws(() => ext.earlyTic("thermo")(raw, sizes, rd), WebAssembly.RuntimeError);
 assert.deepStrictEqual(ext.loaded(), [], "a trap in early_tic drops the module too");
-// a SCIEX pair (lettore-esterno.js): the engine's own reader unless the page marked it a variant (`mod` of its stub); a variant opens on the module with the part the engine asks
+// a SCIEX pair (lettore-esterno.js): the engine has no .wiff reader, every pair opens on the module with the part the engine asks
 const pair = ["v.wiff", "v.wiff.scan"], two = Float64Array.from([1, 1]);
 globalThis.fakeMode = "ok";
+assert.strictEqual(ext.direct(pair, "native_samples"), null, "the module is not loaded yet");
 await ext.prepara(pair);
-assert.strictEqual(open(pair, two, rd, undefined, -1), null, "a pair not marked: the engine's 3200 reader");
-assert.ok(!ext.loaded().includes("sciex"), "no module loaded for a pair not marked");
-assert.strictEqual(ext.direct(pair, "native_samples"), null);
-await ext.prepara(pair, undefined, "sciex");
-assert.ok(ext.loaded().includes("sciex"));
+assert.ok(ext.loaded().includes("sciex"), "a pair loads the module whether or not the page marked it");
 open(pair, two, rd, undefined, 3); assert.strictEqual(globalThis.fakePart, 3, "the blocks of injection 3 alone");
 open(pair, two, rd, undefined, -2); assert.strictEqual(globalThis.fakePart, -2, "the listing");
-await ext.prepara(pair);      // a later call without `mod` (a listing): the pair stays a variant in this worker
-assert.ok(JSON.parse(ext.direct(pair, "native_samples")()).instance > 0, "the listing of a variant comes from the module");
+await ext.prepara(pair, undefined, "sciex");      // the old mark of a variant changes nothing
+assert.ok(JSON.parse(ext.direct(pair, "native_samples")()).instance > 0, "the listing comes from the module");
 console.log("ok");

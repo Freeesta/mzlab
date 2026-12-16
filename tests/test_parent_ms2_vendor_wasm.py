@@ -33,6 +33,9 @@ def work(tmp_path_factory):
     # the engine carries no Agilent reader either (core feature `agilent-d` off): a `.D` is opened on the `agilent` module, as the site does
     agilent = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "agilent")
     run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "agilent"), str(agilent))
+    # and no SCIEX `.wiff` reader (core feature `wiff-reader` off): a pair is opened on the `sciex` module
+    sciex = wasm_module("--target", "wasm32-unknown-unknown", "-p", "mzlab-lettori-wasm", "--no-default-features", "--features", "sciex")
+    run("wasm-bindgen", "--target", "nodejs", "--no-typescript", "--out-dir", str(d / "sciex"), str(sciex))
     build("-p", "mzlab-cli")
     run(sys.executable, str(ROOT / "tools/wiff_riferimento.py"), str(d / "in"))
     run(sys.executable, str(ROOT / "tools/agilent_sintetico.py"), str(d / "in"), "synt.D", "30")
@@ -42,7 +45,7 @@ def work(tmp_path_factory):
 
 def site(work, ds: Path, scan, sample=None, sha=None):
     plan = work / "plan.json"
-    plan.write_text(json.dumps({"pkg": str(work / "pkg"), "thermo": str(work / "thermo"), "agilent": str(work / "agilent"), "file": ds.name, "scan": scan, "sample": sample, "sha": sha,
+    plan.write_text(json.dumps({"pkg": str(work / "pkg"), "thermo": str(work / "thermo"), "agilent": str(work / "agilent"), "sciex": str(work / "sciex"), "file": ds.name, "scan": scan, "sample": sample, "sha": sha,
                                 "members": [{"name": n, "path": str(f)} for n, f in members(ds)]}), encoding="utf-8")
     return subprocess.run(["node", str(ROOT / "tests/parent_ms2_vendor_node.js"), str(plan)], cwd=ROOT, capture_output=True, encoding="utf-8")
 
