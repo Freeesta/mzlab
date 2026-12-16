@@ -30,6 +30,7 @@
   },
   "5583": {
     "branch": "claude/offer-form-simple",
+    "checkout": "db465a54f8aa4ee9b9f8138e42a23b26",
     "created": 1797420926,
     "expires": 1797507326,
     "lease": 86400,
