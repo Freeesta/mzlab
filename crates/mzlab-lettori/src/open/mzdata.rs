@@ -86,11 +86,11 @@ fn native(d: &Desc, k: usize) -> String {
 /// The filter of a spectrum: its scan mode when it is not a plain scan (the SRM traces are found by it).
 fn filter(d: &Desc) -> String {
     let m = d.scan_mode.to_ascii_lowercase();
-    ["sim", "srm", "mrm", "crm"]
-        .iter()
-        .any(|x| m.contains(x))
-        .then(|| d.scan_mode.clone())
-        .unwrap_or_default()
+    if ["sim", "srm", "mrm", "crm"].iter().any(|x| m.contains(x)) {
+        d.scan_mode.clone()
+    } else {
+        String::new()
+    }
 }
 
 impl MzdataReader {
