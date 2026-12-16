@@ -222,6 +222,7 @@
   },
   "UI-CROMATO-CASCADE": {
     "branch": "codex/short-y-ticks",
+    "checkout": "b5b8a48c1d764d5eab9b193b3f996131",
     "created": 1797421073,
     "expires": 1797449873,
     "lease": 28800,
