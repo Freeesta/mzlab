@@ -32,14 +32,21 @@ const sgn = (/** @type {number} */ v) => (v < 0 ? "−" : "+") + " " + f2(Math.a
 
 /** Draws both strips in MS mode for the cursor `pt` and returns true. `K` carries the drawing helpers of mappa.js (canvasOf, M, ecss, fpx, XICDRAW, MAPMARGINI, MAPCURSORE, st). @param {any} p @param {any} pt @param {any} K */
 export function ms(p, pt, K) {
-  const s = K.st(p), a = p._a, f = file(p), o = offset(p), rt = pt.rt + o.v, key = `${f.k}|${rt.toFixed(3)}`;
-  s.shown = { pt, uv: null, ms: { k: f.k, rt, off: o.v } };
+  const s = K.st(p), a = p._a, f = file(p), o = offset(p), rt = pt.rt + o.v;
+  const shown = s.shown = { pt, uv: null, ms: { k: f.k, rt, off: o.v } };
   const tr = p.msTrace || "tic", mz = tr === "xic" ? +p.msMz : NaN;
   const trace = tr === "xic" ? (isFinite(mz) && mz > 0 ? getXic(f.k, mz, XIC_TOL, XIC_LEVEL) : Promise.resolve(fail("mappa.ms.noMz"))) : getChrom(f.k, tr, 1);
   if (tr === "xic" && isFinite(mz) && mz > 0 && p._xicLog !== mz) { p._xicLog = mz; (p._msLog || (p._msLog = [])).push(T("ctl.map.ms.xic.log", { mz: mz.toFixed(2), tol: XIC_TOL, lv: XIC_LEVEL })); }
-  s.msq = key;                                                              // a late answer for an older cursor is dropped
-  Promise.all([scan(K, f, rt).catch(() => fail("mappa.ms.fail")), trace.catch(() => fail("mappa.ms.fail"))]).then(([sp, ch]) => { if (s.msq === key && p._a === a) { side(p, pt, K, f, o, rt, sp); bottom(p, pt, K, f, o, tr, ch); } });
-  side(p, pt, K, f, o, rt, s.msSp && s.msSp.k === f.k ? s.msSp : null); bottom(p, pt, K, f, o, tr, s.msCh && s.msCh.key === f.k + tr ? s.msCh : null);
+  const key = tr === "xic" ? `${f.k}xic|${mz}|${XIC_TOL}|${XIC_LEVEL}` : f.k + tr;
+  if (s.msCh?.key !== key) s.msCh = null;
+  Promise.all([scan(K, f, rt).catch(() => fail("mappa.ms.fail")), trace.catch(() => fail("mappa.ms.fail"))]).then(([sp, ch]) => {
+    // Even at the same RT, another ion, trace or UV strip may have replaced this request.
+    if (s.shown !== shown || p._a !== a || p.stripMs !== "ms" || file(p) !== f ||
+        (p.msTrace || "tic") !== tr || (tr === "xic" && !Object.is(+p.msMz, mz))) return;
+    s.msCh = ch && !ch.err && "rt" in ch && ch.rt && "y" in ch ? { key, rt: ch.rt, y: ch.y } : null;
+    side(p, pt, K, f, o, rt, sp); bottom(p, pt, K, f, o, tr, ch);
+  });
+  side(p, pt, K, f, o, rt, s.msSp && s.msSp.k === f.k ? s.msSp : null); bottom(p, pt, K, f, o, tr, s.msCh);
   return true;
 }
 
@@ -71,13 +78,12 @@ function side(/** @type {any} */ p, /** @type {any} */ pt, /** @type {any} */ K,
 function bottom(/** @type {any} */ p, /** @type {any} */ pt, /** @type {any} */ K, /** @type {any} */ f, /** @type {any} */ o, /** @type {string} */ tr, /** @type {any} */ ch) {
   const s = K.st(p), a = p._a; if (s.xc.hidden) return;
   s.errCh = ch && ch.err || null;
-  if (ch && !ch.err && ch.rt) s.msCh = { key: f.k + tr, rt: ch.rt, y: ch.y };
   const { g, W, H } = K.canvasOf(s.xc), ink = K.ecss("--muted"), mt = 10, mb = 22, r = K.MAPMARGINI.rel(p.cv, s.xc), ml = r.x + K.M.l, mr = r.x + p.cv.clientWidth - K.M.r;
   const X = (/** @type {number} */ v) => ml + (v - a.x0) / (a.x1 - a.x0) * (mr - ml);
   g.font = K.fpx(11); g.fillStyle = ink; g.strokeStyle = ink; g.beginPath(); g.moveTo(ml, H - mb + .5); g.lineTo(mr, H - mb + .5); g.stroke();
   K.XICDRAW.axis(g, X, a.x0, a.x1, { base: H - mb, labelY: H - mb + 13, lo: 1, hi: W - 1, color: ink, font: K.fpx(11) });
   if (ch && ch.err) { g.textAlign = "left"; g.fillText(T(ch.err, { file: fname(f) }), ml + 4, mt + 8); return; }
-  const d = s.msCh && s.msCh.key === f.k + tr ? s.msCh : null;
+  const d = s.msCh;
   if (!d) { g.textAlign = "left"; g.fillText(T("mappa.ms.wait"), ml + 4, mt + 8); return; }
   const t = Array.from(d.rt, (/** @type {number} */ v) => v - o.v);           // the MS time axis put on the DAD time axis of the map
   let ymax = 0; for (let i = 0; i < t.length; i++) if (t[i] >= a.x0 && t[i] <= a.x1 && d.y[i] > ymax) ymax = d.y[i];

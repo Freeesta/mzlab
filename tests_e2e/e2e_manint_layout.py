@@ -2,7 +2,7 @@
 chart panel (no reserved gap) and its table is as tall as its rows (header + one line per integration) up to 60 % of the viewport, then scrolls inside;
 closed it stays one compact line; the chart does not move when a row is added. Checked with 1, 5 and 30 rows, at 1500 px and 390 px, and in full screen.
 MZLAB_SHOTS=<dir> also saves a screenshot per case. Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_manint_layout.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/app.css
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-batch-entry.js, mzlab/web/app.css
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,6 +73,35 @@ try:
             need(units == ["number of detector counts"] * 3, units)      # the unit the WIFF reader reports now
             pg.keyboard.press("Escape")
             pg.wait_for_selector("#batch-preview", state="detached")
+            # Edit a raw trace in place or add a manual target while the follow request is outstanding.
+            # Neither changes file identity, transition metadata or the source window.
+            for edit in ("trace", "manual"):
+                pg.evaluate("""async edit => {
+                    const p = E.panels.find(q => q.type === 'mrm' && q.ints?.length);
+                    const src = p.ints[0], dst = E.files.find(f => f.k !== src.k);
+                    const from = (await getMrm(src.k)).find(t => src.key === 'm|' + src.k + '|' + t.id);
+                    const trace = (await getMrm(dst.k)).find(t => t.q1 === from.q1 && t.q3 === from.q3);
+                    const original = window.fetch;
+                    window.fetch = (url, init) => {
+                        if (!String(url).startsWith("api/manfollow?")) return original(url, init);
+                        window.fetch = original;
+                        if (edit === "trace") {
+                            const old = trace.y[0];
+                            trace.y[0] = old + 1;
+                            window.undoPreviewEdit = () => { trace.y[0] = old; };
+                        } else {
+                            const item = {...src, k:dst.k, key:'m|' + dst.k + '|' + trace.id};
+                            p.ints.push(item);
+                            window.undoPreviewEdit = () => { p.ints.splice(p.ints.indexOf(item), 1); };
+                        }
+                        return original(url, init);
+                    };
+                }""", edit)
+                pg.locator("#manint [data-batch]").first.click(timeout=8000)
+                pg.wait_for_selector('#batch-preview:has-text("Preview unavailable")', timeout=8000)
+                pg.evaluate("() => { window.undoPreviewEdit(); delete window.undoPreviewEdit; }")
+                pg.keyboard.press("Escape")
+                pg.wait_for_selector("#batch-preview", state="detached")
             # the reader now reports the detector-count unit of a WIFF (INT-BATCH-UNIT): drop it from the loaded transitions to keep the
             # «unit absent» case this step guards
             pg.evaluate("""async () => { for (const f of E.files) for (const t of await getMrm(f.k)) delete t.intensity_unit; }""")
@@ -85,6 +114,7 @@ try:
                     return [d.scrollWidth <= d.clientWidth + 1, [...d.querySelectorAll('tbody tr')].map(r =>
                         [...r.cells].map(c => c.textContent))];
                 }""")
+                need(not pg.locator("#batch-preview button[data-batch-apply]:enabled").count(), "missing units allowed apply")
                 need(result[0] and len(result[1]) == 3, result)
                 need(all(row[3:5] == ["–","–"] and row[-1] == "Missing intensity unit" for row in result[1]), result)
                 pg.keyboard.press("Escape")
@@ -203,6 +233,79 @@ try:
             wait_for_js(pg, "(() => { const s = document.querySelector('#manint tbody tr:first-child .manint-sw'); return !!s && s.style.backgroundColor === 'rgb(18, 52, 86)'; })()", timeout=30000)
             shot("swatch")
         step("the sample colour square equals the sample colour and follows a change", sw_colour)
+        def apply_batch():
+            # Reuse the real SIM signals, identity worker and follow replies. Model separate
+            # acquisitions for the four samples in this single synthetic WIFF container.
+            pg.evaluate("""async () => {
+                const p = E.panels.find(q => q.type === 'mrm' && q.ints?.length);
+                const src = p.ints[0];
+                p.ints = [{id:src.id, key:src.key, k:src.k, ion:src.ion, name:src.name,
+                    file:src.file, panel:src.panel, a:src.a, b:src.b, bm:'zero'}];
+                for (const f of E.files) {
+                    f.vis = true;
+                    f.sha256 = (f.k + 1).toString(16).repeat(64);
+                    f.excluded = f.label === 'Blank' || f.file.startsWith('Blank.');
+                    for (const t of await getMrm(f.k)) t.intensity_unit = 'number of detector counts';
+                }
+                draw(p);
+            }""")
+            panel = "E.panels.find(q => q.type === 'mrm' && q.ints?.length)"
+            wait_for_js(pg, f"new Set({panel}._a.sr.map(s => s.k)).size === 4 && {panel}.ints[0].area > 0", timeout=10000)
+            ready(pg)
+            apply = pg.locator("#batch-preview button[data-batch-apply]")
+            def measured():
+                pg.locator("#manint [data-batch]").first.click(timeout=8000)
+                pg.wait_for_selector("#batch-preview tbody tr", timeout=10000)
+                rows = pg.locator("#batch-preview tbody tr").evaluate_all("rs => rs.map(r => [...r.cells].map(c => c.textContent))")
+                need(len(rows) == 3 and sum(len(r) == 8 and r[5] != "–" for r in rows) == 2, rows)
+                need(apply.is_visible() and apply.is_enabled(), rows)
+
+            snapshot = f"[JSON.stringify({panel}.ints), HISTORY.stack.v.length]"
+            before = pg.evaluate(snapshot)
+            measured()
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector("#batch-preview", state="detached")
+            need(pg.evaluate(snapshot) == before, "cancel wrote integrations or history")
+
+            measured()
+            pg.evaluate(f"{panel}.ints[0].a += 0.01")
+            edited = pg.evaluate(snapshot)
+            apply.click(timeout=8000)
+            need(pg.evaluate(snapshot) == edited, "stale confirmation wrote integrations or history")
+            if pg.locator("#batch-preview[open]").count():
+                pg.keyboard.press("Escape")
+            pg.wait_for_selector("#batch-preview", state="detached")
+            pg.evaluate(f"a => {{ {panel}.ints[0].a = a; }}", json.loads(before[0])[0]["a"])
+
+            measured()
+            apply.click(timeout=8000)
+            pg.wait_for_selector("#batch-preview", state="detached")
+            need(pg.evaluate("HISTORY.stack.v.length") == before[1] + 1, "expected one batch history entry")
+            wait_for_js(pg, f"{panel}.ints.length === 3 && {panel}.ints.every(i => i.area > 0)", timeout=10000)
+            check = """p => {
+                const [src, ...targets] = p.ints;
+                if (new Set(p.ints.map(i => i.area)).size !== 3 || new Set(p.ints.map(i => i.k)).size !== 3)
+                    throw Error('Expected separate areas for A, B and C');
+                for (const it of targets) {
+                    const b = it.batch, f = E.files[it.k];
+                    if (f.excluded || it.fol || it.bm !== 'zero' || it.base || it.bl || it.snap ||
+                        b?.version !== 1 || b.sourceId !== E.files[src.k].sha256 || b.fileId !== f.sha256 ||
+                        b.channel !== 'SIM' || b.polarity !== '+' || !b.transition || b.q3 !== null ||
+                        b.unit !== 'number of detector counts' || !Number.isSafeInteger(b.revision) ||
+                        !['applied','shifted'].includes(b.origin) || !(it.a < it.b) ||
+                        ['area','height','snr','sn','rt','y'].some(k => k in b))
+                        throw Error(JSON.stringify(it));
+                }
+                return p.ints.map(({id,key,a,b,bm,batch}) => [id,key,a,b,bm,batch]);
+            }"""
+            committed = pg.evaluate(f"({check})({panel})")
+            pg.keyboard.press("Control+z")
+            wait_for_js(pg, f"{panel}.ints.length === 1 && {panel}.ints[0].area > 0", timeout=10000)
+            need(pg.evaluate(snapshot) == before, "one undo must restore the source alone")
+            pg.keyboard.press("Control+y")
+            wait_for_js(pg, f"{panel}.ints.length === 3 && {panel}.ints.every(i => i.area > 0)", timeout=10000)
+            need(pg.evaluate(f"({check})({panel})") == committed, "redo changed target identities or windows")
+        step("only confirmed SIM targets persist in one undoable batch", apply_batch)
         step("no page error", lambda: (lambda e: e and throw(e))([x for x in r.errs if x[0] == "pageerror"]))
     r.close()
 except Exception as e:

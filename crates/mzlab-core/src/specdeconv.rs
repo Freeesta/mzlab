@@ -17,7 +17,9 @@ pub const PARAMS: [(&str, f64); 4] = [
     ("min_rel", 0.5),
     ("min_peaks", 2.0),
 ];
-const OTHER: [&str; 6] = ["mz", "y", "points", "mode", "polarity", "format"];
+const OTHER: [&str; 8] = [
+    "mz", "y", "points", "mode", "polarity", "format", "pmz", "py",
+];
 
 /// The highest m/z read: it bounds the neutral masses (and the averagine cache of the grouping) of a damaged list.
 const MAX_MZ: f64 = 100_000.0;
@@ -35,6 +37,8 @@ struct Req {
     neg: bool,
     /// `"format":"csv"`: one row per peak (its cluster's columns repeated) instead of `spec-deconv/1`.
     csv: bool,
+    /// The profile line (`pmz`, `py`) of the same scan, when given: the answer then also carries `resolution`.
+    profile: Option<(Vec<f64>, Vec<f64>)>,
 }
 
 fn read(text: &str) -> Result<Req> {
@@ -58,6 +62,21 @@ fn read(text: &str) -> Result<Req> {
         "json" => false,
         "csv" => true,
         _ => return Err(bad("format")),
+    };
+    let line = |k: &str| -> Result<Option<Vec<f64>>> {
+        v.get(k)
+            .map(|a| {
+                a.arr()
+                    .iter()
+                    .map(|x| x.f64().ok_or_else(|| bad(k)))
+                    .collect()
+            })
+            .transpose()
+    };
+    let profile = match (line("pmz")?, line("py")?) {
+        (Some(a), Some(b)) if a.len() == b.len() => Some((a, b)),
+        (None, None) => None,
+        _ => return Err(bad("pmz")),
     };
     let (mz, y) = points(&v).map_err(|_| Error::new("err.deconv.input").with("what", "points"))?;
     let (mut num, mut given) = ([0.0; 4], Vec::new());
@@ -88,6 +107,7 @@ fn read(text: &str) -> Result<Req> {
         given,
         neg,
         csv,
+        profile,
     })
 }
 
@@ -189,8 +209,33 @@ pub fn deconvolve_text(request: &str) -> Result<String> {
         .int((mz.len() - assigned) as i64)
         .raw(",\"clusters\":[");
     write_clusters(&mut o, &found);
-    o.raw("],\"averagine\":").str(AVERAGINE).raw("}");
+    o.raw("]");
+    if let Some((pm, py)) = &r.profile {
+        write_resolution(&mut o, &mz, pm, py, tol_ppm);
+    }
+    o.raw(",\"averagine\":").str(AVERAGINE).raw("}");
     Ok(o.0)
+}
+
+/// `"resolution"`: one row per kept peak with a width in the profile line, `{"mz", "fwhm", "r"}` (see `specres`).
+#[inline(never)]
+fn write_resolution(o: &mut Out, mz: &[f64], pm: &[f64], py: &[f64], tol_ppm: f64) {
+    o.raw(",\"resolution\":[");
+    let mut first = true;
+    for &m in mz {
+        if let Some((w, res)) = crate::specres::at(pm, py, m, m * tol_ppm * 2e-6) {
+            o.raw(if first { "" } else { "," })
+                .raw("{\"mz\":")
+                .num(round(m, 5));
+            o.raw(",\"fwhm\":")
+                .num(round(w, 6))
+                .raw(",\"r\":")
+                .num(round(res, 0))
+                .raw("}");
+            first = false;
+        }
+    }
+    o.raw("]");
 }
 
 /// The given or default value of every parameter, in `params`.

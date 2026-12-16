@@ -405,11 +405,8 @@ impl Reader for AgilentReader {
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
-        use crate::conv::NOT_DECODED;
-        &[(
-            "sample type, GC method, effective values, quantification method and audit trail",
-            NOT_DECODED,
-        )]
+        // the same two gaps as the readers module (`agilent_ext`): one text for one file in every build (#5528)
+        crate::conv::AGILENT_EXT
     }
 
     fn samples(&self) -> &[Sample] {

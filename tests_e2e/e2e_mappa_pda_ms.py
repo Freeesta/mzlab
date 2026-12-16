@@ -76,8 +76,32 @@ try:
             pg.evaluate(f"(() => {{ const p = {M}; p.msTrace = 'xic'; p.msMz = ''; ctl(p); draw(p); }})()")
             wait_for_js(pg, f"{M}._mz.errCh === 'mappa.ms.noMz'")                 # no m/z typed: the reason is shown, not an endless wait
             pg.evaluate(f"(() => {{ const p = {M}; p.msMz = {mz}; ctl(p); draw(p); }})()")
-            wait_for_js(pg, f"{M}._mz.errCh === null && {M}._mz.msCh && {M}._mz.msCh.key === {M}._mz.shown.ms.k + 'xic'")
+            wait_for_js(pg, f"{M}._mz.errCh === null && {M}._mz.msCh && {M}._mz.msCh.key === {M}._mz.shown.ms.k + 'xic|' + Number({mz}) + '|0.5|1'")
             assert pg.evaluate(f"{M}._msLog.some(l => l.includes('MS level 1'))"), "the EIC window is logged"
+            # Hold a scan read so an old EIC completes after the new one at exactly the same RT.
+            result = pg.evaluate("""async () => {
+              const panel = PANEL;
+              const p = {...panel, msTrace:'xic'}, pt = panel._mz.shown.pt;
+              const s = {sp:{hidden:true}, xc:document.createElement('canvas'), msCh:panel._mz.msCh};
+              let release;
+              const hold = new Promise(resolve => { release = resolve; });
+              const K = { st:()=>s, axisWait:()=>hold, M:{l:0,r:0}, ecss:()=>'black', fpx:()=>'11px sans-serif',
+                MAPMARGINI:{rel:()=>({x:0})}, MAPCURSORE:{line(){}}, XICDRAW:{axis(){}},
+                canvasOf:c=>({g:c.getContext('2d'), W:c.width, H:c.height}) };
+              p.msMz = +panel.msMz + 10;
+              await getXic(panel._mz.shown.ms.k, p.msMz, 0.5, 1);
+              MAPDAD.ms(p, pt, K);
+              const cleared = !s.msCh;
+              p.msMz = panel.msMz;
+              K.axisWait = async () => null;
+              MAPDAD.ms(p, pt, K);
+              await new Promise(resolve => setTimeout(resolve, 0));
+              const current = s.msCh;
+              release(null);
+              await new Promise(resolve => setTimeout(resolve, 0));
+              return [cleared, !!current && current.key === panel._mz.msCh.key, s.msCh === current];
+            }""".replace("PANEL", M))
+            assert result == [True, True, True], result
             pg.evaluate(f"(() => {{ const p = {M}; p.msTrace = 'tic'; ctl(p); draw(p); }})()")
         step("BPC and EIC strips; an EIC without m/z says why; the EIC window is logged", traces)
         def back():

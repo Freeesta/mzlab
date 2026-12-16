@@ -2,13 +2,14 @@
 //! so `check_against` compares both the same way. Only what the file holds becomes a field: an unknown value is absent, never 0.
 
 use crate::error::Result;
-use crate::json::{self, Value};
+use crate::json::Value;
 use crate::methodinfo::{Experiment, Kind, Lc, Method, Transition};
 
 /// The method of a `.meth` file (`bytes`) named `name`.
+#[cfg(feature = "thermo")]
 pub fn read(name: &str, bytes: Vec<u8>) -> Result<Method> {
     let doc = crate::method_raw::meth::from_meth(bytes, name, None)?;
-    from_doc(name, &json::parse(doc.as_bytes())?)
+    from_doc(name, &crate::json::parse(doc.as_bytes())?)
 }
 
 fn nums(v: Option<&Value>) -> Vec<f64> {

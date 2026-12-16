@@ -6,8 +6,8 @@ use crate::json::{self, fmt_g, Out, Value};
 use crate::methodcheck::{check_against, method_kind, write_rows};
 use crate::methodinfo::{read_methods, Kind, Method};
 
-// the Thermo `.meth` rides on the `thermo` feature: the engine (mzlab-wasm) leaves it off and the site reads a `.meth` through the readers module
-#[cfg(feature = "thermo")]
+// a Thermo `.meth`: the bytes are read on the `thermo` feature (app, CLI); the engine (mzlab-wasm) leaves it off and takes the `method/1` document
+// the readers module made of the file (`Lab::read_doc`)
 mod meth;
 
 impl Lab {
@@ -27,6 +27,12 @@ impl Lab {
             Ok(_) => Err("no method in the file".to_string()),
             Err(e) => Err(why(&e)),
         };
+        Lab { name: name.to_string(), res }
+    }
+
+    /// A Thermo `.meth` named `name` from its `method/1` document (the site reads the file in the readers module and hands the document over).
+    pub fn read_doc(name: &str, doc: &[u8]) -> Lab {
+        let res = json::parse(doc).and_then(|v| meth::from_doc(name, &v)).map_err(|e| why(&e));
         Lab { name: name.to_string(), res }
     }
 

@@ -313,6 +313,7 @@ pub mod scantable;
 pub mod spechead;
 pub mod scanpick;
 pub mod specdeconv;
+pub mod specres;
 pub mod specdiff;
 pub mod specpeaks;
 pub mod spectrum;

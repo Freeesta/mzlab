@@ -324,6 +324,7 @@ pub struct ReaderEntry {
 
 /// The formats, one line each. A new format is a module that implements `Lettore`, its `ENTRY` and a line here; nothing else changes.
 pub static LETTORI: &[ReaderEntry] = &[
+    #[cfg(feature = "agilent-d")]
     crate::agilent::reader::ENTRY,
     crate::wiff::reader::ENTRY,
     #[cfg(feature = "thermo")]

@@ -124,18 +124,20 @@ async function rawSeries(p) {
   return out;
 }
 function axes(g, W, H, x0, x1, ymax, yfmt, o = {}) {
-  // o.log: logarithmic y axis from o.lo to ymax; o.stack: no numeric y axis (each trace has its own baseline)
-  // o.xt / o.yt: axis titles. No horizontal grid: only the two axes with their ticks (cleaner figures for the report)
+  // Log spans o.lo to ymax. Stacked traces have separate baselines and no shared Y labels.
   const X = v => M.l + (v - x0) / (x1 - x0) * (W - M.l - M.r), ph = H - M.t - M.b, y0 = o.ymin || 0;   // y0 < 0: signals that go below zero (PDA baseline)
   const Y = o.log ? v => H - M.b - (Math.log10(Math.max(v, o.lo)) - Math.log10(o.lo)) / (Math.log10(ymax) - Math.log10(o.lo)) * ph : v => H - M.b - (v - y0) / (ymax - y0) * ph;
   g.clearRect(0, 0, W, H);
-  const yt = o.stack ? [] : o.log ? Array.from({ length: Math.max(0, Math.floor(Math.log10(ymax)) - Math.ceil(Math.log10(o.lo)) + 1) }, (_, i) => Math.pow(10, Math.ceil(Math.log10(o.lo)) + i)) : nice(y0, ymax, Math.max(5, Math.round(ph / (32 * fz())))).filter(t => o.tickMax == null || t <= o.tickMax + 1e-9);   // o.tickMax: no tick above it (the % axis ends at 100, the headroom above is for labels)
+  const ticks = o.stack ? [] : o.log ? Array.from({ length: Math.max(0, Math.floor(Math.log10(ymax)) - Math.ceil(Math.log10(o.lo)) + 1) }, (_, i) => Math.pow(10, Math.ceil(Math.log10(o.lo)) + i)) : nice(y0, ymax, Math.max(5, Math.round(ph / (32 * fz())))).filter(t => o.tickMax == null || t <= o.tickMax + 1e-9);   // o.tickMax: no tick above it (the % axis ends at 100, the headroom above is for labels)
+  const pitch = ticks.length > 1 ? Y(ticks[0]) - Y(ticks[1]) : 0;
+  const stride = pitch > 0 ? Math.ceil(16 * fz() / pitch) : ticks.length;   // Linear steps and log decades both have uniform pixel spacing.
+  const zero = Math.max(0, ticks.indexOf(0));
+  const yt = stride > 1 ? ticks.filter((_, i) => (i - zero) % stride === 0) : ticks;
   frame(g, W, H, nice(x0, x1, o.xn || Math.max(8, Math.round((W - M.l - M.r) / (75 * fz())))).map(t => [X(t), +t.toFixed(2)]), yt.map(t => [Y(t), yfmt(t)]), o.xt, o.yt);
   if (y0 < 0) { g.save(); g.strokeStyle = ecss("--line"); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + .5); g.lineTo(W - M.r, Math.round(Y(0)) + .5); g.stroke(); g.restore(); }   // zero line
   return { X, Y, yt };
 }
-// axis lines, tick marks, tick labels and titles (shared by all the plots)
-function frame(g, W, H, xt, yt, xtitle, ytitle) {
+function frame(g, W, H, xt, yt, xtitle, ytitle) {   // Shared axes and titles, no grid.
   const ink = ecss("--muted"); g.save(); g.lineWidth = 1; g.strokeStyle = ink; g.fillStyle = ink; g.font = fpx(12);
   g.beginPath(); g.moveTo(M.l + .5, M.t); g.lineTo(M.l + .5, H - M.b + .5); g.lineTo(W - M.r, H - M.b + .5); g.stroke();
   let needL = 0; for (const [, lab] of yt) needL = Math.max(needL, g.measureText(lab).width);
@@ -148,8 +150,7 @@ function frame(g, W, H, xt, yt, xtitle, ytitle) {
   if (ytitle) { g.font = fnt(ytitle); g.translate(1 + 12 * fz(), (M.t + H - M.b) / 2); g.rotate(-Math.PI / 2); g.fillText(ytitle, 0, 0); }
   g.restore(); g.font = fpx(12); g.lineWidth = 1;
 }
-// an annotation: a framed label (panel background, accent border, 12 px) tied to its point by a thin line, inside the plot, aside when no room above
-function drawAnn(p, g, a, px, py, W, gap) {
+function drawAnn(p, g, a, px, py, W, gap) {   // Place the label beside its point if it cannot fit above.
   if (a.x < p._a.x0 || a.x > p._a.x1) return;                       // the annotated point is outside the zoomed range: neither label nor line (they come back when it is in view)
   g.save(); g.font = fpx(12); const tw = g.measureText(a.text).width, w = tw + 12, h = Math.round(20 * fz());
   let bx = px - w / 2, by = py - gap - h;
@@ -163,8 +164,7 @@ function drawAnn(p, g, a, px, py, W, gap) {
   g.restore();
   (p._a.lbls = p._a.lbls || []).push({ x: bx, y: by, w, h, ann: a, tip: `<b>${EH(a.text)}</b><div class="sm">${I18N.t("draw.ann.tip")}</div>` });
 }
-// ---- the stacked chromatograms of a view: same time range, same left and right edge of the plot (the y axes stay independent)
-const isLine = q => q.type === "chrom" || q.type === "xic" || q.type === "mrm";
+const isLine = q => q.type === "chrom" || q.type === "xic" || q.type === "mrm";   // Linked plots share time and margins, not Y scales.
 const linked = p => tabPanels(p.tab).filter(q => isLine(q) && q.tl && q.el && !q._exp);
 function unionTime(p, lo, hi) {
   linked(p).forEach(q => { if (q !== p && q._own) { lo = Math.min(lo, q._own[0]); hi = Math.max(hi, q._own[1]); } });
@@ -328,7 +328,7 @@ async function drawLines(p) {
   const flo = Math.floor(lo * 10 + 1e-6) / 10, fhi = Math.ceil(hi * 10 - 1e-6) / 10, x0 = p.zoom ? p.zoom[0] : flo, x1 = p.zoom ? p.zoom[1] : fhi;
   const so = window.SUBREF ? SUBREF.eff(p) : null, clipDraw = !!p.clipDraw || !!(so && so.clip), stk = p.mode === "stk" || (!!p.ranges && p.ranges.length > 1), cas = p.mode === "cas" && sr.length > 1 && !p.log; const amp = !!window.AMPLI && !!p.amp && !stk && !cas; if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p));      // «Amplify region…» (amplifica.js): not in the stacked and waterfall views, whose rows have fixed heights
   sr.forEach(s => {
-    s.ys = p.smooth ? cachedMap(SMOOTHED, s.y, y => smooth(y, 3)) : s.y;
+    s.ys = p.smooth ? SMOOTHPTS.apply(p, s.y) : s.y;
     if (clipDraw) s.ys = cachedMap(CLIPPED, s.ys, ys => ys.map(v => Math.max(0, v))); s.ym = s.ys; if (amp) s.ys = AMPLI.trace(p, s, s.ys);          // «negativi a 0»: only the drawing; areas, heights and S/N use s.y; ym = as measured (hover), ys = as drawn
     const { m, neg } = traceMax(DC, s, x0, x1);
     s.mx = Math.max(m, -neg * 0.1);                       // a trace that is only below zero keeps some room above the zero line

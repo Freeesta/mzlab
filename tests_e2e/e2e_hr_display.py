@@ -38,6 +38,14 @@ try:
             assert pg.evaluate("E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp).nlab") == 3
             pg.select_option("#dsp-0", "5"); pg.wait_for_timeout(600); assert pg.evaluate("UIP.hrDec") == 5; pg.select_option("#dsp-0", "4")
         step("changing an option redraws the chart", change)
+        def fields():
+            S = "E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp)"
+            t = pg.inner_text(".dsp"); assert "Charge in the labels" in t and "Resolution in the labels" in t, t
+            assert pg.locator("input[type=checkbox][id^=dsp-]:disabled").count() == 1 and "Needs profile data" in t, "the centroid file: resolution greyed with its reason"
+            z = pg.locator("label:has-text('Charge in the labels') input"); z.check(); wait_for_js(pg, f"{S}.lblz === true")
+            wait_for_js(pg, f"!!window.SPECDC && SPECDC.fields({S}) !== null")      # the engine's answer is kept: the labels are drawn again with it
+            z.uncheck(); assert pg.evaluate(f"{S}.lblz") is False
+        step("label fields: charge can be switched on, resolution is greyed with a reason on a centroid file", fields)
         def menu_chrom():
             xy = at("chrom"); pg.mouse.click(xy["x"], xy["y"], button="right"); pg.wait_for_timeout(300)
             pg.click("#ctx >> text=Options…"); pg.wait_for_selector(".dsp", timeout=5000)

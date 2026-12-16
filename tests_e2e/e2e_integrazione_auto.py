@@ -57,6 +57,32 @@ try:
         open_first(pg)
         pg.click("#np-mrm"); wait_for_js(pg, "E.panels.some(p => p.type === 'mrm' && p._a)", timeout=60000)
         all_ions(pg)
+        def stale_files():
+            pg.evaluate("""async () => {
+                await loadScript('m:integra-tutti.js');
+                const p = E.panels.find(q => q.type === 'mrm' && q._a);
+                const files = E.files, request = window.fetch;
+                const before = JSON.stringify(p.ints), undo = HISTORY.stack.v.length;
+                let swapped = false;
+                try {
+                    window.fetch = async (url, ...args) => {
+                        const res = await request(url, ...args);
+                        if (!String(url).startsWith('api/manauto?')) return res;
+                        const text = await res.text();
+                        if (!res.ok || !JSON.parse(text).windows.length) throw Error('Expected automatic peaks');
+                        [files[0], files[1]] = [files[1], files[0]];
+                        swapped = true;
+                        return new Response(text);
+                    };
+                    await INTTUTTI.runFiles(p);
+                    if (!swapped || before !== JSON.stringify(p.ints) || HISTORY.stack.v.length !== undo)
+                        throw Error('Reordered sources must leave integrations and undo unchanged');
+                } finally {
+                    window.fetch = request;
+                    if (swapped) [files[0], files[1]] = [files[1], files[0]];
+                }
+            }""")
+        step("discard a multi-file result when two samples trade places before the reply", stale_files)
         pg.evaluate("window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: false })")      # from here on: the action, not the opening of the files (its notice of the conversion notes moves the work area)
         def run_it():
             pg.evaluate("loadScript('m:integra-tutti.js').then(() => INTTUTTI.runFiles(E.panels.find(q => q.type === 'mrm' && q._a)))")

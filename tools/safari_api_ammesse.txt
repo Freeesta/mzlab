@@ -8,6 +8,7 @@ mzlab/web/infusione-grafo-esporta.js::createWritable::1  # OPFS file: compat.js
 mzlab/web/libreria-cartella.js::createWritable::1  # if (fh.createWritable), else the sync handle
 flow/js/flow-tool.js::requestIdleCallback::1  # "in window", setTimeout
 mzlab/web/first-paint.js::requestIdleCallback::1  # || setTimeout
+mzlab/web/liste.js::requestIdleCallback::2  # both idle methods checked, setTimeout and clearTimeout fallback
 mzlab/web/mappa-caldo.js::requestIdleCallback::1  # ? :, setTimeout
 mzlab/web/mappa.js::requestIdleCallback::1  # || setTimeout
 mzlab/web/rust-budget.js::requestIdleCallback::1  # read then checked

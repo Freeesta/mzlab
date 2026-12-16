@@ -68,3 +68,42 @@ fn lr_metodo_m_reads_the_buffer_of_a_method_folder() {
         .unwrap();
     assert_eq!(got, mzlab_core::agilent::quant::metodo_m("x.m", &[]));
 }
+
+/// A Thermo `.meth` picked in «Load method» is a method of the session (`lr_meth_put`), listed with the `.dam` ones, and `lr_meth_remove` drops it.
+#[test]
+fn a_meth_is_loaded_as_a_method_and_removed() {
+    let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let data = tempfile::tempdir().unwrap();
+    let meth = data.path().join("fusion.meth");
+    let made = std::process::Command::new("python3")
+        .arg(tools.join("meth_sintetico.py"))
+        .arg(&meth)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !made {
+        // CI must run this: a missing python3 there is a failure, not a skip
+        assert!(
+            ["MZLAB_GOLDEN_STRICT", "CI", "GITHUB_ACTIONS"]
+                .iter()
+                .all(|k| std::env::var(k).is_err()),
+            "python3 not available"
+        );
+        return;
+    }
+    let st = State::new();
+    st.set_data_folder(data.path().join("app"));
+    st.set_index_folder(data.path().join("idx")).unwrap();
+    let (id, _) = st.pick(meth).unwrap();
+    let r = |op: &str, p: serde_json::Value| st.rpc(op, &p, &[]).map(text);
+    let put: serde_json::Value =
+        serde_json::from_str(&r("lr_meth_put", json!({"name": "fusion.meth", "fid": id})).unwrap())
+            .unwrap();
+    assert_eq!(put[0]["name"], "fusion.meth");
+    let again: serde_json::Value =
+        serde_json::from_str(&r("lr_dam_sync", json!({})).unwrap()).unwrap();
+    assert_eq!(again, put, "the list keeps it");
+    let gone: serde_json::Value =
+        serde_json::from_str(&r("lr_meth_remove", json!({"name": "fusion.meth"})).unwrap())
+            .unwrap();
+    assert_eq!(gone.as_array().unwrap().len(), 0);
+}

@@ -119,6 +119,8 @@ try:
                     bad:its.map(d=>d.dataset.azione).filter(i=>i&&i!=='menu.more'&&!(AZIONI.get(i)||{views:[]}).views.some(x=>x===v||x==='*'))}})""" + f"('{view}')"); close()
                 assert r["n"] >= 2 and not r["free"] and not r["bad"] and not r["noic"], (view, r)
                 assert "chrom.annotate" in r["ids"] and "chrom.int" in r["ids"], r["ids"]
+                cl = pg.evaluate("(([sel,v])=>{const p=eval(sel);p.ints=[];const e=AZIONI.forContext({view:v,p,x:1,px:5,py:5,near:null}).find(i=>i.id==='chrom.copyList');return e&&{dim:e.dim,off:e.off,tip:e.tip,why:I18N.t('why.peaksNone')}})", [sel, view])
+                assert cl and cl["dim"] and not cl["off"] and cl["tip"] == cl["why"], cl      # «Copy peak list» (it sits in the «More» submenu): grey with the reason while the chart has no integrated peak
                 assert "ann.edit" not in r["ids"], r["ids"]      # the annotation entries need an annotation under the pointer (none here: p.anns is empty)
                 assert "chrom.specAtRt" not in r["ids"] and "chrom.avgSel" not in r["ids"], r["ids"]      # the spectrum comes from a click, a drag, the double click and Enter
         step("chromatogram and MRM: every entry of the menu is an action of the registry (data-azione)", trace_ids)

@@ -136,22 +136,6 @@ def diff_pixels(bA, bB):
     return diff_count > 0, f"diff pixels: {diff_count} / {imA.size[0] * imA.size[1]}"
 
 
-def check_reader_hint(pg, *snapshots):
-    # The format hint already occupies its final space at DOMContentLoaded.
-    # Compare the first paint to the actual reader registry, including whitespace.
-    pg.wait_for_function("!!window.LETTORI_FAM")
-    expected = pg.evaluate("""() => {
-        const {aperti, thermo, sciex} = window.LETTORI_FAM;
-        const mzml = aperti.ext.find(x => x === '.mzml').slice(1).replace(/ml$/, 'ML');
-        const raw = thermo.ext.find(x => x === '.raw');
-        const pair = sciex.ext.filter(x => ['.wiff', '.wiff.scan'].includes(x)).sort();
-        return [mzml, raw, pair.join(' + ')].join('  ·  ');
-    }""")
-    for snap in snapshots:
-        texts = [node["text"] for node in snap.values() if node["id"] == "reader-formats"]
-        assert texts == [expected], (texts, expected)
-
-
 def run_measurement(port):
     matrix = [
         (1300, 900, "en-US", False),
@@ -201,7 +185,8 @@ def run_measurement(port):
             s4 = pg.evaluate(SNAPSHOT_JS)
             shot4 = pg.screenshot()
 
-            check_reader_hint(pg, s1, s2, s3, s4)
+            for snap in (s1, s2, s3, s4):
+                assert all(node["id"] != "reader-formats" for node in snap.values())
             cls_val = pg.evaluate("window.__cls")
             d12 = diff_nodes(s1, s2)
             d23 = diff_nodes(s2, s3)
