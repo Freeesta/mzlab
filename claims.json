@@ -106,20 +106,6 @@
     ],
     "seen": 1797442778
   },
-  "SLD-SURFACES": {
-    "branch": "claude/sld-picker",
-    "checkout": "2e81bb400e984b4a8395e4bf70471f46",
-    "created": 1797443117,
-    "expires": 1797457517,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/index.html",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_sequence.py"
-    ],
-    "seen": 1797443117
-  },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
