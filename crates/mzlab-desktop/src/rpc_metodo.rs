@@ -33,7 +33,10 @@ impl State {
             "lr_metodo_m" => {
                 let b64 = |v: &Value| v.as_str().map(|t| t.to_string()).unwrap_or_default();
                 let data = base64_decode(&b64(&p["data"]))?;
-                let lens: Vec<usize> = p["lens"].as_array().map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as usize).collect()).unwrap_or_default();
+                let lens: Vec<usize> = p["lens"]
+                    .as_array()
+                    .map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as usize).collect())
+                    .unwrap_or_default();
                 let mut files = Vec::new();
                 let mut at = 0usize;
                 for (n, len) in s("names").split('\n').zip(lens) {
@@ -64,11 +67,11 @@ impl State {
         };
         let mut doc = emb.clone();
         let mut source = if emb.is_empty() { "none" } else { "mzml" };
-        if doc.is_empty() {
-            if let Some(w) = eng.wiff_docs.get(file) {
-                doc = w.clone();
-                source = "wiff";
-            }
+        if doc.is_empty()
+            && let Some(w) = eng.wiff_docs.get(file)
+        {
+            doc = w.clone();
+            source = "wiff";
         }
         if doc.is_empty() {
             doc = self.dam_metodo(eng, slot, file, item)?;
@@ -79,12 +82,17 @@ impl State {
         // an mzML written by another program: its header (a part of a DDA file, «name#MS1», reads the header of its file)
         if doc.is_empty() && file.to_ascii_lowercase().ends_with(".mzml") {
             let (rd, size) = self.src_named(&mut eng.nat, slot, file)?;
-            doc = Mzml::new(rd, size).method(file, DOC_MAX as u64)?.unwrap_or_default();
+            doc = Mzml::new(rd, size)
+                .method(file, DOC_MAX as u64)?
+                .unwrap_or_default();
             if !doc.is_empty() {
                 source = "mzml";
             }
         }
-        text(format!("{{\"source\":\"{source}\",\"method\":{}}}", if doc.is_empty() { "null" } else { &doc }))
+        text(format!(
+            "{{\"source\":\"{source}\",\"method\":{}}}",
+            if doc.is_empty() { "null" } else { &doc }
+        ))
     }
 
     /// `method/1` of the `.dam` preselected for the item (`""` when no method is loaded).
@@ -93,44 +101,101 @@ impl State {
         let mut m = Mzml::new(rd, size);
         let data = mzlab_core::itemroutes::item_method(&eng.idx[&slot].idx, &mut m, item)?;
         let labs = Self::labs_of(eng);
-        let Some(i) = labmethods::pick(&data, &labs, item)? else { return Ok(String::new()) };
-        let Some(Ok(lab)) = labs.get(i).map(|l| &l.res) else { return Ok(String::new()) };
-        let src = Source { format: "sciex-dam", files: vec![SrcFile { name: labs[i].name.clone(), ..Default::default() }], ..Default::default() };
+        let Some(i) = labmethods::pick(&data, &labs, item)? else {
+            return Ok(String::new());
+        };
+        let Some(Ok(lab)) = labs.get(i).map(|l| &l.res) else {
+            return Ok(String::new());
+        };
+        let src = Source {
+            format: "sciex-dam",
+            files: vec![SrcFile {
+                name: labs[i].name.clone(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
         Ok(method::from_dam(lab, &src))
     }
 
     /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}]}`.
     fn metodo_wiff(&self, eng: &mut Eng, fid: u32) -> Result<Answer> {
         let picked = self.picked(fid)?;
-        Limits { byte: WIFF_MAX, ..Limits::sito() }.fits(picked.size)?;
-        let sha = { let (mut r, n) = self.mzml_of(fid)?; method::sha1_hex(&mut r, n)? };
+        Limits {
+            byte: WIFF_MAX,
+            ..Limits::sito()
+        }
+        .fits(picked.size)?;
+        let sha = {
+            let (mut r, n) = self.mzml_of(fid)?;
+            method::sha1_hex(&mut r, n)?
+        };
         let mut data = None;
         let mut found: Vec<(String, u32)> = Vec::new();
-        let files: Vec<String> = self.store.lock().unwrap_or_else(|e| e.into_inner()).list()?.into_iter().map(|x| x.0).filter(|n| n.to_ascii_lowercase().ends_with(".mzml") && !n.ends_with(".part")).collect();
+        let files: Vec<String> = self
+            .store
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .list()?
+            .into_iter()
+            .map(|x| x.0)
+            .filter(|n| n.to_ascii_lowercase().ends_with(".mzml") && !n.ends_with(".part"))
+            .collect();
         let mut docs: HashMap<String, String> = HashMap::new();
         for name in files {
-            let Ok((mut r, size)) = self.mzml_named(&name) else { continue };
+            let Ok((mut r, size)) = self.mzml_named(&name) else {
+                continue;
+            };
             let mut head = vec![0u8; (size as usize).min(HEAD)];
-            if mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).is_err() { continue }
+            if mzlab_core::idxread::ReadAt::read_at(&mut r, 0, &mut head).is_err() {
+                continue;
+            }
             let t = String::from_utf8_lossy(&head);
-            if !method::source_sha1s(&t).iter().any(|(_, h)| *h == sha) { continue }
-            let Some(sample) = t.find("sample=").and_then(|q| method::sample_of_id(&t[q..])) else { continue };
+            if !method::source_sha1s(&t).iter().any(|(_, h)| *h == sha) {
+                continue;
+            }
+            let Some(sample) = t
+                .find("sample=")
+                .and_then(|q| method::sample_of_id(&t[q..]))
+            else {
+                continue;
+            };
             if data.is_none() {
                 let (mut w, n) = self.mzml_of(fid)?;
                 let mut b = vec![0u8; n as usize];
                 mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
                 data = Some(b);
             }
-            let ole = Ole::open(data.clone().unwrap_or_default(), &picked.name, &Limits::held())?;
-            let src = Source { format: "sciex-wiff", files: vec![SrcFile { name: picked.name.clone(), sha1: Some(sha.clone()), bytes: picked.size }], sample: Some(sample) };
-            docs.insert(name.clone(), mzlab_core::method_wiff::from_wiff(&ole, sample, &src));
+            let ole = Ole::open(
+                data.clone().unwrap_or_default(),
+                &picked.name,
+                &Limits::held(),
+            )?;
+            let src = Source {
+                format: "sciex-wiff",
+                files: vec![SrcFile {
+                    name: picked.name.clone(),
+                    sha1: Some(sha.clone()),
+                    bytes: picked.size,
+                }],
+                sample: Some(sample),
+            };
+            docs.insert(
+                name.clone(),
+                mzlab_core::method_wiff::from_wiff(&ole, sample, &src),
+            );
             found.push((name, sample));
         }
         eng.wiff_docs.extend(docs);
         let mut o = mzlab_core::json::Out::default();
         o.raw("{\"sha1\":").str(&sha).raw(",\"matched\":[");
         for (i, (n, s)) in found.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" }).raw("{\"name\":").str(n).raw(",\"sample\":").int(*s as i64).raw("}");
+            o.raw(if i > 0 { "," } else { "" })
+                .raw("{\"name\":")
+                .str(n)
+                .raw(",\"sample\":")
+                .int(*s as i64)
+                .raw("}");
         }
         o.raw("]}");
         text(o.0)
@@ -139,7 +204,9 @@ impl State {
 
 fn base64_decode(t: &str) -> Result<Vec<u8>> {
     use base64::Engine;
-    base64::engine::general_purpose::STANDARD.decode(t).map_err(|_| Error::new("err.file.notWiff").with("name", "method folder"))
+    base64::engine::general_purpose::STANDARD
+        .decode(t)
+        .map_err(|_| Error::new("err.file.notWiff").with("name", "method folder"))
 }
 
 #[cfg(test)]

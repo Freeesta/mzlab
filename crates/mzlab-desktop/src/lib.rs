@@ -75,8 +75,8 @@ pub mod rpc;
 #[cfg(test)]
 mod rpc_idx_tests;
 mod rpc_lr;
-mod rpc_metodo;
 mod rpc_masscal;
+mod rpc_metodo;
 mod rpc_msn;
 mod rpc_nat;
 mod rpc_peaks;
