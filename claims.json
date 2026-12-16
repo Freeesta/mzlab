@@ -131,6 +131,14 @@
     ],
     "seen": 1797413417
   },
+  "MS2-MENU-STUDY": {
+    "branch": "claude/ms2-menu-study",
+    "expires": 1797427914,
+    "owner": "Claude",
+    "paths": [
+      "docs/studies/MS2_MENU_STUDY.md"
+    ]
+  },
   "PAGES-LIB-DOWNLOAD-RETRY": {
     "branch": "claude/pages-lib-download-retry",
     "checkout": "7bf44c41e9f148b699b0e13eafc76f67",
