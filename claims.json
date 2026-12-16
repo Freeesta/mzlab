@@ -13,6 +13,7 @@
   },
   "E2E-NP-MAP-FOLDED": {
     "branch": "claude/e2e-np-map-folded",
+    "checkout": "512e1a3dedfa4b8793edafe774c79c2b",
     "created": 1797395899,
     "expires": 1797417499,
     "lease": 21600,
