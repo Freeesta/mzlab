@@ -129,5 +129,17 @@
       "tools/ci_e2e_verdi.json"
     ],
     "seen": 1797424300
+  },
+  "VIEW-LAYOUT-UI": {
+    "branch": "claude/view-layout-commands",
+    "created": 1797424874,
+    "expires": 1797453674,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "tests_e2e/e2e_view_layout.py"
+    ],
+    "seen": 1797424874
   }
 }
