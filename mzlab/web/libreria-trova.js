@@ -1,0 +1,69 @@
+// @ts-check
+// «Find in installed libraries» of the Library window: a name, formula, InChIKey or precursor m/z looked up in the metadata of every installed library at once
+// (the `find` command of the library worker, `lib-find/1`, the same function as `mzlab-cli lib find`). Peaks are never read. A compound that two libraries both carry
+// is flagged, so a duplicate is not counted twice by mistake. Results are candidates from the libraries, never an identification.
+
+const G = /** @type {any} */ (globalThis);
+const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ p = {}) => G.I18N.t(k, p);
+
+const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = {}, /** @type {(Node | string)[]} */ ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(a)) if (k === "text") n.textContent = v; else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : String(v));
+  n.append(...kids);
+  return n;
+};
+
+/** The fields that can be searched, with their words (listed one by one so that tools/controlla_i18n.py sees the keys). */
+const BY = () => ({ auto: t("lib.find.by.auto"), name: t("lib.find.by.name"), formula: t("lib.find.by.formula"), inchikey: t("lib.find.by.inchikey"), mz: t("lib.find.by.mz") });
+const COL = () => ({ name: t("lib.find.col.name"), formula: t("lib.find.col.formula"), adduct: t("lib.find.col.adduct"), mz: t("lib.find.col.mz"), inchikey: t("lib.find.col.inchikey"), library: t("lib.find.col.library"), accession: t("lib.find.col.accession") });
+
+/** The error text of the engine: `{error_key, params}`, or the message of anything else. */
+function failure(/** @type {any} */ e) {
+  try { const j = JSON.parse(String(e && (e.message || e))); if (j.error_key) return t(j.error_key, j.params || {}); } catch (_) { /* not an engine error */ }
+  return t(e && e.key ? e.key : "lib.err.io", {});
+}
+
+/** @param {HTMLElement} box @param {(cmd: string, payload?: Record<string, any>) => Promise<any>} call the call of the library window to its worker */
+export function mount(box, call) {
+  box.replaceChildren();
+  const q = /** @type {HTMLInputElement} */ (el("input", { type: "search", id: "lib-find-q", autocomplete: "off", spellcheck: "false", maxlength: "200", required: true }));
+  const by = /** @type {HTMLSelectElement} */ (el("select", { id: "lib-find-by" }));
+  for (const [k, label] of Object.entries(BY())) by.add(new Option(label, k));
+  const go = el("button", { type: "submit", class: "go", text: t("lib.find.go") });
+  const out = el("div", { "aria-live": "polite" });
+  const form = el("form", { class: "lib-row", style: "display:flex;flex-wrap:wrap;gap:8px;align-items:end" },
+    el("label", {}, t("lib.find.what"), " ", q), el("label", {}, t("lib.find.in"), " ", by), go);
+  box.append(el("p", { class: "sm muted", text: t("lib.find.note") }), form, out);
+  let serial = 0;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const mine = ++serial;
+    go.setAttribute("disabled", "");
+    out.textContent = t("lib.find.wait");
+    try {
+      const r = JSON.parse((await call("find", { request: JSON.stringify({ value: q.value.trim(), by: by.value, top_n: 100 }) })).text);
+      if (mine === serial) show(out, r);
+    } catch (e_) { if (mine === serial) out.textContent = failure(e_); }
+    finally { go.removeAttribute("disabled"); }
+  };
+}
+
+function show(/** @type {HTMLElement} */ out, /** @type {any} */ r) {
+  out.replaceChildren();
+  const total = r.libraries.reduce((/** @type {number} */ n, /** @type {any} */ l) => n + l.matches, 0);
+  out.append(el("p", { class: "sm", text: t("lib.find.count", { n: total, libs: r.libraries.length, by: BY()[r.by] }) }));
+  if (r.duplicates.length) {
+    out.append(el("p", { class: "sm", role: "status", text: t("lib.find.dup", { n: r.duplicates.length }) }));
+    const ul = el("ul", { class: "sm" });
+    for (const d of r.duplicates) ul.append(el("li", { text: `${d.inchikey} ${d.adduct} · ${d.libraries.join(", ")}` }));
+    out.append(ul);
+  }
+  if (!r.hits.length) return;
+  const tbody = el("tbody");
+  for (const h of r.hits) {
+    tbody.append(el("tr", {}, ...[h.name, h.formula, h.adduct, h.precursor_mz ? String(h.precursor_mz) : "", h.inchikey, h.library, h.accession]
+      .map(v => el("td", { text: v || "" }))));
+  }
+  const head = Object.values(COL()).map(text => el("th", { scope: "col", text }));
+  out.append(el("div", { style: "overflow:auto;max-height:40vh" }, el("table", { class: "sm" }, el("thead", {}, el("tr", {}, ...head)), tbody)));
+}
