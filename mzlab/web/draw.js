@@ -178,8 +178,10 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
 
     // Context menu on canvas / molecule (right click, ContextMenu key or Shift+F10; closes on a click or Esc inside the Ketcher document too)
     let ctxGen = 0;
+    /** @type {HTMLElement | null} */ let moreBack = null;                // the «more actions» button when it was used from the keyboard: the menu takes the focus, Esc gives it back
     AP = initAppunti(d, K, fr, { molfile: ids => /** @type {any} */ (pieceMolfile(ids)) });
     const openCtx = async (/** @type {any} */ ev, /** @type {boolean} */ kbd) => {
+      const back = moreBack; moreBack = null; if (back) kbd = true;
       const st = K && K.editor && K.editor.struct();
       const blank = !st || st.isBlank();
       if (!st || (blank && !AP.has())) return;                           // an empty canvas has a menu only to paste what was copied
@@ -199,7 +201,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       const frRect = fr.getBoundingClientRect();
       const mx = frRect.left + ev.clientX, my = frRect.top + ev.clientY;
       const m = Q("#ctx"); if (!m || gen !== ctxGen) return;
-      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) ctxShow(m, mx, my, 240, kbd);
+      if (await menuFill(m, { K, ev, sel, atoms: set, bonds: [...(sel.bonds || [])], whole: !set.size, blank, touch: fromTouch, smiles: smi, x: mx, y: my, kbd }) && gen === ctxGen) { ctxShow(m, mx, my, 240, kbd); if (back) m._ret = back; }
     };
     let kbdCtxAt = 0;                                                    // the ContextMenu key also raises a native contextmenu event: only the first one opens
     d.addEventListener("contextmenu", (/** @type {MouseEvent} */ ev) => { if (Date.now() - kbdCtxAt < 300) { ev.preventDefault(); ev.stopPropagation(); return; } openCtx(ev, false); }, true);
@@ -232,7 +234,7 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
     const rad = mountRadical({ d, K: () => K, changed });
     const vb = mountVariable({ d, K: () => K, changed, note: k => (window.toast ? toast(I18N.t(k)) : dnote(I18N.t(k))), others: () => rad.off() }); setGhost(vb.ghost); kVar = vb;   // variable bond on a ring (disegno-variabile.js)
     kBar = mountBar(d, k => I18N.t(k), { radical: { run: () => { vb.off(); rad.run(); }, on: rad.on }, variable: { run: vb.run, on: vb.on }, ...bracketTools(() => K, fragHelpers, () => { vb.off(); rad.off(); }, changed) },
-      at => d.body.dispatchEvent(new (/** @type {any} */ (d.defaultView)).MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.right + 6, clientY: at.top })));
+      (at, back) => { moreBack = back || null; d.body.dispatchEvent(new (/** @type {any} */ (d.defaultView)).MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.right + 6, clientY: at.top })); });
     applyTools(); mountTint(d);
   } catch (_) { /* not critical */ }
 }
