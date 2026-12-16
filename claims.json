@@ -59,6 +59,17 @@
     ],
     "seen": 1797442642
   },
+  "INT-COPY-TEST": {
+    "branch": "codex/int-copy-test",
+    "created": 1797443168,
+    "expires": 1797471968,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_area_copia.py"
+    ],
+    "seen": 1797443168
+  },
   "INT-RECALC-LR": {
     "branch": "codex/int-recalc-lr",
     "checkout": "4ca65de606e24766890dfa1094afbe6b",
