@@ -27,20 +27,20 @@ def load(pg):
     wait_for_js(pg, f"!!{MRM} && !!{MRM}._a", timeout=60000)
 
 def guide_label(pg, at, width):
-    """Hover the MRM chart: while the tooltip shows the time the guide tag is hidden (time written once) but the line keeps its accessible name; with the tooltip hidden the guide shows «Pointer · t min», click-through and inside the panel."""
+    """Hover the MRM chart: while the tooltip shows the time the guide tag is hidden (time written once) but the line keeps its accessible name; with the tooltip hidden the guide shows «t min», click-through and inside the panel."""
     pg.evaluate(f"{MRM}.el.scrollIntoView({{block: 'center'}})"); frames(pg, 3)
     pg.evaluate(f"setActive({UV})")      # on the selected panel one trace reads in the panel bar and the box stays hidden (grafici.js putHover): the box is checked on a panel that is not the selected one
     def probe(rt):
         x, y = at(rt); pg.mouse.move(x, y); wait_for_js(pg, "!!window.GUIDA", timeout=30000)      # the label script is lazy: loaded by the first hover
         pg.mouse.move(x + 1, y); frames(pg, 3)
         once = pg.evaluate(f"(() => {{ const p = {MRM}, s = p.vl.querySelector('.vlt'); return {{ tip: !p.tip.hidden, head: p.tip.querySelector('b').textContent, tag: getComputedStyle(s).display, aria: p.vl.getAttribute('aria-label') }}; }})()")
-        assert once["tip"] and once["tag"] == "none" and once["aria"].startswith("Pointer") and once["aria"].split("· ")[1] == once["head"], ("time shown once, in the tooltip", once)
+        assert once["tip"] and once["tag"] == "none" and once["aria"] == once["head"], ("time shown once, in the tooltip", once)
         pg.evaluate(f"{MRM}.tip.hidden = true; GUIDA.put({rt}, {MRM})"); frames(pg, 2)      # no tooltip (keyboard/touch cursor): the tag carries the time
         return pg.evaluate(f"""(() => {{ const p = {MRM}, v = p.vl, s = v.querySelector('.vlt'); if (!s || v.hidden) return null; const b = s.getBoundingClientRect(), q = p.el.getBoundingClientRect();
           return {{ t: s.textContent, aria: v.getAttribute('aria-label'), role: v.getAttribute('role'), pe: getComputedStyle(v).pointerEvents, pes: getComputedStyle(s).pointerEvents, l: b.left - q.left, r: q.right - b.right, ov: document.documentElement.scrollWidth - innerWidth, cl: getComputedStyle(p.cl).display }}; }})()""")
     for rt in (TRUE["a"]["rt"], pg.evaluate(f"{MRM}._a.x1 - ({MRM}._a.x1 - {MRM}._a.x0) * 0.02")):
         r = probe(rt)
-        assert r and r["t"].startswith("Pointer") and r["t"].endswith(" min") and r["aria"] == r["t"] and r["role"] == "img", r
+        assert r and r["t"].endswith(" min") and "Pointer" not in r["t"] and r["aria"] == r["t"] and r["role"] == "img", r
         assert r["pe"] == "none" and r["pes"] == "none" and r["l"] >= 0 and r["r"] >= 0 and r["ov"] <= 1, ("the label is click-through and stays inside the panel", r)
     if SHOTS: pg.screenshot(path=f"{SHOTS}/hover-guide-{width}.png")
     pg.mouse.move(2, 2); frames(pg, 2)
@@ -96,7 +96,7 @@ def run(width, port):
             if SHOTS: pg.screenshot(path=f"{SHOTS}/linked-spectrum-{width}.png")
             pg.mouse.move(2, 2)
         step(f"{width}px: hovering the badge or the spectrum lights the dashed cursor of the source", light)
-        step(f"{width}px: the hover guide carries a «Pointer · t min» label, click-through, inside the panel", lambda: guide_label(pg, at, width))
+        step(f"{width}px: the hover guide carries a «t min» label, click-through, inside the panel", lambda: guide_label(pg, at, width))
         def align():
             pg.evaluate(f"{MRM}.pdaDelay = 0.5; {MRM}.pdaAlign = true; DISP.redraw ? 0 : 0; {UV}.r0 = {UV}.r0; drawSoon({UV}); drawSoon({MRM})"); frames(pg, 4)
             t = pg.evaluate(f"{UV}.leg2.textContent")
