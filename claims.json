@@ -10,18 +10,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "SPEC-LIST-SOURCES": {
-    "branch": "codex/spec-list-sources",
-    "checkout": "f7b474cefdc649489334dda5e04f9242",
-    "created": 1797440410,
-    "expires": 1797469210,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/dda.js",
-      "tests_e2e/e2e_spectrum_list_sources.py"
-    ],
-    "seen": 1797440410
   }
 }
