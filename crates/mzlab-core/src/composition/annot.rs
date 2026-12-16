@@ -191,6 +191,37 @@ struct Search {
 }
 
 impl Search {
+    /// The search of the window; None when a requested minimum is more than the precursor holds.
+    fn new(ion: &Ion, o: &Opts, win: (f64, f64)) -> Option<Search> {
+        let short = o
+            .limits
+            .iter()
+            .any(|l| l.1 > ion.counts.iter().find(|c| c.0 == l.0).map_or(0, |c| c.1));
+        if short {
+            return None;
+        }
+        let (els, h) = elements_for(ion, o);
+        let n = els.len();
+        let (mut lo, mut hi) = (
+            vec![h.lo as f64 * h.mass; n + 1],
+            vec![h.hi as f64 * h.mass; n + 1],
+        );
+        for i in (0..n).rev() {
+            lo[i] = lo[i + 1] + els[i].lo as f64 * els[i].mass;
+            hi[i] = hi[i + 1] + els[i].hi as f64 * els[i].mass;
+        }
+        Some(Search {
+            els,
+            h,
+            lo,
+            hi,
+            win,
+            found: Vec::new(),
+            cap: false,
+            work: WORK_CAP,
+        })
+    }
+
     fn run(&mut self, i: usize, acc: f64, cur: &mut Vec<u64>) {
         if self.cap || acc + self.lo[i] > self.win.1 || acc + self.hi[i] < self.win.0 {
             return;
@@ -273,33 +304,8 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
         o.tol * 1e-3
     };
     let target = mz * zz + f64::from(ion.z) * ELECTRON;
-    // A requested minimum that the precursor cannot supply leaves no candidate.
-    let short = o
-        .limits
-        .iter()
-        .any(|l| l.1 > ion.counts.iter().find(|c| c.0 == l.0).map_or(0, |c| c.1));
-    if short {
+    let Some(mut s) = Search::new(ion, o, (target - tol_mz * zz, target + tol_mz * zz)) else {
         return (Vec::new(), false);
-    }
-    let (els, h) = elements_for(ion, o);
-    let n = els.len();
-    let (mut lo, mut hi) = (
-        vec![h.lo as f64 * h.mass; n + 1],
-        vec![h.hi as f64 * h.mass; n + 1],
-    );
-    for i in (0..n).rev() {
-        lo[i] = lo[i + 1] + els[i].lo as f64 * els[i].mass;
-        hi[i] = hi[i + 1] + els[i].hi as f64 * els[i].mass;
-    }
-    let mut s = Search {
-        els,
-        h,
-        lo,
-        hi,
-        win: (target - tol_mz * zz, target + tol_mz * zz),
-        found: Vec::new(),
-        cap: false,
-        work: WORK_CAP,
     };
     s.run(0, 0.0, &mut Vec::new());
     let mut out: Vec<Cand> = Vec::new();
