@@ -15,6 +15,7 @@ export function famigliaEsterna(/** @type {string[]} */ names) {
   if (names.some(n => /(^|[/\\])analysis\.(tdf|tsf)(_bin)?$/i.test(n))) return "bruker";
   // an Agilent `.D`: the engine has no reader for it (core feature `agilent-d` off); the members the reader of the module recognises it by (`AcqData/MSScan.bin`, or `data.ms` / `MSD1.MS` of a ChemStation run)
   if (names.some(n => /(^|[/\\])acqdata[/\\]msscan\.bin$/i.test(n) || /(^|[/\\])(data\.ms|msd1\.ms)$/i.test(n))) return "agilent";
+  if (names.length === 1 && /\.(qgd|lcd)$/i.test(names[0])) return "shimadzu";      // a Shimadzu GC/MS `.qgd` or LC `.lcd` (shell.js moduliToNat): one file, one sample
   return names.some(n => /\.raw$/i.test(n)) ? "thermo" : "";
 }
 
@@ -69,6 +70,14 @@ export function createEsterno(native_external) {
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
       // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
       read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),
+      // the optical (DAD / PDA) answers of the `sciex` module: JSON or null; `dad_data` the whole matrix as bytes (a module without a detector or of an older build has none)
+      ...(w.dad_map ? {
+        dad_map: (/** @type {number} */ c) => w.dad_map(h, c),
+        dad_spectrum: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_spectrum(h, c, a, b),
+        dad_wavelength: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_wavelength(h, c, a, b),
+        dad_propose: (/** @type {number} */ c, /** @type {number} */ a, /** @type {number} */ b) => w.dad_propose(h, c, a, b),
+        dad_data: (/** @type {number} */ c) => w.dad_data(h, c),
+      } : {}),
       close: () => w.close(h),
     });
   };

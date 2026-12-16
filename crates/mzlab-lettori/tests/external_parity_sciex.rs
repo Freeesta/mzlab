@@ -31,6 +31,11 @@ impl Module for ViaSession {
     fn chromatogram(&mut self, c: usize, id: &str) -> Result<String> { self.s.chromatogram(self.h, c, id) }
     fn method(&mut self, c: usize) -> Result<String> { self.s.method(self.h, c) }
     fn file_header(&mut self, c: usize) -> Result<String> { self.s.file_header(self.h, c) }
+    fn dad_map(&mut self, c: usize) -> Result<Option<String>> { self.s.dad_map(self.h, c) }
+    fn dad_spectrum(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_spectrum(self.h, c, a, b) }
+    fn dad_wavelength(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_wavelength(self.h, c, a, b) }
+    fn dad_propose(&mut self, c: usize, a: f64, b: f64) -> Result<Option<String>> { self.s.dad_propose(self.h, c, a, b) }
+    fn dad_data(&mut self, c: usize) -> Result<Option<Vec<u8>>> { self.s.dad_data(self.h, c) }
 }
 
 fn generate() -> Option<PathBuf> {
@@ -83,6 +88,51 @@ fn rows(l: &mut dyn Reader, c: usize) -> String {
     mzidx_reader::rows_json(&mut t, &index)
 }
 
+/// The UV map, spectrum, trace, band and the whole matrix of a sample are those of the reader through the session; the number of UV traces compared, `None` without a matrix.
+fn optical_parity(e: &mut dyn Reader, r: &mut dyn Reader, c: usize, stem: &str) -> Option<usize> {
+    r.dad_map(c).unwrap()?;
+    assert!(
+        e.dad_map(c).unwrap() == r.dad_map(c).unwrap(),
+        "{stem} {c}: dad_map"
+    );
+    for (a, b) in [(0.0, 1e6), (0.2, 0.4)] {
+        assert!(
+            e.dad_spectrum(c, a, b).unwrap() == r.dad_spectrum(c, a, b).unwrap(),
+            "{stem} {c}: dad_spectrum"
+        );
+        assert!(
+            e.dad_propose(c, a, b).unwrap() == r.dad_propose(c, a, b).unwrap(),
+            "{stem} {c}: dad_propose"
+        );
+        assert!(
+            e.dad_wavelength(c, a, b).unwrap() == r.dad_wavelength(c, a, b).unwrap(),
+            "{stem} {c}: dad_wavelength"
+        );
+    }
+    assert!(
+        e.dad_data(c).unwrap() == r.dad_data(c).unwrap(),
+        "{stem} {c}: dad_data"
+    );
+    let (ce, cr) = (e.chromatograms(c).unwrap(), r.chromatograms(c).unwrap());
+    assert!(
+        ce.len() == cr.len(),
+        "{stem} {c}: the list of chromatograms"
+    );
+    let uv: Vec<_> = ce
+        .iter()
+        .filter(|x| x.tipo == mzlab_core::mzml::ChromKind::Pda)
+        .collect();
+    for x in &uv {
+        assert!(
+            e.chromatogram(c, &x.id).unwrap().intensity
+                == r.chromatogram(c, &x.id).unwrap().intensity,
+            "{stem} {c}: {}",
+            x.id
+        );
+    }
+    Some(uv.len())
+}
+
 #[test]
 fn every_sample_of_every_reference_pair_is_the_same_through_the_session() {
     let Some(dir) = generate() else { return };
@@ -98,7 +148,8 @@ fn every_sample_of_every_reference_pair_is_the_same_through_the_session() {
         .filter(|s| dir.join(format!("{s}.wiff")).exists())
         .collect();
     stems.sort();
-    let (mut checked, mut variants) = (0, 0);
+    let (mut checked, mut variants, mut optical) = (0, 0, 0);
+    let mut pda = 0;
     for stem in &stems {
         let Ok(mut direct) = mzlab_lettori::open_bare(pair(&dir, stem), &Limits::sito()) else {
             continue;
@@ -126,6 +177,11 @@ fn every_sample_of_every_reference_pair_is_the_same_through_the_session() {
                 rows(&mut ext, c) == rows(&mut *direct, c),
                 "{stem} sample {c}: the rows of the index differ"
             );
+            // the optical matrix crosses the session
+            if let Some(n) = optical_parity(&mut ext, &mut *direct, c, stem) {
+                optical += 1;
+                pda += n;
+            }
             checked += 1;
         }
     }
@@ -135,5 +191,7 @@ fn every_sample_of_every_reference_pair_is_the_same_through_the_session() {
         stems.len()
     );
     assert!(checked >= 15, "only {checked} samples compared");
+    assert!(pda >= 1, "no UV trace compared");
+    assert!(optical >= 1, "no sample with an optical matrix compared");
     assert!(variants >= 3, "only {variants} variant pairs compared");
 }

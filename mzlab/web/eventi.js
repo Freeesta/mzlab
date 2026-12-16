@@ -275,7 +275,7 @@ function wlCtl(p) {
   if (pda) { p.mz0 ??= p.mz1; p.mz1 ??= p.mz0; }      // a wavelength range has both ends, or none
   if (pda || p._xw) xwc().then(m => m.dress(p));   // the XIC / XWC button reads p (azioni-barra.js)
   AZIONI.refresh({ view: p.type, p });
-  return !pda ? "" : `<label class="muted" title="${I18N.t("ctl.wl.title")}"><i>λ</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" inputmode="decimal" autocomplete="off" value="${fmz(p.mz0)}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" inputmode="decimal" autocomplete="off" value="${fmz(p.mz1)}"> nm</label>`;
+  return !pda ? "" : `<label class="muted" title="${I18N.t("ctl.wl.title")}"><i>λ</i> ${I18N.t("ctl.range.from")} <input data-o="mz0" class="mzf" inputmode="decimal" autocomplete="off" value="${p.mz0 == null ? "" : fmz(p.mz0)}"> ${I18N.t("ctl.range.to")} <input data-o="mz1" class="mzf" inputmode="decimal" autocomplete="off" value="${p.mz1 == null ? "" : fmz(p.mz1)}"> nm</label>`;
 }
 const xwc = async () => window.XWC ||= await import("./xwc.js");
 /** An XWC (DAD trace at nm0..nm1) under panel `from`; no band: the engine's. @param {any} from @param {number} [nm0] @param {number} [nm1] @param {number} [k] */

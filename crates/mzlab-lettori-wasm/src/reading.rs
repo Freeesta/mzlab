@@ -7,7 +7,10 @@ use mzlab_core::readers::{FileSet, Limits, Member};
 use mzlab_core::readers_mzml;
 use wasm_bindgen::prelude::*;
 
+mod dad;
 mod json_text;
+#[cfg(feature = "sciex")]
+pub use dad::*;
 pub mod session;
 use session::Sessions;
 

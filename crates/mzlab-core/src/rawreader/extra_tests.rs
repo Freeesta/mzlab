@@ -225,3 +225,35 @@ fn the_master_the_trailer_names_is_the_parent_when_it_can_be_one() {
         assert_eq!(super::named_parent(&rows, 3, master, 1), None, "{master:?}");
     }
 }
+
+#[test]
+fn a_trailer_value_no_instrument_writes_is_left_out_and_named() {
+    // the fields come in the order of the map `scan_extras_with` gives (by key), which the marker keeps
+    let all = [
+        ("opentfraw.agc", "true"),
+        ("opentfraw.trailer.Elapsed_Scan_Time_(sec)", "NaN"),
+        ("opentfraw.trailer.Ion_Injection_Time_(ms)", "12.5"),
+        ("opentfraw.trailer.Conversion_Parameter_B", "-3.4e38"),
+        ("opentfraw.trailer.Zero", "0"),
+        ("opentfraw.trailer.Tiny", "1e-45"),
+    ]
+    .map(|(k, v)| (k.to_string(), v.to_string()));
+    let got = screen(all.into_iter());
+    let keys: Vec<&str> = got.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            "opentfraw.agc",
+            "opentfraw.trailer.Ion_Injection_Time_(ms)",
+            "opentfraw.trailer.Zero",
+            DAMAGED_HEADER
+        ]
+    );
+    assert_eq!(
+        got.last().unwrap().1,
+        "trailer.Elapsed_Scan_Time_(sec),trailer.Conversion_Parameter_B,trailer.Tiny"
+    );
+    // a clean scan gets no marker
+    let clean = screen([("opentfraw.agc".to_string(), "false".to_string())].into_iter());
+    assert_eq!(clean.len(), 1);
+}
