@@ -1,19 +1,4 @@
 {
-  "5525": {
-    "branch": "claude/origin-fields",
-    "created": 1797423547,
-    "expires": 1797430747,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_origin.rs",
-      "crates/mzlab-core/src/method_origin_tests.rs",
-      "crates/mzlab-core/src/method_raw.rs",
-      "crates/mzlab-core/src/mzmlwrite.rs",
-      "docs/agenti/method.md"
-    ],
-    "seen": 1797423547
-  },
   "5528": {
     "branch": "claude/wasm-agilent-gate",
     "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
