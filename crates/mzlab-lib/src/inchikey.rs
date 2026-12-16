@@ -27,9 +27,7 @@ pub fn skeleton_from_inchi(inchi: &str) -> Option<String> {
     if !matches!(version, "1S" | "1") {
         return None;
     }
-    let formula = parts
-        .next()
-        .filter(|f| starts_like_formula(f))?;
+    let formula = parts.next().filter(|f| starts_like_formula(f))?;
     let mut main = String::from(formula);
     for p in parts {
         if !p.starts_with(['c', 'h', 'q']) {
