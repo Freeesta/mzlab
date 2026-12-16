@@ -1,6 +1,7 @@
 {
   "DRAW-SECTIONS-I18N": {
     "branch": "codex/draw-sections-i18n",
+    "checkout": "ae9d801cd5d5404aa1d647e05e8d7628",
     "created": 1797457132,
     "expires": 1797485932,
     "lease": 28800,
