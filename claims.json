@@ -111,5 +111,17 @@
       "mzlab/web/lang/en/errors-n-w.js"
     ],
     "seen": 1797456201
+  },
+  "UI-PANEL-ASSERT": {
+    "branch": "codex/ui-panel-assert",
+    "created": 1797456679,
+    "expires": 1797485479,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_canali_selettore.py",
+      "tests_e2e/e2e_menu_limpio.py"
+    ],
+    "seen": 1797456679
   }
 }
