@@ -18,6 +18,7 @@
   },
   "DASH-FREE-CARD": {
     "branch": "claude/no-dashed-card",
+    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
     "created": 1797445372,
     "expires": 1797474172,
     "lease": 28800,
