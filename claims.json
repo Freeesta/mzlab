@@ -143,6 +143,7 @@
   },
   "MZML-DRAFT-PRECISION": {
     "branch": "claude/mzml-draft-precision",
+    "checkout": "04a41426c14d44edaddb632672cb3cc7",
     "created": 1797389358,
     "expires": 1797403758,
     "lease": 14400,
