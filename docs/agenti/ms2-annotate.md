@@ -8,7 +8,7 @@ Engine: `crates/mzlab-core/src/composition/annot.rs` (search) and `composition/a
 - Constraints that keep noise and nonsense out: `elements` (`C:1-20,N:0-2`), `dbe` window, `ee` electron parity (even-electron ions have a half-integer DBE for an odd charge), `sn` (under N x the median intensity = `noise`), `minrel` (under P % of the base peak = `noise`). A peak with no sub-formula inside the limits is `unassigned` and gets no label.
 - Candidates are sorted by absolute mass error, then even-electron first, then the formula text. `max` per peak (default 5, at most 20).
 - Tolerance: `tol` + `unit` (`ppm` or `mda`), else the `res` preset: `hr` 5 ppm, `lr` 300 mDa.
-- Losses are neutral formulas, taken against a reference: the precursor (default), a peak by `{"index": i}` or `{"mz": x}` (nearest peak within 0.5 Da), with `ref_formula` to choose among its candidates.
+- Losses are neutral formulas, taken against a reference: the precursor (default), a peak by `{"index": i}` or `{"mz": x}` (nearest peak within 0.5 Da), with `ref_formula` to give the ion formula of that peak yourself (asserted by the caller; without it the best candidate of the peak is used, and a peak without candidates has no loss).
 - `cands[].loss` exists only when the candidate is an exact sub-formula of the reference formula; `known` marks the short table of common losses (H2O, CO2, NH3, CH2O2, ...), `radical` an odd-electron loss.
 - For a peak with no formula, `delta` (neutral mass between reference and peak) and `hint` (a common loss within tolerance) are only hints, never a chemical loss.
 - DBE uses the valences of C, Si, N, P, B, O, S, Se, H, D, halogens, Na and K; an ion with another element has no DBE and skips the DBE and parity filters.

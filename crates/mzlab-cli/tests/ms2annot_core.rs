@@ -321,6 +321,7 @@ fn counts_indices_and_odd_text_are_checked_before_use() {
         r#"{"formula":"C2H6","peaks":[],"max":2.5}"#,
         r#"{"formula":"C2H6","peaks":[[30.0,1],[31.0,1]],"ref":{"index":0.9}}"#,
         "{\"formula\":\"C2H6\",\"adduct\":\"[M+H]\u{e9}\",\"peaks\":[]}",
+        "{\"formula\":\"C2H6 [M+H]\u{e9}\",\"peaks\":[]}",
     ] {
         assert!(route(bad).is_err(), "{bad}");
     }
@@ -340,4 +341,18 @@ fn a_formula_at_the_edge_of_the_window_is_kept() {
     ));
     let peak = d.get("peaks").unwrap().at(0).unwrap();
     assert_eq!(peak.get("status").unwrap().str(), Some("ok"));
+}
+
+#[test]
+fn a_lower_peak_always_has_its_mass_difference() {
+    let d = doc(
+        r#"{"formula":"C2H6","peaks":[[30,1],[29.9,1]],"ref":{"index":0},"tol":300,"unit":"mda"}"#,
+    );
+    let second = d.get("peaks").unwrap().at(1).unwrap();
+    assert!(second.get("delta").unwrap().f64().is_some());
+}
+
+#[test]
+fn a_hydrate_with_a_middle_dot_is_still_a_formula() {
+    assert!(route("{\"formula\":\"C2H6\u{b7}H2O\",\"peaks\":[]}").is_ok());
 }

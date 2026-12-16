@@ -338,7 +338,7 @@ fn write_peak(j: &mut Out, i: usize, p: &Peak, ctx: &Ctx) {
         .str(status(p.status))
         .raw(",\"truncated\":")
         .raw(tf(p.truncated));
-    let below = ctx.ref_i != Some(i) && ctx.ref_mz - p.mz > tol_da(ctx.tol, ctx.ppm, ctx.ref_mz);
+    let below = ctx.ref_i != Some(i) && ctx.ref_mz > p.mz;
     let delta = below.then_some((ctx.ref_mz - p.mz) * ctx.zz);
     j.raw(",\"delta\":")
         .opt(delta.map(|d| round(d, 5)))
