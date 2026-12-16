@@ -107,19 +107,6 @@
     ],
     "seen": 1797393424
   },
-  "THERMO-METHOD-ISOLATION": {
-    "branch": "claude/method-iso-width",
-    "checkout": "ac05807e5f2c4da49e626a71c4801327",
-    "created": 1797405817,
-    "expires": 1797434617,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "vendor/opentfraw/src/mzml.rs",
-      "vendor/opentfraw/src/reader.rs"
-    ],
-    "seen": 1797405817
-  },
   "UI-PANEL-CLOSE-FIT": {
     "branch": "codex/panel-close-fit",
     "checkout": "f6c80a8cf5bd485aa71ed2d0411e90bd",
