@@ -13,21 +13,6 @@
     ],
     "seen": 1797417404
   },
-  "5557": {
-    "branch": "claude/bg-divert-5557",
-    "checkout": "7073d5e2b91940118d41889202f8bfd3",
-    "created": 1797418589,
-    "expires": 1797447389,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/chrom_background.rs",
-      "crates/mzlab-core/src/chrom_background_test.rs",
-      "crates/mzlab-core/src/trace_fondo.rs",
-      "crates/mzlab-core/tests/trace_fondo_props.rs"
-    ],
-    "seen": 1797418589
-  },
   "5583": {
     "branch": "claude/offer-form-simple",
     "checkout": "db465a54f8aa4ee9b9f8138e42a23b26",
@@ -85,30 +70,6 @@
       "tests_e2e/e2e_banco_barra.py"
     ],
     "seen": 1797421371
-  },
-  "DDA-MARKERS-STATES": {
-    "branch": "claude/dda-markers-states",
-    "checkout": "4c0aeb9daaa84cc8a39ae33e6d650383",
-    "created": 1797417997,
-    "expires": 1797432397,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/azioni-barra.js",
-      "mzlab/web/barra.js",
-      "mzlab/web/dda-marcatori.js",
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/ctl.json",
-      "mzlab/web/lang/en/ctl.js",
-      "mzlab/web/lang/en/more-a11y-fair.js",
-      "mzlab/web/pannelli.js",
-      "mzlab/web/picchi.js",
-      "mzlab/web/visualizza.js",
-      "tests_e2e/e2e_dda_bandiera.py",
-      "tests_e2e/e2e_dda_flag_merge.py",
-      "tests_e2e/e2e_dda_flag_toggle.py"
-    ],
-    "seen": 1797417997
   },
   "DRAW-MENU-INPUT": {
     "branch": "claude/draw-menu-input",
