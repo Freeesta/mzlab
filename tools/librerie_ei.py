@@ -19,15 +19,18 @@ MSDIAL_URL = "https://zenodo.org/records/10951913/files/GCMS%20DB-Public-KovatsR
 MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "2"                                            # raise when a rule below changes: the CI cache starts again
-LICENCE_KEY = re.compile(r"(?:^|[ \t\"';,])licen[cs]e[ \t]*[=:][ \t]*\"?([^\"';,\n]+)", re.I)
+RULES = "3"                                            # raise when a rule below changes: the CI cache starts again
+LICENCE_LINE = re.compile(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=][ \t]*(.+?)[ \t]*$", re.M | re.I)
+LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
+LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
+KEY = re.compile(r"[A-Za-z][A-Za-z0-9 _\-#]*")                                                                 # a header key as the engine accepts it
+GRANT = re.compile(r"(cc ?0( 1 0)?( universal)?|cc zero|public domain|(cc )?by( sa)?( \d( \d)?)?|creative commons attribution( share alike)?( \d( \d)?)?)"
+                   r"( international| unported| universal| licen[sc]e| legalcode)*")
 PRECURSOR_KEYS = ("precursormz", "precursor", "pepmass", "precursorm/z")
-RI_KEYS = ("retentionindex", "ri", "kovats", "kovatsri", "kovatsretentionindex")
-ION_KEYS = ("ionization", "ionizationtype", "ionisation")
+RI_KEYS = ("ri", "retentionindex", "kovats", "kovatsri", "kovatsretentionindex")             # the engine reads the first of these that is present
+ION_KEYS = ("ionization", "ionizationtype", "ionisation", "spectrumtype")       # the engine reads the first of these that is present
 MODE_KEYS = ("ionmode", "polarity", "ionizationmode")
 ADDUCT_KEYS = ("precursortype", "adduct")
-NEGATION = re.compile(r"\b(not|no|non|never|without|except|unless|exclud\w*|forbidden|prohibited)\b", re.I)
-GRANT = re.compile(r"(cc ?0|cc zero|cc ?by|by( |$)|creative commons|attribution|public domain)")
 
 
 def classify(text: str | None) -> str:
@@ -51,28 +54,59 @@ def classify(text: str | None) -> str:
     return "other: " + text.strip()[:40]
 
 
-def licence_text(rec: str) -> str | None:
-    """The licence a record names: its `LICENSE:` line, else a `license=` inside another field (MoNA writes it in the comments)."""
-    m = re.search(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=][ \t]*(.+)$", rec, re.M | re.I) or LICENCE_KEY.search(rec)
-    return m.group(1) if m else None
+def licence_values(rec: str) -> list[str]:
+    """Every licence text a record names, in order and without repeats: its `LICENSE:`/`LICENCE:` lines, then a `license=` inside another field
+    (MoNA writes `"license=CC BY-SA 4.0"` in the comments; a quoted value is read to its closing quote, so a restriction after a comma is kept)."""
+    out: list[str] = []
+    for v in [m.group(1) for m in LICENCE_LINE.finditer(rec)] + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
+        v = v.strip()
+        if v and v not in out:
+            out.append(v)
+    return out
+
+
+def key_value(line: str) -> tuple[str, str] | None:
+    """(key as the engine normalises it, value) of a `Key: value` line, else None: no whitespace, `_` or `-` in the key, lower case."""
+    t = line.strip()
+    k, sep, v = t.partition(":")
+    if not sep or not KEY.fullmatch(k):
+        return None
+    return re.sub(r"[\s_\-]+", "", k.lower()), v.strip()
 
 
 def split_msp(text: str):
-    """The records of an MSP file: blocks of text separated by blank lines, and a `Name:` line always starts a record (the engine does the same)."""
-    for part in re.split(r"\n\s*\n|\n(?=[ \t]*Name[ \t]*:)", text, flags=re.I):
-        if part.strip():
-            yield part
+    """The records of an MSP file as the engine splits them: a blank line ends a record and a `Name:` line starts one when the record already has a
+    name or peaks (keys compared as the engine does, so `Na_me:` counts too)."""
+    cur: list[str] = []
+    named = in_peaks = False
+    for line in text.split("\n"):
+        kv = key_value(line)
+        if not line.strip():
+            if cur:
+                yield "\n".join(cur)
+            cur, named, in_peaks = [], False, False
+            continue
+        if kv and kv[0] == "name" and cur and (named or in_peaks):
+            yield "\n".join(cur)
+            cur, named, in_peaks = [], False, False
+        cur.append(line)
+        if kv and kv[0] == "name":
+            named = True
+        elif kv and kv[0] == "numpeaks":
+            in_peaks = True
+    if cur:
+        yield "\n".join(cur)
 
 
 def header(rec: str) -> dict[str, str]:
-    """The `Key: value` lines before the peaks, keys as the engine reads them: lower case without spaces, `_` or `-` (`Retention_index` -> `retentionindex`)."""
+    """The `Key: value` lines before the peaks, keys as the engine reads them (`Retention_index` -> `retentionindex`); the first line of a key counts."""
     out: dict[str, str] = {}
     for line in rec.splitlines():
-        if re.match(r"\s*num[ _]?peaks\s*[:=]", line, re.I):
+        kv = key_value(line)
+        if kv and kv[0] == "numpeaks":
             break
-        k, sep, v = line.partition(":")
-        if sep:
-            out.setdefault(re.sub(r"[\s_\-]+", "", k.strip().lower()), v.strip())
+        if kv:
+            out.setdefault(kv[0], kv[1])
     return out
 
 
@@ -86,22 +120,30 @@ def number(v: str | None) -> float:
 def has_peaks(rec: str) -> bool:
     lines = rec.splitlines()
     for i, line in enumerate(lines):
-        if re.match(r"\s*num[ _]?peaks\s*[:=]", line, re.I):
-            return any(s[:1].isdigit() for s in lines[i + 1:])
+        kv = key_value(line)
+        if kv and kv[0] == "numpeaks":
+            return any(s.strip()[:1].isdigit() for s in lines[i + 1:])
     return False
 
 
+def first_present(h: dict[str, str], keys: tuple[str, ...]) -> str | None:
+    """The value of the first of `keys` the record has, as the engine does (a later alias never takes over from an earlier one)."""
+    return next((h[k] for k in keys if k in h), None)
+
+
 def is_ei(h: dict[str, str]) -> bool:
-    """The engine reads a record without precursor as GC-EI only when an ionization field says EI or a retention index is given."""
-    if any(re.match(r"ei\b|electron", h.get(k, "").lower()) for k in ION_KEYS):
+    """The engine reads a record without precursor as GC-EI only when its ionization field says EI or its retention index is plausible (0 < RI < 20000)."""
+    ion = (first_present(h, ION_KEYS) or "").strip().lower()
+    if ion == "ei" or ion.startswith(("ei-", "ei ")) or "electron" in ion:
         return True
-    return any(number(h.get(k)) > 0 for k in RI_KEYS)
+    return 0 < number(first_present(h, RI_KEYS)) < 20000
 
 
 def affirmative(text: str | None) -> bool:
-    """True when the licence text opens with a grant (CC0, CC BY, CC BY-SA, public domain) and denies nothing: «Not public domain» is not a grant."""
-    t = re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
-    return bool(GRANT.match(t)) and not NEGATION.search(t)
+    """True when the licence text is a bare grant: CC0, CC BY, CC BY-SA or public domain, with a version, «International» or «licence» at most, and a
+    parenthesised credit or a link. Anything else («pending», «Not public domain», «CC BY, non-commercial») is not a grant."""
+    t = re.sub(r"\([^)]*\)|https?://\S+", " ", text or "")
+    return bool(GRANT.fullmatch(re.sub(r"[^a-z0-9]+", " ", t.lower()).strip()))
 
 
 def polarity(h: dict[str, str]) -> int:
@@ -121,33 +163,47 @@ def polarity(h: dict[str, str]) -> int:
     return 0
 
 
-def verdict(rec: str) -> tuple[str, str | None]:
-    """(`keep`, licence class) for a record that goes into the package, else (reason it stays out, licence class or None)."""
-    text = licence_text(rec)
-    lic = classify(text)
-    if lic not in FREE:
-        return ("licence " + lic.split(":")[0]), lic
-    if not affirmative(text):
-        return "licence not a clear grant", lic
+def licence_verdict(rec: str) -> tuple[str, str | None, str | None]:
+    """(reason it stays out or `keep`, licence class, the licence text to copy): every text the record names must be a clear grant of the same free class."""
+    values = licence_values(rec)
+    if not values:
+        return "licence none", "none", None
+    classes = [classify(v) for v in values]
+    bad = next((c for c in classes if c not in FREE), None)
+    if bad:
+        return "licence " + bad.split(":")[0], bad, None
+    if len(set(classes)) > 1:
+        return "licence conflict", None, None
+    if not all(affirmative(v) for v in values):
+        return "licence not a clear grant", classes[0], None
+    return "keep", classes[0], values[0]
+
+
+def verdict(rec: str) -> tuple[str, str | None, str | None]:
+    """(`keep` or the reason the record stays out, licence class, licence text) for one record."""
+    why, lic, text = licence_verdict(rec)
+    if why != "keep":
+        return why, lic, text
     h = header(rec)
     if any(number(h.get(k)) > 0 for k in PRECURSOR_KEYS):
-        return "has a precursor", lic
+        return "has a precursor", lic, text
     pol = polarity(h)
     if pol != 1:
-        return ("negative mode" if pol < 0 else "no polarity"), lic
+        return ("negative mode" if pol < 0 else "no polarity"), lic, text
     if not is_ei(h):
-        return "not EI", lic
-    return ("keep", lic) if has_peaks(rec) else ("no peaks", lic)
+        return "not EI", lic, text
+    return ("keep" if has_peaks(rec) else "no peaks"), lic, text
 
 
 def with_licence(rec: str, text: str) -> str:
     """The record, with a `LICENSE:` line carrying the licence text it names when it had none of its own (MoNA: only in the comments)."""
-    if re.search(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=]", rec, re.M | re.I):
+    if LICENCE_LINE.search(rec):
         return rec
     lines = rec.splitlines()
     for i, line in enumerate(lines):
-        if re.match(r"\s*num[ _]?peaks\s*[:=]", line, re.I):
-            return "\n".join(lines[:i] + [f"LICENSE: {text.strip()}"] + lines[i:])
+        kv = key_value(line)
+        if kv and kv[0] == "numpeaks":
+            return "\n".join(lines[:i] + [f"LICENSE: {text}"] + lines[i:])
     return rec
 
 
@@ -179,11 +235,14 @@ def filter_file(src: Path, out, counts: dict) -> int:
     n = 0
     for text in texts(src):
         for rec in split_msp(text):
-            why, lic = verdict(rec)
+            why, lic, text = verdict(rec)
             if why != "keep":
                 counts["left_out"][why] = counts["left_out"].get(why, 0) + 1
+                if why == "licence not a clear grant":                       # the texts, so a spelling that should count can be seen in the CI log
+                    t = licence_values(rec)[0][:60]
+                    counts["unclear"][t] = counts["unclear"].get(t, 0) + 1
                 continue
-            out.write(with_licence(rec.strip("\n"), licence_text(rec) or lic) + "\n\n")
+            out.write(with_licence(rec.strip("\n"), text) + "\n\n")
             counts["licences"][lic] = counts["licences"].get(lic, 0) + 1
             n += 1
     return n
@@ -195,7 +254,7 @@ def pin() -> str:
 
 def _one(pid: str, name: str, todo: list[tuple[str, str | None, str | None, Path | None]], cache: Path, fetch) -> dict:
     out_name = f"{pid}.msp"
-    counts: dict = {"licences": {}, "left_out": {}}
+    counts: dict = {"licences": {}, "left_out": {}, "unclear": {}}
     files = []
     with open(cache / out_name, "w", encoding="utf-8", newline="\n") as out:
         for fname, url, md5, path in todo:
@@ -211,7 +270,9 @@ def _one(pid: str, name: str, todo: list[tuple[str, str | None, str | None, Path
                 tmp.unlink()
     kept = sum(f["kept"] for f in files)
     print(f"{name}: {kept} records kept {counts['licences']}; left out {counts['left_out']}")
-    return {"file": out_name, "records": kept, "licence": "CC-BY-SA-4.0", "sources": files, "licences": counts["licences"], "left_out": counts["left_out"]}
+    if counts["unclear"]:
+        print("  licence texts that are not a clear grant: " + "; ".join(f"{t!r} x{n}" for t, n in sorted(counts["unclear"].items(), key=lambda kv: -kv[1])[:8]))
+    return {"file": out_name, "records": kept, "licence": "CC-BY-SA-4.0", "sources": files, "licences": counts["licences"], "left_out": counts["left_out"], "unclear": dict(sorted(counts["unclear"].items(), key=lambda kv: -kv[1])[:8])}
 
 
 def prepare(cache: Path, fetch, local: dict | None = None) -> dict:

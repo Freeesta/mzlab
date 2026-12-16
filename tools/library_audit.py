@@ -23,7 +23,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-import librerie_ei as ei
+import librerie_ei as libei
 import librerie_extra as extra
 import librerie_pacchetti as pack
 
@@ -33,11 +33,10 @@ MSDIAL_WANT = re.compile(r"^(GCMS DB-Public|MSMS_Public_EXP_|MSMS_Public_ExpBioI
 MONA_IDS = ("mona-gcms", "mona-lcms-orbitrap", "mona-lcms-neg", "lipidblast-2022")
 SPECTRA_EXT = (".msp", ".mgf", ".txt", ".json")       # a README or a licence file inside a zip is not a spectrum
 FREE = ("CC0", "CC BY", "CC BY-SA", "dl-de/by-2-0")
-LICENCE_KEY = ei.LICENCE_KEY
 KEY = re.compile(r"^([A-Za-z$_][\w$ /-]{0,40}?)\s*[:=]", re.M)
 
 
-classify = ei.classify                                    # the rule the builders apply, so the audit counts what they would keep
+classify = libei.classify                                    # the rule the builders apply, so the audit counts what they would keep
 
 
 def split_records(text: str):
@@ -57,10 +56,8 @@ def split_records(text: str):
 
 def describe(rec: str) -> tuple[str, str]:
     """(kind, licence class) of one record: EI or ESI-like, and its licence."""
-    lic = None
-    m = re.search(r"^[ \t]*(?:LICENSE|LICENCE)[ \t]*[:=][ \t]*(.+)$", rec, re.M | re.I) or LICENCE_KEY.search(rec)
-    if m:
-        lic = m.group(1)
+    vals = libei.licence_values(rec)
+    lic = vals[0] if vals else None
     prec = re.search(r"^[ \t]*(?:PRECURSORMZ|PRECURSOR_MZ|PEPMASS|PRECURSOR_M/Z|MS\$FOCUSED_ION:[ \t]*PRECURSOR_M/Z)[ \t]*[:=]?[ \t]*([0-9]+(?:\.[0-9]+)?)", rec, re.M | re.I)
     has_prec = bool(prec) and float(prec.group(1)) > 0
     ei = bool(re.search(r"(IONIZATION|IONIZATION_TYPE|IONISATION)\s*[:=]?\s*(EI|electron)", rec, re.I)) or bool(re.search(r"(KOVATS|RETENTIONINDEX|RETENTION_INDEX|^RI\s*[:=])", rec, re.I | re.M))

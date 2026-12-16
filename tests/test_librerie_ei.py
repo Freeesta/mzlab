@@ -136,3 +136,34 @@ def test_a_hyphenated_precursor_key_is_a_precursor(tmp_path):
 def test_the_licence_line_copies_the_text_the_record_names_with_its_version(tmp_path):
     prov, cache = run(tmp_path, "mona", mona("a"))
     assert "LICENSE: CC BY-SA 4.0\n" in (cache / "mona-ei.msp").read_text(encoding="utf-8")
+
+
+def test_a_restriction_inside_a_quoted_licence_value_is_not_cut_off(tmp_path):
+    text = mona("a", lic='"license=CC BY, non-commercial"') + mona("b", lic='"license=CC BY 4.0 pending review"') + mona("c")
+    prov, _ = run(tmp_path, "mona", text)
+    p = prov["mona-ei"]
+    assert p["records"] == 1 and p["left_out"] == {"licence NC": 1, "licence not a clear grant": 1}
+    assert p["unclear"] == {"CC BY 4.0 pending review": 1}
+
+
+def test_two_licence_fields_that_disagree_keep_the_record_out(tmp_path):
+    text = msdial("a", extra="LICENCE: CC0\n", lic="CC BY-NC 4.0") + msdial("b", extra="LICENCE: CC0\n", lic="CC BY-SA 4.0") + msdial("c", extra="LICENCE: CC BY-SA 4.0\n")
+    prov, _ = run(tmp_path, "msdial", text)
+    assert prov["msdial-ei"]["records"] == 1 and prov["msdial-ei"]["left_out"] == {"licence NC": 1, "licence conflict": 1}
+
+
+def test_the_retention_index_and_the_ionization_are_read_like_the_engine_reads_them(tmp_path):
+    def rec(name, fields):
+        return f"Name: {name}\nIon_mode: P\n{fields}Comments: \"license=CC0\"\nNum Peaks: 1\n50 10\n\n"
+    text = (rec("ok", "Retention-index: 900\n") + rec("too big", "Retention-index: 25000\n")
+            + rec("first alias is zero", "RI: 0\nRetention-index: 900\n")
+            + rec("first ionization is ESI", "Ionization: ESI\nIonization-type: EI\n") + rec("EI", "Ionization-type: EI-B\n"))
+    prov, _ = run(tmp_path, "mona", text)
+    assert prov["mona-ei"]["records"] == 2 and prov["mona-ei"]["left_out"] == {"not EI": 3}
+
+
+def test_records_are_split_where_the_engine_splits_them(tmp_path):
+    one = "Name: a\nRI: 900\nLICENSE: CC0\nIonmode: P\nNum Peaks: 1\n50 10\nNa_me: b\nRI: 901\nLICENSE: CC BY-NC 4.0\nIonmode: P\nNum Peaks: 1\n50 10\n"
+    assert len(list(ei.split_msp(one))) == 2
+    prov, cache = run(tmp_path, "msdial", one)
+    assert prov["msdial-ei"]["records"] == 1 and "Na_me: b" not in (cache / "msdial-ei.msp").read_text(encoding="utf-8")
