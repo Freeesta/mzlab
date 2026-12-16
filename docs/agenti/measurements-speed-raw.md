@@ -74,3 +74,23 @@ Synthetic DDA `.raw` (`thermo_synthetic --scans 54000 --ms2 8 --dda`, 1.19 GB, 6
 2 and 3 threads (one decoder) were slower than serial: they are serial (`decoders_for`). The rest of the index (`build_after`: the spill read back, the sections) stays on one thread, about 2 s here. On this machine the thread of the rows (`add_row`, about 1 s) is the limit; an 8-core computer gets 6 decoders but the same row thread.
 
 Admission (INDEX-PAR-BUDGET): `examples/index_threads.rs` now goes through `mzidx_par::fit_readers` as the CLI and the desktop do (`--cap MB`, default the auto budget). Same file, `--threads 4`, one launch per cap: cap 700 and 900 MB admit 0 decoders (serial build, 2.52-2.62 s, peak 504-505 MB), 1100 and 1500 MB admit 2 (2.36-2.56 s, peak 494-534 MB); serial `--threads 1` 2.81 s, 505 MB. The `.mzidx` SHA-256 is the same in all six launches. The test `a_cap_too_small_for_the_decoders_falls_back_to_the_serial_build_with_the_same_bytes` (`tests/mzidx_par.rs`) holds the fallback on every PR.
+
+## RAW-OPEN-AUDIT: native phases on real Thermo `.raw` (16 Dec 2026)
+
+Main `297f3ba` (readers of #4803 and #4737 in), `raw_times --no-cen --no-mzml --sha`, `release`, 4 vCPU Xeon 2.3 GHz, 15 GB. Public library files only (`tools/library.py fetch ID`). Median of 5 runs per row, each run its own process; «cold» = `drop_caches` before every run, «warm» = none. All 7 files completed 10 of 10 runs (no failures). The virtual disk is fast: cold and warm differ by 0-0.12 s (SHA-256 only), so these rows say nothing about a USB or network disk. Native only: no UI, no OPFS.
+
+| file (class, size, scans) | head TIC | open | SHA-256 | decode all | scan table | `.mzidx` | peak MB |
+|---|---|---|---|---|---|---|---|
+| SRM, 65 MB, 92 | 0.000 s | 0.001 | 0.06 | 0.000 | 0.022 | 0.001 | 38 |
+| DDA Orbitrap, 40 MB, 2 652 | 0.002 | 0.008 | 0.03-0.04 | 0.014 | 0.045 | 0.04 | 69 |
+| DDA MS3 ion trap, 68 MB, 13 294 | 0.008 | 0.048 | 0.05-0.08 | 0.055 | 0.21 | 0.10 | 153 |
+| DDA ion trap, 62 MB, 10 733 | 0.005 | 0.020 | 0.05-0.07 | 0.057 | 0.19 | 0.56 | 627 |
+| LTQ-class proteomics, 56 MB, 5 841 | 0.002 | 0.014 | 0.05-0.07 | 0.039 | 0.12 | 0.36 | 429 |
+| DIA Astral, 156 MB, 17 547 | 0.011 | 0.06 | 0.13-0.16 | 0.10 | 0.35 | 0.65 | 602 |
+| DDA SPS-MS3 FAIMS, 218 MB, 22 880 | 0.016 | 0.12 | 0.17-0.29 | 0.19 | 0.89 | 1.2 | 862 |
+
+What it says:
+- The first usable data (TIC from the scan head) comes in 0.02 s or less on every file. Open plus fingerprint stay under 0.5 s up to 218 MB. The slow stages are the scan table and `.mzidx`, and they scale with scans, not bytes: 218 MB with 22 880 scans takes 1.2 s, 156 MB with 17 547 takes 0.65 s.
+- Peak memory is not a function of file size: the two ion-trap files (62 and 56 MB) peak at 627 and 429 MB, ten times their size, against 153 MB for a larger MS3 file. This is the row to look at before a low-memory fallback test. Not yet explained.
+- Browser, one file: `tests_e2e/misura_raw_primo.py` on the 68 MB MS3 file (13 294 scans), headless Chromium on the same 4 vCPU, 3 rounds, medians: drop to provisional TIC 0.28 s, to the scan under it 0.26 s, click to scan 0.03 s, session open 1.76 s, ready (nothing busy) 1.94 s. Runs ranged 1.66-1.91 s to the session. One file, one host: no general claim.
+- Not measured here: other browser files, tablet emulation, batch opens, 1/2/4 workers, stale-index and cancel recovery. The 13 Dec checkpoint on the issue already covers 1 vs 4 workers on 38 inputs (no global increase). Files above 1 GB are private and left out of this table.

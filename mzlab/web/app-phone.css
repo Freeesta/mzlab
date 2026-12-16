@@ -1,4 +1,30 @@
-/* smartphone (telefono.js): only the header with logo and info, and the card with the open-anyway button; nothing else is built or downloaded */
+/* The phone workspace stays mounted. Cover the first paint until the dialog exists. */
+@media (orientation:portrait){
+  html.phone-device:not(:has(#rotate-phone)) body{visibility:hidden}
+}
+html.phone-device:has(#rotate-phone[open]){overflow:hidden}
+#rotate-phone[open]{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;display:flex;overflow:auto;overscroll-behavior:contain;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:var(--panel);color:var(--ink);text-align:center}
+/* Common dialog helpers add a dismiss button. Only rotation dismisses this one. */
+#rotate-phone>:is(.dlgx,.cl-x){display:none}
+#rotate-phone>div{margin:auto;min-width:0;max-width:22rem;overflow-wrap:anywhere}
+#rotate-phone svg{width:3rem;height:3rem;color:var(--accent)}
+#rotate-phone h1{font-size:1.5rem;line-height:1.25;margin:1rem 0 .5rem}
+#rotate-phone p{margin:0;line-height:1.5;color:var(--muted)}
+
+@media (orientation:landscape){
+  html.phone-device header :is(#nav button,#stbar .tb,#sb-toggle,#fs-btn,#newrun,#np-set,.hq){min-width:44px;min-height:44px}
+  html.phone-device #stbar{height:44px}
+  html.phone-device header{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+}
+
+@media (orientation:landscape) and (min-width:600px){
+  /* Keep a fixed slot when the reading disappears. The toolbar scrolls for extra tools. */
+  html.phone-device #pbar .pbread{width:20ch;font-size:calc(12px*var(--tz,1))}
+  html.phone-device #pbar .pbchip+.pbtools{margin-left:calc(20ch + 21px);font-size:calc(12px*var(--tz,1))}
+}
+
+/* Forced card (?telefono=1): only the header with logo and info, and the card with the open-anyway button; nothing else is built or downloaded */
 #phone{max-width:560px;margin:0 auto}#phone h1{font-size:1.5rem;margin:0}#phone h2{font-size:1.125rem;margin:0 0 6px}#phone p{line-height:1.55;margin:0}
 #phone{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-height:calc(100dvh - 70px);justify-content:center;padding:24px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #phone[hidden]{display:none}

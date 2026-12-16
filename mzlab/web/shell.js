@@ -121,7 +121,7 @@ function renderFiles(){if(window.GROUPSTAB&&GROUPSTAB.pre())return;const F=ST.fi
   const R=window.GROUPSTAB?GROUPSTAB.rows(ents,ncol):ents.map(x=>x.h);
   // above 500 rows the body comes in chunks of 200 per frame (1000 rows in one go cost 150 ms); the handlers are wired once the last chunk is in
   const tok=FILECHUNK.t={},big=R.length>500;rows=(big?R.slice(0,200):R).join("");
-  const head=F.length?`<p class="sm samphead"><b>${I18N.t("load.samples.head",{n:F.length})}</b> ${window.COLS?COLS.button():""}</p>`:"";
+  const head=F.length?`<p class="sm samphead"><b>${F.length===1?I18N.t("load.samples.one"):I18N.t("load.samples.head",{n:F.length})}</b> ${window.COLS?COLS.button():""}</p>`:"";
   // the columns, the unit menus and the buttons over the table are there from the first row (CONVROWS.table, tools): the phases of the loading move nothing
   el.innerHTML=(F.length?`<div class="samptool">${head}${CONVROWS.tools()}</div>`+CONVROWS.table(xh(`<tr><th></th><th scope="col">${I18N.t("load.table.file")}</th><th scope="col">${I18N.t("load.table.experiment")}</th><th scope="col">${I18N.t("load.table.type")}</th>${showTime?`<th scope="col" class="num">${I18N.t("load.table.time.col")} ${tuSel}</th>`:""}${hasCal?`<th scope="col" class="num">${I18N.t("load.table.conc")} ${unitSel}</th>`:""}<th scope="col" class="num">${I18N.t("load.table.size")}</th><th></th></tr>`),rows,hasCal,xc,showTime):"")+CONVROWS.summary();
   if(big){let at=200;const more=()=>{if(FILECHUNK.t!==tok)return;const tb=el.querySelector("tbody");if(tb)tb.insertAdjacentHTML("beforeend",R.slice(at,at+200).join(""));at+=200;if(at<R.length)FRAME.next(more);else wireFiles(el,F)};FRAME.next(more)}else wireFiles(el,F);
@@ -158,7 +158,7 @@ function hrMixNote(){const n=$("#hrmix");if(!n)return;const c=hrMixCount(),w=OPE
   if(w===null){$("#hrmix-t").textContent=I18N.t("load.hrmix.note");L.textContent=I18N.t("load.hrmix.lr",{n:c.lr});H.textContent=I18N.t("load.hrmix.hr",{n:c.hr});L.hidden=H.hidden=false;
     L.setAttribute("aria-pressed",String(c.onLr>0&&c.onHr===0));H.setAttribute("aria-pressed",String(c.onHr>0&&c.onLr===0));return}
   $("#hrmix-t").textContent=I18N.t(w?"load.hrmix.asideLr":"load.hrmix.asideHr",{n:w?c.lr:c.hr});L.hidden=!w;H.hidden=w;(w?L:H).textContent=I18N.t(w?"load.hrmix.toLr":"load.hrmix.toHr");L.removeAttribute("aria-pressed");H.removeAttribute("aria-pressed")}
-function modeNote(){hrMixNote();const h=$("#hrnote");if(h)h.hidden=!ST.files.some((/** @type {FileRiga} */ f)=>f.use&&f.hr_profile);const m=$("#modenote");if(!m)return;const u=ST.files.filter((/** @type {FileRiga} */ f)=>f.use&&["full","ms2"].includes(f.kind)),has=(/** @type {string} */ x)=>u.some((/** @type {FileRiga} */ f)=>f.spectrum_mode===x||f.spectrum_mode==="mixed");m.hidden=!(has("profile")&&has("centroid"))}
+function modeNote(){hrMixNote();const h=$("#hrnote");if(h){h.hidden=!ST.files.some((/** @type {FileRiga} */ f)=>f.use&&f.hr_profile);if(h.hidden)h.removeAttribute("open")}const m=$("#modenote");if(!m)return;const u=ST.files.filter((/** @type {FileRiga} */ f)=>f.use&&["full","ms2"].includes(f.kind)),has=(/** @type {string} */ x)=>u.some((/** @type {FileRiga} */ f)=>f.spectrum_mode===x||f.spectrum_mode==="mixed");m.hidden=!(has("profile")&&has("centroid"))}
 // a file of the table that can be opened (an mzML with no data cannot)
 const usable=(/** @type {FileRiga} */ f)=>f.use&&["full","ms2","mrm","infusion"].includes(f.kind);
 // names of the files that could not be read: mzFinder warns that they are missing from its series
@@ -448,15 +448,6 @@ function restoreRows(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ 
   const back=late.filter((/** @type {FileRiga} */ f)=>!nbNamed.has(f.name));if(back.length>50)back.forEach((/** @type {FileRiga} */ f)=>{f.use=false});else back.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));
   FILETAB.flush(true);ST.methods=d.methods||[];renderMethods()}
 function showStart(/** @type {{ files?: FileRiga[], methods?: unknown[] }} */ d){if(typeof AVVIO!=="undefined")AVVIO.rimuoviScheletro();mergeFiles(d.files||[]);ST.methods=d.methods||[];renderMethods();ST.files.forEach((/** @type {FileRiga} */ f)=>OPENNOW.add(f.name));applyView()}
-// A short selection from the startup reader registry, independent of the picker filter.
-loadScript("m:lettori-famiglie.js").then(()=>{
-  const {aperti,thermo,sciex}=window.LETTORI_FAM;
-  const mzml=aperti.ext.find((/** @type {string} */ ext)=>ext===".mzml");
-  const raw=thermo.ext.find((/** @type {string} */ ext)=>ext===".raw");
-  const pair=sciex.ext.filter((/** @type {string} */ ext)=>ext===".wiff"||ext===".wiff.scan").sort();
-  const formats=[mzml?.slice(1).replace(/ml$/,"ML"),raw,pair.length===2?pair.join(" + "):null];
-  $("#reader-formats").textContent=formats.filter(Boolean).join("  ·  ");
-}).catch(()=>{}); // A reader load failure must not block file selection.
 $("#cartpick").onclick=()=>{if(typeof CartPunt!=="undefined"&&(CartPP.supported()||CartPP.S.native))CartPunt.choose();else $("#pickdir").click()};$("#pickdir").onchange=(/** @type {Event & { target: HTMLInputElement & { files: FileList } }} */ e)=>{CartCarica.fromInput(e.target.files);e.target.value=""};
 // Chromium: the picker that gives file handles, so a .wiff / .wiff.scan alone can open the folder dialog in its own folder (wiff-pair.js); automated browsers and the others use the input
 async function pickFiles(){const g=/** @type {any} */ (window);if(!g.showOpenFilePicker||!(g.MZLAB_FS_PICKER??!navigator.webdriver)){$("#pick").click();return}

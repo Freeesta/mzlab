@@ -20,7 +20,7 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | start ion formula |
-| `--summary` | bool | numbers only, msn-summary/1 |
+| `--summary` | bool | numbers only |
 | `--out` | path | output file |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
 

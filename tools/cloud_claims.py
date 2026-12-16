@@ -20,7 +20,7 @@ import pr_queue
 STORES = ("refs/heads/agent-claims", "refs/heads/claude/agent-claims")
 ROOT = Path(__file__).resolve().parents[1]
 NOTE_MAX, NOTES_KEPT = 280, 5  # a note is a hint for the next owner, not a log
-DEFAULT_SLOTS = 12  # active tasks; MZLAB_CLAIM_SLOTS overrides
+DEFAULT_SLOTS = 24  # active tasks; MZLAB_CLAIM_SLOTS overrides
 
 
 def coordinator():

@@ -177,7 +177,7 @@ function table(s) {
 }
 
 /** @param {Pannello} p @param {Bag} s */
-function edit(p, s, losses = false) {
+function edit(p, s, fromPrecursor = false) {
   const dlg = document.createElement("dialog");
   dlg.id = "ms2-setup";
   dlg.setAttribute("aria-labelledby", "ms2-title");
@@ -217,7 +217,8 @@ function edit(p, s, losses = false) {
     e.preventDefault();
     dlg.close();
     run(p, s, { formula: field("formula").value.trim(), adduct: field("adduct").value.trim(),
-      tol: field("tol").valueAsNumber, unit: field("unit").value, minrel: field("minrel").valueAsNumber }, losses);
+      tol: field("tol").valueAsNumber, unit: field("unit").value, minrel: field("minrel").valueAsNumber },
+      fromPrecursor || !!s.losses, !fromPrecursor && s.losses ? s.reference : undefined);
   };
   dlg.onclose = () => { dlg.remove(); if (p.el.isConnected) p.cv.focus({ preventScroll: true }); };
   document.body.append(dlg); dlg.showModal(); field("formula").focus();
