@@ -120,6 +120,19 @@
     ],
     "seen": 1797407170
   },
+  "LIB-LISTS-IDLE": {
+    "branch": "codex/lib-lists-idle",
+    "created": 1797408871,
+    "expires": 1797437671,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/libreria.js",
+      "tests_e2e/e2e_libreria_contaminanti.py",
+      "tests_e2e/e2e_normative_panel.py"
+    ],
+    "seen": 1797408871
+  },
   "MS2-ANNOT-REQUEST-CAP": {
     "branch": "claude/ms2-annot-request-cap",
     "checkout": "a73b74b2b26c4f3db8eff23f572f092c",
