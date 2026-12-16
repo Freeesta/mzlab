@@ -28,6 +28,18 @@
     ],
     "seen": 1797418589
   },
+  "CHECKBOX-TICK-CENTER": {
+    "branch": "claude/checkbox-tick-center",
+    "created": 1797420426,
+    "expires": 1797506826,
+    "lease": 86400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/canali.css"
+    ],
+    "seen": 1797420426
+  },
   "DDA-MARKERS-STATES": {
     "branch": "claude/dda-markers-states",
     "checkout": "4c0aeb9daaa84cc8a39ae33e6d650383",
