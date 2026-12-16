@@ -30,6 +30,7 @@
   },
   "CHECKBOX-TICK-CENTER": {
     "branch": "claude/checkbox-tick-center",
+    "checkout": "a707f143a6364fa48ec4d4d826592708",
     "created": 1797420426,
     "expires": 1797506826,
     "lease": 86400,
