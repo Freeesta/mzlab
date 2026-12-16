@@ -177,40 +177,5 @@
       "tests_e2e/e2e_spectrum_list.py"
     ],
     "seen": 1797406590
-  },
-  "VIEW-LAYOUT-FORMAT": {
-    "branch": "claude/layout-format",
-    "checkout": "57c3f0885e7841d8b1bdf6359e4301b3",
-    "created": 1797405925,
-    "expires": 1797434725,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/cmd/layout.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/exit.rs",
-      "crates/mzlab-cli/src/layout_cmd.rs",
-      "crates/mzlab-cli/src/layout_cmd_tests.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/lib.rs",
-      "crates/mzlab-core/src/viewlayout.rs",
-      "crates/mzlab-core/src/viewlayout_tests.rs",
-      "docs/agenti/cli-agenti.md",
-      "docs/agenti/cli.md",
-      "docs/agenti/index/layout.md",
-      "docs/agenti/layout.md",
-      "docs/manual/SUMMARY.md",
-      "docs/manual/cli/ref-layout.md",
-      "docs/manual/cli/reference.md",
-      "docs/schemi/layout-1.json",
-      "docs/schemi/layout-check-1.json",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "tools/manual_cli.py"
-    ],
-    "seen": 1797405925
   }
 }
