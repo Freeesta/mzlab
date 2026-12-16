@@ -22,6 +22,8 @@ function xicIon(/** @type {Bag} */ p, /** @type {number} */ m) {
 }
 /** the plotting style chosen for a spectrum panel: null = automatic, else "stick" | "line" | "fill" (p.sticks is the older form of "stick") @param {Bag} p */
 function specStyle(p) { return p.sty || (p.sticks ? "stick" : null); }
+/** the styles of the choice and their text keys (written out: the i18n check looks for whole keys) */
+const STY_KEYS = /** @type {Record<string, string>} */ ({ auto: "spec.par.sty.auto", stick: "spec.par.sty.stick", line: "spec.par.sty.line", fill: "spec.par.sty.fill" });
 const PSEUDO = new WeakMap();
 /** centroid peaks as a line: zero, the peak, zero (half a peak width each side, never past the half gap to the neighbour). Cached per scan. @param {Bag} d @param {boolean} hr @returns {number[][]} */
 function pseudoProfile(d, hr) {
