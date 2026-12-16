@@ -69,24 +69,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "TEXT-READ-CLI": {
-    "branch": "claude/ion-read-cli",
-    "checkout": "8f7310a69e14416f9475cbffaa283e08",
-    "created": 1797441554,
-    "expires": 1797455954,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/catalog/related_rows.rs",
-      "crates/mzlab-cli/src/cmd/ion.rs",
-      "crates/mzlab-cli/src/cmd/mod.rs",
-      "crates/mzlab-cli/src/contract_tests.rs",
-      "crates/mzlab-cli/src/ion_read_cmd.rs",
-      "crates/mzlab-cli/src/ion_read_tests.rs",
-      "crates/mzlab-cli/src/plain.rs",
-      "docs/agenti/text-read.md"
-    ],
-    "seen": 1797441554
   }
 }
