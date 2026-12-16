@@ -104,10 +104,6 @@ fn mass_of_counts(f: &Formula) -> f64 {
 /// The ion `formula` + `adduct` ("[M+H]+" when empty; "C13H21NO3 [M+H]+" in the formula text is read too).
 pub fn read_ion(formula: &str, adduct: &str) -> Result<Ion> {
     let bad = || Error::new("err.ms2annot.query");
-    // The adduct reader works on bytes: text beyond ASCII is not an adduct.
-    if !adduct.is_ascii() {
-        return Err(bad());
-    }
     let (mut f, mut a) = (formula.trim(), adduct.trim());
     if let Some((x, y)) = f.split_once(char::is_whitespace) {
         (f, a) = (x, if a.is_empty() { y.trim() } else { a });
@@ -116,6 +112,10 @@ pub fn read_ion(formula: &str, adduct: &str) -> Result<Ion> {
         return Err(bad());
     }
     let a = if a.is_empty() { "[M+H]+" } else { a };
+    // The adduct reader works on bytes: text beyond ASCII (explicit or inline) is not an adduct.
+    if !a.is_ascii() || !f.is_ascii() {
+        return Err(bad());
+    }
     let neutral = fmt(&crate::formula_any::parse_formula_any(f)?);
     let (n, z) = crate::isofit::ion_of(f, a)?;
     let mut counts: Formula = n
