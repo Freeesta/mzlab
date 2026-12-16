@@ -11,6 +11,8 @@ use crate::formula_any::mono_any;
 const SEARCH_CAP: usize = 5000;
 /// Search calls allowed per peak: a hard bound on the work of one request.
 const WORK_CAP: u64 = 2_000_000;
+/// Da added to both sides of the search window against rounding of the bounds.
+const WINDOW_SLACK: f64 = 1e-6;
 
 /// Electron parity wanted for the fragments.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -83,13 +85,14 @@ fn valence(e: &str) -> Option<i64> {
 
 /// Twice the DBE (`2 + sum n (v - 2)`), or None when an element has no valence here.
 pub fn twice_dbe(f: &Formula) -> Option<i64> {
-    f.iter()
-        .try_fold(2i64, |a, (e, n)| Some(a + *n as i64 * (valence(e)? - 2)))
+    f.iter().try_fold(2i64, |a, (e, n)| {
+        a.checked_add(i64::try_from(*n).ok()?.checked_mul(valence(e)? - 2)?)
+    })
 }
 
 /// Even-electron ion of charge `z`: the DBE is a half-integer for an odd charge and an integer for an even one. None without a DBE.
 pub fn even_electron(f: &Formula, z: i32) -> Option<bool> {
-    twice_dbe(f).map(|t| (t + i64::from(z.abs())) % 2 == 0)
+    twice_dbe(f).and_then(|t| Some(t.checked_add(i64::from(z.abs()))? % 2 == 0))
 }
 
 fn mass_of_counts(f: &Formula) -> f64 {
@@ -101,6 +104,10 @@ fn mass_of_counts(f: &Formula) -> f64 {
 /// The ion `formula` + `adduct` ("[M+H]+" when empty; "C13H21NO3 [M+H]+" in the formula text is read too).
 pub fn read_ion(formula: &str, adduct: &str) -> Result<Ion> {
     let bad = || Error::new("err.ms2annot.query");
+    // The adduct reader works on bytes: text beyond ASCII is not an adduct.
+    if !adduct.is_ascii() {
+        return Err(bad());
+    }
     let (mut f, mut a) = (formula.trim(), adduct.trim());
     if let Some((x, y)) = f.split_once(char::is_whitespace) {
         (f, a) = (x, if a.is_empty() { y.trim() } else { a });
@@ -304,7 +311,12 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
         o.tol * 1e-3
     };
     let target = mz * zz + f64::from(ion.z) * ELECTRON;
-    let Some(mut s) = Search::new(ion, o, (target - tol_mz * zz, target + tol_mz * zz)) else {
+    // A little slack keeps a formula at the edge of the window from being cut by rounding; the error is checked again below.
+    let (a, b) = (
+        target - tol_mz * zz - WINDOW_SLACK,
+        target + tol_mz * zz + WINDOW_SLACK,
+    );
+    let Some(mut s) = Search::new(ion, o, (a, b)) else {
         return (Vec::new(), false);
     };
     s.run(0, 0.0, &mut Vec::new());
@@ -336,6 +348,9 @@ pub fn candidates(ion: &Ion, mz: f64, o: &Opts) -> (Vec<Cand>, bool) {
             continue;
         }
         let m = (mass_of_counts(&f) - f64::from(ion.z) * ELECTRON) / zz;
+        if (mz - m).abs() > tol_mz * (1.0 + 1e-12) + 1e-9 / zz {
+            continue;
+        }
         out.push(Cand {
             counts: f,
             mz: m,

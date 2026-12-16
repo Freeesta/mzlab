@@ -9,7 +9,7 @@ Generated from `mzlab-cli commands --json ms2`. Every command also has `--json` 
 Formula of each MS2 peak, losses.
 
 ```
-mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--out PATH] [--json]
+mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]
 ```
 
 | Argument | Kind | Required |
@@ -18,9 +18,9 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--a
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks: one `mz intensity` pair per line |
-| `--request` | path | request JSON file |
+| `--spectrum` | path | spectrum peaks file (format: see the command) |
 | `--adduct` | string | adduct, signed shift |
+| `--request` | path | request JSON file |
 | `--out` | path | output file |
 | `--tol` | string | 10ppm or 0.2da |
 | `--unit` | ppm\|mda | ppm (default) or mda, the unit of --tol |

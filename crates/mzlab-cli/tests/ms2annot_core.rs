@@ -313,3 +313,31 @@ fn an_absurd_precursor_answers_at_once() {
     let peak = d.get("peaks").unwrap().at(0).unwrap();
     assert_eq!(peak.get("status").unwrap().str(), Some("unassigned"));
 }
+
+#[test]
+fn counts_indices_and_odd_text_are_checked_before_use() {
+    for bad in [
+        r#"{"formula":"C2H6","peaks":[],"max":0}"#,
+        r#"{"formula":"C2H6","peaks":[],"max":2.5}"#,
+        r#"{"formula":"C2H6","peaks":[[30.0,1],[31.0,1]],"ref":{"index":0.9}}"#,
+        "{\"formula\":\"C2H6\",\"adduct\":\"[M+H]\u{e9}\",\"peaks\":[]}",
+    ] {
+        assert!(route(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn a_huge_count_does_not_overflow_the_dbe() {
+    // It must come back (an answer or a named error), not panic on the arithmetic.
+    let _ = route(r#"{"formula":"C4611686018427387903","adduct":"[M]+","peaks":[]}"#);
+}
+
+#[test]
+fn a_formula_at_the_edge_of_the_window_is_kept() {
+    let p = mz("OH") * (1.0 + 1e-9);
+    let d = doc(&format!(
+        r#"{{"formula":"OH","adduct":"[M]+","peaks":[[{p},100]]}}"#
+    ));
+    let peak = d.get("peaks").unwrap().at(0).unwrap();
+    assert_eq!(peak.get("status").unwrap().str(), Some("ok"));
+}

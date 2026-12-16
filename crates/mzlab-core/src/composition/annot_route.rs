@@ -80,6 +80,11 @@ fn text(v: Option<&Value>) -> Result<Option<String>> {
     }
 }
 
+/// A whole, non-negative number as a count.
+pub fn whole(n: f64) -> Option<usize> {
+    (n >= 0.0 && n.fract() == 0.0 && n <= 1e9).then_some(n as usize)
+}
+
 impl Request {
     /// Reads the request object (`mzlab/web/rust-ms2annot.js` sends it as JSON).
     pub fn from_json(src: &str) -> Result<Request> {
@@ -108,7 +113,7 @@ impl Request {
         }
         r.lr = text(v.get("res"))?.as_deref() == Some("lr");
         if let Some(n) = num(v.get("max"))? {
-            r.max = n as usize;
+            r.max = whole(n).ok_or_else(bad)?;
         }
         r.elements = text(v.get("elements"))?.unwrap_or_default();
         if let Some(d) = v.get("dbe").filter(|d| !d.is_null()) {
@@ -129,7 +134,7 @@ impl Request {
             None => Reference::Precursor,
             Some(x) if x.is_null() || x.str() == Some("precursor") => Reference::Precursor,
             Some(x) => match (num(x.get("index"))?, num(x.get("mz"))?) {
-                (Some(i), _) if i >= 0.0 => Reference::Index(i as usize),
+                (Some(i), _) => Reference::Index(whole(i).ok_or_else(bad)?),
                 (None, Some(m)) => Reference::Mz(m),
                 _ => return Err(bad()),
             },
@@ -366,7 +371,7 @@ fn valid(r: &Request) -> bool {
         && r.peaks
             .iter()
             .all(|&(a, b)| finite(a) && finite(b) && a > 0.0)
-        && r.max <= 20
+        && (1..=20).contains(&r.max)
         && finite(r.sn)
         && finite(r.minrel)
         && r.sn >= 0.0

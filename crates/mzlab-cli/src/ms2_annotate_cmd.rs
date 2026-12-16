@@ -10,7 +10,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli ms2 annotate: the formula of every peak of an MS2 spectrum, as JSON (candidates and evidence, never an identification).
 
-usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--tol N] [--unit ppm|mda] [--res hr|lr] [--max N] [--elements L] [--dbe A,B] [--ee all|even|odd] [--sn N] [--minrel P] [--ref R] [--ref-formula F] [--tag TEXT] [--json] [--out PATH]
+usage: mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] [--tol N] [--unit ppm|mda] [--res hr|lr] [--max N] [--elements L] [--dbe A,B] [--ee all|even|odd] [--sn N] [--minrel P] [--ref R] [--ref-formula F] [--tag TEXT] | --request REQUEST.json) [--json] [--out PATH]
 
   FORMULA        the neutral formula of the precursor (`C13H21NO3`; `\"C13H21NO3 [M+H]+\"` is read too)
   --spectrum F   the MS2 peaks, one `mz intensity` pair per line (- = standard input), at most 5000
@@ -93,7 +93,10 @@ fn reference(v: &str) -> Result<Reference, Outcome> {
 fn set(r: &mut Request, name: &str, v: String) -> Result<bool, Outcome> {
     match name {
         "--adduct" => r.adduct = v,
-        "--max" => r.max = number(name, v)? as usize,
+        "--max" => {
+            r.max = mzlab_core::composition::annot_route::whole(number(name, v)?)
+                .ok_or_else(|| Outcome::fail("--max is a whole number from 1 to 20"))?
+        }
         "--elements" => r.elements = v,
         "--dbe" => {
             let p: Result<Vec<f64>, _> = v.split(',').map(|x| x.trim().parse()).collect();

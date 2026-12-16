@@ -18,7 +18,7 @@ One flat JSON object: `formula`, `adduct`, `peaks` `[[mz, intensity], ...]` (at 
 - `key` is a hash of the canonical request: same scan, precursor, constraints and reference give the same `key`. Errors: `err.ms2annot.query` (a request that does not parse), `err.ms2annot.ref` (a reference that is not a peak), plus the engine's own formula and adduct errors.
 
 ## Routes
-- Site: `POST /api/ms2annot` with the request as body, worker op `lr_ms2annot` (no leased file: `READ_FREE`). The UI calls it once when an MS2 opens with all its peaks and `ref: "precursor"`, again when the reference or a constraint changes. A zoom or a resize lays out labels from the answer already held.
+- Site: `POST /api/ms2annot` with the request as body, worker op `lr_ms2annot` (no leased file: `READ_FREE`).
 - CLI: `ms2 annotate FORMULA --spectrum FILE|- [options]` or `--request FILE|-`; schema `ms2-annot/1`; exits 0, 2 (bad option or request), 4 (unreadable file), 6 (`--out`).
 - App: op `lr_ms2annot`, body = the request text.
 

@@ -134,7 +134,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--ms-level` | string | MS level, default 1 |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
-| `--spectrum` | path | peaks: one `mz intensity` pair per line |
+| `--spectrum` | path | spectrum peaks file (format: see the command) |
 
 Output: Text, schema `libmatch/1`.
 
@@ -162,7 +162,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--adduct` | string | adduct, signed shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
-| `--spectrum` | path | peaks: one `mz intensity` pair per line |
+| `--spectrum` | path | spectrum peaks file (format: see the command) |
 | `--options` | bool | the spectrum-export-options/1 document (always JSON): formats, adducts, and the MassBank instrument type the analyzers of FILE suggest |
 
 Output: Text. With `--json`: JSON.

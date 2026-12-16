@@ -126,7 +126,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
-       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--out PATH] [--json]   formula of each MS2 peak, losses
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -300,7 +300,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
-       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--out PATH] [--json]   formula of each MS2 peak, losses
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -474,7 +474,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]   isotope pattern
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
-       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- | --request REQUEST.json) [--adduct A] [--out PATH] [--json]   formula of each MS2 peak, losses
+       mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   formula of each MS2 peak, losses
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table

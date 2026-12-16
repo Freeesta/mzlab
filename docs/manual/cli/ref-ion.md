@@ -85,7 +85,7 @@ mzlab-cli ion formula MZ [--json]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--spectrum` | path | peaks: one `mz intensity` pair per line |
+| `--spectrum` | path | spectrum peaks file (format: see the command) |
 | `--ms2` | path | mzML with MS2 scans |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
