@@ -1,25 +1,4 @@
 {
-  "5619": {
-    "branch": "claude/remove-dont-panic-42",
-    "checkout": "cd89c5f34efd49fdbd63335e6df1a716",
-    "created": 1797426230,
-    "expires": 1797440630,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/header.md",
-      "mzlab/web/app-cards.css",
-      "mzlab/web/avvio.js",
-      "mzlab/web/eggs.js",
-      "mzlab/web/help.js",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/lang/en/palette.js",
-      "tests_e2e/e2e_avvio_lingua.py",
-      "tests_e2e/e2e_eggs.py",
-      "tests_e2e/e2e_inglese_caricamento.py"
-    ],
-    "seen": 1797426230
-  },
   "FIGURE-TIFF-MAX-MEMORY": {
     "branch": "codex/figure-tiff-max-memory",
     "checkout": "392deec3600e4e8fa9fa4cfff1049445",
@@ -93,20 +72,6 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797430098
-  },
-  "LINK-MENU-WHAT": {
-    "branch": "claude/link-menu-linked-info",
-    "checkout": "2f0c1c99ede041eb943305116c3290a7",
-    "created": 1797420713,
-    "expires": 1797435113,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-panels.css",
-      "mzlab/web/panel-reveal.js",
-      "tests_e2e/e2e_link_menu_what.py"
-    ],
-    "seen": 1797420713
   },
   "MENU-PANEL-KIND-FIX": {
     "branch": "claude/panel-kind",
