@@ -140,6 +140,33 @@ def reopen_svg(page, preview):
         assert scene["labels"] == [t.text or "" for t in preview.findall("{*}text")]
         assert scene["points"] == [p.get("points") for p in preview.findall("{*}polyline")]
         assert scene["inside"] and scene["drawn"]
+        # Simulate a reader without DejaVu Sans. Keep the exported fallback,
+        # then compare its text advances with generic sans-serif alone.
+        fallback = tab.evaluate("""async () => {
+            const nodes = [...document.querySelectorAll('text')];
+            for (const t of nodes) {
+                const family = t.getAttribute('font-family');
+                if (family !== 'DejaVu Sans, sans-serif') throw Error('Unexpected SVG font stack');
+                t.style.fontFamily = family.replace('DejaVu Sans', 'mzLabMissingFace8371');
+            }
+            const widths = async () => {
+                await document.fonts.ready;
+                return nodes.map(t => {
+                    const box = t.getBBox(), advance = t.getComputedTextLength();
+                    if (t.textContent.trim() && !(box.width > 0 && box.height > 0 && advance > 0))
+                        throw Error('Empty text bounds');
+                    return advance;
+                });
+            };
+            const missing = await widths();
+            const labels = nodes.map(t => [t.textContent, t.getAttribute('x'), t.getAttribute('y')]);
+            const paths = [...document.querySelectorAll('polyline')].map(p => p.getAttribute('points'));
+            for (const t of nodes) t.style.fontFamily = 'sans-serif';
+            return {missing, generic: await widths(), labels, paths};
+        }""")
+        assert fallback["missing"] == fallback["generic"]
+        assert fallback["labels"] == [[t.text or "", t.get("x"), t.get("y")] for t in preview.findall("{*}text")]
+        assert fallback["paths"] == scene["points"]
         assert requests == [url]
     finally:
         context.close()
@@ -173,7 +200,7 @@ def export_svg(page, labels, touch):
     assert len(root.findall("{*}polyline")) > 2
     assert {node.tag.split("}")[-1] for node in root} <= {"metadata", "rect", "polyline", "text"}
     dialog.locator("summary").click()
-    note = '</text><script>alert(1)</script><image href="https://invalid/"/>&'
+    note = 'MS² Δ μ µ H₂O </text><script>alert(1)</script><image href="https://invalid/"/>&'
     dialog.locator("textarea").fill(note)
     dialog.locator("[name=sample]").check()
     dialog.locator("[name=background]").select_option("transparent")
