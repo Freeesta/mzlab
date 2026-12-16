@@ -3,7 +3,7 @@
 // The description stays local until confirmation. Share only explicitly selected diagnostics.
 // GitHub links contain fixed template metadata. Copy uses the full report.
 // Keyboard and focus are those of the settings panel.
-import { campiDiagnostica, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
+import { campiDiagnostica, groupFields, righe, rapporto, titolo, urlIssue, TIPI, FEEDBACK_URL, FEEDBACK_MAX } from "./bug-report-testo.js";
 import { istantanea, nomi } from "./bug-report-dati.js";
 
 /** @type {any} */
@@ -29,11 +29,23 @@ const CSS = `#feedback-preview{max-height:40vh;overflow:auto;white-space:pre-wra
 @media (pointer:coarse){#uipset .bg-act>*{min-height:40px}}`;
 
 
+/** the groups of the diagnostics and the All / None row; no host prefix, so the form looks the same wherever it is mounted */
+const CSS_GROUPS = `.bg-box .bg-g summary input{margin:0}
+.bg-box .bg-all{display:flex;gap:4px;align-items:center;font-size:.8125rem;color:var(--muted)}
+.bg-box .bg-all button{font:inherit;color:var(--accent);background:none;border:0;border-radius:4px;padding:2px 6px;min-height:24px;cursor:pointer}
+.bg-box .bg-all button:disabled{color:var(--muted);cursor:default}
+.bg-box .bg-g>summary{display:flex;gap:6px;align-items:center;min-height:28px}
+.bg-box .bg-g>summary>span{color:var(--ink)}
+.bg-box .bg-g>div{margin-inline-start:22px}`;
+
+
 /** one form per kind: its host, the fields, the keys unticked by the user and the text as it is now (for «Copy»)
  * @typedef {{host: HTMLElement, p: string, fields: ReturnType<typeof campiDiagnostica>, off: Set<string>, corpo: string}} Form */
 const forms = /** @type {Record<string, Form>} */ ({});
 /** the catalog keys of each kind (written whole, so the i18n check sees them) */
 const KEYS = { bug: { what: "bug.what", tip: "bug.what.tip", empty: "bug.title.empty" }, suggestion: { what: "sug.what", tip: "sug.what.tip", empty: "sug.title.empty" } };
+/** the group names (keys written whole, so the i18n check sees them) */
+const GNAMES = { app: "bug.grp.app", system: "bug.grp.system", engine: "bug.grp.engine", state: "bug.grp.state", other: "bug.grp.other" };
 const ICO = {
   gh: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4.5v11.5H16V12M11 4h5v5M16 4l-7 7"/></svg>',
   send: '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3 8.5 11.5M17 3l-5.5 14-3-5.5L3 8.5z"/></svg>',
@@ -50,18 +62,48 @@ async function raccogli(kind) {
   f.off = new Set(f.fields.map(fl => fl.key));
   const box = q(f, "#" + f.p + "-diagtxt");
   box.textContent = "";
-  for (const fl of f.fields) {
-    const row = document.createElement("label"), cb = document.createElement("input"), nm = document.createElement("span"), pre = document.createElement("pre");
-    row.className = "bg-f off"; cb.type = "checkbox"; cb.dataset.k = fl.key; nm.textContent = fl.label; cb.title = t("bug.field.tip");
-    cb.addEventListener("change", () => { if (cb.checked) f.off.delete(fl.key); else f.off.add(fl.key); row.classList.toggle("off", !cb.checked); aggiorna(kind); });
-    row.append(cb, nm); pre.textContent = fl.lines.join("\n"); box.append(row, pre);
+  const groups = groupFields(f.fields), boxes = /** @type {Map<string, HTMLInputElement>} */ (new Map()), rows = /** @type {Array<{k: string, cb: HTMLInputElement, row: HTMLElement}>} */ ([]);
+  /** ticks or unticks the given keys, then redraws the group boxes and the text */
+  const set = (/** @type {string[]} */ keys, /** @type {boolean} */ on) => {
+    for (const r of rows) if (keys.includes(r.k)) { r.cb.checked = on; r.row.classList.toggle("off", !on); if (on) f.off.delete(r.k); else f.off.add(r.k); }
+    sync(); aggiorna(kind);
+  };
+  const sync = () => {
+    for (const g of groups) { const cb = boxes.get(g.id); if (!cb) continue; const n = g.fields.filter(fl => !f.off.has(fl.key)).length; cb.checked = n === g.fields.length; cb.indeterminate = n > 0 && n < g.fields.length; }
+    if (all) { all.firstElementChild.disabled = f.off.size === 0; all.lastElementChild.disabled = f.off.size === f.fields.length; }
+  };
+  /** @type {any} */
+  let all = null;
+  if (groups.length > 1) {
+    all = document.createElement("div"); all.className = "bg-all";
+    for (const { id, on } of [{ id: "all", on: true }, { id: "none", on: false }]) {
+      const b = document.createElement("button"); b.type = "button"; b.id = `${f.p}-${id}`; b.textContent = t(on ? "bug.all" : "bug.none"); b.title = t(on ? "bug.all.tip" : "bug.none.tip");
+      b.addEventListener("click", () => set(f.fields.map(fl => fl.key), on)); all.append(b);
+    }
+    box.append(all);
   }
+  for (const g of groups) {
+    let into = box;
+    if (g.id) {
+      const det = document.createElement("details"), sum = document.createElement("summary"), gcb = document.createElement("input"), nm = document.createElement("span"), body = document.createElement("div");
+      det.className = "bg-g"; gcb.type = "checkbox"; gcb.dataset.g = g.id; nm.textContent = t(/** @type {any} */ (GNAMES)[g.id]); gcb.setAttribute("aria-label", nm.textContent); gcb.title = t("bug.grp.tip");
+      gcb.addEventListener("change", () => set(g.fields.map(fl => fl.key), gcb.checked));
+      sum.append(gcb, nm); det.append(sum, body); box.append(det); boxes.set(g.id, gcb); into = body;
+    }
+    for (const fl of g.fields) {
+      const row = document.createElement("label"), cb = document.createElement("input"), nm = document.createElement("span"), pre = document.createElement("pre");
+      row.className = "bg-f off"; cb.type = "checkbox"; cb.dataset.k = fl.key; nm.textContent = fl.label; cb.title = t("bug.field.tip");
+      cb.addEventListener("change", () => set([fl.key], cb.checked));
+      row.append(cb, nm); pre.textContent = fl.lines.join("\n"); into.append(row, pre); rows.push({ k: fl.key, cb, row });
+    }
+  }
+  sync();
 }
 
 /** Fills `host` (the body of the settings group) with the fields, the diagnostics list and the actions.
  * @param {HTMLElement} host @param {string} [kind] "bug" (default) or "suggestion" */
 export async function mount(host, kind = "bug") {
-  if (!document.getElementById(STYLE_ID)) { const st = document.createElement("style"); st.id = STYLE_ID; st.textContent = CSS; document.head.appendChild(st); }
+  if (!document.getElementById(STYLE_ID)) { const st = document.createElement("style"); st.id = STYLE_ID; st.textContent = CSS + "\n" + CSS_GROUPS; document.head.appendChild(st); }
   const p = kind === "suggestion" ? "sug" : "bug", K = KEYS[/** @type {keyof typeof KEYS} */ (kind)], f = (forms[kind] = { host, p, fields: [], off: new Set(), corpo: "" });
   host.innerHTML = `<div class="bg-box">
 <label for="${p}-what" class="sr-only"></label>

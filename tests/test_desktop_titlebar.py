@@ -4,6 +4,8 @@ from pathlib import Path
 
 import importlib.util
 
+from css_all import app_css, app_css_names
+
 ROOT = Path(__file__).resolve().parent.parent
 CSS = (ROOT / "crates/mzlab-desktop/shim/desktop-titlebar.css").read_text(encoding="utf-8")
 
@@ -18,7 +20,7 @@ def _prepare(tmp_path):
     if '<script src="static/browser.js"></script>' not in html:   # the site build packs the scripts; here only the tag prepare.py looks for is needed
         html = html.replace("</body>", '<script src="static/browser.js"></script></body>', 1)
     (site / "index.html").write_text(html, encoding="utf-8")
-    for n in ("app.css", "transizioni.css", "canali.css", "impostazioni-comp.css"):
+    for n in (*app_css_names(), "transizioni.css", "canali.css", "impostazioni-comp.css"):
         (site / "static" / n).write_text((ROOT / "mzlab/web" / n).read_text(encoding="utf-8"), encoding="utf-8")
     (site / "static" / "browser.js").write_text("", encoding="utf-8")
     (site / "static" / "sw.js").write_text("", encoding="utf-8")
@@ -59,7 +61,7 @@ def test_page_itself_keeps_the_room_even_if_the_app_files_are_old():
     # the web part is updated on its own: an older binary links no titlebar css and may not set the class, so the page does both
     html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
     assert re.search(r'window\.__TAURI__&&/Macintosh/\.test\(navigator\.userAgent\)\)document\.documentElement\.classList\.add\("desk-mac"\)', html)
-    css = (ROOT / "mzlab/web/app.css").read_text(encoding="utf-8")
+    css = app_css()
     m = re.search(r"html\.desk-mac header\{padding-left:(\d+)px;min-height:52px;box-sizing:border-box\}", css)
     assert m and int(m.group(1)) >= 90 and "min-height:52px" in css
     assert "html.desk-mac.desk-fs header{padding-left:12px}" in css
