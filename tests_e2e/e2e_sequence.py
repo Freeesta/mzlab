@@ -1,6 +1,6 @@
-# e2e_sequence: a Thermo sequence file (.sld) dropped or loaded on the page opens the Sequence window with its rows (from the lazy .wasm `sequence`), makes no sample row, loads only
+# e2e_sequence: a Thermo sequence file (.sld) dropped on the page opens the Sequence window with its rows (from the lazy .wasm `sequence`), makes no sample row, loads only
 # the module `sequence` of the wasm families, misses no engine route, and a file that is not a sequence says so in the window. Needs the site: tools/prepara_sito.py
-import os, re, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import base64, os, re, sys, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
 def step(name, fn):
@@ -10,13 +10,18 @@ SLD = ROOT / "crates" / "mzlab-cli" / "tests" / "data" / "sequence" / "synthetic
 fixture = tempfile.TemporaryDirectory(prefix="sequence_")
 JUNK = Path(fixture.name) / "not_a_sequence.sld"
 JUNK.write_bytes(b"this is not a sequence file")
+def drop(pg, path):
+    """Drop the file on the page the way a user does: a DataTransfer with the File, a drop event on the body."""
+    data = base64.b64encode(Path(path).read_bytes()).decode()
+    pg.evaluate("""([name, b64]) => { const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name));
+      for (const ty of ['dragenter', 'dragover', 'drop']) document.body.dispatchEvent(new DragEvent(ty, { bubbles: true, cancelable: true, dataTransfer: dt })); }""", [Path(path).name, data])
 r = Run(port=8847, wd="/tmp/wd_sequence")
 try:
     with sync_playwright() as p:
         pg = r.page(p)
         asked = []
         pg.on("request", lambda q: asked.append(q.url) if "wasm-feat/" in q.url else None)
-        pg.set_input_files("#pick", [str(SLD)])
+        drop(pg, SLD)
         def window():
             pg.wait_for_selector("#bigdlg[open] #seq-table", timeout=90000)
             t = pg.inner_text("#bigdlg")
@@ -39,7 +44,7 @@ try:
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#bigdlg[open]')")
         step("the rows are reachable by keyboard and Esc closes the window", a11y)
         def junk():
-            pg.set_input_files("#pick", [str(JUNK)])
+            drop(pg, JUNK)
             pg.wait_for_selector("#bigdlg[open] #bigbody [role=alert]", timeout=60000)
             t = pg.inner_text("#bigbody")
             assert "not a sequence" in t, t[:300]
