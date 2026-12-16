@@ -67,6 +67,23 @@
     ],
     "seen": 1797451204
   },
+  "SCIEX-DAD-EXTERNAL": {
+    "branch": "claude/sciex-dad-uv",
+    "created": 1797452042,
+    "expires": 1797466442,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/transport.rs",
+      "crates/mzlab-core/src/transport/dad.rs",
+      "crates/mzlab-lettori-wasm/src/reading.rs",
+      "crates/mzlab-lettori-wasm/src/reading/dad.rs",
+      "crates/mzlab-lettori/tests/external_parity_sciex.rs",
+      "crates/mzlab-wasm/src/external.rs",
+      "crates/mzlab-wasm/src/external/js.rs"
+    ],
+    "seen": 1797452042
+  },
   "SITE-READ-SHIMADZU": {
     "branch": "claude/site-read-shimadzu",
     "checkout": "2e81bb400e984b4a8395e4bf70471f46",
