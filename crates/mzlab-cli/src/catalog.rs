@@ -100,6 +100,8 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--probe", "scans read"),
     ("--tic", "TIC"),
     ("--limit", "max rows, default 50"),
+    ("--by", "field to search"),
+    ("--exact", "whole name only"),
     ("--offset-ion", "offset ion"),
     ("--rt", "min: A,B or A"),
     ("--ms-level", "MS level, default 1"),

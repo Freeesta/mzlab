@@ -204,6 +204,7 @@ mod ion_pattern_cmd;
 mod items_cmd;
 mod layout_cmd;
 mod lib_default_cmd;
+mod lib_find_cmd;
 pub mod llm;
 mod llm_ctx;
 mod manual_table_cmd;
