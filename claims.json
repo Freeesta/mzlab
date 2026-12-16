@@ -26,5 +26,18 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
+  },
+  "RAW-MULTI-MS-CONTROLLER": {
+    "branch": "claude/raw-multi-ms-controller",
+    "created": 1797449208,
+    "expires": 1797463608,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/common_thermo_multi_uv/mod.rs",
+      "crates/mzlab-lettori/tests/thermo_two_ms_controllers.rs",
+      "vendor/opentfraw/src/reader/head.rs"
+    ],
+    "seen": 1797449208
   }
 }
