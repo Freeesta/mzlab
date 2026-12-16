@@ -26,6 +26,7 @@
   },
   "FORMULA-READERS-ONE": {
     "branch": "claude/formula-readers-one",
+    "checkout": "e879531f1d9e4b6099006864fd32f8c9",
     "created": 1797395080,
     "expires": 1797423880,
     "lease": 28800,
