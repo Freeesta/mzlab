@@ -13,5 +13,17 @@
       "tests_e2e/e2e_figure_scene.py"
     ],
     "seen": 1797393225
+  },
+  "UI-LANDING-PLAY": {
+    "branch": "codex/landing-play",
+    "created": 1797394363,
+    "expires": 1797423163,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-lavoro.js",
+      "tests_e2e/e2e_landing_play.py"
+    ],
+    "seen": 1797394363
   }
 }
