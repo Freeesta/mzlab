@@ -41,8 +41,8 @@ mzlab-cli lib find ...
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--by` | auto\|name\|formula\|inchikey\|mz |  |
-| `--exact` | bool | a name must be the whole name (otherwise it only has to contain the text, ignoring case) |
+| `--by` | auto\|name\|formula\|inchikey\|mz | field to search |
+| `--exact` | bool | whole name only |
 | `--ppm` | string | ppm |
 | `--limit` | string | max rows, default 50 |
 | `--out` | path | output file |
