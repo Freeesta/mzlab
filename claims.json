@@ -110,5 +110,25 @@
       "tests_e2e/e2e_link_menu_what.py"
     ],
     "seen": 1797420713
+  },
+  "SPEC-NORM-MODES": {
+    "branch": "claude/spec-norm-modes",
+    "created": 1797426174,
+    "expires": 1797454974,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/more-a11y-fair.json",
+      "mzlab/web/lang/en/more-a11y-fair.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_spettro_norm.py",
+      "tools/ci_e2e_verdi.json"
+    ],
+    "seen": 1797426174
   }
 }
