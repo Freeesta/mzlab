@@ -47,6 +47,19 @@ function watchSignals(lists, source) {
   return () => checks.every(check => check());
 }
 
+// Notebook restore resolves digests across the entire session, including
+// hidden and offline files that were not sent to manfollow.
+function duplicateDigests() {
+  const seen = new Set(), duplicates = new Set();
+  for (const f of E.files) {
+    if (typeof f?.sha256 !== "string" || !f.sha256) continue;
+    const id = f.sha256.toLowerCase();
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return duplicates;
+}
+
 /** Let manfollow select the target transition in each file. Its address is only
  * a candidate: the identity worker independently validates all siblings.
  * @param {Context} ctx @param {AbortSignal} signal */
@@ -82,7 +95,11 @@ async function preview(ctx, signal) {
       manual:i > 0 && ctx.protectedKey(`m|${ks[i]}|${lists[i][indices[i]]?.id}`), excluded:!!sample.excluded,
     }));
   };
-  const rows = await previewLiveBatch(read, async () => replies, signal);
+  const verified = await previewLiveBatch(read, async () => replies, signal);
+  const duplicates = duplicateDigests();
+  const rows = verified.map(row => row.status === "ready" &&
+    (duplicates.has(files[0].sha256.toLowerCase()) || duplicates.has(row.fileId))
+    ? {...row, status:"ambiguous"} : row);
   const live = read();
   const baseline = ctx.window.baseline;
   const selected = rows.flatMap((row,j) => {
@@ -132,6 +149,9 @@ async function preview(ctx, signal) {
 function commitBatch(ctx, result, positions, ids, fileIds) {
   const {ks, files} = ctx;
   const plan = result.stage({approved:true, fileIds});
+  const duplicates = duplicateDigests();
+  if (duplicates.has(plan.sourceId) || plan.windows.some(w => duplicates.has(w.fileId)))
+    throw new Error("Ambiguous acquisition");
   const p = ctx.panel;
   // Resolve every destination before recording history. Never propagate
   // to qualifier panels or inherit the current baseline preferences.
