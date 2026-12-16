@@ -203,7 +203,7 @@ def main():
         page = browser.new_page(service_workers="block")
         page.route("**/*", lambda route: route.abort())
         page.route("http://localhost/", lambda route: route.fulfill(content_type="text/html", body="<html></html>"))
-        for name in ("figure-preview.js", "png-meta.js"):
+        for name in ("figure-preview.js", "figure-scene.js", "png-meta.js"):
             page.route("http://localhost/" + name, lambda route:
                        route.fulfill(path=WEB / route.request.url.split("/")[-1], content_type="text/javascript"))
         page.goto("http://localhost/", timeout=10000)

@@ -167,7 +167,7 @@ fn the_document_follows_its_schema_and_keeps_absent_values_absent() {
     // only the column description is not decoded here, kept by size and SHA-1
     assert_eq!(d.get("warnings").unwrap().arr().len(), 1);
     assert_eq!(d.get("fields").unwrap().arr().len(), 2);
-    let schema = parse(include_bytes!("../../../mzlab/web/schemi/sequence-1.json")).unwrap();
+    let schema = parse(include_bytes!("../../../docs/schemi/sequence-1.json")).unwrap();
     for k in schema.get("required").unwrap().arr() {
         assert!(d.get(k.str().unwrap()).is_some(), "{k:?}");
     }

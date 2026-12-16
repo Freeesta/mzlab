@@ -29,7 +29,8 @@ def ops(text):
 
 
 def site_ops():
-    return ops((ROOT / "mzlab/web/rust-worker.js").read_text(encoding="utf-8"))
+    # the worker and the modules it hands operations to (lab ops, method ops)
+    return ops("".join((ROOT / "mzlab/web" / n).read_text(encoding="utf-8") for n in ("rust-worker.js", "rust-worker-lab.js", "rust-metodo.js")))
 
 
 def app_ops():

@@ -34,6 +34,8 @@ pub(crate) static RELATED: &[Rel] = &[
     r("raw profile", "time course kinetics formation curve rise decay carryover wash rinse intermediate rise fall shape trend series over time spearman sporadic flat absent each series samples.json figure picture plot svg by eye", &["raw xic", "sample table", "quant.kinetics"]),
     r("file method", "method acquisition parameters collision energy spread ces declustering potential dp fill time q1 resolution precursor tandem msms ms2 name mismatch wrong label lc gradient dad source", &["file items", "file info", "sample list"])
         .ex("mzlab-cli file method run.wiff --sample 1"),
+    r("file sequence", "thermo xcalibur sequence sld run list vials injection volume sample id comment instrument method processing method raw file names data folder which files an injection list holds order of a batch", &["file info", "file method", "file list"])
+        .ex("mzlab-cli file sequence run.sld --json"),
     r("file channels", "sim srm mrm channel list transitions", &["trace chrom", "peak table"]),
     r("file convert", "convert mzml vendor wiff raw sample names apply dad uv pda detector delay at conversion move uv onto ms clock", &["sample list", "sample select", "file validate", "convert.mzml", "dad delay"])
         .ex("mzlab-cli file convert run.wiff --out mzml/ --json"),

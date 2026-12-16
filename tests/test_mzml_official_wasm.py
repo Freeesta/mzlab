@@ -82,8 +82,11 @@ def test_the_cli_reads_each_sample_like_the_xml(files, name):
     entry = FILES[name]
     code, doc, err = info(files[name])
     # the drafts stored arrays big-endian: a sound file reads whole and silent, a file wrong in itself warns
-    assert ("warn.file.damaged" in err) == ("damaged" in entry), err
+    assert ("warn.file.damaged" in err) == ("damaged" in entry or bool(entry.get("gap", {}).get("partial"))), err
     if "gap" in entry:
+        if entry["gap"].get("partial"):   # a gap that reads in part (exit 3, some spectra lost) and has no error key
+            assert code == 3 and doc["files"][0]["samples"][0].get("partial"), f"{name} now reads whole: remove its gap ({entry['gap']['row']}) from the manifest"
+            return
         assert (code, doc.get("error_key")) != (0, None), f"{name} now opens: remove its gap ({entry['gap']['row']}) from the manifest"
         assert doc["error_key"] == entry["gap"]["error"], f"{name}: the error changed"
         return

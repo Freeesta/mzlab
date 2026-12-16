@@ -45,7 +45,7 @@ fn with_parse<R: Read + Seek>(
 ) -> Result<Stats> {
     let stop = Cell::new(false);
     // every pass reads the same file: the damaged items the parse counted
-    let damaged = Cell::new((0usize, 0usize));
+    let damaged = Cell::new((0usize, 0usize, 0usize));
     let built = build_with_spill(
         table,
         &mut |on| {
@@ -63,7 +63,7 @@ fn with_parse<R: Read + Seek>(
                 Some(c) => mzml::parse_corriere_counted(src, f, c),
                 None => mzml::parse_counted(src, f),
             }?;
-            damaged.set((l.damaged(), l.traces));
+            damaged.set((l.damaged(), l.traces, l.rewidth));
             Ok(())
         },
         out,
@@ -76,6 +76,7 @@ fn with_parse<R: Read + Seek>(
     built.map(|st| Stats {
         damaged: damaged.get().0,
         damaged_traces: damaged.get().1,
+        rewidth: damaged.get().2,
         ..st
     })
 }

@@ -238,6 +238,7 @@ impl State {
                 eng.lr_slot.clear();
                 eng.labs.clear();
                 eng.labs_sig = None;
+                eng.wiff_docs.clear();
                 self.clear_store(p)?;                                                       // a cold start first keeps the files of the run that ends as the last session
                 text(self.clear_indexes(p)?)                                                 // every index goes; a cold start keeps the mzML ones for the next run (`kept.rs`)
             }

@@ -27,12 +27,24 @@ try:
         step("information tools of the toolbar (six), in the pinned panel", visible)
         def hdr():
             pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
-            box = pg.locator(".pnl.chrom canvas").first.bounding_box(); pg.mouse.click(box["x"] + box["width"] * 0.45, box["y"] + box["height"] * 0.5); pg.wait_for_timeout(1500)
-            tab("hdr"); pg.wait_for_function("document.querySelector('#hri-body').innerText.includes('ms level')", timeout=15000)
+            canvas = pg.evaluate_handle("E.active.cv").as_element()
+            box = canvas.bounding_box()
+            canvas.click(position={"x": box["width"] * 0.45, "y": box["height"] * 0.5})
+            wait_for_js(pg, "E.active.type==='chrom' && E.active.tab==='full' && E.active.cur!=null")
+            tab("hdr")
+            # The header shows the acronym in capitals and keeps the original CV name in the tooltip.
+            level = pg.locator('#hri-body .hp dt[title="ms level"]').first
+            level.wait_for(state="visible", timeout=15000)
+            assert level.inner_text() == "MS level"
             t = body(); assert "Filter" in t and "FTMS" in t and "All the parameters" in t, t[:300]
-            rt0 = pg.evaluate("[...document.querySelectorAll('#hri-body tr')].find(r=>r.innerText.startsWith('RT'))?.innerText")
-            pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(1500)
-            rt1 = pg.evaluate("[...document.querySelectorAll('#hri-body tr')].find(r=>r.innerText.startsWith('RT'))?.innerText")
+            rt = "[...document.querySelectorAll('#hri-body tr')].find(r=>r.innerText.startsWith('RT'))?.innerText"
+            rt0 = pg.evaluate(rt)
+            assert rt0, t[:300]
+            cursor = pg.evaluate("E.active.cur")
+            # Opening the drawer moves focus there. Step on the chart and wait for its asynchronous header.
+            canvas.press("ArrowRight")
+            pg.wait_for_function("prev => E.active.cur > prev", arg=cursor, timeout=15000)
+            rt1 = pg.wait_for_function(f"prev => {{const row = {rt}; return row !== prev && row}}", arg=rt0, timeout=15000)
             assert rt0 and rt1 and rt0 != rt1, (rt0, rt1)
         step("tab 1: the header of the scan under the cursor, with every parameter of the file; it follows the next scan", hdr)
         def lst():
@@ -58,10 +70,16 @@ try:
         step("the palette command «File and instrument» opens the Method window; the Scan menu no longer has it", pal)
         def launchers():
             tab("cmp"); pg.wait_for_selector("#cx-mz", timeout=10000); pg.click("#cx-exp"); pg.wait_for_selector("#cmp-mz", timeout=10000); pg.evaluate("document.querySelector('#bigdlg').close()")
-            tab("iso"); pg.fill("#hri-f", "C13H24N4O3S"); pg.fill("#hri-r", "35000"); pg.click("#hri-go"); pg.wait_for_timeout(1500)
-            assert pg.evaluate("E.panels.some(p=>p.type==='spec'&&p.iso&&p.iso.formula==='C13H24N4O3S'&&p.iso.R===35000)")
-            tab("idn"); assert pg.locator("#idn-dir").count() == 1 and "Identify all" not in body(), body()
-        step("composition, isotopes and libraries open the functions that already exist", launchers)
+            tab("iso"); pg.fill("#hri-f", "C13H24N4O3S"); pg.fill("#hri-r", "35000"); pg.click("#hri-go")
+            overlay = "E.panels.some(p=>p.type==='spec'&&p.iso&&p.iso.formula==='C13H24N4O3S'&&p.iso.R===35000)"
+            wait_for_js(pg, f"{overlay} || document.querySelector('#hri-msg')?.textContent", timeout=15000)
+            assert pg.evaluate(overlay), body()
+        step("composition and isotopes open the existing functions", launchers)
+        def libraries():
+            tab("idn")
+            pg.wait_for_selector("#idn-dir", state="attached", timeout=15000)
+            assert pg.locator("#idn-dir").count() == 1 and "Identify all" not in body(), body()
+        step("the library panel offers directory import without Identify all", libraries)
         def persist():
             assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.bench.info')).tab") == "idn"
             h = pg.evaluate("document.querySelector('#hrinfo').offsetHeight"); assert h >= 160

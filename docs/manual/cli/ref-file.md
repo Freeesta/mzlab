@@ -47,6 +47,8 @@ Output: JSON, schema `file_info/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
 
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
+
 See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file method`](#file-method).
 
 ## `file index`
@@ -159,6 +161,28 @@ Output: JSON, schema `file_method/1`.
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
+
+## `file sequence`
+
+Rows of a Thermo sequence file.
+
+```
+mzlab-cli file sequence FILE.sld [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.sld` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `sequence/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
 
 ## `file channels`
 
@@ -320,19 +344,22 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 
 ## `file figure`
 
-Export a vector figure.
+Export a frozen figure.
 
 ```
-mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
+mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SCENE.json` | path | yes |
+| `INPUT` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg | see usage line |
+| `--format` | pdf\|svg\|tiff | see usage line |
+| `--width` | string | TIFF width in pixels |
+| `--height` | string | TIFF height in pixels |
+| `--dpi` | string | TIFF resolution in dots per inch |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.
