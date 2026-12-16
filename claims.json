@@ -169,6 +169,7 @@
   },
   "WASM-JOURNEY-BASELINE": {
     "branch": "claude/wasm-baseline",
+    "checkout": "3d46ffd6da2644de828bf7e38efe0c6a",
     "created": 1797401995,
     "expires": 1797430795,
     "lease": 28800,
