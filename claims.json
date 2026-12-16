@@ -56,6 +56,19 @@
     ],
     "seen": 1797402510
   },
+  "INT-BATCH-PLAN": {
+    "branch": "codex/int-batch-plan",
+    "created": 1797403302,
+    "expires": 1797432102,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-plan.js",
+      "tests_e2e/e2e_integra_batch_plan.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797403302
+  },
   "INT-BATCH-RESULTS": {
     "branch": "codex/int-batch-results",
     "checkout": "8c7d48143cbd4cd39067f00ecdce0b3b",
