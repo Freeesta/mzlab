@@ -2,8 +2,24 @@
 
 Run `python3 tools/figure_tiff_browser_probe.py` from a complete Linux checkout. Use a release `mzlab-cli` and web-target wasm-bindgen output for `mzlab-rotte-wasm` from the same revision. Supply `--cli /path/to/mzlab-cli --rotte /path/to/rotte` to override `target/release/mzlab-cli` and `site/static/wasm-feat/rotte`. No build is started. The shared [preview fixture](figure-formats.md) imports Pillow, Playwright and ReportLab. Use Playwright Chromium or set `MZLAB_CHROMIUM`. The process needs local access to Linux renderer status in `/proc`.
 
-Each run produces four JSON lines. Fresh Chromium instances at 1440 × 900 and 820 × 1180 (touch emulation) render the same synthetic spectrum and chromatogram, each with a negative signal and a label. Requests are intercepted locally. Only the probe's encode step requests the web binding and WASM. The browser control, worker and application startup path are outside this harness.
+The default run produces four JSON lines. Fresh Chromium instances at 1440 × 900 and 820 × 1180 (touch emulation) render the same synthetic spectrum and chromatogram, each with a negative signal and a label. Requests are intercepted locally. Only the probe's encode step requests the web binding and WASM. The browser control, worker and application startup path are outside this harness.
 
 Pillow decodes the 720 × 360 transparent PNG preview to straight RGBA8. Both transports receive those exact bytes. The probe requires byte-identical TIFF, CLI JSON agreement, uncompressed strips with a partial last strip, straight alpha, 300 dpi on both axes and identical decoded pixels. Empty inputs at 4096 × 4096 and 4096 × 4097 distinguish a wrong buffer length from a dimension refusal without allocating a 64 MiB fixture. Neither may emit a chunk.
 
-`module_bytes` counts uncompressed WASM on disk. `wasm_memory_bytes` reports linear memory capacity before validation and after encoding, plus the chunk count. `renderer_hwm_kib` records the largest individual Chromium renderer RSS high-water mark after preview and after download. It includes the test transport, base64 input, browser and blob costs. It excludes the CLI, Python and other Chromium processes. These readings cannot establish memory use on a physical tablet or at the largest supported image size. Measure both before enabling a TIFF control.
+`module_bytes` counts uncompressed WASM on disk. `wasm_memory_bytes` reports linear memory capacity before validation and after encoding, plus the chunk count. `renderer_hwm_kib` records the largest individual Chromium renderer RSS high-water mark after preview and after download. It includes the test transport, base64 input, browser and blob costs. It excludes the CLI, Python and other Chromium processes. These readings describe the small preview fixtures only.
+
+## Maximum pixel count
+
+Add `--max-size` to run only the 4096 × 4096 stress case. Allow at least 200 MiB of temporary storage plus space for Chromium. The CLI receives a 64 MiB fixture written row by row. Its input and output are deleted before launching Chromium. Each fresh renderer generates the same straight RGBA8 pixels locally without a base64 transfer. RGB encodes the pixel coordinates, including under fully transparent pixels. Alpha varies across each row. This exercises the writer at the pixel cap independently of the canvas preview and its labels.
+
+The two JSON lines record the CLI and WASM binary hashes and the verified TIFF SHA-256. The probe requires matching output digests, the expected CLI JSON, 256 uncompressed strips, 300 dpi, straight alpha and every pixel decoded by Pillow. The baseline is taken before generating the browser raster. The second renderer high-water mark includes the raster, encoder, blob and download. Linear memory capacity is a separate measurement and must not be added to renderer RSS.
+
+One Linux Chromium run produced 67,111,110 bytes in 1,025 chunks at both sizes. WASM capacity rose from 33,554,432 to 100,728,832 bytes. Renderer high-water marks in KiB were 63,780 → 333,916 at 1440 × 900 and 65,032 → 334,440 at 820 × 1180 with touch emulation.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| CLI | `85367996d473cb3e70f2c56966298da0a170d87cfdf8292856cac0d0074dbbed` |
+| WASM | `98d2eb73428479e63359a1ddbdb429d1ac7a2a43bcd2f7706ac9b1e60265b1ce` |
+| TIFF | `401c13a4b1c4b201e61a50b19ee452f5e468c1a68a281ca3be371cbea69a3c0e` |
+
+The available binaries produced identical output, but their source revisions were unverified. Repeat with release binaries from a verified common revision and measure physical tablet memory before enabling a TIFF control. Viewport emulation cannot establish a safe tablet budget.

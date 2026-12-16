@@ -33,6 +33,8 @@ function records(p, s, r, search) {
     const why = missed(k); if (why) it.gate = { state: k.state, checks: k.shape_checks, why, rt: I18N.num(k.rt, 2) };     // forced by a shape gate: drawn as forced (area-etichette.js), named in the notice
     it.auto = { half: q.half, half_auto: q.half_auto, valley: q.valley, sn_min: q.sn, split: q.split, baseline: q.baseline, noise: q.noise, sn: k.sn, end0: k.end0, end1: k.end1,
       b0: k.b0, b1: k.b1, clamp0: k.clamp0, clamp1: k.clamp1, area: k.area, below: k.below, area_zero: k.area_zero };       // the engine's areas, already counts x s (area_unit default)
+    // The full peak can extend beyond the apex search. Save that flag with the original.
+    if (iLo(it) < search[0] - 1e-9 || iHi(it) > search[1] + 1e-9) it.auto.tail = true;
     captureLr(it, k, f?.sha256, metadata);
     return it;
   });
@@ -68,11 +70,10 @@ async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ 
   p.ints.push(...add);
   draw(p); uiSave();
   const n = (/** @type {number} */ v) => I18N.sciE(v), au = add.map(it => it.auto);
-  const tails = add.filter(it => iLo(it) < x0 - 1e-9 || iHi(it) > x1 + 1e-9);        // apex inside the stretch, a tail outside it: integrated in full, said in the notice
-  for (const it of tails) it.auto.tail = true;
+  const tails = au.filter(q => q.tail).length;
   const clamped = au.reduce((c, q) => c + (q.clamp0 !== "none" ? 1 : 0) + (q.clamp1 !== "none" ? 1 : 0), 0), below = au.reduce((c, q) => c + q.below, 0);
   nearMsg(T("int.lrAll.done", { n: add.length, w: 2 * last.half + 1, a: last.half_auto ? T("int.lrAll.auto") : "", v: Math.round(last.valley * 100), sn: last.sn, noise: n(last.noise),
-    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "") + (tails.length ? ". " + T("int.lrAll.tail", { n: tails.length }) : "")
+    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "") + (tails ? ". " + T("int.lrAll.tail", { n: tails }) : "")
     + forcedTail(add.filter(it => it.gate).map(it => T("int.gate.peak", { rt: it.gate.rt, why: it.gate.why }))));
 }
 

@@ -185,8 +185,7 @@ assert.equal(recalculate({...p, ints: [it]}, it, [samples.lr], source, clash).st
 """)
 
 
-def test_every_peak_keeps_signed_result_through_undo_and_notebook_reopen():
-    check(r"""
+LR_SETUP = r"""
 const {run} = await import("./integra-tutti.js");
 const hash = "b".repeat(64), file = {sha256: hash, label: "sample", file: "s.mzML", time: null};
 const trace = {k: 0, key: "m|0|tx", name: "trace", ion: "tx", x: [1,2.1,2.3,3,4], y: [3,0,4,0,1]};
@@ -212,6 +211,31 @@ const {intRec, snapBase, intSnap, panelRec, reopenPanel} = Function(
   explore.slice(explore.indexOf("function reopenPanel("), explore.indexOf("function restoreUi(")) +
   "return {intRec, snapBase, intSnap, panelRec, reopenPanel};")();
 Object.assign(globalThis, {intRec, snapBase});
+"""
+
+
+def test_peak_tail_flag_survives_edit_reopen_and_restore():
+    check(LR_SETUP + r"""
+for (const [range, tail] of [[[2.2, 3.1], true], [[2, 2.7], true], [[2.1, 3], undefined]]) {
+  p.ints = [];
+  let message;
+  globalThis.nearMsg = text => { message = text; };
+  await run(p, range);
+  const it = p.ints[0];
+  assert.equal(it.auto.tail, tail);
+  assert.equal(message.includes("int.lrAll.tail"), !!tail);
+  p.ints[0] = commitEdit(it, {...it, a:2.2, area:14}, hash);
+  const panel = reopenPanel(reopen(panelRec(p))), edited = panel.ints[0];
+  assert.equal(originalOf(edited, hash).auto.tail, tail);
+  const {record} = restoreAuto(panel, edited, hash, clash);
+  assert.equal(record.auto.tail, tail);
+  assert.deepEqual([record.a, record.b, record.area], [2.1, 3, -7]);
+}
+""")
+
+
+def test_every_peak_keeps_signed_result_through_undo_and_notebook_reopen():
+    check(LR_SETUP + r"""
 await run(p);
 assert.equal(frames.length, 1);
 assert.deepEqual(JSON.parse(frames[0]).i, []);
