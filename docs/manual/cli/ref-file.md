@@ -47,6 +47,8 @@ Output: JSON, schema `file_info/1`.
 
 Exit codes: 0 (ok), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 5 (selector not found).
 
+Exit 3 also means a file was read only in part: the answer is still whole (on stdout, or in the file given to `--out`, with the warning on stderr).
+
 See also: [`file channels`](#file-channels), [`file list`](#file-list), [`file method`](#file-method).
 
 ## `file index`
