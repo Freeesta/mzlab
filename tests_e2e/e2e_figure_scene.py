@@ -226,7 +226,7 @@ def export_pdf(page, labels, touch):
 
 
 # Stand in for Tauri with the shared Rust encoder. Actual RPC byte parity is
-# covered in crates/mzlab-desktop/tests/parity_figure_vector.rs.
+# covered by the native parity_figure_vector.rs integration test.
 DESKTOP = """async () => {
     const url = new URL(location.href);
     url.searchParams.delete('figurepdf');
