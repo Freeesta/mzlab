@@ -418,7 +418,7 @@ impl State {
         }
         let mut guard = self.eng.lock().unwrap_or_else(|e| e.into_inner());
         let eng = &mut *guard;
-        let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 6] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab];
+        let tries: [fn(&State, &mut Eng, &str, &Value) -> Result<Answer>; 7] = [State::op_index, State::op_session, State::op_diff, State::op_files, State::op_misc, State::op_lab, State::op_metodo];
         for t in tries {
             match t(self, eng, op, p) {
                 Err(e) if e.key == "rpc.unknown" => {}
@@ -495,6 +495,8 @@ pub struct Eng {
     pub(crate) next_lr: u32,
     pub(crate) labs: Vec<(Lab, u64)>,
     pub(crate) labs_sig: Option<String>,
+    /// mzML name -> `method/1` of the sample of the `.wiff` it was made from (`rpc_metodo.rs`)
+    pub(crate) wiff_docs: HashMap<String, String>,
     /// the samples of a maker's file read as they are (`nativi.rs`)
     pub(crate) nat: Nativi,
 }

@@ -17,6 +17,16 @@ impl Num {
         }
     }
 
+    /// The same kind at the other width (32 <-> 64 bits).
+    pub fn other_width(self) -> Option<Num> {
+        Some(match self {
+            Num::F32 => Num::F64,
+            Num::F64 => Num::F32,
+            Num::I32 => Num::I64,
+            Num::I64 => Num::I32,
+        })
+    }
+
     /// One little-endian value of `width()` bytes as `f64`.
     pub fn value(self, c: &[u8]) -> f64 {
         match (self, c) {

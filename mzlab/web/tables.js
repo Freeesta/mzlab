@@ -7,14 +7,11 @@
 (() => {
   // the dialogs and inputs queried here are of several element types, hence any
   const Qs = (/** @type {string} */ s) => /** @type {any} */ (document.querySelector(s)), H = EH;
-  const EL = Object.fromEntries(ELEMENTS.map((/** @type {Bag} */ e) => [e.s, e]));
-  // monoisotopic mass of an element = exact mass of its most abundant isotope
-  const mono = (/** @type {string} */ s) => { const e = EL[s]; if (!e || !e.iso.length) return null; return e.iso.reduce((/** @type {number[]} */ a, /** @type {number[]} */ b) => (b[2] > a[2] ? b : a))[1]; };
-  function massOf(/** @type {string} */ f) {                                     // simple formulas, e.g. "CH3COO", "C2H3N"
-    let m = 0;
-    for (const [, s, n] of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) { const v = mono(s); if (v == null) throw new Error(s); m += v * (n ? +n : 1); }
-    return m;
-  }
+  // Neutral mass of each loss: asked once to the engine (api/formula, neutral_da, 4 decimals), never summed here. The list shows after it arrives.
+  /** @type {Map<string, number>} */ const LOSS_MASS = new Map();
+  const lossMassesReady = Promise.all(LOSSES.map((/** @type {Bag} */ l) => J("api/formula?f=" + encodeURIComponent(l.f))
+    .then((/** @type {Bag} */ j) => { LOSS_MASS.set(l.f, j.neutral_da); }, () => {})));
+  const massOf = (/** @type {string} */ f) => LOSS_MASS.get(f) ?? NaN;
   const sub = (/** @type {string} */ f) => H(f).replace(/(\d+)/g, "<sub>$1</sub>");
 
   // periodic table: markup, layout and behaviour live in tavola-periodica.js, loaded when the dialog first opens (not in the start-up list)
@@ -97,6 +94,7 @@
   const polNow = () => (typeof CALCQUI !== "undefined" ? CALCQUI.pol() : 0), polOk = (/** @type {string} */ p) => (typeof CALCQUI !== "undefined" ? CALCQUI.polOk(polNow(), p) : true);
   function lossList() {
     const /** @type {Set<string>} */ hit = new Set(), q = numIt(NL.q);
+    if (!LOSS_MASS.size) return "";
     const vis = LOSSES.filter((/** @type {Bag} */ l) => polOk(l.pol)).sort((/** @type {Bag} */ a, /** @type {Bag} */ b) => massOf(a.f) - massOf(b.f));
     if (isFinite(q)) vis.forEach((/** @type {Bag} */ l) => { if (Math.abs(massOf(l.f) - q) <= NL_TOL(q)) hit.add(l.f); });
     const /** @type {{ n: number, ls: Bag[] }[]} */ groups = []; vis.forEach((/** @type {Bag} */ l) => { const n = Math.round(massOf(l.f)), g = groups[groups.length - 1]; if (g && g.n === n) g.ls.push(l); else groups.push({ n, ls: [l] }); });
@@ -121,7 +119,7 @@
       root.querySelectorAll(".nlrow").forEach((/** @type {any} */ b) => b.onclick = () => { const id = b.dataset.d, d = b.closest(".nlr").querySelector(".nldet"); if (NL.open.has(id)) NL.open.delete(id); else NL.open.add(id); d.hidden = !NL.open.has(id); b.setAttribute("aria-expanded", NL.open.has(id)); });
       root.querySelectorAll("[data-go]").forEach((/** @type {HTMLElement} */ a) => a.onclick = (/** @type {Event} */ e) => { e.preventDefault(); show(/** @type {string} */ (a.dataset.go)); });
     };
-    wire();
+    wire(); lossMassesReady.then(() => { if (root.isConnected) list(); });
     const qi = root.querySelector("#nl-q");
     if (qi) qi.oninput = (/** @type {Bag} */ e) => { NL.q = e.target.value; list(); };
     // a new polarity or tolerance redraws the list (the view of the candidates follows by itself); a list taken off the page stops listening
@@ -185,7 +183,7 @@
   }
 
   window.QQQRef = {
-    open, massOf, mono, unitIon, ionCounts, ADD,
+    open, massOf, unitIon, ionCounts, ADD,
     lossName: (/** @type {Bag} */ l) => `<b>${fl(l.f)}</b>`, lossDet,
     mountLosses, lossTab, bindLoss
   };

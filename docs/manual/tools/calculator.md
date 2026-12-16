@@ -1,5 +1,7 @@
 # Calculator, adducts and losses
 
+![The Calculator and the adduct table beside a chromatogram and a spectrum](../img/calculator.png)
+
 ## Calculator
 
 The calculator sits in the «Adducts & losses» panel of the toolbar (or Search: «Calculator»). It works with numbers and with formulas: sums and differences of masses, the mass of a formula, and the m/z of its adducts in positive and negative mode. The tape keeps the previous results; a click on one puts it back in the box.

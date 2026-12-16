@@ -56,6 +56,7 @@
   "err.file.removedElsewhere": "{name} = name of the file removed in another tab or window.",
   "warn.file.mzmlFewer": "Calm partial-read warning from the mzML engine (Run.losses): the file closes but the spectrumList count is higher than the spectra present.",
   "warn.file.truncated": "Calm partial-read warning (conversion/1.loss, CLI): the file is cut off, the declared scans beyond the end are missing.",
+  "warn.file.arrayWidth": "Calm notice (CLI, stream): the array label says 32 or 64 bit but the bytes hold the other width; the spectra were read at the width the bytes prove, nothing lost.",
   "warn.file.damaged": "Calm partial-read warning (CLI, stream): some spectra have damaged data, they are left out without points and counted; the rest of the file is read.",
   "warn.file.brukerCutBin": "Calm partial-read warning (conversion/1.loss, CLI) for a .d folder: the *_bin file is cut off, the spectra of the frames beyond the end are missing.",
   "warn.file.memberMissing": "Calm partial-read warning (conversion/1.loss, CLI): a data member of a folder is missing (Waters _FUNCnnn.DAT), its scans are missing.",

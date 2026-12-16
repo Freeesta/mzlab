@@ -279,7 +279,7 @@ jobs:
         run: |
           mkdir -p site/static
           if [ "${{ matrix.parte }}" = core ]; then
-            tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
+            MZLAB_WASM_CDYLIB=1 tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-wasm
             wasm-bindgen --target web --no-typescript --out-dir site/static/wasm target/wasm32-unknown-unknown/release/mzlab_wasm.wasm
             tools/wasm_opt.sh site/static/wasm/mzlab_wasm_bg.wasm "$(python3 tools/moduli.py --cap motore)" engine @motore
             tools/cargo_wasm.sh build --locked --release --target wasm32-unknown-unknown -p mzlab-lib-wasm

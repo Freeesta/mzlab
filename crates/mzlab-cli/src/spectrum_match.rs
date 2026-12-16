@@ -67,7 +67,7 @@ fn set_members(p: &Parsed) -> std::result::Result<Vec<(String, String)>, String>
 }
 
 /// The request text of the engine from the spectrum document and the `--set` members.
-fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
+pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
     let v = parse(spectrum.as_bytes())?;
     // every entry must be a number: dropping one alone would pair the peaks wrongly
     let nums = |k: &str| -> Result<Vec<f64>> {
@@ -102,7 +102,8 @@ fn request(spectrum: &str, set: &[(String, String)]) -> Result<String> {
         .floats(&nums("mz")?)
         .raw(",\"it\":")
         .floats(&nums("it")?);
-    if let Some(rt) = v.get("rt").and_then(Value::f64) {
+    // a reader with no scan time (mzXML) gives 0.0: that means «not stated», not a scan at time zero
+    if let Some(rt) = v.get("rt").and_then(Value::f64).filter(|t| *t > 0.0) {
         o.raw(",\"rt\":").num(rt);
     }
     for (k, x) in set {

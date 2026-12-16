@@ -1,5 +1,7 @@
 # Known contaminants
 
+![The Known contaminants panel: search by m/z, the built-in lists and the matches](../img/contaminants.png)
+
 «Contaminants» opens the lists of contaminants and known background substances: the built-in laboratory contaminants and the suspect lists you load.
 
 ## Unit resolution
