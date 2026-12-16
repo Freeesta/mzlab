@@ -160,7 +160,19 @@ def shot_isotopes(pg) -> None:
     panel(pg, "spec", "isotope-pattern.png")
 
 
-SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes}
+def shot_draw(pg) -> None:
+    """The Drawing view with one structure (flufenacet) and the formula and mass Draw prints under it."""
+    pg.click("#nav [data-v=draw]")
+    pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=90000)
+    k = "document.getElementById('kframe').contentWindow.ketcher"
+    pg.evaluate(k + ".setMolecule('CC(C)N(C(=O)COc1nnc(s1)C(F)(F)F)c1ccc(F)cc1')")
+    wait_for_js(pg, "document.getElementById('kframe').contentWindow.ketcher.editor.render.paper.canvas.querySelectorAll('#mzlab-labels text').length>=2", 60000)
+    pg.wait_for_timeout(500)
+    pg.mouse.move(2, 2)
+    pg.screenshot(path=str(OUT / "draw.png"))
+
+
+SHOTS = {"start": shot_start, "full": shot_full, "mrm": shot_mrm, "hr": shot_hr, "map": shot_map, "tools": shot_tools, "side": shot_side, "scans": shot_scans, "integration": shot_integration, "isotopes": shot_isotopes, "draw": shot_draw}
 
 
 def main(names: list[str]) -> int:
