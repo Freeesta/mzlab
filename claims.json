@@ -111,18 +111,5 @@
       "crates/mzlab-core/src/rawreader/extra_tests.rs"
     ],
     "seen": 1797452873
-  },
-  "UI-PANEL-UNITS": {
-    "branch": "codex/ui-panel-units",
-    "checkout": "de5413d90dd14da99e1928c240ab48e3",
-    "created": 1797450082,
-    "expires": 1797478882,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests_e2e/e2e_panel_units.py"
-    ],
-    "seen": 1797450082
   }
 }
