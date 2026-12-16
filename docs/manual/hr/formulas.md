@@ -10,4 +10,6 @@ Give an m/z and mzLab lists candidate formulas with their mass error, the eviden
 
 Give a formula and an adduct: mzLab simulates the isotope pattern at the resolution of the instrument and draws it over the spectrum, so you can compare M+1, M+2 and the chlorine or bromine clusters with what was measured.
 
+![The isotope pattern of a formula, drawn as boxes over the measured peaks, each box labelled with its theoretical and measured abundance](../img/isotope-pattern.png)
+
 The same calculations are available from the command line (`mzlab-cli ion formula`, `mzlab-cli ion pattern`).
