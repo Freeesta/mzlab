@@ -97,6 +97,17 @@
     ],
     "seen": 1797428888
   },
+  "SIM-WIFF-ROW-ACTIONS": {
+    "branch": "codex/sim-wiff-row-actions",
+    "created": 1797430774,
+    "expires": 1797459574,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_sim_wiff.py"
+    ],
+    "seen": 1797430774
+  },
   "SPEC-LIST-TIES": {
     "branch": "codex/spec-list-ties",
     "checkout": "4da40bf4e9024ab8bbdcdd2a0871b6d3",
