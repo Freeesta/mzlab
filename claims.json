@@ -20,20 +20,6 @@
     ],
     "seen": 1797414692
   },
-  "DOCS-SHOTS-MORE": {
-    "branch": "claude/docs-shots-draw",
-    "checkout": "a7f185608a054615ad477b5afe288c9d",
-    "created": 1797414911,
-    "expires": 1797436511,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/img/draw.png",
-      "docs/manual/tools/draw.md",
-      "tools/manual_shots.py"
-    ],
-    "seen": 1797414911
-  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "created": 1797415057,
