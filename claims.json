@@ -71,6 +71,7 @@
   },
   "RAW-OPEN-AUDIT": {
     "branch": "claude/raw-seek-readahead",
+    "checkout": "b1444791185b4d69a6ed7ee1722ad2ae",
     "created": 1797401622,
     "expires": 1797430422,
     "lease": 28800,
