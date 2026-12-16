@@ -176,6 +176,13 @@ function ricOpenMap(/** @type {any} */ a) {
   const f = scanFiles(tabFiles("full").filter((/** @type {any} */ x) => x.vis))[0] || scanFiles(tabFiles("full"))[0];
   reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full", zoomY: [a.mz0, a.mz1] })));
 }
+/** `3d`: a map panel of the first visible scan file, opened straight in the 3D viewer (whole file, as the viewer does). */
+function ricOpen3d() {
+  const f = scanFiles(tabFiles("full").filter((/** @type {any} */ x) => x.vis))[0] || scanFiles(tabFiles("full"))[0];
+  const p = openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }));
+  reveal(p);
+  if (window.MAPPA && MAPPA.open3d) MAPPA.open3d(p, p.el);
+}
 /** `zoom rt 3-5`, `zoom mz 300-310` on the active panel: RT on a chromatogram or map, m/z on a spectrum. */
 function ricZoom(/** @type {any} */ a) {
   const p = E.active; if (!p || !p._a) { if (typeof window.toast === "function") window.toast(ricT("pal.zoom.none")); return; }
@@ -196,6 +203,7 @@ function ricRun(/** @type {any} */ act, /** @type {boolean} */ hr) {
     else if (act.verb === "cmd_spec") ricSpectrumAt(a);
     else if (act.verb === "cmd_map") ricOpenMap(a);
     else if (act.verb === "cmd_zoom") ricZoom(a);
+    else if (act.verb === "cmd_3d") ricOpen3d();
     else if (act.verb === "file_pick") ricPickFile(a.k);
     else if (act.verb === "profile") PROFILO.show(a.mz, a.rt);
     else if (act.verb === "open_tab") ricOpenTab(a, hr);
