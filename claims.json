@@ -83,6 +83,7 @@
   },
   "SCIEX-DAD-EXTERNAL": {
     "branch": "claude/sciex-dad-uv",
+    "checkout": "cbace006f55f48f3901cf606f26825ed",
     "created": 1797454085,
     "expires": 1797468485,
     "lease": 14400,
