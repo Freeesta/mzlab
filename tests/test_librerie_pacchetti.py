@@ -240,3 +240,23 @@ def test_reject_reason_names_why_a_record_stays_out():
     for rec, why in cases.items():
         assert lp.reject_reason(rec) == why
         assert (lp.keep(rec) is None) == (why is not None)
+
+
+def test_gc_ei_records_without_an_ionisation_line_are_kept_with_one(tmp_path):
+    """1,280 free MassBank GC-EI records name the technique only in AC$INSTRUMENT_TYPE (#5441): kept, and written with the line the engine reads."""
+    def bare(acc, inst):
+        r = ei_record(acc, "CC BY").replace("AC$MASS_SPECTROMETRY: IONIZATION EI\n", "")
+        return r.replace("AUTHORS:", f"AC$INSTRUMENT_TYPE: {inst}\nAUTHORS:")
+    for inst in ("GC-EI-TOF", "GC-EI-FT", "GC-EI-QQ", "EI-B"):
+        assert lp.keep(bare("1", inst)) == ("ei", "CC BY") and lp.reject_reason(bare("1", inst)) is None
+    for inst in ("LC-ESI-QTOF", "GC-CI-QQ", "APCI-ITFT"):                  # not electron ionisation: still out, with the instrument in the reason
+        assert lp.keep(bare("1", inst)) is None and f"instrument `{inst}`" in lp.reject_reason(bare("1", inst))
+    assert lp.keep(ei_record("1", "CC BY").replace("IONIZATION EI", "IONIZATION CI")) is None      # a named ionisation is never overruled by the instrument
+    zp = tmp_path / "bare.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("MassBank-data/GCEI/MSBNK-GCEI-30.txt", bare("30", "GC-EI-TOF"))
+    work = tmp_path / "w"
+    work.mkdir()
+    stats = lp.filter_zip(zp, work)
+    kept = (work / "ei.txt").read_text(encoding="utf-8")
+    assert stats["ei"]["n"] == 1 and kept.count("IONIZATION EI") == 1 and kept.index("ION_MODE POSITIVE") < kept.index("IONIZATION EI") < kept.index("PK$NUM_PEAK")

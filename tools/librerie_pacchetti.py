@@ -117,6 +117,16 @@ def licence_of(text: str) -> str | None:
     return lic
 
 
+def ei_without_ionisation(text: str, ion: str) -> bool:
+    """A GC-EI record that has no `IONIZATION` line but whose instrument type says EI (`GC-EI-TOF`, `EI-B`, ...): 1,280 of the free records of release 2026.03 (#5441)."""
+    return not ion and re.fullmatch(r"(GC-)?EI(-\w+)?", (_field(text, "AC$INSTRUMENT_TYPE:") or "").strip().upper()) is not None
+
+
+def with_ionisation_line(text: str) -> str:
+    """The record with `AC$MASS_SPECTROMETRY: IONIZATION EI` after its ION_MODE line, so the engine reads it as GC-EI (it takes the ionisation, not the instrument type)."""
+    return re.sub(r"^(AC\$MASS_SPECTROMETRY:\s*ION_MODE\s+.*)$", r"\1\nAC$MASS_SPECTROMETRY: IONIZATION EI", text, count=1, flags=re.M)
+
+
 def keep(text: str):
     """(class, licence) of a MassBank record that goes into the packages, else None; the class is `pos` or `neg` (ESI MS2) or `ei` (GC-EI: positive, no precursor)."""
     lic = licence_of(text)
@@ -126,7 +136,7 @@ def keep(text: str):
     mode = (_ms(text, "ION_MODE") or "").upper()
     if mode not in ("POSITIVE", "NEGATIVE") or "PK$PEAK:" not in text:
         return None
-    if re.fullmatch(r"EI(-\w+)?", ion) and mode == "POSITIVE" and _ms(text, "MS_TYPE") in (None, "MS", "MS1"):
+    if (re.fullmatch(r"EI(-\w+)?", ion) or ei_without_ionisation(text, ion)) and mode == "POSITIVE" and _ms(text, "MS_TYPE") in (None, "MS", "MS1"):
         return "ei", lic
     if _ms(text, "MS_TYPE") != "MS2" or not ion.startswith("ESI"):
         return None
@@ -145,7 +155,7 @@ def reject_reason(text: str) -> str | None:
         return "no peaks"
     ion = (_ms(text, "IONIZATION") or "").strip().upper()
     ms_type = _ms(text, "MS_TYPE")
-    if re.fullmatch(r"EI(-\w+)?", ion):
+    if re.fullmatch(r"EI(-\w+)?", ion) or ei_without_ionisation(text, ion):
         if mode != "POSITIVE":
             return "EI, negative mode"
         if ms_type not in (None, "MS", "MS1"):
@@ -176,6 +186,8 @@ def filter_zip(zpath: Path, work: Path):
                 pol, lic = k
                 parts = info.filename.split("/")
                 contrib = parts[-2] if len(parts) >= 3 else "?"
+                if pol == "ei" and not _ms(text, "IONIZATION"):
+                    text = with_ionisation_line(text)
                 out[pol].write(text if text.endswith("\n") else text + "\n")
                 s = stats[pol]
                 s["n"] += 1
