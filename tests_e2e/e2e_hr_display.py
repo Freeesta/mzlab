@@ -42,8 +42,7 @@ try:
             S = "E.panels.find(q=>q.type==='spec'&&q._a&&q._a.hrp)"
             t = pg.inner_text(".dsp"); assert "Charge in the labels" in t and "Resolution in the labels" in t, t
             assert pg.locator("input[type=checkbox][id^=dsp-]:disabled").count() == 1 and "Needs profile data" in t, "the centroid file: resolution greyed with its reason"
-            z = pg.locator("label:has-text('Charge in the labels') input"); z.check(); pg.wait_for_timeout(800)
-            assert pg.evaluate(f"{S}.lblz") is True
+            z = pg.locator("label:has-text('Charge in the labels') input"); z.check(); wait_for_js(pg, f"{S}.lblz === true")
             wait_for_js(pg, f"!!window.SPECDC && SPECDC.fields({S}) !== null")      # the engine's answer is kept: the labels are drawn again with it
             z.uncheck(); assert pg.evaluate(f"{S}.lblz") is False
         step("label fields: charge can be switched on, resolution is greyed with a reason on a centroid file", fields)
