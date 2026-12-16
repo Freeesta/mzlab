@@ -110,21 +110,6 @@
     ],
     "seen": 1797417997
   },
-  "DRAW-MENU-INPUT": {
-    "branch": "claude/draw-menu-input",
-    "checkout": "7990a17c0e0d4bbeb70a19eebe4ef5ce",
-    "created": 1797419757,
-    "expires": 1797434157,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-menu.js",
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_disegno_menu.py"
-    ],
-    "seen": 1797419757
-  },
   "GUIDE-NO-POINTER": {
     "branch": "claude/guide-no-pointer-word",
     "checkout": "13b043461f4e47409ef2a032a1165a26",
