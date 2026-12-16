@@ -27,12 +27,61 @@ SETUP = """async () => {
     window.race = {
         saved, pending, hold(stage) { pause = stage; },
         open() {
-            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}));
+            const d = openFigure({cv}, labels, (blob, name) => saved.push({blob, name}), this.source);
             this.save = d.querySelector('button[type=button]');
         }
     };
     race.open();
 }"""
+
+
+def desktop_case(page, dialog, press, ready, save, image):
+    # An older app lacks the RPC. Only an anonymous line may reach it.
+    page.evaluate("""() => {
+        window.MZLAB_DESKTOP = true;
+        race.source = {width:381, height:123, extra:0, primitives:[],
+            title:{at:[2,10],text:'axis',size:10,color:[0,0,0]}};
+        const web = window.fetch;
+        race.calls = [];
+        window.fetch = async (url, init) => {
+            if (!String(url).endsWith('/rpc')) return web(url,init);
+            race.calls.push(JSON.parse(init.body));
+            if (!race.native) return new Response('{}', {status:400});
+            if (race.fail) return new Response('broken');
+            if (race.holdRpc) {
+                race.signal = init.signal;
+                await new Promise(resolve => { race.resume = resolve; });
+            }
+            return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"/>',
+                {headers:{'Content-Type':'application/octet-stream'}});
+        };
+        race.open();
+    }""")
+    ready()
+    assert not dialog.locator("[name=format]").count()
+    assert page.evaluate("race.calls.length === 1 && !race.calls[0].body.includes('axis')")
+    press(dialog.locator("button[value=cancel]"))
+    dialog.wait_for(state="hidden")
+    page.evaluate("race.native = true; race.open()")
+    fmt = dialog.locator("[name=format]")
+    fmt.wait_for()
+    page.evaluate("race.holdRpc = true")
+    fmt.select_option("svg")
+    wait_for_js(page, "!!race.resume")
+    fmt.select_option("png")
+    ready()
+    assert page.evaluate("race.signal.aborted")
+    clean = image.get_attribute("src")
+    page.evaluate("race.holdRpc = false; race.resume()")
+    frames(page, 2)
+    assert image.get_attribute("src") == clean
+    page.evaluate("race.fail = true")
+    fmt.select_option("svg")
+    assert save.is_disabled() and image.is_hidden()
+    fmt.select_option("png")
+    ready()
+    press(save)
+    assert page.evaluate("race.saved[2].name === 'figure.png'")
 
 
 def race_case(pw, width, touch):
@@ -114,6 +163,7 @@ def race_case(pw, width, touch):
         assert "private-" not in image.get_attribute("alt")
         press(save)
         assert page.evaluate("race.saved.length === 2 && race.saved[1].blob.text().then(s => !s.includes('private-'))")
+        desktop_case(page, dialog, press, ready, save, image)
         assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
         print("OK preview races", width)
     finally:
