@@ -38,20 +38,6 @@
     ],
     "seen": 1797437980
   },
-  "FIGURE-TIFF-TABLET": {
-    "branch": "codex/figure-tiff-tablet",
-    "checkout": "867e42526176488888cef08927a21643",
-    "created": 1797435639,
-    "expires": 1797464439,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-tiff-browser.md",
-      "tests/test_figure_tiff_probe.py",
-      "tools/figure_tiff_browser_probe.py"
-    ],
-    "seen": 1797435639
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
