@@ -14,6 +14,14 @@ pub enum Error {
     #[error("unsupported version: {0}")]
     UnsupportedVersion(u32),
 
+    /// The file writes a format version no real file verified and the layout of `read_as` does not fit it: `check` says what failed.
+    #[error("format version {found} is not verified and the layout of version {read_as} does not fit the file: {check}")]
+    VersionGuess {
+        found: u32,
+        read_as: u32,
+        check: String,
+    },
+
     #[error("unexpected end of file at offset {offset:#x} (needed {needed} bytes)")]
     UnexpectedEof { offset: u64, needed: usize },
 
