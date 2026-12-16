@@ -1,18 +1,4 @@
 {
-  "FIGURE-PDF-FONTS": {
-    "branch": "codex/figure-pdf-fonts",
-    "checkout": "c500e018bca24a4f84ebf2cfaadcf205",
-    "created": 1797402510,
-    "expires": 1797431310,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "docs/agenti/figure-formats.md",
-      "tests/test_figure_pdf_fonts.py",
-      "tools/figure_pdf_font_probe.py"
-    ],
-    "seen": 1797402510
-  },
   "FIGURE-SVG-REOPEN": {
     "branch": "codex/figure-svg-reopen",
     "checkout": "61dae7a4a4c644cf8e505cfed2c3ad0b",
