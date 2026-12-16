@@ -195,10 +195,10 @@ fn list(o: &mut Out, a: &Side, b: &Side, p: &Params, groups: &[Group]) {
         ids(o, &a.t, &g.a);
         o.raw(",\"b\":");
         ids(o, &b.t, &g.b);
-        o.raw(",\"mz\":")
-            .num(json::round(t.mz[r], 5))
-            .raw(",\"rt\":")
-            .num(json::round(t.rt[r], 3));
+        o.raw(",\"mz\":");
+        opt(o, Some(t.mz[r]), 5);
+        o.raw(",\"rt\":");
+        opt(o, Some(t.rt[r]), 3);
         o.raw(",\"d_mz_ppm\":");
         opt(o, g.d_mz_ppm, 2);
         o.raw(",\"d_rt\":");
@@ -253,4 +253,20 @@ pub fn csv(a: &Side, b: &Side, groups: &[Group]) -> String {
         );
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_nonfinite_number_is_written_as_null() {
+        let mut o = Out::default();
+        opt(&mut o, Some(f64::NAN), 5);
+        o.raw(",");
+        opt(&mut o, Some(f64::INFINITY), 3);
+        o.raw(",");
+        opt(&mut o, Some(1.23456789), 5);
+        assert_eq!(o.0, "null,null,1.23457");
+    }
 }

@@ -4,7 +4,7 @@ members = ["crates/mzlab-core", "crates/mzlab-picchi", "crates/mzlab-wasm", "cra
 exclude = ["vendor/opentfraw"]
 
 [workspace.package]
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT"

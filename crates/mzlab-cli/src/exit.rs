@@ -53,6 +53,8 @@ const INPUT_KEYS: &[&str] = &[
     "err.quant.targets.noFiles",
     "err.llm.structure.task",
     "err.llm.structure.answer",
+    "err.cli.libdefault.catalogue",
+    "err.cli.libdefault.https",
 ];
 const OUTPUT_KEYS: &[&str] = &[
     "err.cli.out",

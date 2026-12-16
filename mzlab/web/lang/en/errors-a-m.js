@@ -141,6 +141,8 @@ I18N.add("en", {
   "err.mol.draw.tooBig": "The structure has more than {max} atoms: the drawing is for molecules, not libraries.",
   "err.layout.notLayout": "This file is not a panel layout (layout/1): {detail}.",
   "err.cli.file": "The file {path} cannot be read.",
+  "err.cli.libdefault.catalogue": "The library catalogue {what} cannot be read ({detail}).",
+  "err.cli.libdefault.https": "The catalogue {what} is an https address, and this build of mzlab-cli has no network client: give a catalogue file.",
   "err.cli.estimate.needsFile": "estimate needs at least one file: mzlab-cli estimate FILE... (mzlab-cli estimate --help).",
   "err.cli.estimate.axis": "--axis takes da or ppm, not \u201c{value}\u201d.",
   "err.cli.estimate.drift": "{option} takes a number of minutes above 0, not \u201c{value}\u201d.",

@@ -210,3 +210,33 @@ def test_the_cache_schema_is_part_of_the_pin(monkeypatch):
     before = ex.pin()
     monkeypatch.setattr(ex, "CACHE_SCHEMA", "other")
     assert ex.pin() != before
+
+
+def test_fetch_downloads_again_when_the_md5_is_wrong(tmp_path, monkeypatch):
+    import hashlib
+    good = b"spectra"
+    calls = []
+
+    def fake(url, dest):
+        calls.append(url)
+        dest.write_bytes(b"garbled" if len(calls) < 3 else good)
+
+    monkeypatch.setattr(ex, "_download", fake)
+    monkeypatch.setattr(ex.time, "sleep", lambda s: None)
+    sha = ex.fetch("u", tmp_path / "f", hashlib.md5(good).hexdigest())
+    assert len(calls) == 3 and sha == hashlib.sha256(good).hexdigest()
+
+
+def test_fetch_stops_when_the_md5_stays_wrong(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(ex, "_download", lambda url, dest: dest.write_bytes(b"bad"))
+    monkeypatch.setattr(ex.time, "sleep", lambda s: None)
+    with pytest.raises(SystemExit):
+        ex.fetch("u", tmp_path / "f", "0" * 32)
+    assert not (tmp_path / "f").exists()
+
+
+def test_msnlib_pin_does_not_change_with_the_gc_ei_pin(monkeypatch):
+    before = ex.pin()
+    monkeypatch.setattr(ex.ei, "RULES", "other rules")
+    assert ex.pin() == before

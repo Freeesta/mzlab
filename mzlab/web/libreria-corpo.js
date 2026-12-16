@@ -255,7 +255,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
 
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
-  let /** @type {any} */ avail = null, busy = false;   // the catalog from the worker: null until first loaded
+  let /** @type {any} */ avail = null, busy = false;
+  const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
   // answered by the native side (listed so that tools/controlla_i18n.py sees the keys)
@@ -306,8 +307,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); }
     d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => c.onchange = () => { const n = d.querySelectorAll("[data-dl]:checked,[data-dlx]:checked").length; d.querySelector("#lib-avail-go").disabled = !n; d.querySelector("#lib-avail-go").title = n ? "" : I18N.t("lib.avail.tick"); });
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
-      b.disabled = busy;
-      b.onclick = () => downloadTicked(b.dataset.one);
+      const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
+      if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
+      else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
+      b.onclick = () => downloadTicked(id);
     });
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
@@ -316,12 +319,24 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     };
   }
   async function downloadTicked(/** @type {string} */ one = "") {
-    if (busy) return;
     const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-avail-st"), go = d.querySelector("#lib-avail-go"), cn = d.querySelector("#lib-avail-cancel");
-    const ids = one ? [one] : [...d.querySelectorAll("[data-dl]:checked")].map(c => c.dataset.dl), xids = one ? [] : [...d.querySelectorAll("[data-dlx]:checked")].map(c => c.dataset.dlx);
+    const isExt = (/** @type {string} */ id) => !!avail.cat.external.find((/** @type {Bag} */ e) => e.id === id);
+    let ids, xids;
+    if (one) { ids = isExt(one) ? [] : [one]; xids = isExt(one) ? [one] : []; }
+    else { ids = [...d.querySelectorAll("[data-dl]:checked")].map(c => c.dataset.dl); xids = [...d.querySelectorAll("[data-dlx]:checked")].map(c => c.dataset.dlx); }
+    if (busy) {   // a run is going: the new rows wait their turn; only the running ones are locked
+      const add = [...ids, ...xids].filter(id => !active.has(id) && !pending.has(id));
+      add.forEach(id => pending.add(id));
+      d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { if (add.includes(c.dataset.dl || c.dataset.dlx)) c.checked = false; });
+      if (add.length) renderAvail();
+      return;
+    }
     if (!ids.length && !xids.length) return;
-    const lockRows = (/** @type {boolean} */ lock) => d.querySelectorAll("[data-one],[data-dl],[data-dlx]").forEach((/** @type {HTMLButtonElement} */ b) => { b.disabled = lock; });
-    lockRows(true); busy = true; go.disabled = true; cn.hidden = false;
+    [...ids, ...xids].forEach(id => active.add(id));
+    const lockRows = (/** @type {boolean} */ lock) => { if (!lock) active.clear(); d.querySelectorAll("[data-one],[data-dl],[data-dlx]").forEach((/** @type {HTMLButtonElement} */ b) => { const id = b.dataset.one || b.dataset.dl || b.dataset.dlx; b.disabled = lock && active.has(id); }); };
+    d.querySelectorAll("[data-dl],[data-dlx]").forEach((/** @type {HTMLInputElement} */ c) => { if (active.has(c.dataset.dl || c.dataset.dlx)) c.checked = false; });   // the running ones leave the selection
+    lockRows(true); busy = true; cn.hidden = false;
+    renderAvail();
     const name = (/** @type {string} */ id) => (avail.cat.libraries.find((/** @type {Bag} */ p) => p.id === id) || avail.cat.external.find((/** @type {Bag} */ e) => e.id === id) || { name: id }).name;
     const all = [...ids, ...xids]; st.innerHTML = "";
     const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t("lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
@@ -343,6 +358,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     fails.forEach(f => A.fail("", f)); for (let i = 0; i < done; i++) A.ok();
     A.end(done ? { head: I18N.t("lib.avail.done", { n: done }) } : undefined);
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
+    if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) { run.forEach(id => { const c = d.querySelector(`[data-dl="${CSS.escape(id)}"],[data-dlx="${CSS.escape(id)}"]`); if (c) c.checked = true; }); downloadTicked(); } }
     await refresh();
   }
   /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */

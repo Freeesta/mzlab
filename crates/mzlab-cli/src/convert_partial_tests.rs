@@ -35,10 +35,19 @@ fn a_cut_file_is_written_with_code_3_and_its_counts() {
         n("read"),
         n("declared")
     )));
+    let rr = r.get("items").unwrap().arr()[0].get("read_report").unwrap();
+    assert_eq!(
+        rr.get("schema").and_then(|v| v.str()),
+        Some("read-report/1")
+    );
+    assert_eq!(rr.get("complete").and_then(|v| v.bool()), Some(false));
     // the whole file is not partial
     std::fs::write(src.join("t.mzXML"), &whole).unwrap();
-    let o = convert(&[p(&src), "--out", p(&out), "--fresh"]);
+    let o = convert(&[p(&src), "--out", p(&out), "--report", p(&report), "--fresh"]);
     assert_eq!(o.code, 0, "{}", o.stderr);
+    let r = parse(&std::fs::read(&report).unwrap()).unwrap();
+    let rr = r.get("items").unwrap().arr()[0].get("read_report").unwrap();
+    assert_eq!(rr.get("read_percent").and_then(|v| v.f64()), Some(100.0));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -7,6 +7,8 @@ I18N.add("en", {
   "lib.tab.spectra": "Spectra",
   "lib.tab.cont": "Contaminants",
   "lib.tab.reg": "Regulatory",
+  "lib.avail.queued": "Queued",
+  "lib.avail.active": "Downloading…",
   "lib.one": "Download {name}",
   "lib.title": "Spectral libraries",
   "lib.intro": "Reference MS2 spectra to name your peaks. Everything stays on this computer.",

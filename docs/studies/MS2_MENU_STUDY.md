@@ -1,6 +1,6 @@
 # MS2 and spectrum right-click menu: grouping study
 
-Owner request (15 Dec 2026): the menu of the MS2 panel and of the spectrum is confusing; organise it after Xcalibur and FreeStyle, and give "Identify in library" the same icon everywhere. This study lists what the menu holds today, proposes the groups and the names, and names what is still unverified. The UI belongs to #5302; the engine (`ms2 annotate`, `ms2_annotate`) is #5301.
+Owner request (15 Dec 2026): the menu of the MS2 panel and of the spectrum is confusing; organise it after Xcalibur (verified, below) and FreeStyle (not yet seen), and give "Identify in library" the same icon everywhere. This study lists what the menu holds today, proposes the groups and the names, and names what is still unverified. The UI belongs to #5302; the engine (`ms2 annotate`, `ms2_annotate`) is #5301.
 
 ## What is there today (from `mzlab/web/lang/en/ctx.js` and the toolbar)
 - Scan and spectrum: Average spectrum of interval and Spectrum at RT (chromatogram actions registered with `menu: false` in `eventi.js`, so not right-click entries today), MS2 at RT…, Open MS² scan, Extract MS2 scan, Spectrum minus background (`fondo-spettro.js`), Freeze spectrum, Relink to chromatogram, Annotate point… (chromatogram, `eventi.js`). Scan markers is a display-panel control (`menu: false` in `visualizza.js`), not a right-click entry.
@@ -28,6 +28,88 @@ Owner request (15 Dec 2026): the menu of the MS2 panel and of the spectrum is co
 - Rule: the same group order in the MS1 spectrum, the MS2 panel and the chromatogram menu; an entry that does not apply is greyed with its reason (`pulsanti-grigi.md`), not removed, so the menu keeps its shape.
 - One name and one icon for the library search everywhere: "Identify in library" in the toolbar button (replacing "MS² search"), the right-click entry (replacing "Search libraries…" and "Identify in libraries") and the panel title. Codex picks the icon; the magnifier with bars of the toolbar button is the candidate.
 
+## Xcalibur Qual Browser: chromatogram menu (verified)
+Source: eight screenshots of the right-click menu on a chromatogram and of the "Chromatogram Ranges" dialog, sent by the owner on 16 Dec 2026 (a high-resolution Orbitrap run, Windows). Functions are described in our own words; no text, icon or layout is copied. Xcalibur is a trademark of Thermo Fisher Scientific. "(grey)" means disabled in that session.
+
+Top level, in order: View ▸, Plot ▸, Peak Detection ▸, Peak Purity… (grey: it needs a UV/PDA plot), Library ▸, Export ▸, a separator, AutoFilter, a separator, Ranges…, Display Options…. View switching is at the top, data actions in the middle, settings at the bottom.
+
+| Entry | What it does | mzLab today | Gap |
+|---|---|---|---|
+| View ▸ Chromatogram, Spectrum, Map, Ion Map (tick on the current kind) | Turns the active cell into another kind of plot | `+ Chromatogram`, `+ Spectrum`, `+ Map`, 3D map add panels; no in-place switch | Switch the kind of the active panel (small). Ion Map is a map limited to a mass list: part |
+| View ▸ Spectrum List, Scan Header, Scan Filters | Side tabs on the active cell | Scan tool: list, header, filters | none |
+| View ▸ Report ▸ Tune Method, Instrument Method, Sample Information, Status Log, Error Log | Text reports stored in the raw file | Instrument method and instrument log series (`raw log`) yes; the error log is already read (`method/1.log`: Method window and `file method`); no tune method | Tune method report if the readers expose it |
+| Plot ▸ Insert, Delete, Move Up, Move Down (last three grey with one plot) | Manages the traces of the cell | Add ion, overlay, remove trace, panel order | none for function |
+| Peak Detection ▸ Settings… | Detection parameters | Peak detection settings | none |
+| Peak Detection ▸ Toggle Detection in This Plot / in All Plots | Detection on or off per plot or for every plot | Integrate automatic/manual/delete per panel | Toggle for all panels at once (small) |
+| Peak Detection ▸ Set Algorithm and Detect (this plot / all plots), three vendor algorithms | Picks the algorithm and runs it | One detector, parameters only | out: vendor algorithms are not copied |
+| Peak Detection ▸ Add Peaks, Delete Peaks (grey until a peak is selected) | Manual peak edits | Manual integration, delete peak | none |
+| Peak Purity… | Purity of a UV peak | UV peak purity (DAD) | none |
+| Library ▸ Export to AMDIS | Writes a file for the AMDIS GC-MS deconvolution program | no | Export for AMDIS; GC-MS, low priority |
+| Export ▸ Clipboard (Chromatogram), Clipboard (Peak List) (grey with no peaks) | Copies the image or the peak list | Panel Download: copy image, copy data; Peak table | Copy peak list from the right-click menu (small) |
+| Export ▸ "Xtract RAW file not registered !!" (grey) | Charge deconvolution of a whole file; the label says why it is grey | Deconvolve charges on a spectrum | whole-file deconvolution: not planned |
+| AutoFilter | One chromatogram per scan filter | yes | none |
+| Ranges… | Dialog, below | Range fields, XIC tolerance, filter per scan type | below |
+| Display Options… | Labels, style, normalisation | Display options, peak labels, relative intensity, log, lock y | none |
+
+Xcalibur keeps every entry in place and greys the ones that do not apply; one entry writes the reason in its label. This confirms `pulsanti-grigi.md` (grey with a reason, never remove).
+
+### "Chromatogram Ranges" dialog
+- Ranges tab: time range (min) and "Fixed scale"; a grid of about eight plots (check box, type, range, scan filter, delay, scale, raw file); plot properties of the selected row: raw file, detector, scan filter, plot type, range(s), peak algorithm, delay (min), "Fix scale to" (an intensity).
+- Automatic processing tab: smoothing (enable, type Boxcar, points 7); baseline subtraction (enable, polynomial order 2, "below curve" 10 %, tolerance 0.01, flatten edges, overlay of the fitted polynomial); include "Reference and exception peaks"; mass tolerance (user defined 5.0, unit mmu or ppm); mass precision (decimals 4).
+- Values are what the owner's session showed, not necessarily factory defaults.
+
+| Xcalibur setting | mzLab today | Gap |
+|---|---|---|
+| Time range, fixed scale, fix scale to a value | Range fields, lock y scale | "Fix scale to a value": small |
+| Grid with filter, delay, scale per trace | One XIC or filter per trace; delay for multi-detector files (#4944) | Not wanted: a different design |
+| Smoothing type and points | On/off smoothing in the panel; the engine filter takes a window (`trace_xic.rs`) | Choose the points in the panel (small) |
+| Baseline subtraction by polynomial fit | Background correction (blank, reference, TIC baseline) | Baseline-fit option with overlay: medium, engine first |
+| Mass tolerance in mmu | ppm and Da | mmu is 0.001 Da: not added |
+| Mass precision | Decimals setting for high resolution (`settings.hrDec`) | none for the spectrum; check tables and labels |
+
+## Xcalibur spectrum "Display Options" (verified)
+Source: six screenshots of the dialog opened on a high-resolution spectrum, 16 Dec 2026. Six tabs.
+- **Style**: plotting (automatic, point to point, stick, shade); arrangement of several scans (stack 2D, overlay 3D with elevation and skew; grey with one scan).
+- **Color**: centroid colours (regular, saturated, reference/lock, exception), profile colour, shade colours for 0 to 100 % in steps of 20, backdrop.
+- **Labels**: label with mass (relative to a value, decimals 4), flags, resolution (with peak width m/Δm), charge, baseline, noise; styles offset (size 3.0), rotated, boxed; label threshold in % of the largest peak (0.0).
+- **Axis**: name of x, y and z; show name always or never; offset; split range with divisions; y source from detector or custom; absolute or relative units.
+- **Normalization**: method auto range or an intensity range in % (0 to 100); normalise to the largest peak in the subsection, in the range or in the scan; several scans individually or all the same.
+- **Composition**: label with element composition (number of formulae), theoretical mass, ring and double-bond equivalents, delta in amu, mmu or ppm. Grey until element composition is ticked.
+
+The mzLab column comes from the interface strings and code names, not from a hands-on session; each issue starts by checking the current panel.
+
+| Xcalibur option | mzLab today | Gap |
+|---|---|---|
+| Plotting: stick, point to point, shade | Stick for centroid and line for profile, chosen by the data; relative intensity and log scale on the panel | Choose the style by hand: small |
+| 3D overlay of scans | Mirror and overlay of spectra, 3D map | none |
+| Colours per kind of peak | Theme colours; the palette is a global setting | Colours by peak kind (saturated, reference) need the flags first: skip; keep the DDA flags (#5272) |
+| Label with mass and decimals | Peak labels show m/z; decimals follow the high-resolution setting | Decimals for labels set on the panel: small |
+| Labels with resolution, charge, flags, baseline, noise | Charge only through Deconvolve charges; resolution and noise are not label fields | Label fields for charge and resolution (data are in the file or the engine): small each |
+| Offset, rotated, boxed labels | Labels avoid overlap by themselves | none: not wanted |
+| Label threshold (%) | Number of labels follows the zoom | Threshold in % of the base peak: small, useful for crowded MS2 |
+| Axis names, show name, offset, split range | Fixed names (m/z, intensity) | none; split range is not wanted |
+| Normalisation: range, largest peak in range/scan, several scans together or alone | Relative intensity (%) of the base peak in view; linked scans scale on their own | Normalise to the whole scan or to the view; same scale across scans: small |
+| Composition: formulae, theoretical mass, RDB, delta (amu, mmu, ppm) | `ms2 annotate` (PR 5357, PR 5412) gives formula and delta for MS2 peaks | Show theoretical mass, RDB and delta in the label or the tooltip: UI only, the engine has the values; MS1 peaks use Generate formula |
+
+## What mzLab lacks (short list, one issue each)
+UI items go to Codex (`agent:codex`); engine, CLI, readers and exports to Claude (`agent:claude`).
+1. Switch the kind of the active panel in place (chromatogram, spectrum, map): UI.
+2. Detection on or off for all panels in one step: UI.
+3. Copy peak list from the right-click menu: UI.
+4. Choose smoothing points in the panel: UI (the engine has it).
+5. Fix the chromatogram scale to a value: UI.
+6. Baseline-fit option for a trace, with overlay: engine, CLI, site.
+7. Tune method report from the raw file: readers, CLI (the error log is already in `method/1.log`).
+8. Export for AMDIS (GC-MS): export, CLI.
+9. Spectrum labels: threshold in % of the base peak: UI.
+10. Spectrum labels: decimals set on the panel: UI.
+11. Spectrum labels: charge and resolution fields: UI (charge from deconvolution, resolution from the peak width).
+12. Spectrum normalisation: to the whole scan or the view, same scale across scans: UI.
+13. Spectrum label with theoretical mass, RDB and delta (ppm) from the formula engine: UI.
+14. Spectrum plotting style by hand (stick, line, shade): UI.
+Not planned: vendor peak algorithms by name, whole-file charge deconvolution, per-trace grid dialog, mmu unit, rotated/boxed labels, split axis, per-peak-kind colours.
+
 ## Not verified
-- The Xcalibur Qual Browser and FreeStyle menus were not seen for this study (no installation here; `docs/studies/XCALIBUR_COMPARISON.md` says the right-click menu is still missing). The group names above follow the workflow the owner described (library match, formulas, losses against a reference, export). Before the UI freezes the order, the owner sends screenshots of the right-click menu on a spectrum in Qual Browser and in FreeStyle, and the groups are compared line by line.
+- The Xcalibur spectrum right-click menu itself was not sent; the Display Options dialog above comes from it.
+- FreeStyle: no screenshots yet. The owner is asked for the right-click menu on a spectrum and on a chromatogram in FreeStyle before the groups above are frozen.
 - Desktop and tablet: touch needs a long press to open the menu; the entry list must fit a 768 px tall tablet in landscape without scrolling the first three groups.

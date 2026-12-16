@@ -134,6 +134,31 @@ try:
             pg.wait_for_function("[...document.querySelectorAll('#idn-res tbody tr')].some(t => t.innerText.includes('Entry R') && t.innerText.includes('ΔRT unavailable'))", timeout=20000)
             assert "ΔRT +" not in pg.inner_text("#idn-res tbody"), pg.inner_text("#idn-res tbody"); assert pg.locator("#idn-res tbody tr").count() >= 1
         step("retention hint: ΔRT only when the library states the chromatography given for the file; another one says «unavailable» and removes nothing", retention)
+        def same_name():
+            # two libraries with one display name: each switch and each result keeps the provenance and the retention hint of its own library (id, not name)
+            import hashlib, json
+            text = lambda rt: msp("Entry T", "Positive").replace("Name: Entry T\n", f"Name: Entry T\nRetentionTime: {rt}\n")
+            a, b = text("5.0"), text("5.4")
+            for t, fn, ver, chrom in ((a, "twin.msp", "7.1", "C18 twin 18 min"), (b, "twin.txt", "8.2", "HILIC twin 12 min")):     # same display name, two file names = two ids
+                pg.evaluate("(async t => { await LIB.call('add', {file: new File([t[0]], t[1]), version: t[2], chrom: t[3]}) })(%s)" % json.dumps([t, fn, ver, chrom]))
+            pg.evaluate("IDP.render(document.querySelector('#hri-body'), {level: 2}, () => false)")
+            if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
+            pg.wait_for_selector("#idn-chrom", timeout=15000)
+            ids = pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => c.dataset.id)")
+            assert len(ids) == 2 and ids[0] != ids[1], ids
+            pg.evaluate("document.querySelectorAll('#hri-body input[data-id]').forEach(c => { if (c.checked !== (c.getAttribute('aria-label') === 'twin')) c.click(); })")
+            pg.fill("#idn-chrom", "c18 TWIN 18 min"); pg.evaluate("document.querySelector('#idn-chrom').dispatchEvent(new Event('change'))")
+            pg.click("#idn-go"); pg.wait_for_function("document.querySelectorAll('#idn-res tbody tr').length >= 1 && document.querySelector('#idn-res').getAttribute('aria-busy') === 'false'", timeout=20000)
+            if pg.locator("#idn-fold[aria-expanded=false]").count(): pg.click("#idn-fold")
+            pg.wait_for_selector("#hri-body input[data-id]", timeout=5000)
+            tips = lambda: {c[0]: c[1] for c in pg.evaluate("[...document.querySelectorAll('#hri-body input[data-id]')].filter(c => c.getAttribute('aria-label') === 'twin').map(c => [c.dataset.id, c.title])")}
+            t = tips(); first, second = t[ids[0]], t[ids[1]]
+            assert "v7.1" in first and "v8.2" not in first and "SHA-256 " + hashlib.sha256(a.encode()).hexdigest()[:12] in first, first
+            assert "v8.2" in second and "v7.1" not in second and "SHA-256 " + hashlib.sha256(b.encode()).hexdigest()[:12] in second, second
+            assert "retention times comparable" in first and "ΔRT unavailable" in second, (first, second)
+            rows = pg.evaluate("[...document.querySelectorAll('#idn-res tbody tr')].map(r => r.innerText)")
+            assert any("ΔRT +0.25" in r for r in rows) and not any("ΔRT +0.65" in r for r in rows), rows      # the entry of the second library (5.4 min) has no hint: another chromatography
+        step("two libraries with the same name: provenance and retention hint stay with each one's own id", same_name)
         def mute():
             cos = lambda: float(pg.locator("#idn-res tbody tr td.num").all_inner_texts()[1])
             before = cos(); assert before > 0.99, before

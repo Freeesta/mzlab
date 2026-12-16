@@ -212,8 +212,8 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
     return n
 
 
-def fetch(url: str, dest: Path, md5: str | None = None) -> str:
-    """Downloads `url` (4 tries); checks the MD5 Zenodo states when given; returns the SHA-256."""
+def _download(url: str, dest: Path) -> None:
+    """One download with 4 network tries; ConnectionError when all fail."""
     last = None
     for attempt in range(4):
         try:
@@ -221,20 +221,29 @@ def fetch(url: str, dest: Path, md5: str | None = None) -> str:
             with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
                 while b := r.read(1 << 20):
                     f.write(b)
-            break
+            return
         except Exception as e:                         # network: retried, then reported as «not available»
             last = e
             time.sleep(2 ** attempt * 3)
-    else:
-        raise ConnectionError(str(last))
-    h, m = hashlib.sha256(), hashlib.md5()
-    with open(dest, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-            m.update(b)
-    if md5 and m.hexdigest() != md5:
-        raise SystemExit(f"{dest.name}: MD5 {m.hexdigest()} is not the {md5} stated by Zenodo: build stopped")
-    return h.hexdigest()
+    raise ConnectionError(str(last))
+
+
+def fetch(url: str, dest: Path, md5: str | None = None, tries: int = 3) -> str:
+    """Downloads `url` (4 network tries each); checks the MD5 Zenodo states when given and downloads again, up to `tries` times, when it differs
+    (a corrupted transfer); a file that stays wrong stops the build. Returns the SHA-256."""
+    for n in range(1, tries + 1):
+        _download(url, dest)
+        h, m = hashlib.sha256(), hashlib.md5()
+        with open(dest, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""):
+                h.update(b)
+                m.update(b)
+        if not md5 or m.hexdigest() == md5:
+            return h.hexdigest()
+        print(f"::warning::{dest.name}: MD5 {m.hexdigest()} is not the {md5} stated by Zenodo (try {n} of {tries})")
+        dest.unlink(missing_ok=True)
+        time.sleep(5 * n)
+    raise SystemExit(f"{dest.name}: MD5 is not the {md5} stated by Zenodo after {tries} downloads: build stopped")
 
 
 def msnlib_files() -> list[tuple[str, str, str | None]]:
@@ -328,7 +337,8 @@ CACHE_SCHEMA = "fields-v2"                         # bump when the saved summary
 
 
 def pin() -> str:
-    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, CACHE_SCHEMA, ei.pin()]).encode()).hexdigest()[:20]
+    # not ei.pin(): GC-EI has its own mark, and a change there must not refetch MSnLib (1.2 GB)
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, CACHE_SCHEMA]).encode()).hexdigest()[:20]
 
 
 PACKAGES = (

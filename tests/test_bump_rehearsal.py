@@ -51,7 +51,9 @@ def test_a_bump_of_the_version_files_alone_is_accepted(tmp_path):
         p = tmp_path / f
         p.parent.mkdir(parents=True, exist_ok=True)
         text = (ROOT / f).read_text(encoding="utf-8")
-        p.write_text(text.replace(v, "9.9.9", 1) if f != ".zenodo.json" else text, encoding="utf-8")
+        # CITATION.cff also names `cff-version: 1.2.0`, so the bump targets the `version:` line only
+        text = re.sub(r'^(version:\s*")[^"]*(")', r"\g<1>9.9.9\g<2>", text, count=1, flags=re.M) if f == "CITATION.cff" else (text.replace(v, "9.9.9", 1) if f != ".zenodo.json" else text)
+        p.write_text(text, encoding="utf-8")
     assert versione.versioni(tmp_path)["Cargo.toml"] == "9.9.9"
     assert versione.controlla(tmp_path, "v9.9.9") == []
 

@@ -77,8 +77,9 @@ try:
         step("Esc closes and the focus goes back to the button", closes)
         assert not r.errs, r.errs
         b.close()
-    r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
+finally:
+    r.close()
 for s in steps: print(" ", s)
 r.report()

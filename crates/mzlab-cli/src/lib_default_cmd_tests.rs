@@ -111,6 +111,21 @@ fn usage_and_input_errors_have_their_own_exit_codes() {
         4,
         "not a libraries/2 catalogue"
     );
+    // the catalogue errors are keys of the language files, not literal text
+    let missing = run(&[
+        "lib",
+        "default",
+        "--catalog",
+        "/nonexistent/c.json",
+        "--json",
+    ]);
+    let stdout = String::from_utf8(missing.stdout).unwrap();
+    let err = parse(stdout.trim().as_bytes()).unwrap();
+    assert_eq!(
+        err.get("error_key").unwrap().str(),
+        Some("err.cli.libdefault.catalogue"),
+        "{stdout}"
+    );
     assert_eq!(run(&["lib", "default", "--bogus"]).code, 2);
     let h = run(&["lib", "default", "--help"]);
     assert_eq!(h.code, 0);
