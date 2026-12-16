@@ -74,6 +74,19 @@ def case(pg, label):
         pg.mouse.move(c[0] + c[2] * .3, y0); ready(pg); pg.mouse.move(c[0] + c[2] * .69, y0 + 12); frames(pg, 2); ready(pg)
         assert pg.evaluate("__cq.length") <= m + 1, ("the same XIC was judged again", m, pg.evaluate("__cq.length"))
     step(f"{label}: candidates of the map XIC asked once per exact trace, never per preview frame", cands)
+    def edge_label():
+        # #5271: a candidate whose apex lies outside the view prints no apex label (the tint still draws); one inside prints it
+        pg.evaluate("""(()=>{window.__al=[];if(!XICDRAW.__o)XICDRAW.__o=XICDRAW.apexLabel;XICDRAW.apexLabel=function(g,rt){__al.push(rt);return XICDRAW.__o.apply(this,arguments)};
+          if(!XICCANDS.__l)XICCANDS.__l=XICCANDS.labelled;window.__pk=null;XICCANDS.labelled=()=>__pk})()""")
+        def move(apex):
+            pg.evaluate("window.__al.length=0; window.__pk=%s" % apex)
+            pg.mouse.move(c[0] + c[2] * .3, y0); ready(pg); pg.mouse.move(c[0] + c[2] * .62, y0 + 9); frames(pg, 3); ready(pg); frames(pg, 2)
+        move("{apex: -50}"); assert pg.evaluate("__al.length") == 0, ("label for an apex left of the view", pg.evaluate("__al"))
+        move("{apex: 1e6}"); assert pg.evaluate("__al.length") == 0, ("label for an apex right of the view", pg.evaluate("__al"))
+        xr = pg.evaluate(f"(()=>{{const t={M}._mz.xic.tr[0];return [t.rt[0], t.rt[t.rt.length-1]]}})()")
+        move("{apex: %r}" % ((xr[0] + xr[1]) / 2)); assert pg.evaluate("__al.length") >= 1, "no label for an apex inside the view"
+        pg.evaluate("window.__pk=undefined; XICCANDS.labelled=(...a)=>__pk===undefined?XICCANDS.__l(...a):__pk")
+    step(f"{label}: no apex label for a candidate whose apex is outside the view of the map XIC", edge_label)
     def preview():
         pg.evaluate("window.__seen=false;setInterval(()=>{const s=" + M + "._mz.shown;if(s&&(!s.sp||!s.xi))window.__seen=true},4)")
         pg.mouse.move(c[0] + c[2] * .8, y0 - 60); pg.mouse.move(c[0] + c[2] * .35, y0 + 50); pg.mouse.move(c[0] + c[2] * .65, y0 - 20)

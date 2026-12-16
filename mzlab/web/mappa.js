@@ -512,7 +512,7 @@ window.MAPPA = (() => {
       if (!n) s.xg.tr = v;
       g.globalAlpha = prev ? .5 : 1; XICDRAW.trace(g, v, X, Y, H - mb, pw, col, n ? [4, 3] : undefined);
       const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.cands(g, v, XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re), v), X, Y, col) : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
-      if (pick) { let b = 0; for (let i = 1; i < v.rt.length; i++) if (Math.abs(v.rt[i] - pick.apex) < Math.abs(v.rt[b] - pick.apex)) b = i; g.font = fpx(11); XICDRAW.apexLabel(g, pick.apex, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
+      if (pick && pick.apex >= v.rt[0] && pick.apex <= v.rt[v.rt.length - 1]) { let b = 0; for (let i = 1; i < v.rt.length; i++) if (Math.abs(v.rt[i] - pick.apex) < Math.abs(v.rt[b] - pick.apex)) b = i; g.font = fpx(11); XICDRAW.apexLabel(g, pick.apex, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
     });
     g.fillStyle = ecss("--ink"); g.textAlign = "left";
     const lo = xi.c - xi.tol, hi = xi.c + xi.tol;
