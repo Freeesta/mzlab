@@ -64,6 +64,18 @@
     ],
     "seen": 1797409021
   },
+  "INT-BATCH-LIVE-REVISION": {
+    "branch": "codex/int-batch-live-revision",
+    "created": 1797418509,
+    "expires": 1797447309,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-batch-entry.js",
+      "tests_e2e/e2e_manint_layout.py"
+    ],
+    "seen": 1797418509
+  },
   "INT-FILES-ORDER": {
     "branch": "codex/int-files-order",
     "created": 1797418493,
