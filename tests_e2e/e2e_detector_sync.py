@@ -1,5 +1,5 @@
 """A shared time cursor drives a second detector's linked spectrum and respects held views."""
-# covers: mzlab/web/scroll.js
+# covers: mzlab/web/scroll.js, mzlab/web/pannelli.js
 import os
 import sys
 import tempfile
@@ -55,6 +55,15 @@ try:
         ready(pg)
         wait_for_js(pg, "_uv?._a?.uvd && _mass._a?.data?.length && _dad._a?.sr?.length")
         assert pg.evaluate("_mass.link === _tic.id && _uv.link === _dad.id && DISP.pdaShift(_dad) === 0.1")
+        # A spectrum control refresh can run between a click and the line's async redraw.
+        assert pg.evaluate("""() => {
+          const previous = _tic.cur;
+          _tic.cur = 0.75;
+          numberPanels();
+          const kept = _tic.cur === 0.75;
+          _tic.cur = previous;
+          return kept;
+        }""")
         for width, height, touch, rt in [(1440, 900, False, 1), (1280, 800, False, 2),
                                          (1024, 768, True, 1.5), (820, 1180, True, 2.5)]:
             pg.set_viewport_size({"width": width, "height": height})

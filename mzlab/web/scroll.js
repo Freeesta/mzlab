@@ -138,15 +138,14 @@ function syncDetectorSpectrum(from, to, rt) {
 }
 
 // the vertical cursor of a chromatogram: a thin overlay, not part of the canvas, with a dot on top that can be dragged
-function cursorLine(p) {
+function cursorLine(p, broadcast = true) {
   const c = p.cl, a = p._a, h = p.ch; if (!c) return;
   if (window.PBAR) PBAR.read(p, undefined);      // the panel bar shows the value under the cursor line (keyboard arrows included)
   // one cursor for the linked chromatograms
-  if (p.tl && Number.isFinite(p.cur) && !p._cs && isLine(p)) tabPanels(p.tab).forEach(q => {
+  if (broadcast && p.tl && Number.isFinite(p.cur) && isLine(p)) tabPanels(p.tab).forEach(q => {
     if (q === p || !q.tl || !isLine(q) || q.cur === p.cur) return;
     q.cur = p.cur;
-    q._cs = true;
-    try { cursorLine(q); } finally { q._cs = false; }
+    cursorLine(q, false);
     syncDetectorSpectrum(p, q, p.cur);
   });
   const bar = () => (typeof BARRE === "undefined" ? null : BARRE); if (bar()) bar().sync(p); else if (p.ints.length) loadScript("barre-maniglie.js").then(() => bar() && bar().sync(p));          // loaded when a window exists
