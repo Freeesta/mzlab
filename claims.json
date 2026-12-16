@@ -20,6 +20,17 @@
     ],
     "seen": 1797426230
   },
+  "FIGURE-DESKTOP-PREVIEW": {
+    "branch": "codex/figure-desktop-preview",
+    "created": 1797429319,
+    "expires": 1797458119,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_figure_scene.py"
+    ],
+    "seen": 1797429319
+  },
   "LIB-LOCAL-FIND": {
     "branch": "claude/lib-local-find",
     "checkout": "ec27caeea41d4458824fe13033fbb468",
