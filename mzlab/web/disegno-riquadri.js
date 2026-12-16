@@ -78,6 +78,55 @@ function opener(/** @type {MutationRecord[]} */ ms, /** @type {MutationObserver}
   if (side) tips(side);
 }
 
+/** Move between tool groups without recreating cards or changing the drawing. */
+function mountSections(/** @type {Element} */ side) {
+  const tabs = [...side.querySelectorAll("#draw-sections [role=tab]")];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls") || ""));
+  function select(/** @type {number} */ index, focus = false) {
+    if (!panels[index]) return;
+    const move = focus || panels.some((p, i) => i !== index && p?.contains(document.activeElement));
+    tabs.forEach((tab, i) => {
+      tab.setAttribute("aria-selected", String(i === index));
+      tab.setAttribute("tabindex", i === index ? "0" : "-1");
+      const p = panels[i];
+      // A hidden drawing tool must not keep intercepting pointer gestures on the canvas.
+      if (p && !p.hidden && i !== index) {
+        const tool = p.querySelector("#cut-line[aria-pressed=true], #mech-card button[aria-pressed=true]");
+        if (tool instanceof HTMLButtonElement) tool.click();
+      }
+      if (p) p.hidden = i !== index;
+    });
+    const active = tabs[index];
+    if (move && active instanceof HTMLElement) active.focus();
+    if (index) setOpen(panels[index]?.querySelector(".card") || null, true);
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(i));
+    tab.addEventListener("keydown", (/** @type {Event} */ e) => {
+      if (!(e instanceof KeyboardEvent) || e.altKey || e.ctrlKey || e.metaKey) return;
+      const n = tabs.length, dir = getComputedStyle(tab).direction === "rtl" ? -1 : 1;
+      const next = e.key === "Home" ? 0 : e.key === "End" ? n - 1 :
+        e.key === "ArrowLeft" ? (i + n - dir) % n : e.key === "ArrowRight" ? (i + dir) % n : -1;
+      if (next < 0) return;
+      e.preventDefault();
+      select(next, true);
+    });
+  });
+  // Activating Bond cuts from Ketcher's toolbar also reveals the cleavage options.
+  const cut = side.querySelector("#cut-line");
+  if (cut) new MutationObserver(() => {
+    if (cut.getAttribute("aria-pressed") === "true") select(panels.findIndex(p => p?.contains(cut)));
+  }).observe(cut, { attributes: true, attributeFilter: ["aria-pressed"] });
+  document.addEventListener("mzlab-card-open", e => {
+    const card = /** @type {CustomEvent} */ (e).detail;
+    if (card instanceof Element) {
+      const i = panels.findIndex(p => p?.contains(card));
+      if (panels[i]?.hidden) select(i);
+      setOpen(card, true);
+    }
+  });
+}
+
 /** wires the static cards of index.html and the ones the modules add later */
 export function mountCards() {
   const side = document.querySelector("#v-draw aside");
@@ -96,6 +145,6 @@ export function mountCards() {
   side.querySelectorAll("details.card[open]").forEach((/** @type {Element} */ d) => d.dispatchEvent(new Event("toggle")));
   new MutationObserver(opener).observe(side, { childList: true, subtree: true, characterData: true });
   // a module that brings the student to its card (a canvas menu row) asks for it open
-  document.addEventListener("mzlab-card-open", e => setOpen(/** @type {CustomEvent} */ (e).detail, true));
+  mountSections(side);
   document.addEventListener("mzlab-card-fold", e => setOpen(/** @type {CustomEvent} */ (e).detail, false));
 }
