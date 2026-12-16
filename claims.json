@@ -280,6 +280,7 @@
   },
   "SITE-CANCEL-LOCK": {
     "branch": "claude/site-cancel-lock2",
+    "checkout": "fe4f322ead434b789579ab88e87c6309",
     "created": 1797380778,
     "expires": 1797387978,
     "lease": 7200,
