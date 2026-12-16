@@ -151,6 +151,7 @@
   },
   "LIB-LISTS-IDLE": {
     "branch": "codex/lib-lists-idle",
+    "checkout": "73b5289c03924e9eb59343a236f956c9",
     "created": 1797419874,
     "expires": 1797448674,
     "lease": 28800,
