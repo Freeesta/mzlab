@@ -141,6 +141,26 @@
     ],
     "seen": 1797420713
   },
+  "SCALE-FIX-VALUE": {
+    "branch": "claude/scale-fix-value",
+    "created": 1797421968,
+    "expires": 1797436368,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/azioni-barra.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/more-press-xic.json",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/scroll.js",
+      "mzlab/web/spettro.js",
+      "mzlab/web/uv-spettro.js",
+      "tests_e2e/e2e_asse_y_fisso.py"
+    ],
+    "seen": 1797421968
+  },
   "SPEC-LABEL-FIELDS": {
     "branch": "claude/spec-label-fields",
     "created": 1797420854,
