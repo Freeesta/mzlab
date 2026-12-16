@@ -2,7 +2,7 @@
 "use strict";
 // Channels of the files (api/channels, data-channels.md): the cache of the channels of a file, the trace of a channel, the same channel across files (group),
 // the tree selector of the chromatogram and MRM panels and the default channel of an experiment type. Only glue: every number comes from the engine.
-// Classic helpers used by name: E, I18N, EH, J, memo, getMrm, PAL, DASHES, fdash, shownFor, tabFiles, ESC, COMMANDS, ctl, draw, uiSave, CAL, ESP.
+// Classic helpers used by name: E, I18N, EH, J, memo, getMrm, PAL, fdash, shownFor, tabFiles, ESC, COMMANDS, ctl, draw, uiSave, CAL, ESP.
 (() => {
   /** @param {string} k @param {any} [v] */
   const T = (k, v) => I18N.t(k, v);
@@ -358,7 +358,7 @@
     const sty = (/** @type {any} */ f, /** @type {number} */ fi, /** @type {string} */ g, /** @type {number | undefined} */ rank = undefined) => {
       const k = grpKey.get(g);
       if (k != null && sims) return sims.style(f, keys.indexOf(k), keys.length, rank);
-      return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: one ? fdash(f) : fi > 0 ? DASHES[fi % 4] : [] };
+      return { color: one ? f.color : PAL[slot(g) % PAL.length], dash: [], w: one || !sims ? 1 : sims.WIDTHS[fi % 4] };
     };
     // the line of every row of the picker, written once here from the same call as the traces (the swatches of the rows read it)
     const look = /** @type {Record<string, any>} */ ({}), first = files[0];
@@ -370,7 +370,7 @@
         if (!c) { miss.push({ f, group }); return null; }
         const t = await traccia(f.k, c, { kind: p.kind, mz0: p.mz0, mz1: p.mz1 }); if (!t || !t.rt.length) return null;
         const et = c.label, sr = c.family === "sim" || c.family === "srm", st = sty(f, fi, group);
-        return { x: t.rt, y: t.y, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
+        return { x: t.rt, y: t.y, k: f.k, key: `c|${f.k}|can|${group}`, ion: et, tk: grpKey.get(group) ?? group, time: f.time, color: st.color, dash: st.dash, w: st.w, name: one ? f.label : files.length > 1 ? (sr ? `${f.label} · ${et}` : `${et} · ${f.label}`) : et, tid_label: et };
       }));
       got.forEach(s => { if (s) out.push(s); });
     }

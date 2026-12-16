@@ -1,5 +1,5 @@
 """The colour key of the SIM / MRM ion lists on the built site (synthetic SIM .wiff files of tools/wiff_sim.py, no laboratory data). Rule under test: every ion has ITS OWN colour (its place among ALL ions
-of the panel in the palette), the samples are told apart by dash; the checkbox of each channel picker row is the key (coloured border unticked, filled ticked) and the rows of the «Extract ion ›» submenus (MRM panel and chromatogram panel) carry a swatch with the line of the
+of the panel in the palette), the samples are told apart by line width; the checkbox of each channel picker row is the key (coloured border unticked, filled ticked) and the rows of the «Extract ion ›» submenus (MRM panel and chromatogram panel) carry a swatch with the line of the
 trace, read from the one `p._look` the drawing writes from the same SIMUI.style() call as the traces; hollow and dimmed while the row is off; ticking, unticking, stacking, overlaying and moving a file
 never recolour a trace; hover or focus of a row lights its trace. Checked on 7 ions x 1 and 2 samples (sim3), 4 ions x 2 samples (sim), 3 ions x 4 samples (listab) and the palette order of 2..48 ions.
 Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_trace_key.py"""
@@ -26,7 +26,7 @@ P = "E.panels.find(p => p.type === 'mrm')"
 READ = """(() => { const p = %s, a = p._a, norm = c => { const e = document.createElement('i'); e.style.color = c; document.body.appendChild(e); const v = getComputedStyle(e).color; e.remove(); return v; };
   const rows = [...p.el.querySelectorAll('.can-pop .can-row[data-group]')].map(r => { const s = r.querySelector('.can-ck[data-tc]'), on = r.getAttribute('aria-selected') === 'true'; return { label: r.querySelector('.can-et').textContent, on,
     sw: !!s, off: !!s && !on, key: s ? norm(s.dataset.tc) : null, ink: norm(getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()), panel: norm(getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()), color: s ? getComputedStyle(s)[on ? 'backgroundColor' : 'borderTopColor'] : null, td: s ? s.dataset.td : null, bs: s ? getComputedStyle(s).borderTopStyle : null, sep: !!r.querySelector('.trsw') }; });
-  const tr = (a ? a.sr : []).map(s => ({ label: SIMUI.label(s.tk), color: norm(s.color), dash: s.dash.join(','), k: s.k }));
+  const tr = (a ? a.sr : []).map(s => ({ label: SIMUI.label(s.tk), color: norm(s.color), dash: String(s.w || 1), k: s.k }));
   return { rows, tr, hl: p._hl ?? null }; })()""" % P
 
 def read(pg): return pg.evaluate(READ)
@@ -42,14 +42,14 @@ def check(d, n, samples, ticked=None):
         need(row["sw"], "row whose checkbox carries no colour: %s" % row)
         need(not row["sep"], "the colour lives in the checkbox, no separate swatch: %s" % row)
         need(row["off"] == (not row["on"]), "the checkbox must be empty (coloured border) when unticked: %s" % row)
-        need((row["bs"] == "dashed") == bool(row["td"]), "a dashed trace gets a dashed box border: %s" % row)
+        need(row["bs"] != "dashed" and not row["td"], "no trace is dashed, so no box border is dashed: %s" % row)
         if row["label"] in col:
             trace = next(iter(col[row["label"]]))
             need(row["key"] == trace, "row %s key colour %s, trace %s" % (row["label"], row["key"], trace))
             want = trace if row["on"] else "rgb(%d, %d, %d)" % tuple(expected_border(rgb_of(row["key"]), rgb_of(row["ink"]), rgb_of(row["panel"])))      # ticked: the fill is the trace colour; unticked: the border is its expected form
             need(row["color"] == want, "row %s swatch %s, expected %s (trace %s)" % (row["label"], row["color"], want, trace))
     if samples > 1:
-        for lab, per in dash.items(): need(len(set(per.values())) == len(per) >= 2, "samples must differ in dash on %s: %s" % (lab, per))
+        for lab, per in dash.items(): need(len(set(per.values())) == len(per) >= 2, "samples must differ in line width on %s: %s" % (lab, per))
     return {k: next(iter(v)) for k, v in col.items()}
 
 def session(pg, name, n_files):
@@ -114,7 +114,7 @@ try:
         def two_samples():
             show(pg, [0, 1], 2 * N3, 2)
             need(check(read(pg), N3, 2) == base, "a second sample changed the colour of an ion")
-        step("2 samples x 7 ions: the ion keeps its colour, the samples differ by dash, the swatch is the ion's colour", two_samples)
+        step("2 samples x 7 ions: the ion keeps its colour, the samples differ by line width, the swatch is the ion's colour", two_samples)
 
         step("SIM hover tooltip: the tallest series row is highlighted, no trace changes width, tint and text are readable", lambda: top_row(pg, P, "SIM"))
 
@@ -127,7 +127,7 @@ try:
             pg.set_viewport_size({"width": 1280, "height": 900}); frames(pg, 3)
             popup(); d = picker_focus(pg, P, "picker"); need(d["w"] >= 2, d)
             pg.evaluate("%s._canOpen = false; ctl(%s)" % (P, P)); pg.keyboard.press("Escape"); frames(pg, 2)
-        step("picker checkbox: every palette colour has a border in its own key colour in every state (unticked, ticked, hover, focus, selected row), 3:1 against the popup (light and dark), tick and dash cue 3:1 when ticked, a dashed trace shows its dash, keyboard focus ring on the row", contrast)
+        step("picker checkbox: every palette colour has a border in its own key colour in every state (unticked, ticked, hover, focus, selected row), 3:1 against the popup (light and dark), tick cue 3:1 when ticked, never a dashed border, keyboard focus ring on the row", contrast)
 
         def phone():
             pg.set_viewport_size({"width": 390, "height": 844}); frames(pg, 4)
@@ -201,17 +201,17 @@ try:
         step("moving a file in the list does not recolour an ion and keeps the ion list and its menu entry", reorder)
 
         def palette():
-            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, st.dash.join(',')]); } } return { r, pal: PAL.slice(), dashes: DASHES.length }; })()")
+            o = pg.evaluate("(() => { const f = { color: '#123456', k: 0 }, r = {}; for (const n of [2, 3, 4, 7, 17, 48]) { r[n] = []; for (let i = 0; i < n; i++) { const st = SIMUI.style(f, i, n, 0); r[n].push([st.color, String(st.w)]); } } return { r, pal: PAL.slice(), dashes: SIMUI.WIDTHS.length }; })()")
             pal, m = o["pal"], len(o["pal"])
             need(m >= 8, "palette of %d colours" % m)
             for n in (2, 3, 4, 7): need(len({c for c, _ in o["r"][str(n)]}) == n, "%d ions need %d colours: %s" % (n, n, o["r"][str(n)]))
             a = o["r"]["48"]
             need(all(a[i][0] == pal[i % m] for i in range(48)), "the colour of ion i is PAL[i % PAL.length]")
-            need(all(a[i][1] != a[i + m][1] for i in range(48 - m)), "a repeated colour must come with another dash")
-            cap = min(48, m * o["dashes"])   # distinct pairs are palette colours x dash patterns: 12 x 4 = 48 before the 8-colour palette of #4245, 32 now
-            need(len({tuple(x) for x in a[:cap]}) == cap, "colour + dash pairs must stay distinct for the first %d ions" % cap)
+            need(all(a[i][1] != a[i + m][1] for i in range(48 - m)), "a repeated colour must come with another line width")
+            cap = min(48, m * o["dashes"])   # distinct pairs are palette colours x line widths: 12 x 4 = 48 before the 8-colour palette of #4245, 32 now
+            need(len({tuple(x) for x in a[:cap]}) == cap, "colour + width pairs must stay distinct for the first %d ions" % cap)
             need(len({tuple(x) for x in o["r"]["17"]}) == 17, "17 ions")
-        step("2..48 ions: the colours follow the palette order and repeat with another dash", palette)
+        step("2..48 ions: the colours follow the palette order and repeat with another line width", palette)
         step("no page error (sim3)", lambda: (lambda e: e and (_ for _ in ()).throw(AssertionError(e)))([x for x in r.errs if x[0] == "pageerror"]))
 
         # the same checks on the other synthetic files: 4 ions x 2 samples, 3 ions x 4 samples
@@ -221,7 +221,7 @@ try:
                 show(pg2, list(range(n_files)), n_ions * n_files, n_files)
                 d = pg2.evaluate(READ); got = check(d, n_ions, n_files)
                 need(len(got) == n_ions, got)
-            step("%s: %d ions x %d samples: distinct colour per ion, distinct dash per sample, swatches equal the traces" % (name, n_ions, n_files), other)
+            step("%s: %d ions x %d samples: distinct colour per ion, distinct width per sample, swatches equal the traces" % (name, n_ions, n_files), other)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

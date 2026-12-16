@@ -29,7 +29,7 @@ const any = () => [...cache.values()].some(Boolean);
 const forget = () => cache.clear();
 document.addEventListener("nbreset", () => { forget(); });
 
-// ---- the gradient drawn over a chromatogram: right axis 0-100 %B, ramps, area at 10 %, dashed (never colour alone)
+// ---- the gradient drawn over a chromatogram: right axis 0-100 %B, ramps, area at 10 %, solid ink line
 const pending = new Set();
 const filesOf = (/** @type {Bag} */ p) => (typeof shownFor === "function" ? shownFor(p) : []);
 const key = (/** @type {GradModel} */ m) => JSON.stringify(m.points);
@@ -82,8 +82,10 @@ function reading(/** @type {Bag} */ p, /** @type {number} */ t) {               
   const d = delayOf(p), prog = at(c.m, t), col = d ? at(c.m, t - d) : null;
   return prog || col ? { b: prog ? prog.b : null, flow: prog ? prog.flow : null, bcol: col ? col.b : null, held: !!(/** @type {Bag} */ ((d ? col : prog) || {})).held } : null;
 }
-// neutral grey, drawn dashed: colour belongs to files, ions and states (docs/agenti/colori.md)
-function colorOf(/** @type {Bag} */ _p) { return css("--muted"); }
+// the ink colour (black on light, white on dark), always a solid line: colour belongs to files, ions and states (docs/agenti/colori.md)
+function colorOf(/** @type {Bag} */ _p) { return css("--ink"); }
+// thin and light when it lies over chromatogram traces (a background guide), fuller when the panel shows no trace
+const overTraces = (/** @type {Bag} */ a) => !!(a.sr && a.sr.length);
 // Right axis box (px from the axis line): 7 px tick + tick labels + gap + the rotated title line + pad. Estimated widths (no canvas), so needR can run before drawing.
 const TICK = 7, GAP = 5, PAD = 3, DIGIT = 0.6;
 /** @param {string[]} labels @param {number} fontPx @returns {{ r: number, titleX: number }} r = right margin, titleX = title baseline from the axis line */
@@ -103,7 +105,7 @@ function needR(/** @type {Bag} */ p) {
 }
 
 // ---- the pump pressure over a chromatogram (same right axis as the gradient, one or the other); in bar, every pressure trace of every file
-// (two pumps = two traces: none is dropped). Grey like the gradient for one file, the file colours when several files are shown; traces told apart by dash.
+// (two pumps = two traces: none is dropped). Ink like the gradient for one file, the file colours when several files are shown; traces told apart by line width.
 const PRESS = new Map();                                     // "k|i" -> the answer of api/analog
 const pressTraces = (/** @type {FileAperto} */ f) => (f.analog || []).filter((/** @type {Bag} */ a) => a.kind === "pressure");
 const pressHave = (/** @type {Bag} */ p) => filesOf(p).some((/** @type {FileAperto} */ f) => pressTraces(f).length);
@@ -116,13 +118,13 @@ function pressEnsure(/** @type {Bag} */ p) {
 }
 /** The unit of the first pressure curve: "bar" when the file declares a pressure unit, otherwise the unit the file gives. */
 const pressUnit = (/** @type {Bag[]} */ cs) => (cs[0] && cs[0].d.unit) || "";
-const DASHES = [[6, 3], [2, 3], [10, 3, 2, 3], [1, 2]];
+const PRESS_W = [1.6, 2.6, 1, 3.4];   // widths of the pump traces of a file (never dashes)
 /** @returns {{ f: FileAperto, d: Bag, n: number, many: boolean }[]} n = index of the trace in its file, many = the file has more than one */
 const pressCurves = (/** @type {Bag} */ p) => filesOf(p).flatMap((/** @type {FileAperto} */ f) => {
   const ts = pressTraces(f);
   return ts.map((/** @type {Bag} */ a, /** @type {number} */ n) => ({ f, d: PRESS.get(f.k + "|" + a.i), n, many: ts.length > 1 }));
 }).filter((/** @type {Bag} */ x) => x.d && x.d.t.length);
-const pressInk = (/** @type {Bag} */ p, /** @type {FileAperto} */ f) => (filesOf(p).length > 1 ? /** @type {string} */ (f.color) : css("--muted"));
+const pressInk = (/** @type {Bag} */ p, /** @type {FileAperto} */ f) => (filesOf(p).length > 1 ? /** @type {string} */ (f.color) : css("--ink"));
 const pressName = (/** @type {{ d: Bag, many: boolean }} */ c) => (c.many && c.d.id ? EH(String(c.d.id)) + " " : "");
 const pressMax = (/** @type {Bag[]} */ cs) => { let m = 0; cs.forEach((/** @type {Bag} */ c) => c.d.y.forEach((/** @type {number} */ v) => { if (v > m) m = v; })); return m > 0 ? m * 1.08 : 1; };
 function drawPress(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ a) {
@@ -133,7 +135,7 @@ function drawPress(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */
   for (const v of nice(0, top, 5)) { g.beginPath(); g.moveTo(W - M.r, Math.round(Y(v)) + .5); g.lineTo(W - M.r + 4, Math.round(Y(v)) + .5); g.stroke(); g.fillText(String(+v.toFixed(1)), W - M.r + 7, Y(v) + 3.5 * z); }
   { const fp = 12 * z, ttl = rightLayout(nice(0, top, 5).map((/** @type {number} */ v) => String(+v.toFixed(1))), fp); g.save(); g.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); g.rotate(Math.PI / 2); g.textAlign = "center"; g.fillText(fitTitle(pressUnit(cs), ph, fp), 0, 0); g.restore(); }
   g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip(); g.lineJoin = "round";
-  cs.forEach(({ f, d, n }) => { g.strokeStyle = pressInk(p, f); g.lineWidth = 1.6; g.setLineDash(DASHES[n % DASHES.length]); g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
+  cs.forEach(({ f, d, n }) => { g.strokeStyle = pressInk(p, f); g.lineWidth = PRESS_W[n % PRESS_W.length] * (overTraces(a) ? 0.65 : 1); g.globalAlpha = overTraces(a) ? 0.7 : 1; g.beginPath(); d.t.forEach((/** @type {number} */ t, /** @type {number} */ i) => (i ? g.lineTo(X(t), Y(d.y[i])) : g.moveTo(X(t), Y(d.y[i])))); g.stroke(); });
   g.restore();
   a.press = true;
 }
@@ -155,15 +157,16 @@ function draw(/** @type {Bag} */ p, /** @type {CanvasRenderingContext2D} */ g, /
   for (const v of [0, 25, 50, 75, 100]) { g.beginPath(); g.moveTo(W - M.r, Math.round(Y(v)) + .5); g.lineTo(W - M.r + 4, Math.round(Y(v)) + .5); g.stroke(); g.fillText(String(v), W - M.r + 7, Y(v) + 3.5 * z); }
   { const fp = 12 * z, ttl = rightLayout(gradTicks, fp); g.save(); g.translate(W - M.r + ttl.titleX, (M.t + H - M.b) / 2); g.rotate(Math.PI / 2); g.textAlign = "center"; g.fillText(fitTitle("%B", ph, fp), 0, 0); g.restore(); }
   g.beginPath(); g.rect(M.l, M.t, W - M.l - M.r, ph); g.clip();
-  const trace = (/** @type {number} */ shift, /** @type {number} */ w, /** @type {number[]} */ dash, /** @type {boolean} */ area) => {
+  const trace = (/** @type {number} */ shift, /** @type {number} */ w, /** @type {boolean} */ area) => {
     const pts = full(c.m, x1 - shift, -shift).map(q => [X(q.t + shift), Y(q.b)]);
     g.beginPath(); pts.forEach((/** @type {number[]} */ [x, y], /** @type {number} */ i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.setLineDash(dash); g.lineWidth = w; g.stroke(); g.setLineDash([]);
+    g.lineWidth = w; g.stroke();
     if (area) { g.lineTo(pts[pts.length - 1][0], Y(0)); g.lineTo(pts[0][0], Y(0)); g.closePath(); g.globalAlpha = 0.1; g.fill(); g.globalAlpha = 1; }
   };
-  // programmed: thin dots; at the column: full
-  if (d) { g.globalAlpha = 0.75; trace(0, 1, [2, 3], false); g.globalAlpha = 1; trace(d, 2, [], true); }
-  else trace(0, 2, [6, 3], true);
+  // solid lines: over traces thin and a little light (a background), alone full; programmed = thinner, at the column = full
+  const k = overTraces(a) ? 0.55 : 1; g.globalAlpha = overTraces(a) ? 0.7 : 1;
+  if (d) { g.globalAlpha *= 0.75; trace(0, 1 * k, false); g.globalAlpha = overTraces(a) ? 0.7 : 1; trace(d, 2 * k, true); }
+  else trace(0, 2 * k, true);
   g.restore();
   if (c.note) { g.save(); g.font = fpx(11); g.fillStyle = css("--muted"); g.textAlign = "right"; g.fillText(c.note, W - M.r - 6, M.t + 14 * z); g.restore(); }
   a.grad = true;
