@@ -507,11 +507,11 @@ window.MAPPA = (() => {
       g.lineWidth = 1;
     } else
     tr.forEach((/** @type {Record<string, any>} */ t, /** @type {number} */ n) => {
-      // drawn like the XIC of the lens: a line, no apex lost; only the supported peaks of the first one are filled, the number on the one under the cursor (else the tallest)
+      // drawn like the XIC of the lens: a line, no apex lost; no area (an area on a flat or saturated peak means nothing); only the number of the supported peak under the cursor (else the tallest)
       const f = E.files[t.k], col = f ? f.color : ink, v = XICDRAW.slice(/** @type {{ rt: number[], y: number[] }} */ (t), a.x0, a.x1); if (!v.rt.length) return;
       if (!n) s.xg.tr = v;
       g.globalAlpha = prev ? .5 : 1; XICDRAW.trace(g, v, X, Y, H - mb, pw, col, n ? [4, 3] : undefined);
-      const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.cands(g, v, XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re), v), X, Y, col) : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
+      const re = () => { const l = s.bot; if (l && l[1] && l[1].tr && l[1].tr[0] === t) drawBottom(p, l[0], l[1], l[2]); }, shown = !n && !prev && !xi.uv ? XICCANDS.list(XICCANDS.of(/** @type {any} */ (t), re), v) || [] : [], pick = XICCANDS.labelled(shown, pt.rt);      // asked once per exact XIC, never for a preview; a stale answer is not drawn
       if (pick && pick.apex >= v.rt[0] && pick.apex <= v.rt[v.rt.length - 1]) { let b = 0; for (let i = 1; i < v.rt.length; i++) if (Math.abs(v.rt[i] - pick.apex) < Math.abs(v.rt[b] - pick.apex)) b = i; g.font = fpx(11); XICDRAW.apexLabel(g, pick.apex, X(v.rt[b]), Y(v.y[b]), ml, mr, ecss("--ink")); } g.globalAlpha = 1;
     });
     g.fillStyle = ecss("--ink"); g.textAlign = "left";

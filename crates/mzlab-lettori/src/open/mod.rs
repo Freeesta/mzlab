@@ -21,4 +21,4 @@ mod mzxml_index;
 mod mzxml_precursors;
 mod mzxml_scan;
 mod mzxml_window;
-mod np_rewrite;
+pub(crate) mod np_rewrite;

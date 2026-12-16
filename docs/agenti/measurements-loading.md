@@ -23,6 +23,29 @@
 - **Site update**: the page is ready in about 0.55 s on both reloads after a deploy and only the changed files are downloaded; behaviour in `e2e_sw_versione`. Warm page from navigation preload and the `?nav=cache` option: `measurements-navigation.md`.
 - KB before FCP counts every request started before the paint: on a warm load non-blocking scripts start earlier, so the number grows when the page is faster.
 
+## Baseline for the engine packages of #5457 (16 Dec 2026, `fa6903d`, WASM-JOURNEY-BASELINE)
+
+Built site (`tools/prepara_sito.py`), local mirror without network latency, Chromium headless 4 vCPU cloud, synthetic files only, one probe at a time. A package of #5457 must beat these numbers (gate: -10 % latency or -20 % bytes moved, no regression over 5 % on common paths). `n` = runs, median.
+
+| Probe | Scenario | n | Result (ms unless stated) |
+|---|---|---|---|
+| `misura_primo_paint.py` | cold / warm | 5 | FCP 179 / 95, drop area 171 / 91, engine ready 1338 / 321 |
+| same | cold / warm, CPU x4 | 5 | FCP 270 / 221, drop area 316 / 235, engine ready 1553 / 887; longest task 54 (cold) |
+| `misura_avvio_sw.py` | warm / warm-restarted, CPU x1 | 5 | worker ready 290 / 288, `qqReady` 321 / 336 |
+| same | warm / warm-restarted, CPU x4 | 5 | worker ready 635 / 614, `qqReady` 804 / 802 |
+| same | cold (isolation reload), CPU x1 / x4 | 5 | `qqReady` 1340 / 1502 |
+| `misura_payload.py` (gzip -9, as Pages sends it; never Brotli) | cold / warm until engine ready | 3 | 182 requests, 2134 KB gzip, 6506 KB decoded; before FCP 32 requests, 106 KB gzip |
+| `misura_caricamento.py --scenarios subito` | one mzML 53 MB, drop at `qqReady`: provisional TIC / first chart / all indexed, warm, CPU x1 | 3 | 625 / 1395 / 1443; long tasks 109 ms |
+| same, CPU x4 | | 3 | 1046 / 2186 / 2458; long tasks 566 ms |
+| `--scenarios memoria` | ten mzML 53 MB each, CPU x1 / x4 | 3 | first chart 2036 / 3156, all indexed 5791 / 9679, WASM+JS peak 45 / 35 MB, RSS peak 1633 / 1514 MB |
+| `tools/bench_map.py xic4` (new) | 4 HR files (1500 x 2000), 10 rounds of one XIC per file, 14.6 KB answer | 40 | round 1 p50 82, later rounds p50 2.8 / p95 20; 0 errors; WASM peak 32 MB |
+| `tools/bench_map.py tiny` (new) | `api/maptiles` x12 alternating 2 files, engine budget 1 MB, pyramid 23 MB each | 12 | cold request 612 / 490 (build + OPFS save), then p50 42 (OPFS read or held); 2 pyramid writes in 12 requests = 0.17 per request |
+
+- **Map persistence** (#5457 section 4): with a budget far below the pyramid size the engine built each pyramid once and the page exported it once (2 `.mzt` files written, none rewritten). No rebuild-to-export loop shows up here. Not separated: a pyramid held in memory from one imported from OPFS (both ~40 ms); that needs a counter in the engine.
+- Not run: the `.raw` arms (`uno`, `raw-uno`, `thermo`, ...) need `target/release/examples/thermo_synthetic`; `e2e_memoria_misure.py` (copies by worker) and the CPU x4 `tiny`/`xic4` rows; WebKit. Flow is hidden, so `misura_primo_paint.py` runs without its `flow` scenario.
+- `misura_payload.py` looked for `var L = [` in `carica.js`; the built file has `var L=[`. The regex now accepts both.
+- Repeat: `python3 tests_e2e/misura_primo_paint.py --site site --runs 5 --scenarios cold,warm,dark,cpu4,cpu4warm,ipad,draw`; `python3 tests_e2e/misura_avvio_sw.py --variants main=site --runs 5 --rtt 0 --cpu 1,4 --scenarios warm,warm-restarted,cold`; `python3 tools/bench_map.py xic4,tiny --site site --json` (`MZLAB_CHROMIUM=/opt/pw-browsers/chromium` in the cloud).
+
 ## Restarted service worker, latency, code cache, boot order
 
 Tool: `tests_e2e/misura_avvio_sw.py` (measures, never asserts; reuses the mirror of `misura_ricarica.py`). Chromium 153 headless, 4 vCPU runner, new browser per run, median [min-max] of 5 interleaved runs (every combination once per round), ms from the navigation start of the measured page.

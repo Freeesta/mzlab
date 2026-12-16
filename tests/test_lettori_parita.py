@@ -170,6 +170,17 @@ def test_module_mzml_equals_the_cli_one(tools, fam):
     assert sha(wasm) == sha(cli), (fam, len(wasm), len(cli), first_diff(wasm, cli))
 
 
+@pytest.mark.parametrize("name", ["synth.mzMLb", "synth_contiguous.mzMLb", "synth_bigendian.mzMLb", "synth_many_chunks.mzMLb"])
+def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
+    """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) give the same mzML from the `hdf5`
+    module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
+    ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
+    cli = da_cli(tools, f"mzmlb_{ds.stem}", ds)
+    wasm = da_wasm(tools, "hdf5", ds)
+    assert cli.count(b"<spectrum ") == 3
+    assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
+
+
 METH_MS = r'''"ms":{"settings":[{"id":"method_duration","label":"Method Duration (min)","values":[30],"unit":"min"},{"id":"use_lock_masses","label":"Use Lock Masses","value":"Off"},{"id":"stepped_energies","label":"Stepped Energies","values":[20,35,60]}],"periods":[{"experiments":[{"index":1,"type":"MasterScan","ms_level":1,"mz":[150,800],"resolution":60000,"polarity":"Positive","parameters":[{"id":"MSn Level","value":1},{"id":"Orbitrap Resolution","value":60000},{"id":"Maximum Injection Time","value":100,"unit":"ms"}]},{"index":2,"type":"ddMSnScan","ms_level":2,"resolution":22500,"isolation_mz":1.5,"nce":[20,35,60],"parameters":[{"id":"MSn Level","value":2},{"id":"Isolation Window","value":1.5,"unit":"m/z"},{"id":"Orbitrap Resolution","value":22500}]}]}]}'''
 
 
