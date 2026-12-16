@@ -1,4 +1,17 @@
 {
+  "5213": {
+    "branch": "claude/lib-folder-cap",
+    "created": 1797400866,
+    "expires": 1797429666,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-cartella.js",
+      "mzlab/web/libreria-worker.js",
+      "tests/test_libreria_cartella.py"
+    ],
+    "seen": 1797400866
+  },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
     "created": 1797393202,
