@@ -83,7 +83,8 @@ try:
                 wait_for_js(pg, "window.__toasts.some(m => /Packed\\.mzlib/.test(m))", 60000)
                 t = pg.evaluate("window.__toasts"); assert any("damaged" in m.lower() for m in t) and not any("Library loaded" in m for m in t), t
                 assert any("Packed" in n for n in pg.evaluate(NAMES)), pg.evaluate(NAMES)
-                assert pg.evaluate("LIB.call('list').then(r => r.libs.filter(l => /Packed/.test(l.file || l.name)).every(l => l.n > 0))"), "the loaded library was replaced"
+                # one loaded (searchable) entry with its spectra: a damaged one is left out of `libs`, so an empty list must fail
+                assert pg.evaluate("LIB.call('list').then(r => { const a = r.libs.filter(l => /Packed/.test(l.file || l.name)); return a.length === 1 && a[0].n > 0; })"), "the loaded library was replaced"
         step("a .mzlib dropped on the page: a broken one fails with a notice, a good one is loaded", mzlib_page_drop)
         step("an msn-graph JSON is not taken for a library, a peaks_json library is", graph_stays)
 finally:
