@@ -11,23 +11,5 @@
       "tests_e2e/e2e_ms2_annotations.py"
     ],
     "seen": 1797421487
-  },
-  "PEAKS-COPY-LIST": {
-    "branch": "claude/peaks-copy-list",
-    "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
-    "created": 1797421465,
-    "expires": 1797435865,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/area-copia.js",
-      "mzlab/web/azioni-icone.js",
-      "mzlab/web/azioni.js",
-      "mzlab/web/integrazioni-manuali.js",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "tests_e2e/e2e_menu_coerenti.py"
-    ],
-    "seen": 1797421465
   }
 }
