@@ -120,6 +120,18 @@
     ],
     "seen": 1797404897
   },
+  "THERMO-PRECURSOR-INTENSITY": {
+    "branch": "claude/precursor-intensity",
+    "created": 1797404939,
+    "expires": 1797433739,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs"
+    ],
+    "seen": 1797404939
+  },
   "UI-PANEL-CLOSE-FIT": {
     "branch": "codex/panel-close-fit",
     "checkout": "f6c80a8cf5bd485aa71ed2d0411e90bd",
