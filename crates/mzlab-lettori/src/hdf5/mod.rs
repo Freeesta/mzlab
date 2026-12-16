@@ -8,12 +8,12 @@ use mzlab_core::readers::Limits;
 
 mod data;
 mod filter;
-pub mod mzmlb;
-pub mod value;
 pub mod mz5;
 mod mz5_run;
+pub mod mzmlb;
 mod object;
 mod tree;
+pub mod value;
 
 pub use data::Dataset;
 pub use object::Dtype;
