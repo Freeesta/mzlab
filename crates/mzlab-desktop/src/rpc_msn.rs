@@ -134,6 +134,8 @@ impl State {
             // a «Cancel» of an earlier call must not stop this one: the flag of the conversion starts clear
             let stop = indexer.stop_flag(&format!("{name}.msn"));
             stop.store(false, Ordering::Relaxed);
+            // counted as a running build, so «Cancel» of the sample notes its cancel (`lr_cancel`)
+            let _active = crate::idxbuild::ActiveBuild::new(&indexer, &format!("{name}.msn"));
             let mut out = CountWrite {
                 inner: std::io::BufWriter::new(
                     std::fs::File::create(&tmp).map_err(|e| io_error(&e))?,

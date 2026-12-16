@@ -25,8 +25,6 @@ fn look(now_ms: u64, jobs: usize, focused: bool) -> Look<'static> {
     }
 }
 
-static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
 #[test]
 fn long_batch_out_of_sight_bounces_once() {
     let (mut s, mut f) = (Signal::default(), Fake::default());
@@ -109,7 +107,7 @@ fn a_build_stopped_by_cancel_is_no_failure_but_other_errors_are() {
 
 #[test]
 fn a_failed_job_of_each_kind_sets_the_failure_and_a_good_one_does_not() {
-    let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
     // index build, Flow run and feature run all end in `note_result`
     take_events();
     note_result(&Err::<(), _>(mzlab_core::Error::new("err.flow.json")));
@@ -143,7 +141,7 @@ fn a_failure_after_the_bar_ran_shows_the_error_state() {
 #[test]
 fn an_index_build_signals_only_a_real_failure() {
     use std::io::Write;
-    let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
     let d = tempfile::tempdir().unwrap();
     let b = crate::idxbuild::IdxBuilder::new(d.path().to_path_buf()).unwrap();
     take_events();
@@ -174,7 +172,7 @@ fn an_index_build_signals_only_a_real_failure() {
 /// `lr_cancel` notes the cancel only when it stopped a build.
 #[test]
 fn lr_cancel_notes_only_a_real_stop() {
-    let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
     let st = crate::engine::State::new();
     take_events();
     st.rpc(
@@ -201,7 +199,7 @@ fn lr_cancel_notes_only_a_real_stop() {
 /// Flow and feature runs through their real entry points: an error is a failure, a cancelled step is not.
 #[test]
 fn flow_and_feature_runs_signal_their_errors() {
-    let _g = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let _g = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
     let st = crate::engine::State::new();
     take_events();
     assert!(st.rpc("flow/run", &serde_json::json!({}), &[]).is_err());
@@ -210,4 +208,18 @@ fn flow_and_feature_runs_signal_their_errors() {
     assert!(take_events().1, "a feature run that fails");
     assert!(st.rpc("feat/clear", &serde_json::json!({}), &[]).is_ok());
     assert_eq!(take_events(), (false, false), "a quiet route gives no sign");
+}
+
+/// A conversion to MSn counted as a running build makes «Cancel» of its sample note the cancel.
+#[test]
+fn cancel_of_a_running_msn_conversion_is_noted() {
+    let _g = EVENTS.lock().unwrap_or_else(|e| e.into_inner());
+    let st = crate::engine::State::new();
+    let b = st.indexer().unwrap();
+    take_events();
+    let live = crate::idxbuild::ActiveBuild::new(&b, "s.raw.msn");
+    st.rpc("lr_cancel", &serde_json::json!({"names": ["s.raw"]}), &[])
+        .unwrap();
+    drop(live);
+    assert_eq!(take_events(), (true, false));
 }
