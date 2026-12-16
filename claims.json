@@ -11,20 +11,6 @@
     ],
     "seen": 1797393202
   },
-  "LIB-QUERY-CHECKS": {
-    "branch": "claude/lib-query-checks-engine",
-    "checkout": "fc6122ada46e4516bfa43647cb486119",
-    "created": 1797393668,
-    "expires": 1797408068,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/interp/mod.rs",
-      "crates/mzlab-feat/src/interp/querychk.rs",
-      "crates/mzlab-feat/src/interp/querychk_tests.rs"
-    ],
-    "seen": 1797393668
-  },
   "LIB-REVIEW-UI": {
     "branch": "codex/lib-review-ui",
     "checkout": "6fb2e8b264dd4742ac91ff87cecb5690",
