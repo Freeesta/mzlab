@@ -40,6 +40,18 @@
     ],
     "seen": 1797445772
   },
+  "SITE-READ-AGILENT-LCMS": {
+    "branch": "claude/site-read-agilent",
+    "created": 1797446352,
+    "expires": 1797460752,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/external_parity_agilent.rs",
+      "docs/agenti/parity.md"
+    ],
+    "seen": 1797446352
+  },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
