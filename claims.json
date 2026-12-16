@@ -195,6 +195,7 @@
   },
   "WASM-ENGINE-CDYLIB": {
     "branch": "claude/engine-lto-cdylib",
+    "checkout": "562b3294c5d942ee817d9e085d525fbf",
     "created": 1797396757,
     "expires": 1797411157,
     "lease": 14400,
