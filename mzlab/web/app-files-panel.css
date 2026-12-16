@@ -55,6 +55,8 @@
 #start #droplink #cartpick.linkbtn{gap:6px;border:0;background:transparent;padding:0 10px;color:var(--accent);font-size:calc(15px * var(--tz,1))}
 #start #droplink #cartpick svg{width:17px;height:17px;color:currentColor}
 #start #droplink #cartpick:hover span{text-decoration:underline;text-underline-offset:3px}
+/* The moving orbit extends past the 72 × 48 SVG viewport. Keep clipping at the pane. */
+#fl-hint svg.leaf{overflow:visible}
 @media(prefers-reduced-motion:reduce){#fl-hint .leaf{transform-style:flat}}
 #v-workspace #start #drop .drop-ic{color:var(--accent)}
 #v-workspace[data-work=landing] #drop .drop-tx{display:block;font-size:calc(20px * var(--tz,1));line-height:1.4}
