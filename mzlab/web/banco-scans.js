@@ -37,8 +37,8 @@ document.head.appendChild(style);
 let serial = 0;
 const column = (key, title, size, format) => ({key, title, size, format});
 const fields = [
-  column("no", "N", 4.5, v => v), column("rt", "RT (min)", 6, v => (+v).toFixed(3)),
-  column("prec", I18N.t("bn.l.prec") + " m/z", 7.5, v => v == null ? "" : (+v).toFixed(3)),
+  column("no", "N", 4, v => v), column("rt", "RT (min)", 5.5, v => (+v).toFixed(3)),
+  column("prec", I18N.t("bn.l.prec") + " m/z", 7, v => v == null ? "" : (+v).toFixed(3)),
   column("tic", "TIC", 6, v => (+v).toExponential(2)),
   column("bpmz", I18N.t("bn.l.bp") + " m/z", 9, v => (+v).toFixed(4)),
   column("bpint", I18N.t("bn.sub.th.int"), 6, v => (+v).toExponential(2))
