@@ -65,6 +65,8 @@ export function createEsterno(native_external) {
       missing: (/** @type {number} */ c) => (w.missing ? w.missing(h, c) : 0),
       // why: `warn.file.truncated`, `warn.raw.eventsRefused`, `warn.raw.damaged` (empty for a module of an older build)
       cause: (/** @type {number} */ c) => (w.cause ? w.cause(h, c) : ""),
+      // the `read-report/1` of the sample, the document `mzlab-cli file info` gives as `read_report` (a module of an older build has none: null)
+      read_report: (/** @type {number} */ c) => (w.read_report ? w.read_report(h, c) : null),
       close: () => w.close(h),
     });
   };

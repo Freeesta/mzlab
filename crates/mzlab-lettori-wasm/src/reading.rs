@@ -491,6 +491,11 @@ pub fn missing(h: u32, c: u32) -> Result<u32, JsValue> {
 pub fn cause(h: u32, c: u32) -> Result<String, JsValue> {
     with_sessions(|s| s.cause(h, c as usize))
 }
+/// The `read-report/1` of the sample as JSON (what was read of what the file declares), the one `mzlab-cli file info` writes as `read_report`.
+#[wasm_bindgen]
+pub fn read_report(h: u32, c: u32) -> Result<String, JsValue> {
+    with_sessions(|s| s.read_report(h, c as usize))
+}
 /// The header of the mzML of the sample as JSON (`null` when the reader has none).
 #[wasm_bindgen]
 pub fn file_header(h: u32, c: u32) -> Result<String, JsValue> {
