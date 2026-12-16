@@ -22,6 +22,8 @@ pub mod io;
 pub mod libinfo;
 pub mod libmatch_req;
 pub mod libset;
+#[cfg(feature = "flow")]
+pub mod manifest;
 pub mod matchres;
 #[warn(
     clippy::unwrap_used,

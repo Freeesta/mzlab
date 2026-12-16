@@ -33,7 +33,7 @@ export function mount(box, call) {
   const out = el("div", { "aria-live": "polite" });
   const form = el("form", { class: "lib-row", style: "display:flex;flex-wrap:wrap;gap:8px;align-items:end" },
     el("label", {}, t("lib.find.what"), " ", q), el("label", {}, t("lib.find.in"), " ", by), go);
-  box.append(el("p", { class: "sm muted", text: t("lib.find.note") }), form, out);
+  box.append(el("p", { class: "sm muted", text: t("lib.find.note") }), form, out, listTools(call));
   let serial = 0;
   form.onsubmit = async e => {
     e.preventDefault();
@@ -66,4 +66,38 @@ function show(/** @type {HTMLElement} */ out, /** @type {any} */ r) {
   }
   const head = Object.values(COL()).map(text => el("th", { scope: "col", text }));
   out.append(el("div", { style: "overflow:auto;max-height:40vh" }, el("table", { class: "sm" }, el("thead", {}, el("tr", {}, ...head)), tbody)));
+}
+
+/** The portable list of the installed libraries: save it, or compare it with the list of another computer. */
+function listTools(/** @type {(cmd: string, payload?: Record<string, any>) => Promise<any>} */ call) {
+  const out = el("div", { "aria-live": "polite", class: "sm" });
+  const file = /** @type {HTMLInputElement} */ (el("input", { type: "file", accept: ".json,application/json", hidden: true }));
+  const make = async (/** @type {string} */ against) => JSON.parse((await call("find", { op: "manifest", against })).text);
+  const save = el("button", { type: "button", text: t("lib.list.save") });
+  const compare = el("button", { type: "button", text: t("lib.list.compare") });
+  save.onclick = async () => {
+    try {
+      const a = /** @type {HTMLAnchorElement} */ (el("a", { download: "mzlab-libraries.json" }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(await make(""), null, 2)], { type: "application/json" }));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (e) { out.textContent = failure(e); }
+  };
+  compare.onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files && file.files[0]; file.value = "";
+    if (!f) return;
+    try { showDiff(out, (await make(await f.text())).diff); } catch (e) { out.textContent = failure(e); }
+  };
+  return el("div", { class: "lib-row" }, el("p", { class: "sm muted", text: t("lib.list.note") }), save, " ", compare, file, out);
+}
+
+function showDiff(/** @type {HTMLElement} */ out, /** @type {any} */ d) {
+  out.replaceChildren(el("p", { text: t("lib.list.summary", { same: d.same, changed: d.changed.length, here: d.only_here.length, there: d.only_there.length }) }));
+  const row = (/** @type {string} */ text) => el("li", { text });
+  const ul = el("ul");
+  for (const c of d.changed) ul.append(row(t("lib.list.changed", { source: c.source, here: c.here || "?", there: c.there || "?" })));
+  for (const x of d.only_here) ul.append(row(t("lib.list.onlyHere", { name: x.name })));
+  for (const x of d.only_there) ul.append(row(t("lib.list.onlyThere", { name: x.source || x.name, version: x.version || "?" })));
+  if (ul.childElementCount) out.append(ul);
 }

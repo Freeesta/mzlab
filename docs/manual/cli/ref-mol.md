@@ -245,7 +245,7 @@ See also: [`mol parent`](#mol-parent), `table row`, [`mol biot`](#mol-biot).
 
 ## `mol link`
 
-PubChem, ChEBI, BioTransformer URLs.
+Database URLs.
 
 ```
 mzlab-cli mol link REQUEST.json|-

@@ -5,6 +5,7 @@
 use crate::decoy::is_decoy;
 use crate::flowmatch::{error_json, library_spectra, params_of_json, Named};
 use crate::io::Source;
+use crate::manifest::Item;
 use crate::read::Library;
 use crate::spec::Meta;
 use mzlab_core::error::{Error, Result};
@@ -76,6 +77,8 @@ pub struct Entry {
 pub struct Catalog {
     pub name: String,
     pub entries: Vec<Entry>,
+    /// What the library says about itself, for `lib-manifest/1`.
+    pub item: Item,
 }
 
 impl Catalog {
@@ -91,10 +94,19 @@ impl Catalog {
                 meta: s.meta,
             })
             .collect();
-        Ok(Catalog {
+        let mut cat = Catalog {
             name: file.0.to_string(),
             entries,
-        })
+            item: Default::default(),
+        };
+        cat.item = if file.0.ends_with(".mzlib") {
+            let lib = Library::open(file.1.to_vec(), crate::read::CACHE_BYTES)
+                .map_err(|_| Error::new("err.flow.match.library"))?;
+            Item::new(file.0, lib.info(), lib.fingerprint(), &cat)
+        } else {
+            Item::of_text(file.0, file.1, &cat)
+        };
+        Ok(cat)
     }
 
     /// An `.mzlib` read through a `Source` (the site reads the OPFS file in pieces, never whole). Decoys are not entries.
@@ -113,10 +125,13 @@ impl Catalog {
                 meta,
             });
         }
-        Ok(Catalog {
+        let mut cat = Catalog {
             name: name.to_string(),
             entries,
-        })
+            item: Default::default(),
+        };
+        cat.item = Item::new(name, lib.info(), lib.fingerprint(), &cat);
+        Ok(cat)
     }
 }
 
