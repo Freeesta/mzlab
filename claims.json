@@ -34,28 +34,6 @@
     ],
     "seen": 1797380451
   },
-  "EXAMPLES-MENU-GROUPS": {
-    "branch": "claude/example-menu-groups",
-    "checkout": "0ce2a930b60d4e27adb5471590e1a7b0",
-    "created": 1797381694,
-    "expires": 1797396094,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/shim/desktop-menu.js",
-      "crates/mzlab-desktop/src/menu_table.rs",
-      "docs/agenti/css-areas.md",
-      "docs/agenti/data.md",
-      "mzlab/web/app-examples.css",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/load.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_carico_pulizia.py",
-      "tests_e2e/e2e_esempi.py",
-      "tests_e2e/e2e_inglese_caricamento.py"
-    ],
-    "seen": 1797381694
-  },
   "FIGURE-SVG": {
     "branch": "codex/figure-vector-ui",
     "checkout": "a654774094f148c9b2eb4a89fc90779e",
