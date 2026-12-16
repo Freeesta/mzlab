@@ -13,18 +13,6 @@
     ],
     "seen": 1797374214
   },
-  "DRAW-COPY-WASM": {
-    "branch": "codex/draw-copy-wasm",
-    "checkout": "f293321843f44e20af179b64a9878836",
-    "created": 1797383779,
-    "expires": 1797412579,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tools/verifica.py"
-    ],
-    "seen": 1797383779
-  },
   "DRAW-SCHEME": {
     "branch": "codex/draw-scheme",
     "checkout": "3522be3b0a7046658e1f47e340abe2b0",
