@@ -96,6 +96,7 @@
   },
   "ORIGIN-UI": {
     "branch": "claude/origin-ui",
+    "checkout": "fbaa2c2ebc884f2aa67a310b3295afa9",
     "created": 1797441362,
     "expires": 1797455762,
     "lease": 14400,
