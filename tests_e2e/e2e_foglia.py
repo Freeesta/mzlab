@@ -57,8 +57,8 @@ try:
         step("all guest silhouettes fit, stay still and switch back to a leaf", guests)
         def cycles():
             offset, draws = pg.evaluate("""() => {
-              if (!localStorage.getItem('mzlab.home.deck64')) LEAFWIND.replay();      // a still page (reduced motion) keeps the leaf of index.html and draws nothing at start
-              const remaining = localStorage.getItem('mzlab.home.deck64').length - 1;
+              if (!sessionStorage.getItem('mzlab.home.deck64')) LEAFWIND.replay();      // a still page (reduced motion) keeps the leaf of index.html and draws nothing at start
+              const remaining = sessionStorage.getItem('mzlab.home.deck64').length - 1;
               return [remaining, Array.from({length: 192}, () => { LEAFWIND.replay(); return LEAFWIND.state().kind; })];
             }""")
             assert all(a != b for a,b in zip(draws, draws[1:]))
