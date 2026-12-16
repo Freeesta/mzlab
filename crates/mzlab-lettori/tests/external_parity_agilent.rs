@@ -53,7 +53,11 @@ fn set_of(root: &Path, name: &str) -> FileSet {
         members: files
             .into_iter()
             .map(|f| {
-                let rel = f.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
+                let rel = f
+                    .strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
                 let b = std::fs::read(&f).unwrap();
                 Member {
                     name: rel,
@@ -115,14 +119,25 @@ fn both(kind: &str) -> Option<(String, String)> {
         eprintln!("SKIP external_parity_agilent: python3 not available");
         return None;
     }
-    let open = || mzlab_lettori::open_bare(set_of(&dir, &name), &Limits::sito()).unwrap_or_else(|e| panic!("{}", e.key));
+    let open = || {
+        mzlab_lettori::open_bare(set_of(&dir, &name), &Limits::sito())
+            .unwrap_or_else(|e| panic!("{}", e.key))
+    };
     let mut direct = open();
     let mut s = Sessions::default();
     let h = s.insert(open());
     let mut ext = ExternalReader::new(ViaSession { s, h }).unwrap();
     let (a, d) = (mzml(&mut ext), mzml(&mut *direct));
-    assert!(a == d, "the mzML differs: {} and {} bytes", a.len(), d.len());
-    assert!(rows(&mut ext) == rows(&mut *direct), "the rows of the index differ");
+    assert!(
+        a == d,
+        "the mzML differs: {} and {} bytes",
+        a.len(),
+        d.len()
+    );
+    assert!(
+        rows(&mut ext) == rows(&mut *direct),
+        "the rows of the index differ"
+    );
     let (ta, td) = (traces(&mut ext), traces(&mut *direct));
     assert_eq!(ta, td, "the chromatograms differ");
     let _ = std::fs::remove_dir_all(&dir);
@@ -140,6 +155,9 @@ fn an_mrm_run_is_the_same_through_the_session() {
 #[test]
 fn a_qtof_profile_run_with_ms2_is_the_same_through_the_session() {
     if let Some((_, m)) = both("profile") {
-        assert!(m.contains("MS:1000127") || m.contains("MS:1000128"), "profile or centroid spectra");
+        assert!(
+            m.contains("MS:1000127") || m.contains("MS:1000128"),
+            "profile or centroid spectra"
+        );
     }
 }
