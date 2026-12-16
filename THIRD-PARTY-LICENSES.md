@@ -32,6 +32,8 @@ mzLab (program code, logo and icons) is licensed under the MIT licence (`LICENSE
 
 The files in `mzlab/web/esempi/` (offered by «Try example files») are laboratory example files of the project, made anonymous and cut for teaching (names of samples and methods removed). They can be used, copied and modified freely (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
 
+The HRMS pair (`HRMS-0min.mzML`, `HRMS-10min.mzML`) are cuts of a laboratory series of the project author (Orbitrap, one compound degraded on TiO2). The full series is also deposited on Zenodo, DOI 10.5281/zenodo.22798554, licence CC BY 4.0; the two cuts in this repository stay CC0 1.0 like the other laboratory files.
+
 One file comes from outside the project: `GC-EI.mzML` (the GC example) is a cut of a public GC-MS run of linear hydrocarbons, file `Hydrocarbons.qgd` of "Original dataset of the study entitled Effects of trabectedin on the hepatic metabolism of adult zebrafish Danio rerio" by Évila Damasceno (University of Aveiro), Zenodo, 2023, DOI 10.5281/zenodo.8312045, licence **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes: converted to mzML, cut to the window 14-28 min, scan spectra only, sample and method names removed. Credit the author when you reuse it (Damasceno, 2023, CC BY 4.0).
 
 ## In silico candidate package (PubChemLite)

@@ -76,6 +76,7 @@ const JSON_FLAG: &[&str] = &[
 const JSON_DEFAULT: &[&str] = &[
     "mcp",
     "ion formula",
+    "ms2 annotate",
     "file method",
     "method check",
     "table polpair",

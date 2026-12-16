@@ -33,6 +33,9 @@ banco-zlib-rs = ["flate2/zlib-rs"]
 # the isotopes of the 44 elements beyond the core 13 of `isoscore` (`isotable.rs`): the engine (mzlab-wasm), the app and the CLI serve `api/isotope_fine` with them; the mzFinder modules (under a size limit) leave them off
 isotopi-tutti = []
 
+# the formulas of the peaks of an MS2 spectrum (`composition/annot.rs`, `annot_route.rs`): `mzlab-cli ms2 annotate`, the app and the lazy `ms2annot` module turn it on; the engine (mzlab-wasm, at its size cap) leaves it off
+ms2annot = []
+
 [dependencies]
 mzlab-picchi = { path = "../mzlab-picchi" }
 quick-xml = "0.42"

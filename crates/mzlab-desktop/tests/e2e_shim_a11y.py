@@ -75,10 +75,11 @@ try:
             pg.keyboard.press("Shift+Tab"); assert pg.evaluate("document.activeElement.closest('#win-ctl')") is None, "Shift+Tab leaves the group to the header controls"
         step("the window buttons are in the Tab order, one after the other, with a visible focus ring", tab_order)
         def forced():
-            pg.emulate_media(forced_colors="active")
+            # A late system change would reapply the saved text scale during big_text.
+            pg.emulate_media(forced_colors="active"); lib.wait_for_js(pg, HC)
             w = pg.evaluate("getComputedStyle(document.querySelector('#win-min')).borderTopWidth")
             assert w == "1px", w
-            pg.emulate_media(forced_colors="none")
+            pg.emulate_media(forced_colors="none"); lib.wait_for_js(pg, "!" + HC)
         step("in forced colours the window buttons keep a border", forced)
         def big_text():           # 200 % text (Windows text scaling) at half a laptop screen: the header keeps the window buttons inside the window
             pg.set_viewport_size({"width": 640, "height": 800})
