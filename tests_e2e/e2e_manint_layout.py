@@ -2,7 +2,7 @@
 chart panel (no reserved gap) and its table is as tall as its rows (header + one line per integration) up to 60 % of the viewport, then scrolls inside;
 closed it stays one compact line; the chart does not move when a row is added. Checked with 1, 5 and 30 rows, at 1500 px and 390 px, and in full screen.
 MZLAB_SHOTS=<dir> also saves a screenshot per case. Needs the site and the .wasm (python3 tools/prepara_sito.py). Run from the repo root: python3 tests_e2e/e2e_manint_layout.py"""
-# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-batch-entry.js, mzlab/web/app.css
+# covers: mzlab/web/integrazioni-manuali.js, mzlab/web/integra-batch-export.js, mzlab/web/integra-batch-entry.js, mzlab/web/app.css
 import json, subprocess, sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -166,6 +166,56 @@ try:
             need(geo[5]["wh"] > geo[1]["wh"] + 3 * geo[1]["row"], ("grows with the rows", geo[1]["wh"], geo[5]["wh"]))
             g = geo[30]; need(g["scrolls"] and g["wh"] <= g["vh"] * 0.6 + 2 and g["wh"] > geo[5]["wh"], ("30 rows: capped at 60 % of the viewport and scrolling inside", g))
         step("the table starts under the chart and grows with its rows (1, 5, 30), capped with an inner scroll", rows_grow)
+        def batch_json():
+            button = pg.locator("#manint [data-batch-json]")
+            need(button.count() == 0, "ordinary integrations offered batch provenance")
+            # Model the persisted record of an independently identified acquisition.
+            # The other 30 integrations in this panel must never enter its download.
+            match = pg.evaluate("""async () => {
+                const p = E.panels.find(q => q.type === 'mrm' && q.ints.length);
+                const f = E.files.find(x => x.file.startsWith('Sample_B.'));
+                const t = (await getMrm(f.k))[0], sha = f.sha256;
+                const batch = {version:1, sourceId:'a'.repeat(64), fileId:'b'.repeat(64),
+                    revision:17, origin:'shifted', channel:'SIM', polarity:'+', q1:t.q1, q3:null,
+                    transition:JSON.stringify([String(t.q1),t.ce,t.dwell]), unit:'number of detector counts'};
+                const it = {id:E.seq++, k:f.k, key:'m|' + f.k + '|' + t.id, name:t.name, ion:t.name,
+                    file:f.label, time:f.time, panel:p.title, a:1.923456789, b:2.234567891, bm:'zero', batch};
+                f.sha256 = batch.fileId;
+                pushIh(p);
+                p.ints.push(it);
+                window.finishBatchFixture = () => {
+                    if (p._cmp) INTCMP.cancel(p);
+                    HISTORY.undo();
+                    f.sha256 = sha;
+                    delete window.finishBatchFixture;
+                };
+                draw(p);
+                return batch;
+            }""")
+            try:
+                button.wait_for(timeout=10000)
+                for width, height in [(1280, 800), (1440, 900), (1180, 820), (820, 1180), (390, 844)]:
+                    pg.set_viewport_size({"width": width, "height": height})
+                    box = button.bounding_box()
+                    need(box and box["width"] >= 24 and box["height"] >= 24 and box["x"] + box["width"] <= width, box)
+                pg.set_viewport_size({"width": 1500, "height": 2200})
+                pg.evaluate("""async () => {
+                    await loadScript('m:integra-confronto.js');
+                    const p = E.panels.find(q => q.ints?.some(i => i.batch)), it = p.ints.find(i => i.batch);
+                    INTCMP.begin(p, it, intSnap(p));
+                    it.a = 2.01;
+                }""")
+                with pg.expect_download(timeout=10000) as dl:
+                    button.press("Enter")
+                need(dl.value.suggested_filename == "integration-batch.json", dl.value.suggested_filename)
+                data = json.loads(dl.value.path().read_text())
+                window = {"start_min": 1.923456789, "end_min": 2.234567891, "baseline": "zero"}
+                need(data == {"format": "integration-batch/1", "windows": [{"batch": match, "currentWindow": window}]}, data)
+            finally:
+                pg.evaluate("window.finishBatchFixture()")
+            button.wait_for(state="detached", timeout=10000)
+            wait_for_js(pg, SHOWN % 30, timeout=10000)
+        step("Batch JSON contains only the committed target and ignores a pending edit", batch_json)
         def no_shift():
             pg.evaluate("window.scrollTo(0, 0)")
             before = pg.evaluate(GEO)

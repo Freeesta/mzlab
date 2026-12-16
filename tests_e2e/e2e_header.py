@@ -38,7 +38,7 @@ try:
             assert pg.get_attribute(".hp-contact a[href$=discussions]", "href") == repo + "/discussions"
             offer = pg.locator(".hp-contact a[href*='offer-files']")
             assert offer.get_attribute("href") == repo + "/discussions/new?category=offer-files"
-            assert offer.inner_text().strip() == "Offer a file" and "No attachments" in offer.get_attribute("title")
+            assert offer.inner_text().strip() == "Offer a file" and "no attachments" in offer.get_attribute("title")
             assert pg.locator(".hp-contact small").count() == 0
             pg.click(".hp-cite > summary")
             ref = pg.locator(".hp-reference")
