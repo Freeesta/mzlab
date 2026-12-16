@@ -235,6 +235,7 @@
   },
   "XIC-MAP-LABEL-EDGE": {
     "branch": "claude/xic-map-label-edge",
+    "checkout": "512e1a3dedfa4b8793edafe774c79c2b",
     "created": 1797402637,
     "expires": 1797417037,
     "lease": 14400,
