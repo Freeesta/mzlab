@@ -110,11 +110,11 @@ function syncWork(/** @type {boolean} */ force = false) {
     };
     const end = (/** @type {AnimationEvent} */ e) => {
       if (e.animationName === "tr-fade" && e.target instanceof Element &&
-          e.target.matches("#dpanels,#tools,#sb-panels")) requestAnimationFrame(done);
+          e.target.matches("#dpanels,#tools,#sb-panels")) FRAME.next(done);
     };
     v.classList.add("opn-rev");
     v.addEventListener("animationend", end);
-    requestAnimationFrame(() => setTimeout(done, 2000));
+    FRAME.next(() => setTimeout(done, 2000));
   }
   // the side panel takes the width of the names once a file is shown (barra.js)
   if (was !== w && window.BARRA) BARRA.fitNames();
