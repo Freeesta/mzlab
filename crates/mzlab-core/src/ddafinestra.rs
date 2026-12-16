@@ -282,3 +282,25 @@ fn mixed_window_filters_both_generations_before_grouping_and_filling() {
         assert_eq!(plain, filled);
     }
 }
+
+#[test]
+fn the_fill_stops_after_its_parents_and_says_so() {
+    let scan = |level, parent| crate::idxread::Scan {
+        level,
+        parent,
+        precursor: (level == 2).then_some(150.0),
+        ..Default::default()
+    };
+    let scans = [
+        scan(1, None),
+        scan(2, Some(0)),
+        scan(1, None),
+        scan(2, Some(2)),
+    ];
+    let kids = [(150.0, 1), (150.0, 3)];
+    let mut fill = |_: usize, w: &[(f64, f64)]| Ok(vec![Some(5.0); w.len()]);
+    let (p, cut) = filled(&scans, &kids, &mut fill, 1).unwrap();
+    assert_eq!((p[1], p[3], cut), (Some(5.0), None, Some(1)));
+    let (p, cut) = filled(&scans, &kids, &mut fill, 2).unwrap();
+    assert_eq!((p[1], p[3], cut), (Some(5.0), Some(5.0), None));
+}

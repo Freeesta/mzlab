@@ -347,7 +347,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
             named_parent(&l.indice, k, master, first).or(l.parents.get(k)?.map(|j| j as usize));
         let parent = parent_row.map(|j| l.indice[j].id.clone());
         e.precursors = precursors(p, s.precursor, parent);
-        if !row && let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
+        if let (Some(j), [one]) = (parent_row, e.precursors.as_mut_slice()) {
             one.intensity = precursor_intensity(l, j, k, one.selected_mz);
         }
     }
