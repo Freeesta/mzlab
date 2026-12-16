@@ -175,7 +175,7 @@ def test_mzmlb_module_mzml_equals_the_cli_one(tools, name):
     """MZMLB-READ: the h5py files of crates/mzlab-lettori/tests/data/hdf5 (chunked and filtered, contiguous, big-endian, hundreds of chunks) give the same mzML from the `hdf5`
     module (the site) and `mzlab-cli file convert` (the app and the CLI), byte for byte."""
     ds = ROOT / "crates/mzlab-lettori/tests/data/hdf5" / name
-    cli = da_cli(tools, "mzmlb", ds)
+    cli = da_cli(tools, f"mzmlb_{ds.stem}", ds)
     wasm = da_wasm(tools, "hdf5", ds)
     assert cli.count(b"<spectrum ") == 3
     assert sha(wasm) == sha(cli), (name, len(wasm), len(cli), first_diff(wasm, cli))
