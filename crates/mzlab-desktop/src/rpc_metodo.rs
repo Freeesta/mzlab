@@ -139,7 +139,7 @@ impl State {
 
 fn base64_decode(t: &str) -> Result<Vec<u8>> {
     use base64::Engine;
-    base64::engine::general_purpose::STANDARD.decode(t).map_err(|_| Error::new("err.file.notWiff"))
+    base64::engine::general_purpose::STANDARD.decode(t).map_err(|_| Error::new("err.file.notWiff").with("name", "method folder"))
 }
 
 #[cfg(test)]
