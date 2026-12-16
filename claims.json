@@ -187,6 +187,7 @@
   },
   "MS2-MENU-STUDY-FIX": {
     "branch": "claude/ms2-menu-study-fix",
+    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
     "created": 1797414877,
     "expires": 1797422077,
     "lease": 7200,
