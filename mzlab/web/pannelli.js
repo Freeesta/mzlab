@@ -76,7 +76,7 @@ function markPairs(/** @type {Pannello[]} */ st) {
       }
       a._mate = b;
     });
-    if (sp.uv && src.cur != null) cursorLine(src);
+    if (sp.uv && src.cur != null) cursorLine(src, false);  // Refresh the link label without broadcasting a stale RT while a different trace redraws.
   });
   paintScanOf();
 }

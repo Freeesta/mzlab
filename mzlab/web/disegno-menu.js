@@ -143,3 +143,9 @@ export async function menuFill(/** @type {any} */ m, /** @type {any} */ c) {
   }
   return true;
 }
+
+// Reaction captions belong to the scheme, never to the curved electron arrows.
+menuAdd({ id: "scheme", order: 40, when: "whole", label: "draw.scheme.open",
+  show: (/** @type {any} */ c) => !!c.K.editor.struct().rxnArrows?.size,
+  run: (/** @type {any} */ c) => import("./disegno-schema.js").then(m => m.openScheme(c.K, c.sel))
+    .catch(() => toast(I18N.t("draw.scheme.failed"))) });

@@ -5,7 +5,8 @@ Only spectra whose licence allows adapting and sharing go in, each package with 
   (`SPECTYPE=ALL_ENERGIES`, one per compound ion); the single-energy and the pseudo-MS2 spectra stay in the original files.
 - GNPS: the libraries deposited directly in GNPS (CC0 by default, https://ccms-ucsd.github.io/GNPSDocumentation/spectrumcuration);
   the third-party imports (MassBank, MoNA, HMDB, ...) are never fetched. MS2 only, library quality 1-3 (gold, silver, bronze).
-Each kept record gets a `LICENSE=` line when it has none, so the licence travels with every spectrum. Repeats are merged by the Rust builder
+Each kept record gets a `LICENSE=` line when it has none, so the licence travels with every spectrum. A record whose own LICENSE/LICENCE
+terms differ from the package licence (other, empty, unknown or conflicting values, either spelling) is refused and counted as `refused_terms`. Repeats are merged by the Rust builder
 (`--dedup`). The filtered files are kept in a cache folder with `provenance.json` (file names, checksums, counts), so CI downloads once.
 """
 from __future__ import annotations
@@ -16,6 +17,8 @@ import re
 import time
 import urllib.request
 from pathlib import Path
+
+import librerie_ei as ei
 
 MSNLIB_RECORD = "21105617"
 MSNLIB_VERSION = "v8"
@@ -32,6 +35,12 @@ MSNLIB_ATTRIBUTION = (f"Spectra from MSnLib (Brungs C. et al., Nature Methods 20
 GNPS_ATTRIBUTION = ("Spectra deposited in the GNPS libraries " + ", ".join(GNPS_LIBRARIES) + " (https://external.gnps2.org/gnpslibrary), "
                     "CC0 1.0. Changed by mzLab: MS2 with library quality 1-3, converted to .mzlib, repeats merged. Please cite GNPS "
                     "(Wang M. et al., Nature Biotechnology 2016) and the contributor of each spectrum.")
+
+MSDIAL_ATTRIBUTION = ("GC-EI spectra from the MS-DIAL public GC-MS library VS3 (Zenodo doi:10.5281/zenodo.10951913), only the records that carry their own "
+                      "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged. "
+                      "Please cite MS-DIAL (Tsugawa H. et al., Nature Methods 2015).")
+MONA_ATTRIBUTION = ("GC-EI spectra from MassBank of North America (https://mona.fiehnlab.ucdavis.edu), only the records that carry their own CC0, CC BY or "
+                    "CC BY-SA licence; the contributor of each spectrum is named in its record. Changed by mzLab: converted to .mzlib, repeats merged.")
 
 LICENSE_TEXT = """{name}
 
@@ -50,6 +59,10 @@ LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
                 "CC-BY-SA-4.0": "https://creativecommons.org/licenses/by-sa/4.0/"}
 
 
+# Terms a record may carry for each package, after `licence_token`; anything else (another licence, an empty or unknown value) is refused.
+ACCEPTED_TERMS = {"CC-BY-4.0": {"CCBY40"}, "CC0-1.0": {"CC0", "CC010"}}
+# part of the cache pin: a change of the licence rule rebuilds the filtered files too
+LICENCE_RULE = "record-terms-fail-closed-2"
 # part of the cache pin: a change of how lines are decoded makes the filtered MGF files stale
 DECODING = "utf-8-then-cp1252"
 
@@ -118,6 +131,36 @@ def keep_gnps(f: dict, rec: list[str]) -> bool:
     return ms2(f) and f.get("LIBRARYQUALITY", "").strip() in GNPS_QUALITY and precursor(f) > 0 and has_peaks(rec) and polarity(f) is not None
 
 
+def licence_token(v: str) -> str:
+    """A licence value without case, spaces, hyphens, underscores and dots, so «CC BY 4.0» and «cc-by-4.0» compare equal.
+    Any other character («?», a qualifier in another script) makes the value unknown: "" , which no package accepts."""
+    if re.search(r"[^A-Za-z0-9\s._-]", v):
+        return ""
+    return re.sub(r"[^A-Z0-9]", "", v.upper())
+
+
+def record_terms(rec: list[str]) -> list[str]:
+    """Every value of a licence line of the record: the key is LICENSE or LICENCE in any case, with spaces, hyphens or underscores inside it."""
+    out = []
+    for s in rec[1:-1]:
+        k, eq, v = s.partition("=")
+        if eq and re.sub(r"[\s_-]", "", k).upper() in ("LICENSE", "LICENCE"):
+            out.append(v.strip())
+    return out
+
+
+def has_plain_line(rec: list[str]) -> bool:
+    """True when the record has a line the Rust parser reads as the licence: the key LICENSE (any case, padded only with spaces, never a tab)."""
+    return any("=" in s and s.partition("=")[0].strip(" ").upper() == "LICENSE" for s in rec[1:-1])
+
+
+def terms_ok(rec: list[str], licence: str) -> bool:
+    """True when the record carries no terms (the documented default of the package then applies) or only terms equal to that default.
+    Conflicting, empty, unknown or other values fail closed."""
+    terms = record_terms(rec)
+    return all(licence_token(t) in ACCEPTED_TERMS[licence] for t in terms)
+
+
 def clean_value(v: str | None) -> str:
     """A field value, or "" for the placeholders sources write when they know nothing («N/A», «NA», «null», «InChI=N/A»)."""
     s = (v or "").strip()
@@ -131,7 +174,7 @@ def key_of(f: dict) -> str:
 
 def write(out, rec: list[str], licence: str) -> None:
     body = rec[:-1]
-    if not any(s.upper().startswith(("LICENSE=", "LICENCE=")) for s in body):
+    if not has_plain_line(rec):                        # also for an accepted spelling the Rust reader would not see: the default line carries it
         body = body + [f"LICENSE={licence}"]
     out.write("\n".join(body + [rec[-1]]) + "\n\n")
 
@@ -145,6 +188,9 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
             p = pol or polarity(f)
             if p not in outs or not keep(f, rec):
                 counts["skipped"] = counts.get("skipped", 0) + 1
+                continue
+            if not terms_ok(rec, licence):                 # counted apart from the technical filter and from repeats
+                counts["refused_terms"] = counts.get("refused_terms", 0) + 1
                 continue
             write(outs[p], rec, licence)
             counts[p] = counts.get(p, 0) + 1
@@ -255,9 +301,12 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
             f.close()
     out = {}
     for p in ("pos", "neg"):
-        out[f"{kind}-{p}"] = {"file": f"{kind}-{p}.mgf", "records": counts.get(p, 0), "licence": licence, "sources": files, "skipped": counts.get("skipped", 0)}
+        out[f"{kind}-{p}"] = {"file": f"{kind}-{p}.mgf", "records": counts.get(p, 0), "licence": licence, "sources": files, "skipped": counts.get("skipped", 0),
+                                  "refused_terms": counts.get("refused_terms", 0)}
     kept = counts.get("pos", 0) + counts.get("neg", 0)
     top = dict(sorted(counts.get("fields", {}).items(), key=lambda kv: -kv[1])[:40])
+    if counts.get("refused_terms"):
+        print(f"::warning::{kind}: {counts['refused_terms']} records refused for their own licence terms (not {licence})")
     print(f"{kind}: {kept} records kept; with an InChIKey {counts.get('with_key', 0)}, an InChI {counts.get('with_inchi', 0)}, a SMILES {counts.get('with_smiles', 0)}; fields: {', '.join(top)}")
     if kept and not (counts.get("with_key", 0) or counts.get("with_inchi", 0)):
         print(f"::warning::{kind}: no record gives an InChIKey or an InChI, so the library cannot be grouped by compound; check the field names above")
@@ -266,7 +315,7 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
 
 
 def pin() -> str:
-    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING]).encode()).hexdigest()[:20]
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, ei.pin()]).encode()).hexdigest()[:20]
 
 
 PACKAGES = (
@@ -274,6 +323,8 @@ PACKAGES = (
     ("msnlib-neg", "MSnLib · ESI− · MS2 (all energies)", -1, "msnlib", MSNLIB_VERSION, "MSnLib", f"https://doi.org/{MSNLIB_DOI}", "CC-BY-4.0", MSNLIB_ATTRIBUTION),
     ("gnps-pos", "GNPS · ESI+ · MS2 (CC0)", 1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
     ("gnps-neg", "GNPS · ESI− · MS2 (CC0)", -1, "gnps", "", "GNPS", "https://external.gnps2.org/gnpslibrary", "CC0-1.0", GNPS_ATTRIBUTION),
+    ("msdial-ei", "MS-DIAL · GC-EI (Kovats RI)", 1, "msdial", "VS3", "MS-DIAL public GC-MS library", "https://doi.org/10.5281/zenodo.10951913", "CC-BY-SA-4.0", MSDIAL_ATTRIBUTION),
+    ("mona-ei", "MoNA · GC-MS (EI)", 1, "mona", "", "MoNA", "https://mona.fiehnlab.ucdavis.edu/downloads", "CC-BY-SA-4.0", MONA_ATTRIBUTION),
 )
 
 

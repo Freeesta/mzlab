@@ -40,8 +40,10 @@ try:
         step("Esc inside the Ketcher frame closes it", esc_closes)
         def keys():
             opened()
-            pg.locator("#ctx div[role=menuitem]").first.focus(); pg.keyboard.press("ArrowDown")
-            assert pg.evaluate("document.activeElement === document.querySelectorAll('#ctx div[role=menuitem]')[1]"), "arrow did not move"
+            # ArrowDown stays at the same level. Copy has its own nested, initially hidden menu items.
+            rows = pg.locator("#ctx > div[role=menuitem]")
+            rows.first.focus(); pg.keyboard.press("ArrowDown")
+            assert rows.nth(1).is_visible() and rows.nth(1).evaluate("e => document.activeElement === e"), "arrow did not move"
             pg.keyboard.press("Escape"); assert pg.locator("#ctx").is_hidden()
         step("arrows move between items and Esc closes", keys)
 finally:

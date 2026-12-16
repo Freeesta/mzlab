@@ -9,7 +9,7 @@
    "license_note": "lab standards, MassBank (per record CC0, CC BY, CC BY-SA or DL-DE-BY-2.0), MSnLib (CC BY 4.0) and GNPS (CC0, 30 highest peaks): each spectrum keeps its own licence", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "lc_msms", "pol": -1,
    "doi": null, "verified": "2026-12-15", "mode": "site"},
   {"id": "mzlab-ei", "group": "specialised", "name": "mzLab · GC-EI", "url": "https://github.com/mzCommons/mzlab", "download": null, "license": "CC-BY-SA-4.0",
-   "license_note": "MassBank GC-EI records (per record CC0, CC BY, CC BY-SA or DL-DE-BY-2.0): each spectrum keeps its own licence", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "gc_ei", "pol": 1,
+   "license_note": "GC-EI records of MassBank, the MS-DIAL public GC-MS library and MoNA (per record CC0, CC BY, CC BY-SA or DL-DE-BY-2.0): each spectrum keeps its own licence", "format": "mzlib", "size": null, "sha256": null, "kind": "experimental", "tech": "gc_ei", "pol": 1,
    "doi": "10.5281/zenodo.19590880", "verified": "2026-12-16", "mode": "site"},
   {"id": "massbank-msp", "group": "base", "name": "MassBank Europe · all records (MSP)", "url": "https://github.com/MassBank/MassBank-data/releases/tag/2026.03",
    "download": "https://github.com/MassBank/MassBank-data/releases/download/2026.03/MassBank_NISTformat.msp", "license": null, "license_note": "per record, some NC",

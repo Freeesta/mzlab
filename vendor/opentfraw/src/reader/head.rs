@@ -470,6 +470,12 @@ impl ScanHead {
         self.header.version
     }
 
+    /// Whether the version the file writes is read with a layout no real file has verified for it: such a head has not met the sampled-scan check
+    /// of `open` (`check_guessed_layout`), so what it says (the TIC) is only as good as the guess.
+    pub fn layout_guessed(&self) -> bool {
+        !crate::robust::is_verified(self.header.found_version, self.header.version)
+    }
+
     /// What the reading left out (a cut file, a refused event table).
     pub fn warnings(&self) -> &[Warning] {
         &self.warnings

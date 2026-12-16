@@ -12,6 +12,7 @@ use crate::{
 };
 /// The commands that read an input, each with a path that does not exist: exit 4, and under `--json` an error/1 with code 4.
 pub(crate) const MISSING: &[&[&str]] = &[
+    &["ms2", "annotate", "C", "--spectrum", "/nonexistent/s"],
     &["estimate", "/nonexistent/x.mzML"],
     &["file", "sequence", "/nonexistent/x.sld"],
     &["lib", "default", "/no/x.mzML", "--catalog", "/no/c.json"],
@@ -329,7 +330,6 @@ const NO_FILE: &[&str] = &[
 ];
 #[path = "contract_schema_tests.rs"]
 mod schema_keys;
-
 pub(crate) fn run(a: &[&str]) -> Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }

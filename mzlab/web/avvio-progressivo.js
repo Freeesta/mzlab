@@ -160,7 +160,7 @@ const AVVIO = (function () {
     if (!v || v.hidden || v.classList.contains("riga") || !sel || !haSessione()) return;
     const a = BOTTONI_RIGA.map(id => { const b = g(id); return b && !b.hidden ? 1 : 0; });
     // the width the select asks for (its flex basis), not the width a tight row squeezed it to: the first paint then shrinks like the settled row does
-    const keep = sel.style.cssText; sel.style.flex = "none"; sel.style.width = "";
+    const keep = sel.style.cssText; sel.style.flex = "none";
     const fw = Math.round(sel.getBoundingClientRect().width); sel.style.cssText = keep;
     if (!a.some(Boolean) || (window.BANCO && window.BANCO.on())) segnaRiga(null);
     else segnaRiga({ a, f: (sel.selectedOptions[0] || { text: "" }).text.slice(0, 120), fw, s: document.documentElement.style.getPropertyValue("--sb-w"), d: g("g-add")?.classList.contains("deck") ? 1 : 0 });
@@ -168,9 +168,9 @@ const AVVIO = (function () {
 
   function finisciRiga() {
     if (typeof document === "undefined") return;
-    const v = document.getElementById("v-data"), sel = document.getElementById("fsel");
+    const v = document.getElementById("v-data");
     if (v) v.classList.remove("riga");
-    if (sel) sel.style.width = "";
+    // renderNav owns the live width and may already have replaced the restored one.
   }
 
   function segnaSessione(attiva) {
