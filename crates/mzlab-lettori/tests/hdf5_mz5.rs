@@ -27,11 +27,7 @@ fn m_z_stored_as_differences_come_back_as_values() {
                 .collect();
             assert_eq!(s.mz, want, "scan {k}");
             let inten: Vec<f32> = (0..*n).map(|i| (1000 + k + i) as f32).collect();
-            assert_eq!(
-                s.intensity.to_vec(),
-                inten,
-                "scan {k}"
-            );
+            assert_eq!(s.intensity.to_vec(), inten, "scan {k}");
             assert_eq!(s.level, 1);
             assert_eq!(s.id, format!("scan={}", k + 1));
         }
