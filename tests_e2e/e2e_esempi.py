@@ -101,7 +101,10 @@ try:
         steps.append(("choice HRMS: 2 Orbitrap DDA files, only that set downloaded, opens in high resolution with Full Scan and MS2", "ok"))
         # GC: one EI full-scan run (a hydrocarbon series), unit resolution, opens like a low-resolution Full Scan
         pg.evaluate("fetch('api/new',{method:'POST',body:JSON.stringify({fresh:true})})"); pg.reload(); pg.wait_for_selector('#demobtn'); reqs.clear()
-        pg.click("#demobtn"); pg.click("#demochoice [data-demo=gc]"); pg.wait_for_function("document.querySelectorAll('#fl-up [data-up], #flist tr, #flist [data-k]').length>=1", timeout=60000)
+        pg.click("#demobtn")
+        with pg.expect_request(lambda q: q.url.endswith("GC-EI.mzML"), timeout=60000):  # the request starts once the engine is ready
+            pg.click("#demochoice [data-demo=gc]")
+        pg.wait_for_function("document.querySelectorAll('#fl-up [data-up], #flist tr, #flist [data-k]').length>=1", timeout=60000)
         assert len(reqs) == 1 and reqs[0].endswith("GC-EI.mzML"), reqs
         pg.click("text=Load data"); ready(pg)
         fl = pg.evaluate("E.files.map(f=>[f.file,f.lv,!!(f.prof1&&f.prof1.hr)])")
