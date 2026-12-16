@@ -15,6 +15,20 @@
     ],
     "seen": 1797452967
   },
+  "DRAW-SECTIONS": {
+    "branch": "codex/draw-sidebar-sections",
+    "created": 1797453816,
+    "expires": 1797482616,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/disegno-riquadri.js",
+      "mzlab/web/index.html",
+      "tests_e2e/e2e_draw_sections.py"
+    ],
+    "seen": 1797453816
+  },
   "E2E-APERTURA-TIMING": {
     "branch": "claude/e2e-apertura-fuzz",
     "checkout": "c30e80194cf74790a003a0fec26a2729",
