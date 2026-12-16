@@ -30,19 +30,19 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 
 ```
-mzlab-cli layout render LAYOUT DATA... --out DIR [--dry-run]
+mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `LAYOUT` | path | yes |
-| `DATA...` | value | yes |
+| `FILE.json` | path | yes |
+| `FILE...` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
 | `--dry-run` | bool | check only |
 
-Output: Text, schema `layout_render/1`.
+Output: Text.
 
-Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 3 (plan, schema or integrity), 4 (input missing or unreadable), 6 (output write or external source failure).
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).

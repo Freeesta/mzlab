@@ -9,9 +9,7 @@ pub(crate) static TABLE: &[Entry] = &[Entry::new(
 ),
     Entry::new(
         "layout render",
-        "mzlab-cli layout render LAYOUT DATA... --out DIR [--dry-run]",
+        "mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]",
         crate::layout_render::run,
-    )
-    .schema("layout_render/1")
-    .exits(&[0, 1, 2, 3, 4, 6]),
+    ),
 ];

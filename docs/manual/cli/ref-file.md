@@ -254,7 +254,7 @@ mzlab-cli file pack PATH... --out DIR [--part-size SIZE] [--name NAME] [--dry-ru
 | Flag | Type | Meaning |
 |---|---|---|
 | `--out` | path | output file |
-| `--part-size` | string | part size, e.g. 25MB |
+| `--part-size` | string | size, e.g. 25MB |
 | `--name` | string | answer name; convert: file/sample |
 | `--dry-run` | bool | check only |
 | `--force` | bool | replace existing |

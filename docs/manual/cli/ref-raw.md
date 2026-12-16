@@ -157,7 +157,7 @@ mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1]
 | `--bin` | string | bins: nominal or 0.1 |
 | `--mz-range` | string | m/z range LO,HI |
 | `--top` | string | bins kept by net, 0 all |
-| `--channel` | string | channel id, e.g. ms:ms1 |
+| `--channel` | string | channel id |
 | `--ms-level` | string | MS level, default 1 |
 | `--polarity` | string | + or - |
 | `--mz-offset` | string | Da, or auto:MZ[@RT] |
@@ -286,7 +286,7 @@ mzlab-cli raw isotopes FILE... --mz M --rt A,B [--formula F [--adduct A]] [--set
 | `--mz` | string | m/z |
 | `--rt` | string | min: A,B or A |
 | `--formula` | string | start ion formula |
-| `--adduct` | string | adduct, signed shift |
+| `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--figure` | path | SVG file |
 | `--out` | path | output file |

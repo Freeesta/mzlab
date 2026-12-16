@@ -33,7 +33,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | see usage line |
 | `--out` | path | output file |
-| `--peak` | string | auto: apex of the window |
+| `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--precursor` | string | m/z |
 
@@ -159,7 +159,7 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--scan` | string | scan number |
 | `--ms-level` | string | MS level, default 1 |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--adduct` | string | adduct, signed shift |
+| `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |

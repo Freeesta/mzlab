@@ -19,7 +19,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 | Flag | Type | Meaning |
 |---|---|---|
 | `--spectrum` | path | peaks file |
-| `--adduct` | string | adduct, signed shift |
+| `--adduct` | string | adduct or shift |
 | `--request` | path | request JSON |
 | `--out` | path | output file |
 | `--tol` | string | tolerance (default: 5 ppm with --res hr, 300 mDa with --res lr) |
