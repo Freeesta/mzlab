@@ -1,4 +1,22 @@
 {
+  "AMDIS-EXPORT-UI": {
+    "branch": "claude/amdis-export-ui",
+    "created": 1797441847,
+    "expires": 1797456247,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/libraries.md",
+      "mzlab/web/amdis-azione.js",
+      "mzlab/web/azioni.js",
+      "mzlab/web/carica.js",
+      "mzlab/web/lang/en/commands.js",
+      "mzlab/web/lang/en/ctx.js",
+      "tests_e2e/e2e_amdis_export.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797441847
+  },
   "ARRAY-WIDTH-ROW": {
     "branch": "claude/array-width-row",
     "checkout": "8ac6e4e6852542a191f6d66816497b08",
