@@ -15,7 +15,10 @@ fn bodies() -> Vec<(&'static str, String)> {
     vec![
         ("lr_cascade_figure", two.to_string()),
         ("lr_cascade_figure", one.to_string()),
-        ("lr_cascade_figure", json!({"rt0": 0.0, "rt1": 4.0, "channels": []}).to_string()),
+        (
+            "lr_cascade_figure",
+            json!({"rt0": 0.0, "rt1": 4.0, "channels": []}).to_string(),
+        ),
         ("lr_cascade_figure", "{}".into()),
         ("lr_cascade_figure", "[".into()),
     ]
