@@ -44,6 +44,7 @@
   },
   "FIGURE-PDF-FONTS": {
     "branch": "codex/figure-pdf-fonts",
+    "checkout": "c500e018bca24a4f84ebf2cfaadcf205",
     "created": 1797402510,
     "expires": 1797431310,
     "lease": 28800,
