@@ -114,6 +114,20 @@
     ],
     "seen": 1797389358
   },
+  "RAW-GUESS-FOLLOWUPS": {
+    "branch": "claude/raw-guess-followups",
+    "created": 1797392999,
+    "expires": 1797421799,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/early.rs",
+      "crates/mzlab-lettori/tests/thermo_guess_followups.rs",
+      "vendor/opentfraw/src/mzml.rs",
+      "vendor/opentfraw/src/reader/head.rs"
+    ],
+    "seen": 1797392999
+  },
   "SAMPLE-TIME-NEG": {
     "branch": "claude/sample-time-negatives",
     "checkout": "d3f05c1eb5d64b888951513817530036",
