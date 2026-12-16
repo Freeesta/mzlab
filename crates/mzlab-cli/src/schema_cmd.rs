@@ -118,6 +118,7 @@ embed!(
     "pillars-1.json",
     "label-1.json",
     "lib-default-1.json",
+    "lib-find-1.json",
     "libmatch-1.json",
     "link-1.json",
     "liste-1.json",

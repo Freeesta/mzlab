@@ -108,6 +108,7 @@
     "../../mzlab/web/legende.js",
     "../../mzlab/web/grafici.js",
     "../../mzlab/web/smooth-punti.js",
+    "../../mzlab/web/panel-kind.js",
     "../../mzlab/web/picchi.js",
     "../../mzlab/web/commands.js",
     "../../mzlab/web/history.js",

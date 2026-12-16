@@ -41,7 +41,7 @@ One page per command family, generated from the command table of `mzlab-cli`, so
 | [`trace`](ref-trace.md) | 4 | Chromatograms, extracted ion chromatograms and background traces. |
 | [`dad`](ref-dad.md) | 7 | UV (diode array) data: spectra, traces and their link to the MS. |
 | [`spectrum`](ref-spectrum.md) | 9 | Single spectra, their comparison and export. |
-| [`lib`](ref-lib.md) | 1 | Spectral libraries: which packages to download for your files. |
+| [`lib`](ref-lib.md) | 2 | Spectral libraries: which packages to download for your files, and a lookup across installed libraries. |
 | [`layout`](ref-layout.md) | 2 | A saved arrangement of the Data panels. |
 | [`method`](ref-method.md) | 1 | An acquisition method against a data file. |
 | [`peak`](ref-peak.md) | 9 | Peak detection, limits, areas and signal-to-noise. |
