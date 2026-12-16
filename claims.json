@@ -59,6 +59,7 @@
   },
   "INT-EDIT": {
     "branch": "claude/integra-scope-menu",
+    "checkout": "b1444791185b4d69a6ed7ee1722ad2ae",
     "created": 1797402058,
     "expires": 1797430858,
     "lease": 28800,
