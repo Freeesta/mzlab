@@ -101,20 +101,5 @@
       "tests_e2e/e2e_canali_selettore.py"
     ],
     "seen": 1797457432
-  },
-  "UI-PEAK-ACTIONS": {
-    "branch": "codex/ui-peak-actions",
-    "checkout": "479450dc83ab4d62a93af4de22cf79fc",
-    "created": 1797457001,
-    "expires": 1797485801,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/barra.js",
-      "mzlab/web/lang/contesto/commands.json",
-      "mzlab/web/lang/en/commands.js",
-      "mzlab/web/spettro.js"
-    ],
-    "seen": 1797457001
   }
 }
