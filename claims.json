@@ -62,6 +62,18 @@
     ],
     "seen": 1797420426
   },
+  "DAD-XIC-STALE": {
+    "branch": "codex/dad-xic-stale",
+    "created": 1797421446,
+    "expires": 1797450246,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/mappa-dad-ms.js",
+      "tests_e2e/e2e_mappa_pda_ms.py"
+    ],
+    "seen": 1797421446
+  },
   "DDA-MARKERS-FIX": {
     "branch": "claude/dda-markers-fix",
     "created": 1797421371,
