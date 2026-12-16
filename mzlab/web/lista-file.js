@@ -6,7 +6,7 @@
 const fcOn = (/** @type {string} */ c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return "#fff"; const v = [0, 2, 4].map(i => { const x = parseInt(m[1].slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] > .35 ? "#000" : "#fff"; };
 /** the panels a step closed, by id: when the undo or redo opens them again as new objects, the history entries of the old object follow (a redo of a later step is not lost) */
 const FV_GONE = /** @type {Map<number, any>} */ (new Map());
-const goneTrack = (/** @type {() => void} */ fn) => { const had = new Map(E.panels.map((/** @type {any} */ q) => [q.id, q])); fn(); had.forEach((q, id) => { if (!E.panels.includes(q)) FV_GONE.set(id, q); }); };
+const goneTrack = (/** @type {() => void} */ fn) => { const had = new Map((E.panels || []).map((/** @type {any} */ q) => [q.id, q])); fn(); had.forEach((q, id) => { if (!(E.panels || []).includes(q)) FV_GONE.set(id, q); }); };
 COMMANDS.handler("files.view", {
   // the panels are part of the snapshot: hiding a file closes the panels that only showed it, and the undo opens them again
   read: () => JSON.stringify({ f: E.files.map((/** @type {any} */ f) => [f.file, !!f.vis, f.label, f.color, !!f.colorSet, f.ugrp ?? null]), u: [E.ugBy ?? null, E.ugOrder ?? null, window.GROUPS?.stg() ?? null, E.ugNone ?? null, ST.order ?? null],
