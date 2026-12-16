@@ -43,6 +43,7 @@
   },
   "MZMLB-READ": {
     "branch": "claude/hdf5-mzmlb",
+    "checkout": "dce413798be84948a9b6e5c281e98668",
     "created": 1797397971,
     "expires": 1797426771,
     "lease": 28800,
