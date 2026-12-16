@@ -1,6 +1,7 @@
 {
   "APP-JOB-SIGNAL-RACES": {
     "branch": "claude/job-signal-races",
+    "checkout": "7c6d736abe1b4b9f820e272f32730aee",
     "created": 1797385335,
     "expires": 1797414135,
     "lease": 28800,
