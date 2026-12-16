@@ -70,20 +70,6 @@
     ],
     "seen": 1797428888
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-chip",
-    "checkout": "3466d1c3aed343c8b408102242ffaa74",
-    "created": 1797451204,
-    "expires": 1797465604,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/conversione.js",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/en/conv.js"
-    ],
-    "seen": 1797451204
-  },
   "SCIEX-DAD-EXTERNAL": {
     "branch": "claude/sciex-dad-uv",
     "checkout": "cbace006f55f48f3901cf606f26825ed",
