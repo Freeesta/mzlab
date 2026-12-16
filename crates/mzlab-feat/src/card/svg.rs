@@ -1,4 +1,4 @@
-//! The SVG charts of the feature card: the XIC of every file on one intensity scale (blank dashed, dark dotted), the kinetics of one measure per condition
+//! The SVG charts of the feature card: the XIC of every file on one intensity scale (blank thin, dark thick: never dashed), the kinetics of one measure per condition
 //! (mean with SD bars, replicates, gaps for times not acquired) and a stick spectrum. Coordinates with one decimal, so the bytes do not depend on the platform.
 
 use mzlab_core::json::Value;
@@ -72,13 +72,17 @@ pub(super) fn floats(v: Option<&Value>) -> Vec<f64> {
         .collect()
 }
 
-fn dash(kind: &str) -> &'static str {
+/// Line widths (in the chart, in the legend) of a sample kind: a blank is thin, a dark sample thick, the others plain. Lines are never dashed.
+fn widths(kind: &str) -> (&'static str, &'static str) {
     match kind {
-        "blank" => "\" stroke-dasharray=\"6 3",
-        "dark" => "\" stroke-dasharray=\"2 2",
-        _ => "",
+        "blank" => ("0.7", "1.2"),
+        "dark" => ("2", "3.4"),
+        _ => (PLAIN_W, KEY_W),
     }
 }
+
+pub(super) const PLAIN_W: &str = "1.2";
+pub(super) const KEY_W: &str = "2";
 
 /// `x,y` of a point, one decimal each.
 fn pt(o: &mut H, x: f64, y: f64) {
@@ -86,10 +90,11 @@ fn pt(o: &mut H, x: f64, y: f64) {
 }
 
 /// A polyline over the finite points; a missing value breaks the line.
-pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra: &str) {
-    o.t("<path fill=\"none\" stroke-width=\"1.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke=\"")
+pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, w: &str) {
+    o.t("<path fill=\"none\" stroke-width=\"")
+        .t(w)
+        .t("\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke=\"")
         .t(col)
-        .t(extra)
         .t("\" d=\"");
     let mut pen = false;
     for (a, b) in x.iter().zip(y) {
@@ -104,9 +109,9 @@ pub(super) fn path(o: &mut H, f: &Frame, x: &[f64], y: &[f64], col: &str, extra:
     o.t("\"/>");
 }
 
-/// One entry of a legend: a short line in the colour and dash of the series, then its text (written by the caller, then `</li>`).
-pub(super) fn key(o: &mut H, col: &str, extra: &str) {
-    o.t("<li><svg viewBox=\"0 0 24 8\"><line x1=\"0\" y1=\"4\" x2=\"24\" y2=\"4\" stroke-width=\"2\" stroke=\"").t(col).t(extra).t("\"/></svg> ");
+/// One entry of a legend: a short line in the colour and width of the series, then its text (written by the caller, then `</li>`).
+pub(super) fn key(o: &mut H, col: &str, w: &str) {
+    o.t("<li><svg viewBox=\"0 0 24 8\"><line x1=\"0\" y1=\"4\" x2=\"24\" y2=\"4\" stroke-width=\"").t(w).t("\" stroke=\"").t(col).t("\"/></svg> ");
 }
 
 pub(super) fn range(v: impl Iterator<Item = f64>) -> Option<(f64, f64)> {
@@ -148,13 +153,13 @@ pub(super) fn xic(o: &mut H, t: &Value, s: &[Sample], row: &Value) {
     }
     for (k, (x, y)) in lines.iter().enumerate() {
         let kind = s.get(k).map_or("", |s| s.kind.as_str());
-        path(o, &f, x, y, PAL[k % PAL.len()], dash(kind));
+        path(o, &f, x, y, PAL[k % PAL.len()], widths(kind).0);
     }
     o.t("</svg><ul class=\"lg\">");
     for k in 0..lines.len() {
         let smp = s.get(k);
         let kind = smp.map_or("", |s| s.kind.as_str());
-        key(o, PAL[k % PAL.len()], dash(kind));
+        key(o, PAL[k % PAL.len()], widths(kind).1);
         o.e(smp.map_or("", |s| s.file.as_str())).t(" · ").e(kind);
         if let Some(m) = smp.and_then(|s| s.time_min) {
             o.t(" · ").n(Some(m), 1).t(" min");
@@ -227,11 +232,11 @@ pub(super) fn kinetics(o: &mut H, k: &Value, measure: &str) {
                 o.t("\" y=\"").n(Some(f.y(mn) - 3.0), 1).t("\"/>");
             }
         }
-        path(o, &f, &x, &y, col, "");
+        path(o, &f, &x, &y, col, PLAIN_W);
     }
     o.t("</svg><ul class=\"lg\">");
     for (i, c) in conds.iter().enumerate() {
-        key(o, PAL[i % PAL.len()], "");
+        key(o, PAL[i % PAL.len()], KEY_W);
         o.e(c.get("condition").and_then(Value::str).unwrap_or(""))
             .t("</li>");
     }

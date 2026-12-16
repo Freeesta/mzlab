@@ -87,10 +87,10 @@ fn the_page_lists_every_slot_in_order_with_what_fills_the_empty_ones() {
 }
 
 #[test]
-fn traces_draw_the_xic_on_one_scale_and_the_blank_dashed() {
+fn traces_draw_the_xic_on_one_scale_and_the_blank_thin() {
     let h = page_of(TRACES);
     assert!(h.contains("aria-label=\"XIC of every file on one intensity scale\""));
-    assert!(h.contains("stroke-dasharray=\"6 3\""));
+    assert!(h.contains("stroke-width=\"0.7\"") && !h.contains("stroke-dasharray=\"6 3\""));
     assert!(h.contains("M+1/M 0.120"));
     assert!(h.contains("ESI+ · MS1 at 5.40 min"));
     assert_eq!(page_of(TRACES), h);
