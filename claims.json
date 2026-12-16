@@ -96,6 +96,7 @@
   },
   "LIB-PACK-SLIM-FIX": {
     "branch": "claude/lib-pack-slim-fix-1797382744",
+    "checkout": "1aa7a592535b4a5d80942e1e7842b24f",
     "created": 1797384359,
     "expires": 1797391559,
     "lease": 7200,
