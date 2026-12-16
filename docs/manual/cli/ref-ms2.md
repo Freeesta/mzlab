@@ -6,10 +6,10 @@ Generated from `mzlab-cli commands --json ms2`. Every command also has `--json` 
 
 ## `ms2 annotate`
 
-MS2 peak formulas, losses.
+MS2 peak formulas.
 
 ```
-mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]
+mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json)
 ```
 
 | Argument | Kind | Required |
@@ -21,7 +21,6 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 | `--spectrum` | path | peaks file |
 | `--adduct` | string | adduct or shift |
 | `--request` | path | request JSON |
-| `--out` | path | output file |
 | `--tol` | string | tolerance (default: 5 ppm with --res hr, 300 mDa with --res lr) |
 | `--unit` | ppm\|mda | ppm (default) or mda, the unit of --tol |
 | `--res` | hr\|lr | hr (default) or lr: the tolerance when --tol is not given |
@@ -34,6 +33,7 @@ mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUE
 | `--ref` | string | the reference of the losses: precursor (default), index=I (the I-th peak, from 0) or mz=X (the nearest peak within 0.5 Da) |
 | `--ref-formula` | string | the ion formula of the reference when it is a peak (default: its best candidate) |
 | `--tag` | string | written back in the answer as a string |
+| `--out` | path | write there instead of the standard output |
 
 Output: JSON, schema `ms2-annot/1`.
 

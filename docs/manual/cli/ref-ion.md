@@ -30,7 +30,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 6 (output write o
 Isotope pattern.
 
 ```
-mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ] [--out PATH]
+mzlab-cli ion pattern FORMULA ADDUCT [--mass MZ]
 ```
 
 | Argument | Kind | Required |
@@ -76,7 +76,7 @@ See also: [`ion pattern`](#ion-pattern), `spectrum get`, `raw isotopes`.
 Formulas of an m/z.
 
 ```
-mzlab-cli ion formula MZ [--json]
+mzlab-cli ion formula MZ
 ```
 
 | Argument | Kind | Required |
@@ -95,6 +95,27 @@ Output: JSON.
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`ion pattern`](#ion-pattern), `raw isotopes`.
+
+## `ion read`
+
+Readings of a text.
+
+```
+mzlab-cli ion read TEXT [--set NAME=VALUE...]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `TEXT` | value | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--set` | set | NAME=VALUE |
+| `--out` | path | output file |
+
+Output: JSON, schema `read/1`.
+
+Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
 
 ## `ion match`
 
@@ -125,7 +146,7 @@ See also: `features.group`, `features.companions`, [`ion mz`](#ion-mz).
 Periodic table.
 
 ```
-mzlab-cli ion elements [--json]
+mzlab-cli ion elements
 ```
 
 | Flag | Type | Meaning |
