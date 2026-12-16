@@ -194,6 +194,7 @@ function bindColumns(p, state, {headers, body, cols, list, live, scroll}) {
 }
 
 function bindSelection(p, state, {list, body, scroll, headers}) {
+  bindListMenu(p, body, state);
   const {rows} = state;
   function select(source, j, reveal = true) {
     if (state.mode === "plot") return;
@@ -352,6 +353,30 @@ function restoreRowState(p, state, body, same, key, focusKey) {
   const first = state.rows.get(focusKey) || body.firstElementChild;
   state.anchor = first?.querySelector("button");
   if (state.anchor) state.anchor.tabIndex = 0;
+}
+
+// A table row is not a canvas coordinate. Offer only actions for the entire spectrum.
+function bindListMenu(p, body, state) {
+  async function open(e) {
+    const key = e.type === "keydown";
+    if (key && !(e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) return;
+    if (state.mode !== "list" || !p._a?.data?.length) return;
+    const target = e.target.closest("button, td") || e.target.closest("tr")?.querySelector("th button");
+    if (!target) return;
+    e.preventDefault();
+    e.stopPropagation();
+    target.focus({preventScroll:true});
+    if (!window.PANELMENU) await loadScript("panel-menu.js");
+    if (!target.isConnected || document.activeElement !== target || state.mode !== "list") return;
+    const a = p._a;
+    if (!a?.data?.length) return;
+    const r = target.getBoundingClientRect();
+    const ev = {preventDefault() {}, kbd:true, clientX:key ? r.left : e.clientX, clientY:key ? r.bottom : e.clientY};
+    const items = AZIONI.forContext({view:"spec", panelOnly:true, p, a, e:ev, has:false, m:null, lab:"…", pol:a.data[0].f?.polarity});
+    menu(ev, items);
+  }
+  body.addEventListener("contextmenu", open);
+  body.addEventListener("keydown", open);
 }
 
 export function spectrumList(p, {toolbar, layout, plot, options, candidate = null, onMode}) {
