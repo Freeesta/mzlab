@@ -1,4 +1,4 @@
-//! `spectrum-export/1`: the files of the spectrum panel (MGF, MSP, MassBank record, SIRIUS `.ms`) written from one or more spectra given as data. The site (`.wasm`),
+//! `spectrum-export/1`: the files of the spectrum panel (MGF, MSP, MassBank record, SIRIUS `.ms`, AMDIS library) written from one or more spectra given as data. The site (`.wasm`),
 //! the app and `mzlab-cli spectrum export` call `export_json`, so the three write the same bytes. The adduct is the one the caller gives; when it gives none the
 //! polarity's `[M+H]+` / `[M-H]-` is used and the document says so (`warn.export.adductAssumed`), never silently.
 
@@ -6,6 +6,8 @@ use mzlab_core::elements::parse_formula;
 use mzlab_core::error::{Error, Result};
 use mzlab_core::json::{parse, Out, Value};
 
+#[path = "specexport/amdis.rs"]
+mod amdis;
 #[path = "specexport/features.rs"]
 mod features;
 #[path = "specexport/massbank.rs"]
@@ -18,7 +20,7 @@ mod text;
 pub use options::{instrument_type, options_for, options_text};
 
 /// The formats `export_json` writes.
-pub const FORMATS: [&str; 4] = ["mgf", "msp", "massbank", "sirius"];
+pub const FORMATS: [&str; 5] = ["mgf", "msp", "massbank", "sirius", "amdis"];
 /// The adducts a file can name (the names of the engine's adduct table; `[M-H2O+H]+` is the MassBank spelling of `[M+H-H2O]+`).
 pub const ADDUCTS: [&str; 9] = [
     "[M+H]+",
@@ -249,6 +251,7 @@ fn by_spectra(format: &str, params: &Value, spectra: &[Spec]) -> Result<Written>
         "mgf" => text::mgf(params, spectra),
         "msp" => text::msp(params, spectra),
         "sirius" => text::sirius(params, spectra),
+        "amdis" => amdis::amdis(params, spectra),
         "massbank" => massbank::record(params, spectra),
         _ => return Err(unknown(format)),
     })

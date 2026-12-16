@@ -130,8 +130,9 @@ fn params(to: &str, adduct: Option<&str>, set: &[&str]) -> String {
 fn every_format_is_the_same_in_the_app_the_cli_and_the_wasm() {
     let s = setup();
     let mb: Vec<&str> = [&MB[..], &["license=CC BY", "comment=synthetic"]].concat();
-    let cases: [(&str, Option<&str>, Vec<&str>); 5] = [
+    let cases: [(&str, Option<&str>, Vec<&str>); 6] = [
         ("mgf", None, vec![]),
+        ("amdis", None, vec![]),
         ("msp", None, vec![]),
         ("msp", Some("[M+Na]+"), vec![]),
         (

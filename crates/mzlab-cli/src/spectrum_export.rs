@@ -12,11 +12,11 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum export: the file of one spectrum as MGF, MSP, a MassBank record or a SIRIUS .ms (spectrum-export/1).
 
-usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
+usage: mzlab-cli spectrum export FILE --format mgf|msp|massbank|sirius|amdis (--rt MIN | --scan NO) [--ms-level N] [--sample ID] [--adduct A] [--set NAME=VALUE...] [--json] [--out PATH]
        mzlab-cli spectrum export --spectrum SPECTRUM.json --format FORMAT [...]
        mzlab-cli spectrum export [FILE] --options [--out PATH]
 
-  --format FORMAT   the file to write (mgf, msp, massbank, sirius)
+  --format FORMAT   the file to write (mgf, msp, massbank, sirius, amdis: the NIST MSP library AMDIS imports, nominal masses, base peak 999, RT in minutes; use --ms-level 1 for an EI scan)
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
   --spectrum    a spectrum document instead of a file: {mz, it, prec, rt, sid, file, polarity, ce, nce, act, ...} or {spectra: [...]};
                 for sirius also a table {features: [{id, mz, rt, polarity, ms2: {prec, mz, it}, ms1?}]}, written as the feature-table export

@@ -135,6 +135,7 @@ function specParams(p, btn, fromMenu = false) {
   const cur = { rel: specRel(p), thr: p.thr ?? SPEC_DEF.thr, nlab: p.nlab ?? SPEC_DEF.nlab, dec: p.dec ?? (p._a ? p._a.dec : SPEC_DEF.dec) };
   pop.innerHTML = `<label title="${I18N.t("spec.par.thr.title")}">${I18N.t("spec.par.thr", { input: `<input data-s="thr" data-num="0:100" value="${cur.thr}">` })}</label>
     <label title="${I18N.t("spec.par.nlab.title")}">${I18N.t("spec.par.nlab", { input: `<input data-s="nlab" data-num="1:60 i" value="${cur.nlab}">` })}</label>
+    <label title="${I18N.t("spec.par.ymax.title")}">${I18N.t("spec.par.ymax", { input: `<input data-s="ymaxFix" data-num=">0 v" inputmode="decimal" placeholder="${I18N.t("spec.par.ymax.auto")}" value="${p.ymaxFix || ""}">` })}</label>
     <label>${I18N.t("spec.par.dec", { select: `<select data-s="dec">${(p._a && p._a.hrp ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(n => `<option ${cur.dec === n ? "selected" : ""}>${n}</option>`).join("")}</select>` })}</label>
     ${(p._a && p._a.data || []).some(x => x.d.pmz) ? `<label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sticks"><option value="0" ${p.sticks ? "" : "selected"}>${I18N.t("spec.par.sticks.profile")}</option><option value="1" ${p.sticks ? "selected" : ""}>${I18N.t("spec.par.sticks.sticks")}</option></select>` })}</label>` : ""}
     <fieldset class="rdg"${cur.rel ? "" : ` title="${I18N.t("spec.nrm.why")}"`}><legend>${I18N.t("spec.nrm.label")}</legend>${Object.keys(NRM_KEYS).map(k => `<label><input type="radio" name="nrm" data-s="nrm" value="${k}" ${(p.nrm || "auto") === k ? "checked" : ""}${cur.rel ? "" : " disabled"}> ${I18N.t(NRM_KEYS[k])}</label>`).join("")}</fieldset>
@@ -149,12 +150,13 @@ function specParams(p, btn, fromMenu = false) {
   showCount();
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
-    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.nrm = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
+    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.nrm = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; p.ymaxFix = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
     else x.onchange = () => {
       COMMANDS.run("spec.display", p, () => {
         if (k === "sticks") p.sticks = x.value === "1";
         else if (k === "nrm") p.nrm = x.value === "auto" ? null : x.value;
         else if (k === "dots") p.dots = x.checked;
+        else if (k === "ymaxFix") { const v = CAMPI.num(x.value); p.ymaxFix = v && v > 0 ? v : null; if (p.ymaxFix) p.lock = null; AZIONI.refresh({ view: p.type, p }); }      // typed top of the intensity axis; empty = automatic
         else p[k] = Math.max(k === "nlab" ? 1 : 0, Math.min(k === "thr" ? 100 : k === "nlab" ? 60 : 5, Math.round(numIt(x.value) || 0)));
       });
       apply();

@@ -1,4 +1,8 @@
 {
+  "pk.ms2.theo": "Peak box, MS² formula: the exact m/z computed from the formula. {mz} = number.",
+  "pk.ms2.rdb": "Peak box, MS² formula: rings plus double bonds (RDB, also called DBE). {n} = number.",
+  "pk.ms2.delta": "Peak box, MS² formula: measured minus theoretical, with sign. {d} = signed number, {u} = ppm or mDa.",
+  "pk.ms2.none": "Peak box of an MS² peak the formula search found nothing for.",
   "spec.nrm.label": "Heading of a group of radio buttons: what the 100 % of the relative intensity axis of the spectrum stands for.",
   "spec.nrm.why": "Reason shown when the choices are greyed out because the axis is in absolute intensity.",
   "spec.nrm.auto": "Radio choice: the program decides what 100 % is (as before).",
