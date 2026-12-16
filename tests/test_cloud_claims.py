@@ -70,10 +70,10 @@ def test_slots_count_tasks_not_agents(monkeypatch):
     c.reserve(claims, "d", "d", "Copilot", ["d"], 1, {})
 
 
-def test_default_slots_are_twelve(monkeypatch):
+def test_default_slots_are_twenty_four(monkeypatch):
     monkeypatch.delenv("MZLAB_CLAIM_SLOTS", raising=False)
     claims = {}
-    for i in range(12):
+    for i in range(24):
         c.reserve(claims, f"t{i}", f"t{i}", f"W{i}", [f"p{i}"], 1, {})
     with pytest.raises(SystemExit):
         c.reserve(claims, "x", "x", "W", ["px"], 1, {})
