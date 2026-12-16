@@ -177,11 +177,13 @@ function ricOpenMap(/** @type {any} */ a) {
   reveal(openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full", zoomY: [a.mz0, a.mz1] })));
 }
 /** `3d`: a map panel of the first visible scan file, opened straight in the 3D viewer (whole file, as the viewer does). */
-function ricOpen3d() {
+async function ricOpen3d() {
   const f = scanFiles(tabFiles("full").filter((/** @type {any} */ x) => x.vis))[0] || scanFiles(tabFiles("full"))[0];
   const p = openWithUndo(addPanel("map", { k: f?.k ?? 0, tab: "full" }));
   reveal(p);
-  if (window.MAPPA && MAPPA.open3d) MAPPA.open3d(p, p.el);
+  // the viewer needs the drawn map (p._a.f): wait for the first draw, at most 20 s
+  for (let i = 0; i < 200 && !(p && p._a && p._a.f); i++) await new Promise(r => setTimeout(r, 100));
+  if (p && p._a && p._a.f && window.MAPPA && MAPPA.open3d) MAPPA.open3d(p, p.el);
 }
 /** `zoom rt 3-5`, `zoom mz 300-310` on the active panel: RT on a chromatogram or map, m/z on a spectrum. */
 function ricZoom(/** @type {any} */ a) {

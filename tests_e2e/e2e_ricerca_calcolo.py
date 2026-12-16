@@ -118,7 +118,7 @@ try:
                 Math.abs(E.active.zoom[0] - {start}) < 1e-6 && Math.abs(E.active.zoom[1] - {end}) < 1e-6""")
         def open3d():
             opn(); typ("3d", "3D map"); pg.keyboard.press("Enter")
-            wait_for_js(pg, "!!document.querySelector('dialog.m3d, .m3d-err')")
+            wait_for_js(pg, "!!document.querySelector('dialog.m3d[open], #bigdlg[open]')")
         step("«3d» opens the 3D viewer of the first scan file", open3d)
         step("«spectrum 0.5», «map 200-400», «zoom rt» inside the selected map: the parsed row, then the panel call", cmdargs)
         step("no engine miss", lambda: (lambda m: m == [] or (_ for _ in ()).throw(AssertionError(m)))(pg.evaluate("window.MZLAB_LR_MISS || []")))
