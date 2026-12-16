@@ -178,7 +178,24 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
         rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
     }
+    if let Some(inst) = data.get("instrument").and_then(Value::str) {
+        rows.push(vendor_row(inst));
+    }
     rows
+}
+
+/// Maker of the method formats mzLab reads (`.dam` is SCIEX Analyst); a new format adds its maker here and to `METHOD_FORMATS` (shell.js).
+const METHOD_MAKER: &str = "SCIEX";
+
+/// Words an instrument name of the SCIEX family carries (ProteoWizard writes the model, often with no maker name).
+const SCIEX_WORDS: [&str; 9] = ["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"];
+
+/// The instrument row: the maker of the method against the instrument the file names; empty name: nothing to compare (`na`).
+fn vendor_row(inst: &str) -> Row {
+    let low = inst.trim().to_lowercase();
+    let status = if low.is_empty() { "na" } else if SCIEX_WORDS.iter().any(|w| low.contains(w)) { "ok" } else { "diff" };
+    let data = if low.is_empty() { msg("chk.notNamed") } else { s(inst.trim()) };
+    Row { what: msg("chk.instrument"), method: s(METHOD_MAKER), data, status }
 }
 
 fn word_at(b: &[u8], i: usize, len: usize) -> bool {
@@ -223,5 +240,20 @@ mod tests {
         };
         assert_eq!(status(20.0), "ok");
         assert_eq!(status(30.0), "diff");
+    }
+
+    /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument is `na`; a file with no `instrument` key has no row.
+    #[test]
+    fn the_instrument_row_compares_the_maker() {
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None };
+        let last = |inst: &str| {
+            let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
+            check_against(&data, &lab).last().map(|r| r.status)
+        };
+        assert_eq!(last("3200 QTRAP"), Some("ok"));
+        assert_eq!(last("Orbitrap Exploris 480"), Some("diff"));
+        assert_eq!(last(""), Some("na"));
+        let data = crate::json::parse(br#"{"kind":"mrm","transitions":[]}"#).unwrap();
+        assert!(check_against(&data, &lab).iter().all(|r| r.status != "na"));
     }
 }
