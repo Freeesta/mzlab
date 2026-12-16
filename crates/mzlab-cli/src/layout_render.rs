@@ -53,6 +53,25 @@ fn range(p: &Value, key: &str) -> Option<String> {
     ))
 }
 
+/// The trace of a chromatogram panel: its own id, else the first channel that suits the panel type.
+fn trace_id(p: &Value, channels: &[Value]) -> Option<String> {
+    let own = p
+        .get("trace")
+        .and_then(Value::str)
+        .filter(|t| !t.is_empty());
+    own.map(str::to_string).or_else(|| {
+        let want = |c: &&Value| match p.get("type").and_then(Value::str) {
+            Some("mrm") => matches!(c.get("family").and_then(Value::str), Some("srm" | "sim")),
+            _ => true,
+        };
+        channels
+            .iter()
+            .find(want)
+            .and_then(|c| c.get("id").and_then(Value::str))
+            .map(str::to_string)
+    })
+}
+
 /// The arguments of the route a panel uses, `Err(reason)` when it has none.
 fn route(
     p: &Value,
@@ -65,23 +84,7 @@ fn route(
     let mut add = |x: &[&str]| a.extend(x.iter().map(|s| s.to_string()));
     match p.get("type").and_then(Value::str).unwrap_or("") {
         "chrom" | "mrm" => {
-            let own = p
-                .get("trace")
-                .and_then(Value::str)
-                .filter(|t| !t.is_empty());
-            let id = own.map(str::to_string).or_else(|| {
-                let want = |c: &&Value| match p.get("type").and_then(Value::str) {
-                    Some("mrm") => {
-                        matches!(c.get("family").and_then(Value::str), Some("srm" | "sim"))
-                    }
-                    _ => true,
-                };
-                channels
-                    .iter()
-                    .find(want)
-                    .and_then(|c| c.get("id").and_then(Value::str))
-                    .map(str::to_string)
-            });
+            let id = trace_id(p, channels);
             add(&[
                 "trace",
                 "chrom",
