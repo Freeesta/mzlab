@@ -39,6 +39,7 @@
   },
   "INT-ORIGINAL-EXCLUSION-GUARD": {
     "branch": "codex/int-original-exclusion-guard",
+    "checkout": "a1215d70bdca41338b28c3ce280ae5df",
     "created": 1797435589,
     "expires": 1797464389,
     "lease": 28800,
