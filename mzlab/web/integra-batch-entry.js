@@ -60,6 +60,18 @@ function duplicateDigests() {
   return duplicates;
 }
 
+/** Show each worker-identified target, even when it differs from the source.
+ * @param {{channel:string, polarity:string, status:string, origin?:unknown}} row
+ * @param {{q1:number,q3?:number|null,intensity_unit?:string}|undefined} target
+ * @param {string|undefined} sourceUnit */
+function targetDetails(row, target, sourceUnit) {
+  const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
+    row.status === "ready" && row.origin === "shifted" ? "shift" : row.status;
+  if (!row.channel || !target) return {status, channel:"–"};
+  const masses = target.q3 == null ? String(target.q1) : `${target.q1} > ${target.q3}`;
+  return {status, channel:`${row.channel} ${row.polarity} ${masses}`};
+}
+
 /** Let manfollow select the target transition in each file. Its address is only
  * a candidate: the identity worker independently validates all siblings.
  * @param {Context} ctx @param {AbortSignal} signal */
@@ -127,18 +139,15 @@ async function preview(ctx, signal) {
     const ids = lists.map((list,i) => list[indices[i]]?.id);
     apply = () => commitBatch(ctx, result, selected.map(row => row.i), ids, [...values.keys()]);
   }
-  const latest = read();
-  if (latest.some((row,i) => row.manual !== live[i].manual)) throw new Error("Stale preview");
+  if (read().some((row,i) => row.manual !== live[i].manual)) throw new Error("Stale preview");
   const sourceUnit = lists[0][tr].intensity_unit, labels = reasons();
   const data = rows.map((row, j) => {
-    const i = j + 1, target = lists[i][indices[i]];
-    const status = !target ? "missing" : !sourceUnit || !target.intensity_unit ? "unknown" :
-      row.status === "ready" && "origin" in row && row.origin === "shifted" ? "shift" : row.status;
+    const i = j + 1, {status, channel} = targetDetails(row, lists[i][indices[i]], sourceUnit);
     const matched = windows.get(i);
     const bounds = matched ? [matched.a.toFixed(3), matched.b.toFixed(3)] : ["–","–"];
     const display = row.status === "ready" ? values.get(row.fileId) : null;
     const cells = values.size ? [display?.area ?? "–",display?.snr ?? "–"] : [];
-    return [files[i].label || files[i].file, row.channel ? row.channel + " " + row.polarity : "–", row.unit || "–",
+    return [files[i].label || files[i].file, channel, row.unit || "–",
       ...bounds, ...cells, row.status === "ready" && !display ? t("canali.batch.bounds") : labels[status] || t("canali.batch.invalid")];
   });
   return {data, count:values.size, apply};

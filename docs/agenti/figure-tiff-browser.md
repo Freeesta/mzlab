@@ -8,6 +8,12 @@ Pillow decodes the 720 × 360 transparent PNG preview to straight RGBA8. Both tr
 
 `module_bytes` counts uncompressed WASM on disk. `wasm_memory_bytes` reports linear memory capacity before validation and after encoding, plus the chunk count. `renderer_hwm_kib` records the largest individual Chromium renderer RSS high-water mark after preview and after download. It includes the test transport, base64 input, browser and blob costs. It excludes the CLI, Python and other Chromium processes. These readings describe the small preview fixtures only.
 
+## Application startup and PNG
+
+Run `python3 tests_e2e/e2e_rotte_lazy.py` against the built site. A fresh browser context records requests before navigation. The test expects no `wasm-feat/rotte/` requests through startup, PNG preview and decoding the saved PNG. It then blocks the first molecule lookup, checks that the next call fetches the shared WASM once and verifies reuse across routes.
+
+The test blocks service workers to isolate application requests. With offline caching enabled, `sw.js` can download both the binding and WASM in the background even before a figure opens. This check establishes lazy loading by the app only. It does not measure total network traffic or a TIFF control.
+
 ## Maximum pixel count
 
 Add `--max-size` to run only the 4096 × 4096 stress case. Allow at least 200 MiB of temporary storage plus space for Chromium. The CLI receives a 64 MiB fixture written row by row. Its input and output are deleted before launching Chromium. Each fresh renderer generates the same straight RGBA8 pixels locally without a base64 transfer. RGB encodes the pixel coordinates, including under fully transparent pixels. Alpha varies across each row. This exercises the writer at the pixel cap independently of the canvas preview and its labels.

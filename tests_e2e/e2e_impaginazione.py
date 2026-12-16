@@ -234,14 +234,15 @@ def proof(size, touch):
         # a control scrolled under the stuck #pbar with the focus on it is still reported
         q.evaluate("(() => { const b = document.createElement('button'); b.id = 'probe'; b.textContent = 'probe'; b.style.cssText = 'position:relative;display:block;height:30px'; "
                    "const pb = document.querySelector('#pbar'); pb.parentElement.insertBefore(b, pb.nextSibling); const sp = document.createElement('div'); sp.style.height = '4000px'; b.after(sp); const r = b.getBoundingClientRect(); "
-                   "scrollBy(0, r.top - document.querySelector('header').getBoundingClientRect().bottom - 4); b.focus({preventScroll: true}); })()"); frames(q, 3)
+                   "scrollBy(0, r.top - document.querySelector('header').getBoundingClientRect().bottom - document.querySelector('#tools').getBoundingClientRect().height - 8); b.focus({preventScroll: true}); })()"); frames(q, 3)
         got = q.evaluate(CHECK, None)
         assert any("under the header" in f and "probe" in f for f in got), f"{size}: a focused control under #pbar was not reported: {got} {q.evaluate('[scrollY, probe.getBoundingClientRect().top, pbar.getBoundingClientRect().top, pbar.getBoundingClientRect().bottom, getComputedStyle(pbar).position]')}"
         # A contrasting layer behind the sticky bar cannot show through its rounded corner.
         q.evaluate("document.querySelector('header').getAnimations().forEach(a => a.finish())")
         bar = q.locator("#pbar").bounding_box()
         hd = q.locator("header").bounding_box()
-        assert abs(bar["y"] - hd["y"] - hd["height"]) <= 1, (size, hd, bar)
+        tl = q.locator("#tools").bounding_box()   # the tools row sticks under the header, the bar under it (4 px gap)
+        assert abs(tl["y"] - hd["y"] - hd["height"]) <= 1 and abs(bar["y"] - tl["y"] - tl["height"] - 4) <= 1.5, (size, hd, tl, bar)
         clip = dict(x=bar["x"], y=bar["y"], width=9, height=9)
         before = q.screenshot(clip=clip)
         q.evaluate("""() => {
