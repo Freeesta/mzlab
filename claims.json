@@ -1,21 +1,4 @@
 {
-  "ARRAY-WIDTH-ROW": {
-    "branch": "claude/array-width-row",
-    "checkout": "8ac6e4e6852542a191f6d66816497b08",
-    "created": 1797441084,
-    "expires": 1797469884,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/conversione.js",
-      "mzlab/web/idx-worker.js",
-      "mzlab/web/lang/contesto/conv.json",
-      "mzlab/web/lang/en/conv.js",
-      "mzlab/web/lr.js",
-      "tests_e2e/e2e_mzml_array_width.py"
-    ],
-    "seen": 1797441084
-  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
