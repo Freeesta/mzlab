@@ -1,4 +1,16 @@
 {
+  "5213": {
+    "branch": "claude/libmatch-compat",
+    "created": 1797402938,
+    "expires": 1797431738,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json"
+    ],
+    "seen": 1797402938
+  },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
     "created": 1797393202,
