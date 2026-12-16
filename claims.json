@@ -13,6 +13,7 @@
   },
   "FEAT-META-RANGE-READ": {
     "branch": "claude/feat-meta-range-read",
+    "checkout": "84d97139598e450c9c6abbac9bf03748",
     "created": 1797399719,
     "expires": 1797414119,
     "lease": 14400,
