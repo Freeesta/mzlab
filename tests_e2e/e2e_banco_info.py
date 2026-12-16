@@ -28,7 +28,11 @@ try:
         def hdr():
             pg.evaluate("setActive(E.panels.find(p=>p.type==='chrom'&&p.tab==='full'))")
             box = pg.locator(".pnl.chrom canvas").first.bounding_box(); pg.mouse.click(box["x"] + box["width"] * 0.45, box["y"] + box["height"] * 0.5); pg.wait_for_timeout(1500)
-            tab("hdr"); pg.wait_for_function("document.querySelector('#hri-body').innerText.includes('ms level')", timeout=15000)
+            tab("hdr")
+            # The header shows the acronym in capitals and keeps the original CV name in the tooltip.
+            level = pg.locator('#hri-body .hp dt[title="ms level"]').first
+            level.wait_for(state="visible", timeout=15000)
+            assert level.inner_text() == "MS level"
             t = body(); assert "Filter" in t and "FTMS" in t and "All the parameters" in t, t[:300]
             rt0 = pg.evaluate("[...document.querySelectorAll('#hri-body tr')].find(r=>r.innerText.startsWith('RT'))?.innerText")
             pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(1500)
