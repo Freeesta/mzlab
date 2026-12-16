@@ -182,6 +182,7 @@
   },
   "UI-LOCAL-PREFLIGHT": {
     "branch": "codex/ui-local-preflight",
+    "checkout": "bd672ee314814b05b2e3b6d0d8bc3648",
     "created": 1797427590,
     "expires": 1797456390,
     "lease": 28800,
