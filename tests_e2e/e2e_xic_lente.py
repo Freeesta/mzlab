@@ -250,10 +250,15 @@ try:
             # the lens is the trace and the scan line only (owner, 15 Dec): no coloured pixel, so no tint, baseline or apex mark, whatever the peak shape
             chroma = pg.evaluate("(()=>{const c=document.querySelector('.pnl .xl:not([hidden]) canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>20&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>60)n++;return n})()")
             assert chroma == 0, ("the lens draws coloured pixels beyond the trace", chroma)
+            # the apex label is neutral ink, so pixels cannot tell it apart: the lens must ask the drawing for no label and no candidate marks, with a supported candidate in the trace
+            assert c["candidates"], "the test trace has no supported candidate"
+            asked = pg.evaluate("(()=>{const d=XICDRAW.draw,r=[];XICDRAW.draw=function(g,w,h,t,o){r.push([o.label,o.cands]);return d.apply(this,arguments)};window.__xld=r;return 1})()")
             n1 = pg.evaluate("__xlc"); pg.keyboard.press("Escape"); frames(pg, 2)
             for _ in range(3):
                 pg.mouse.move(2, 2); frames(pg, 2); pg.mouse.move(t["x"], t["y"], steps=4); pg.wait_for_selector(LENS, timeout=10000); frames(pg, 3)
             assert pg.evaluate("__xlc") == n1, ("the same trace was judged again", n1, pg.evaluate("__xlc"))
+            calls = pg.evaluate("__xld")
+            assert calls and all(l is False and k is None for l, k in calls), ("the lens asked for an apex label or candidate marks", calls)
             pg.keyboard.press("Escape")
         step("pinned: S/N or 'no supported peak' of the scan line; the candidates of a trace are asked once", evidence)
 
