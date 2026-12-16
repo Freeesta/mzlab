@@ -222,6 +222,7 @@
   },
   "VIEW-LAYOUT-UI": {
     "branch": "claude/view-layout-ui",
+    "checkout": "233a780c894f403eb3151e8cb85c528b",
     "created": 1797420369,
     "expires": 1797449169,
     "lease": 28800,
