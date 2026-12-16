@@ -1,4 +1,22 @@
 {
+  "APP-METHOD-DOC": {
+    "branch": "claude/app-method-doc",
+    "created": 1797394195,
+    "expires": 1797422995,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/shim/desktop-worker.js",
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/rpc.rs",
+      "crates/mzlab-desktop/src/rpc_lr.rs",
+      "crates/mzlab-desktop/src/rpc_metodo.rs",
+      "crates/mzlab-desktop/src/rpc_metodo_tests.rs",
+      "docs/agenti/method.md",
+      "tests/test_parita_operazioni.py"
+    ],
+    "seen": 1797394195
+  },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
     "created": 1797393202,
