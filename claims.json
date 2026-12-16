@@ -43,6 +43,7 @@
   },
   "INT-BATCH-PLAN": {
     "branch": "codex/int-batch-plan",
+    "checkout": "3c6d3dce08d44788a88637489f4d9a62",
     "created": 1797403302,
     "expires": 1797432102,
     "lease": 28800,
