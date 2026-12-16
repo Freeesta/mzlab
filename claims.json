@@ -28,23 +28,6 @@
     ],
     "seen": 1797428888
   },
-  "NIGHT-RED-15DEC": {
-    "branch": "claude/project-thread-6j44kh",
-    "checkout": "0fe956b7aba3455f8da0f20e233ba725",
-    "created": 1797449754,
-    "expires": 1797478554,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_specchio.py",
-      "tests_e2e/e2e_testata_stabile.py",
-      "tests_e2e/e2e_variable_bond.py",
-      "tools/dati_sintetici_massa.py"
-    ],
-    "seen": 1797449754
-  },
   "UI-MIXED-PRECISION": {
     "branch": "codex/ui-mixed-precision",
     "checkout": "1b87eaa2e1fe4d70b8d06daaeb2338a7",
