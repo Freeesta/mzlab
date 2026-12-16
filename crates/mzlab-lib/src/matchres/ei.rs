@@ -3,6 +3,7 @@
 //! `stein_cosine`. Called by `libmatch_req` with `"ei": true`, so the site, the app and the CLI share it.
 
 use super::*;
+use crate::read::Library;
 use crate::scores::{pair_scores, Spec};
 use crate::stein::{stein_cosine, SteinOpts};
 
@@ -29,84 +30,14 @@ struct Cand {
 /// Best `top_compounds * 3` entries by score over the EI entries of the libraries of `p.mask`, grouped by compound; `q` must have been made with precursor 0.
 pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<MatchResult> {
     let top = p.top_compounds.max(1);
-    let per = top * 3;
     let opts = SteinOpts::default();
-    let mut keep: Vec<Cand> = Vec::new();
-    let order = |a: &Cand, b: &Cand| {
-        b.score
-            .total_cmp(&a.score)
-            .then(a.lib.cmp(&b.lib))
-            .then(a.index.cmp(&b.index))
-    };
-    let mut s = Spec::default();
-    for k in (0..set.len()).filter(|k| p.mask & (1 << k) != 0) {
-        let Some(lib) = set.lib(k) else { continue };
-        for r in lib.ei_ranges(p.pol)? {
-            for i in r {
-                let l_ri = lib.rec(i)?.ri_val();
-                if p.ri_window > 0.0
-                    && p.ri
-                        .zip(l_ri)
-                        .is_some_and(|(a, b)| (a - b).abs() > p.ri_window)
-                {
-                    continue;
-                }
-                lib.peaks_into(i, &mut s.mz, &mut s.it)?;
-                let sc = stein_cosine(&q.spec, &s, p.frag, &opts, p.ri, l_ri);
-                if sc.score > 0.0 {
-                    keep.push(Cand {
-                        score: sc.score,
-                        lib: k as u16,
-                        index: i,
-                    });
-                }
-                if keep.len() >= per.saturating_mul(2).saturating_add(64) {
-                    keep.sortc_by(order);
-                    keep.truncate(per);
-                }
-            }
-        }
-    }
-    keep.sortc_by(order);
-    keep.truncate(per);
-    let mut found = Vec::with_capacity(keep.len());
-    for c in keep {
+    let mut found = Vec::new();
+    for c in scan(set, q, p, top * 3, &opts)? {
         let lib = set
             .lib(c.lib as usize)
             .ok_or_else(|| crate::error::Error::corrupt("library"))?;
         let meta = lib.meta(c.index)?;
-        let (mz, it) = lib.peaks(c.index)?;
-        let spec = Spec { mz, it, prec: 0.0 };
-        let st = stein_cosine(
-            &q.spec,
-            &spec,
-            p.frag,
-            &opts,
-            p.ri,
-            lib.rec(c.index)?.ri_val(),
-        );
-        let ps = pair_scores(&q.spec, &spec, p.frag);
-        let mut m = spectrum_of(c.lib, c.index, 1 << c.lib, &meta);
-        m.score = st.score;
-        m.score_kind = "stein_cosine";
-        m.reverse = st.reverse;
-        m.entropy = ps.entropy;
-        m.cosine = ps.cosine;
-        m.explained = ps.explained;
-        m.matched = st.pairs.len();
-        m.direct = st.pairs.len();
-        m.of = q.spec.mz.len();
-        m.library_mz = spec.mz.clone();
-        m.library_it = spec.it.clone();
-        m.pairs = st
-            .pairs
-            .iter()
-            .map(|&(i, j)| PeakPair {
-                query_mz: q.spec.mz[i],
-                library_mz: spec.mz[j],
-                kind: PairKind::Direct,
-            })
-            .collect();
+        let m = describe(lib, &c, q, p, &opts, &meta)?;
         let badge = if lib_kind(set, c.lib) == Kind::InSilico {
             Badge::InSilico
         } else {
@@ -129,4 +60,97 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
     })
+}
+
+/// The `per` best entries by score over the EI entries (precursor 0) of the libraries of the mask, with the retention-index window applied.
+fn scan<S: Source>(
+    set: &LibSet<S>,
+    q: &Query,
+    p: &EiParams,
+    per: usize,
+    opts: &SteinOpts,
+) -> Result<Vec<Cand>> {
+    let mut keep: Vec<Cand> = Vec::new();
+    let order = |a: &Cand, b: &Cand| {
+        b.score
+            .total_cmp(&a.score)
+            .then(a.lib.cmp(&b.lib))
+            .then(a.index.cmp(&b.index))
+    };
+    let mut s = Spec::default();
+    for k in (0..set.len()).filter(|k| p.mask & (1 << k) != 0) {
+        let Some(lib) = set.lib(k) else { continue };
+        for r in lib.ei_ranges(p.pol)? {
+            for i in r {
+                let l_ri = lib.rec(i)?.ri_val();
+                if p.ri_window > 0.0
+                    && p.ri
+                        .zip(l_ri)
+                        .is_some_and(|(a, b)| (a - b).abs() > p.ri_window)
+                {
+                    continue;
+                }
+                lib.peaks_into(i, &mut s.mz, &mut s.it)?;
+                let sc = stein_cosine(&q.spec, &s, p.frag, opts, p.ri, l_ri);
+                if sc.score > 0.0 {
+                    keep.push(Cand {
+                        score: sc.score,
+                        lib: k as u16,
+                        index: i,
+                    });
+                }
+                if keep.len() >= per.saturating_mul(2).saturating_add(64) {
+                    keep.sortc_by(order);
+                    keep.truncate(per);
+                }
+            }
+        }
+    }
+    keep.sortc_by(order);
+    keep.truncate(per);
+    Ok(keep)
+}
+
+/// The `SpectrumMatch` of one kept entry: the Stein score and its pairs, plus entropy and cosine for the table.
+fn describe<S: Source>(
+    lib: &Library<S>,
+    c: &Cand,
+    q: &Query,
+    p: &EiParams,
+    opts: &SteinOpts,
+    meta: &Meta,
+) -> Result<SpectrumMatch> {
+    let (mz, it) = lib.peaks(c.index)?;
+    let spec = Spec { mz, it, prec: 0.0 };
+    let st = stein_cosine(
+        &q.spec,
+        &spec,
+        p.frag,
+        opts,
+        p.ri,
+        lib.rec(c.index)?.ri_val(),
+    );
+    let ps = pair_scores(&q.spec, &spec, p.frag);
+    let mut m = spectrum_of(c.lib, c.index, 1 << c.lib, meta);
+    m.score = st.score;
+    m.score_kind = "stein_cosine";
+    m.reverse = st.reverse;
+    m.entropy = ps.entropy;
+    m.cosine = ps.cosine;
+    m.explained = ps.explained;
+    m.matched = st.pairs.len();
+    m.direct = st.pairs.len();
+    m.of = q.spec.mz.len();
+    m.pairs = st
+        .pairs
+        .iter()
+        .map(|&(i, j)| PeakPair {
+            query_mz: q.spec.mz[i],
+            library_mz: spec.mz[j],
+            kind: PairKind::Direct,
+        })
+        .collect();
+    m.library_mz = spec.mz;
+    m.library_it = spec.it;
+    Ok(m)
 }

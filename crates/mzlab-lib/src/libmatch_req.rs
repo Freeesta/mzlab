@@ -40,6 +40,34 @@ fn num(v: &Value, field: &'static str, default: f64) -> Result<f64> {
     }
 }
 
+/// The EI search settings of a request (`top`, `ri`, `ri_window`, `names`).
+fn ei_params(v: &Value, frag: FragTol, mask: u16, pol: i8) -> Result<EiParams> {
+    Ok(EiParams {
+        frag,
+        mask,
+        top_compounds: num(v, "top", 15.0)?.clamp(1.0, 100.0) as usize,
+        ri: match v.get("ri") {
+            None | Some(Value::Null) => None,
+            Some(_) => Some(num(v, "ri", 0.0)?),
+        },
+        ri_window: num(v, "ri_window", 0.0)?.max(0.0),
+        pol,
+        lib_names: lib_names(v),
+    })
+}
+
+/// The `names` of a request: the library names the result echoes back.
+fn lib_names(v: &Value) -> Vec<String> {
+    v.get("names")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|n| n.as_str().unwrap_or("").to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
@@ -81,23 +109,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         let Some(q) = Query::new(0.0, pol, &mz, &it) else {
             return Ok(MatchResult::empty(&MatchParams::new(exact, frag, mask)).to_json());
         };
-        let names = v.get("names").and_then(Value::as_array).map(|a| {
-            a.iter()
-                .map(|n| n.as_str().unwrap_or("").to_string())
-                .collect()
-        });
-        let p = EiParams {
-            frag,
-            mask,
-            top_compounds: num(&v, "top", 15.0)?.clamp(1.0, 100.0) as usize,
-            ri: match v.get("ri") {
-                None | Some(Value::Null) => None,
-                Some(_) => Some(num(&v, "ri", 0.0)?),
-            },
-            ri_window: num(&v, "ri_window", 0.0)?.max(0.0),
-            pol,
-            lib_names: names.unwrap_or_default(),
-        };
+        let p = ei_params(&v, frag, mask, pol)?;
         return Ok(match_ei(set, &q, &p)?.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
@@ -111,15 +123,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
-    p.lib_names = v
-        .get("names")
-        .and_then(Value::as_array)
-        .map(|a| {
-            a.iter()
-                .map(|n| n.as_str().unwrap_or("").to_string())
-                .collect()
-        })
-        .unwrap_or_default();
+    p.lib_names = lib_names(&v);
     let Some(q) = Query::new(prec, pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
