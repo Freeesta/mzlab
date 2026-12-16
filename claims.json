@@ -109,23 +109,6 @@
     ],
     "seen": 1797392773
   },
-  "SCAN-HEADER-WRAP": {
-    "branch": "claude/scan-header-wrap",
-    "checkout": "a132610b4a5a4ddda8d558dcb5bad1cf",
-    "created": 1797392867,
-    "expires": 1797407267,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco-file.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/en/banco.js",
-      "mzlab/web/msn-elenco.js",
-      "tests_e2e/e2e_banco_file.py",
-      "tests_e2e/e2e_hr_msnelenco.py"
-    ],
-    "seen": 1797392867
-  },
   "SLD-SURFACES": {
     "branch": "claude/sld-surfaces",
     "checkout": "fe4f322ead434b789579ab88e87c6309",
