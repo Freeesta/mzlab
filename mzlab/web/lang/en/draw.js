@@ -278,7 +278,7 @@ I18N.add("en", {
   "draw.cut.kind.anion": "anion",
   "draw.cut.kind.radicalCation": "radical cation",
   "draw.cut.kind.radicalAnion": "radical anion",
-  "draw.mech.heading": "Electron movement",
+  "draw.mech.heading": "Mechanism",
   "draw.mech.help": "Draw with curved arrows where the electrons go. The check only says whether each arrow starts at a lone pair, a bond or a radical and ends at an atom or a bond: it does not say whether the mechanism is right.",
   "draw.mech.kind": "Arrow head",
   "draw.mech.kind.pair": "Full: an electron pair moves",
