@@ -1,6 +1,7 @@
 {
   "FIGURE-CHROM-VECTOR": {
     "branch": "codex/figure-chrom-vector",
+    "checkout": "5b0bf62075f44f27a5653e7d780128d0",
     "created": 1797435625,
     "expires": 1797464425,
     "lease": 28800,
