@@ -250,6 +250,7 @@
   },
   "UI-SCAN-LIST": {
     "branch": "codex/scan-list-ui",
+    "checkout": "363b00dc323b445e92a12823516ff030",
     "created": 1797394340,
     "expires": 1797423140,
     "lease": 28800,
