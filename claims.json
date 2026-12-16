@@ -27,6 +27,7 @@
   },
   "SPEC-LIST-CSV": {
     "branch": "codex/spec-list-csv",
+    "checkout": "6a6b15b994a24e2b92dd349d8badbb6f",
     "created": 1797437585,
     "expires": 1797466385,
     "lease": 28800,
