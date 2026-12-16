@@ -13,6 +13,7 @@
   },
   "EXAMPLES-STORY-TEXT": {
     "branch": "claude/examples-story-text",
+    "checkout": "57c3f0885e7841d8b1bdf6359e4301b3",
     "created": 1797396943,
     "expires": 1797425743,
     "lease": 28800,
