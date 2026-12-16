@@ -142,20 +142,6 @@
     ],
     "seen": 1797375928
   },
-  "MAP-CASCADE-FIGURE-SITE": {
-    "branch": "claude/map-cascade-site-fixes",
-    "checkout": "42601e4103524bccae6d6f1eaa476f3c",
-    "created": 1797382705,
-    "expires": 1797389905,
-    "lease": 7200,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/rust-worker.js",
-      "tests_e2e/e2e_mappa_cascade_svg.py",
-      "tools/prepara_sito.py"
-    ],
-    "seen": 1797382705
-  },
   "MS2-ANNOTATION-UI": {
     "branch": "codex/ms2-annotation-ui",
     "checkout": "9b2afab87ad54f5aa7063c7bbe6afa29",
