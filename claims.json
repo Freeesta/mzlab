@@ -40,19 +40,6 @@
     ],
     "seen": 1797428888
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-chip",
-    "checkout": "3466d1c3aed343c8b408102242ffaa74",
-    "created": 1797451181,
-    "expires": 1797465581,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/conversione.js",
-      "mzlab/web/lang/en/conv.js"
-    ],
-    "seen": 1797451181
-  },
   "UI-PANEL-UNITS": {
     "branch": "codex/ui-panel-units",
     "checkout": "de5413d90dd14da99e1928c240ab48e3",
