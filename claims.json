@@ -29,6 +29,7 @@
   },
   "FEAT-WORKER-ONE-COPY": {
     "branch": "claude/feat-worker-one-copy",
+    "checkout": "29a1f5e05f5147698809e213e2ac8c08",
     "created": 1797399928,
     "expires": 1797414328,
     "lease": 14400,
