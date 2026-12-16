@@ -122,6 +122,10 @@ try:
                 pg.set_viewport_size({"width": 1024, "height": 768})
                 frames(pg, 3)
                 x, y = page_pt(*atom(7))
+                for _ in range(40):                                        # the resize moves the canvas for a few frames: tap only once the atom stays put
+                    frames(pg, 3); nx, ny = page_pt(*atom(7))
+                    if abs(nx - x) < 0.5 and abs(ny - y) < 0.5: break
+                    x, y = nx, ny
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y, "id": 0}]})
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
                 check("touch")
@@ -195,7 +199,7 @@ try:
             v = pg.evaluate(VARS)
             for q in v: assert 7 not in q and 12 not in q and len(q) == 5, v   # 4 CH + the group: never a fusion carbon; the other group's atom stays a candidate
             pg.evaluate(f"""(async()=>{{const K={KJ},j=JSON.parse(await K.getKet());const m=j[Object.keys(j).find(k=>j[k]&&j[k].type==='molecule')];m.atoms[13].label='O';m.atoms[14].label='O';await K.setMolecule(JSON.stringify(j))}})()""")
-            wait_for_js(pg, f"/C7H6N2O5S/.test({LABELS}) && /230/.test({LABELS})", timeout=8000)   # 198 + 2 O: each OH takes one ring H
+            wait_for_js(pg, f"/C7H6N2O5S/.test({LABELS}) && /229\\.99/.test({LABELS})", timeout=8000)   # 198 + 2 O: each OH takes one ring H (exact mass 229.9997 on the label)
             ends = pg.evaluate(f"[...{FD}.querySelectorAll('#mz-parziali .mz-multicentro line:not(.mz-halo)')].map(l=>l.getAttribute('x2')+','+l.getAttribute('y2'))")
             assert len(ends) == 2 and ends[0] != ends[1], ends                                   # the two bonds stop inside the ring, apart
         step("two variable OH on one ring of a fused system: +O2, fusion carbons excluded", two_on_fused)
