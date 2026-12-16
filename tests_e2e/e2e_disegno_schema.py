@@ -19,7 +19,7 @@ def open_labels(pg, touch=False):
     else:
         item.focus()
         pg.keyboard.press("Enter")
-    dlg = pg.locator("#draw-scheme")
+    dlg = pg.locator("#draw-scheme-dialog")
     dlg.wait_for(state="visible")
     assert dlg.evaluate("d => d.scrollWidth <= d.clientWidth")
     return dlg
@@ -28,7 +28,7 @@ def open_labels(pg, touch=False):
 r = Run(port=free_port(), wd="/tmp/wd_disegno_schema")
 try:
     with sync_playwright() as p:
-        pg = r.page(p, touch=True, viewport={"width": 1440, "height": 900})
+        pg = r.page(p, draw_cards=True, touch=True, viewport={"width": 1440, "height": 900})
         pg.click("#nav [data-v=draw]")
         pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
         pg.evaluate("""async () => {
@@ -37,6 +37,14 @@ try:
           await _editor.setMolecule('CCO>>CC(=O)O');
         }""")
         wait_for_js(pg, "_editor.editor.struct().rxnArrows.size === 1")
+        pg.click("#draw-fragments")
+        pg.click('[data-draw-tool="electrons"]')
+        assert pg.evaluate("document.activeElement.id") == "mech-arrow"
+        pg.click('[data-draw-tool="captions"]')
+        pg.wait_for_selector("#draw-scheme-dialog [name=above]")
+        assert pg.locator("#draw-scheme").count() == 1
+        pg.keyboard.press("Escape")
+        pg.locator("#draw-scheme-dialog").wait_for(state="detached")
         dlg = open_labels(pg)
         assert dlg.locator("[name=above]").evaluate("e => e === document.activeElement")
         pg.keyboard.press("Escape")

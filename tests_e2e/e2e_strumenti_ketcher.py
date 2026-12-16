@@ -34,6 +34,7 @@ try:
         def tools():      # the bundle has no macromolecules mode (tools/ketcher_senza_monomeri.py), so there is no polymer-toggler button to show or hide
             assert RINGS() and pg.evaluate(VIS, "reaction-plus")
             for hidden in ("sgroup", "enhanced-stereo", "create-monomer", "any-atom"): assert not pg.evaluate(VIS, hidden), hidden
+            pg.click("#draw-editor")
             pg.click("#tools-card summary"); pg.click("#tools-all"); pg.wait_for_timeout(300)
             for shown in ("sgroup", "enhanced-stereo", "create-monomer", "any-atom"): assert pg.evaluate(VIS, shown), shown
             pg.click("#tools-def"); pg.wait_for_timeout(300); pg.uncheck("input[data-t=rings]"); pg.wait_for_timeout(300)
@@ -47,6 +48,7 @@ try:
         def keep():
             pg.reload(); pg.wait_for_timeout(1500); ready(pg)
             assert not RINGS(), "the choice is kept after a reload"
+            pg.click("#draw-editor")
             assert pg.is_visible("#tools-def"), "the card opened before the reload is open again (disegno-riquadri.js)"
             pg.click("#tools-def"); pg.wait_for_timeout(300)
             assert RINGS()
@@ -59,6 +61,7 @@ try:
             pg.reload(); pg.wait_for_timeout(1500); ready(pg)
             assert pg.evaluate("localStorage.getItem('mzlab.draw.font')") == "20"
             assert sz() == 20, ("applied again after a reload", sz())
+            pg.click("#draw-editor")
             pg.click("#tools-card summary") if not pg.is_visible("#font-body") else None
             pg.check("input[name=dfont][value='16']"); pg.wait_for_timeout(300)
         step("atom symbol size: three sizes, applied to Ketcher and kept", font)

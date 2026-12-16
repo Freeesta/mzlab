@@ -36,17 +36,17 @@ function runs(text) {
   return parts;
 }
 
-/** @param {any[]} nodes @param {any} arrow @param {string} above @param {string} below */
-function addLabels(nodes, arrow, above, below) {
+/** @param {any[]} nodes @param {any} arrow @param {string} above @param {string} below @param {{bold?:boolean,italic?:boolean}[]} [faces] */
+function addLabels(nodes, arrow, above, below, faces = []) {
   const [a, b] = arrow.data.pos;
   if (![a.x,a.y,b.x,b.y].every(Number.isFinite) || (a.x === b.x && a.y === b.y)) throw new Error();
   const g = document.createElement("canvas").getContext("2d");
   if (!g) throw new Error();
   for (const [i, line] of [above, below].entries()) {
     if (!line.trim()) continue;
-    const parts = runs(line);
+    const parts = runs(line).map(p => ({ ...p, ...faces[i] }));
     const width = parts.reduce((sum, part) => {
-      g.font = part.subscript || part.superscript ? "12px Arial" : "16px Arial";
+      g.font = (part.bold ? "bold " : "") + (part.italic ? "italic " : "") + (part.subscript || part.superscript ? "12px Arial" : "16px Arial");
       return sum + g.measureText(part.text).width / 40;
     }, 0);
     if (!(width > 0)) throw new Error();
@@ -69,12 +69,12 @@ function target(nodes, selected) {
 
 /** @param {any} K @param {any} sel */
 export async function openScheme(K, sel) {
-  if (document.querySelector("#draw-scheme")) return;
+  if (document.querySelector("#draw-scheme-dialog")) return;
   const selected = sel.rxnArrows?.length === 1 ? K.editor.struct().rxnArrows.get(sel.rxnArrows[0]) : null;
   const snapshot = await K.getKet(), ket = JSON.parse(snapshot), arrow = target(ket.root.nodes, selected);
   const toggle = /** @type {HTMLInputElement} */ (document.querySelector("#lb-a"));
   const dlg = document.createElement("dialog");
-  dlg.id = "draw-scheme";
+  dlg.id = "draw-scheme-dialog";
   dlg.setAttribute("aria-labelledby", "scheme-title");
   dlg.style.overscrollBehavior = "contain";
   dlg.innerHTML = h`<form method="dialog" style="display:grid;gap:12px;width:min(340px,74vw)">
@@ -117,4 +117,42 @@ export async function openScheme(K, sel) {
   };
   document.body.append(dlg);
   dlg.showModal();
+}
+
+/** Sidebar drafts stay local until Apply. Resolve the arrow at submission time. */
+export function mountCaptions() {
+  const form = document.getElementById("ds-caption");
+  if (!(form instanceof HTMLFormElement)) return;
+  const inputs = [...form.querySelectorAll("input")];
+  const styles = [...form.querySelectorAll("button[data-face]")];
+  let active = inputs[0];
+  const sync = () => styles.forEach(b => b.setAttribute("aria-pressed", String(active.classList.contains(b.getAttribute("data-face") || ""))));
+  for (const input of inputs) input.onfocus = () => { active = input; sync(); };
+  for (const button of styles) button.addEventListener("click", () => {
+    active.classList.toggle(button.getAttribute("data-face") || "");
+    active.focus(); sync();
+  });
+  form.querySelector("[data-sub]")?.addEventListener("click", () => format(active, lower));
+  form.querySelector("[data-super]")?.addEventListener("click", () => format(active, upper));
+  const apply = /** @type {HTMLButtonElement} */ (form.querySelector("[type=submit]"));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (apply.disabled || !inputs.some(f => f.value.trim())) return;
+    apply.disabled = true;
+    const values = inputs.map(f => f.value);
+    try {
+      const K = await (await import("./disegno-verifica.js")).ketcher();
+      const ids = K.editor.selection()?.rxnArrows || [];
+      const snapshot = await K.getKet(), ket = JSON.parse(snapshot);
+      const arrow = target(ket.root.nodes, ids.length === 1 && K.editor.struct().rxnArrows.get(ids[0]));
+      if (!arrow) { toast(T("draw.scheme.pick")); return; }
+      addLabels(ket.root.nodes, arrow, values[0], values[1], inputs.map(f => ({
+        bold: f.classList.contains("bold"), italic: f.classList.contains("italic")
+      })));
+      if (await K.getKet() !== snapshot) { toast(T("draw.scheme.changed")); return; }
+      await K.setMolecule(JSON.stringify(ket), KEEP_VIEW);
+      inputs.forEach((f,i) => { if (f.value === values[i]) f.value = ""; });
+    } catch { toast(T("draw.scheme.failed")); }
+    finally { apply.disabled = false; }
+  };
 }

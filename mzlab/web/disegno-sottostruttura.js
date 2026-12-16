@@ -56,6 +56,8 @@ function card() {
   const after = document.querySelector("#chk-card") || document.querySelector("#anal-card");
   if (!after || !after.parentNode) throw new Error("Draw cards");
   after.parentNode.insertBefore(c, after.nextSibling);
+  const initial = document.getElementById("sub-open");
+  if (initial) initial.hidden = true;
   /** @type {HTMLInputElement} */ (c.querySelector("#sub-file")).onchange = async (e) => {
     const f = /** @type {HTMLInputElement} */ (e.target).files?.[0];
     if (!f) return;
@@ -175,10 +177,25 @@ async function fromMenu(/** @type {any} */ c) {
   $("#sub-run").focus();
 }
 
+/** Use the same query scope as the canvas menu, including both ends of a selected bond. */
+async function fromSide() {
+  const K = await ketcher(), sel = K.editor.selection() || {}, st = K.editor.struct();
+  if (!st.atoms.size) { toast(t("draw.sub.empty")); return; }
+  const atoms = new Set(sel.atoms || []);
+  for (const id of sel.bonds || []) {
+    const b = st.bonds.get(id);
+    if (b) { atoms.add(b.begin); atoms.add(b.end); }
+  }
+  await fromMenu({ K, atoms, whole: atoms.size === 0 });
+}
+
 /** the two rows of the canvas menu: the selection, or the whole drawing when nothing is selected */
 export function mountSub() {
   const menu = /** @type {any} */ (window).TPDraw && /** @type {any} */ (window).TPDraw.menu;
   if (!menu) return;
+  document.getElementById("sub-open")?.addEventListener("click", () => {
+    fromSide().catch(e => toast(t("draw.sub.fail", { message: message(e) })));
+  });
   menu.add({ id: "sub-find-sel", when: "selection", order: 75, label: "draw.sub.ctx.sel", title: "draw.sub.ctx.title", run: fromMenu });
   menu.add({ id: "sub-find-whole", when: "whole", order: 75, label: "draw.sub.ctx.whole", title: "draw.sub.ctx.title", run: fromMenu });
 }

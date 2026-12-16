@@ -64,6 +64,7 @@ try:
             assert min(r0) >= 27, r0
         step("button size on a desktop", sizes)
         def tools():
+            pg.click("#draw-editor")
             pg.click("#tools-card summary"); pg.uncheck("input[data-t=rings]"); pg.wait_for_timeout(300)
             assert IN(pg, "d => d.querySelector('#tp-bar [data-tp=rings]').getClientRects().length") == 0
             assert IN(pg, "d => d.querySelector('#tp-bar [data-tp=charge]').getClientRects().length") == 1

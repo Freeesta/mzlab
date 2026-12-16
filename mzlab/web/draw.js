@@ -5,11 +5,12 @@
 // OpenChemLib (also bundled) only turns what is drawn into SMILES and estimates properties of it (logP ...).
 // Module script; helpers (rh, EH, toast, ...) come from the classic scripts through window.
 // OpenChemLib (1.1 MB) is fetched only when the first properties are computed (Disegno open, something drawn), not at page load
+import { mountSummary } from "./disegno-riepilogo.js";
 import { applyFont, mountFont } from "./disegno-font.js";
 import { sideAutoHide } from "./disegno-pannelli.js"; import { mountBar } from "./disegno-barra.js"; import { mountRadical } from "./disegno-radicale.js"; import { mountVariable, variablesOf } from "./disegno-variabile.js";
 import { mountTablet } from "./disegno-tablet.js"; import { mountNew } from "./disegno-nuovo.js"; import * as Pulito from "./disegno-pulito.js"; import { guardStorage } from "./disegno-storage.js"; import { watchLoad } from "./disegno-avvio.js";
 import { initCerca, nameToSmiles, laidOut, guardPaste, isNameLine } from "./disegno-cerca.js"; import { mountTint } from "./disegno-tinta.js";
-import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
+import { fragmentItems } from "./disegno-frammenti.js"; import { cutBonds as cutWith, mountCutLine, fragmentPreview } from "./disegno-taglio.js"; import { mountMech, ketWithoutMech, addExportMech } from "./disegno-meccanismo.js";
 import { labelMenu, copyRows } from "./disegno-copia.js";
 import { drawPrecision, formatDrawMass, mountPrecision, savePrecision } from "./disegno-precisione.js";
 import { mountImport } from "./disegno-file.js"; import { indigo } from "./disegno-indigo.js"; import { ctxRow, ctxShow, copyText, menuAdd, menuFill, menuIds } from "./disegno-menu.js"; import { molfileOf } from "./disegno-molfile.js"; import { isElement, atomOf, dots, labelsOf, labelsNow, formulaParts } from "./disegno-etichette.js"; import { partials, partialItems, bracketTools, pickBracket, deletePicked, drawPartials, plainSmiles, partialExport, ketWithoutPartials, addExportPartials, setGhost } from "./disegno-parziali.js"; import { stamp, freshName, exportName } from "./disegno-nomi.js"; import { initAppunti } from "./disegno-appunti.js";
@@ -62,14 +63,12 @@ function start() {
   // the editor stays invisible (.kwait) until hideMacro and the first fit are done: Ketcher's native bars would otherwise show and then jump
   fr.classList.add("kwait");
   p.finally(() => { clearInterval(kldTimer); }).catch(() => {});
-  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { clearTimeout(timer); timer = setTimeout(() => { if (kVar) kVar.fit(); changed(); }, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
+  const whole = starting = p.then(async k => { mountTablet(/** @type {Document} */ (fr.contentDocument)); await window.nbEnsure(); Pulito.mount({ K: () => K, save: doExport }); await restore(); await Pulito.markSaved(); k.editor.subscribe("change", () => { summary.invalidate(); clearTimeout(timer); timer = setTimeout(() => { if (kVar) kVar.fit(); changed(); }, 500); FRAME.next(drawLabels); exwarn(""); });      // a change makes «Nothing to export» stale
     k.editor.subscribe("selectionChange", () => FRAME.next(showInfo));
     hideMacro(fr); applyFont(k); fitZoom(k, fr); changed(); drawLabels(); frameExtras(fr); mountCut(fr); mountNew(/** @type {Document} */ (fr.contentDocument), k); dnote("");
     [150, 700].forEach(ms => setTimeout(drawLabels, ms));                 // Ketcher redraws its canvas after the first fit: the labels (formula, mass) of the saved options are put back on
-    
     const doc = fr.contentDocument;
     if (doc && doc.body) mountImport(doc, k, { t: (key, p) => I18N.t(key, p), note: dnote, isName: isNameLine, done: () => { fitZoom(k, fr); if (window.toast) toast(I18N.t("draw.import.done")); dnote(""); } });
-    
     onReady(); return k; });
   // a failure before or after Ketcher is ready: the next start() is a new attempt on a frame loaded anew, so «Try again» always does something
   whole.catch(e => { console.error(e); if (me !== attempt) return; K = null; starting = null; reload = true; Q("#kfail").hidden = false; if (retried) Q("#kfail-retry").focus(); retried = false; });   // never Ketcher's raw English: the cause stays in the console; the frame stays hidden under the notice
@@ -134,7 +133,6 @@ function hideMacro(/** @type {HTMLIFrameElement} */ fr) {
       '[class*="App-module_top"] [data-testid="select-drop-down-button"] > button svg { width: 16px !important; min-width: 16px !important; height: 16px !important; min-height: 16px !important; margin: 0 !important; padding: 0 !important; flex-shrink: 0 !important; display: block !important; position: static !important; } ' +
       '[class*="App-module_top"] [data-testid="select-drop-down-button"] > svg { display: none !important; width: 0 !important; height: 0 !important; opacity: 0 !important; } ' +
       '[class*="App-module_top"] [data-testid="hand"], [class*="App-module_top"] [data-testid="erase"], [class*="App-module_top"] [data-testid="text"] { width: 28px !important; min-width: 28px !important; max-width: 28px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; display: flex !important; align-items: center !important; justify-content: center !important; align-self: center !important; border-radius: 4px !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; flex-shrink: 0 !important; } ';
-      
 
     // Move Hand, Select, Erase, Text to top toolbar right after Cut
     const cutBtn = d.querySelector('[class*="App-module_top"] [data-testid="cut-button"]');
@@ -416,7 +414,7 @@ let infoRun = 0;
 // only marks "again" and the run repeats once with the final selection.
 let infoBusy = false, infoAgain = false;
 async function showInfo() {
-  analysis();
+  analysis(); summary.refresh(); preview();
   if (infoBusy) { infoAgain = true; return; }
   infoBusy = true;
   try { do { infoAgain = false; await showInfo1(); } while (infoAgain); }
@@ -588,6 +586,8 @@ function ketWithLabels(/** @type {string} */ ket) {
   return JSON.stringify(j);
 }
 mountPrecision(Q("#lb-dec"), E, drawLabels, () => NB.labDec);
+const preview = fragmentPreview(() => K, fragHelpers, doCut);
+const summary = mountSummary(() => K, pieces, pieceMolfile, precision, convertOf);
 ["#lb-f", "#lb-m", "#lb-dec", "#lb-a"].forEach(id => Q(id).addEventListener("change", () => {
   drawLabels(); NB.labA = Q("#lb-a").checked; NB.labF = Q("#lb-f").checked; NB.labM = Q("#lb-m").checked; NB.labDec = savePrecision(Q("#lb-dec").value); nbSave();
 }));
@@ -757,12 +757,13 @@ Q("#kfail-retry").onclick = () => { retried = true; start().then(() => { retried
 let quickBusy = false, quickAgain = false;          // one «Draw» at a time: a double click would add the structure twice; a suggestion picked meanwhile is drawn next
 Q("#ex-load").onclick = async () => { if (quickBusy) { quickAgain = true; return; } quickBusy = true; try { for (let drawn = "", first = true; first || (quickAgain && Q("#ex-smi").value.trim() && Q("#ex-smi").value !== drawn); first = false) { quickAgain = false; drawn = await quickDraw(); } } finally { quickBusy = false; } };
 /** Draws the typed text and answers it as typed; the field is emptied only if it still holds that text. */
-async function quickDraw() { const typed = Q("#ex-smi").value; let v = typed.trim(); if (!v) return typed; try { await start(); } catch (_) { return typed; } /* a failed start has its own notice */ dnote(""); const named = await nameToSmiles(v, dnote, I18N.t.bind(I18N)); if (named === null) return typed; v = named;   // a name draws its first suggestion; never sent to Ketcher as text (query atoms)
+async function quickDraw() { let record = Q("#ex-load").dataset.record || ""; const typed = Q("#ex-smi").value; let v = typed.trim(); if (!v) return typed; try { await start(); } catch (_) { return typed; } /* a failed start has its own notice */ dnote(""); const named = await nameToSmiles(v, dnote, I18N.t.bind(I18N), name => { record = name; }); if (named === null) return typed; v = named;   // a name draws its first suggestion; never sent to Ketcher as text (query atoms)
   let late = false, timer = 0;   // after the 20 s limit nothing more is added and the field is left alone; an addFragment already sent to Ketcher cannot be called back
   try {   // ADDS next to what is drawn (never setMolecule: it would erase the student's work); Ketcher ignores some invalid SMILES without an error; an Indigo that never answers must not leave «Draw» dead
+    const empty = !pieces().length;
     const changed = await Promise.race([(async () => { const before = await K.getKet(); if (late) return null; await K.addFragment((await laidOut(v)) || v); return await K.getKet() !== before; })(), new Promise(ok => { timer = setTimeout(() => { late = true; ok(null); }, 20000); })]);
     if (changed === null) dnote(I18N.t("draw.quick.slow")); else if (!changed) dnote(I18N.t("draw.quick.invalidNone"));
-    else { if (Q("#ex-smi").value === typed) Q("#ex-smi").value = ""; fitZoom(K, Q("#kframe")); /* Ketcher brings the zoom back to 100 % after a paste */ drawLabels(); } }
+    else { if (empty && record) summary.remember(record); if (Q("#ex-smi").value === typed) { Q("#ex-smi").value = ""; Q("#ex-smi").dispatchEvent(new Event("input")); } fitZoom(K, Q("#kframe")); /* Ketcher brings the zoom back to 100 % after a paste */ drawLabels(); } }
   catch (e_) { const e = /** @type {Lanciato} */ (e_); dnote(I18N.t("draw.quick.invalid", { message: e.message })); }
   finally { clearTimeout(timer); }
   return typed; }

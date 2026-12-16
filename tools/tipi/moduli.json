@@ -70,6 +70,7 @@
     "../../mzlab/web/disegno-verifica.js",
     "../../mzlab/web/disegno-cip.js",
     "../../mzlab/web/disegno-evidenza.js",
+    "../../mzlab/web/disegno-riepilogo.js",
     "../../mzlab/web/disegno-riquadri.js",
     "../../mzlab/web/disegno-radicale.js",
     "../../mzlab/web/disegno-tablet.js",

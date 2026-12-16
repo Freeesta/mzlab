@@ -1,10 +1,10 @@
 // @ts-check
 // Draw's side cards fold one by one: the chevron button in each header (disclosure: aria-expanded, aria-controls) shows or hides the body.
-// The compound search has no header (always visible); Expected properties and Export canvas start open, the rest closed; the student's choice is kept in `qqq.draw.tabs`
+// The compound search has no header (always visible); the footer export button stays visible; the student's choice is kept in `qqq.draw.tabs`
 // (the inline script after the aside in index.html applies it before the first paint). A card whose tool gives a result opens itself.
 
 /** the cards that start open; every other card starts closed */
-export const OPEN = ["prop-card", "exp-card"];
+export const OPEN = ["exp-card"];
 const KEY = typeof NOMI !== "undefined" ? NOMI.KEY("draw.tabs") : "qqq.draw.tabs";
 const t = (/** @type {string} */ k, /** @type {Record<string, any>} */ p = {}) => I18N.t(k, p);
 const CHEV = '<svg class="rq-chev" width="12" height="12" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1.5 3.5h7L5 7.5z"/></svg>';
@@ -67,13 +67,23 @@ function tips(/** @type {Element} */ side) {
   });
 }
 
+// Analysis modules mount independently, some on first use. Move only the incoming card,
+// leaving focus and any selection in existing controls intact.
+const order = ["anal-card", "prop-card", "sub-open", "sub-card", "cip-card", "chk-card", "ev-card"];
+function placeCard(/** @type {HTMLElement} */ card) {
+  const panel = card.parentElement, index = order.indexOf(card.id);
+  if (panel?.id !== "an-grp" || index < 0) return;
+  const next = order.slice(index + 1).map(id => panel.querySelector("#" + id)).find(Boolean);
+  if (card.nextElementSibling !== (next || null)) panel.insertBefore(card, next || null);
+}
+
 /** a status line of a closed card that gets a text (a cut, a check, an error) opens the card */
 function opener(/** @type {MutationRecord[]} */ ms, /** @type {MutationObserver} */ _o, side = document.querySelector("#v-draw aside")) {
   for (const m of ms) {
     const n = m.target instanceof Element ? m.target : m.target.parentElement;
     const st = n && n.closest("[role=status]"), c = st && st.closest(".card");
     if (c && !isOpen(c) && (st.textContent || "").trim()) setOpen(c, true);
-    if (m.type === "childList") m.addedNodes.forEach(x => { if (x instanceof HTMLElement && x.classList.contains("card")) enhance(x); });
+    if (m.type === "childList") m.addedNodes.forEach(x => { if (x instanceof HTMLElement && x.classList.contains("card")) { enhance(x); placeCard(x); } });
   }
   if (side) tips(side);
 }
@@ -127,12 +137,80 @@ function mountSections(/** @type {Element} */ side) {
   });
 }
 
+/** Forward the shortcuts to the same tools as the canvas; never edit a second model. */
+function mountTools(/** @type {Element} */ side) {
+  import("./disegno-schema.js").then(m => m.mountCaptions()).catch(() => toast(t("draw.scheme.failed")));
+  side.querySelectorAll("[data-draw-tool]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.getAttribute("data-draw-tool");
+    if (id === "electrons") {
+      const tab = side.querySelector('[aria-controls="mech-grp"]');
+      if (tab instanceof HTMLButtonElement) { tab.click(); document.getElementById("mech-arrow")?.focus(); }
+      return;
+    }
+    if (!id || id === "sub") return;
+    if (id === "captions") {
+      try {
+        const K = await (await import("./disegno-verifica.js")).ketcher();
+        await (await import("./disegno-schema.js")).openScheme(K, K.editor.selection() || {});
+      } catch { toast(t("draw.scheme.failed")); }
+      return;
+    }
+    await /** @type {any} */ (window).TPDraw.when();
+    const frame = document.getElementById("kframe");
+    const doc = frame instanceof HTMLIFrameElement && frame.contentDocument;
+    if (!doc) return;
+    const target = doc.querySelector(id === "variable" ? '[data-tp="variable"]' : '[data-tp-item="' + id + '"]');
+    if (target) /** @type {HTMLButtonElement} */ (target).click();
+    else toast(t("draw.quick.slow"));
+  }));
+}
+
+/** Editor and Labels are independent disclosures sharing the same space. */
+function mountFooter(/** @type {Element} */ side) {
+  const editor = side.querySelector("#draw-editor"), body = document.getElementById("draw-editor-body");
+  const labels = side.querySelector("#lb-card");
+  if (!(editor instanceof HTMLButtonElement) || !body || !labels) return;
+  // A legacy collapsed export card must not take away the only export button.
+  setOpen(side.querySelector("#exp-card"), true);
+  const showEditor = (/** @type {boolean} */ show) => {
+    body.hidden = !show;
+    editor.setAttribute("aria-expanded", String(show));
+    if (show) setOpen(labels, false);
+  };
+  editor.addEventListener("click", () => showEditor(body.hidden));
+  document.addEventListener("pointerdown", e => {
+    if (!body.hidden && e.target instanceof Element && !e.target.closest("#ed-grp")) showEditor(false);
+  });
+  labels.addEventListener("click", () => showEditor(false));
+  document.addEventListener("mzlab-card-open", e => {
+    const card = /** @type {CustomEvent} */ (e).detail;
+    if (card === labels) showEditor(false);
+    else if (card instanceof Element && body.contains(card)) showEditor(true);
+  });
+  side.addEventListener("keydown", e => {
+    if (!(e instanceof KeyboardEvent) || e.key !== "Escape" || e.defaultPrevented || !(e.target instanceof Element)) return;
+    if (!body.hidden && e.target.closest("#ed-grp")) { showEditor(false); editor.focus(); }
+    else if (isOpen(labels) && labels.contains(e.target)) {
+      setOpen(labels, false, true);
+      const b = labels.querySelector(".rq-tg");
+      if (b instanceof HTMLElement) b.focus();
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+}
+
 /** wires the static cards of index.html and the ones the modules add later */
 export function mountCards() {
   const side = document.querySelector("#v-draw aside");
   if (!side || side.hasAttribute("data-rq")) return;
   side.setAttribute("data-rq", "1");
   side.querySelectorAll(".card").forEach((/** @type {Element} */ c) => { if (c instanceof HTMLElement) enhance(c); });
+  for (const id of [...order].reverse()) {
+    const card = document.getElementById(id);
+    if (card) placeCard(card);
+  }
+  mountFooter(side);
+  mountTools(side);
   side.addEventListener("click", (/** @type {Event} */ e) => {
     const b = e.target instanceof Element && e.target.closest(".rq-tg"), c = b && b.closest(".card");
     if (c) setOpen(c, !isOpen(c), true);
@@ -148,3 +226,58 @@ export function mountCards() {
   mountSections(side);
   document.addEventListener("mzlab-card-fold", e => setOpen(/** @type {CustomEvent} */ (e).detail, false));
 }
+
+// Use Ketcher's own arrow tool so drawing, undo and KET export share one model.
+// If a future editor omits a variant, leave its native chooser open.
+async function schemeArrow(/** @type {string} */ kind) {
+  await /** @type {any} */ (window).TPDraw.when();
+  const frame = document.getElementById("kframe");
+  const doc = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
+  const group = doc?.querySelector('[data-testid="arrows-drop-down-button"]');
+  if (!doc || !group) { toast(t("draw.quick.slow")); return; }
+  const action = new Map([["forward", "open-angle"], ["equilibrium", "equilibrium-open-angle"], ["resonance", "both-ends-filled-triangle"]]).get(kind);
+  const selector = 'button[data-testid="reaction-arrow-' + action + '"]';
+  // The electron-flow overlay would otherwise intercept the next canvas drag.
+  /** @type {HTMLButtonElement | null} */ (document.querySelector('#mech-card button[aria-pressed="true"]'))?.click();
+  if (!doc.querySelector(selector)) {
+    const expand = group.querySelector('[data-testid="dropdown-expand"]');
+    if (!expand) { toast(t("draw.quick.slow")); return; }
+    expand.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    // React mounts the choices on the editor's frame, sometimes after the parent's next paint.
+    for (let frame = 0; frame < 8; frame++) {
+      await new Promise(resolve => FRAME.next(() => resolve(null)));
+      if (doc.querySelector(selector)) break;
+    }
+  }
+  /** @type {HTMLButtonElement | null} */ (doc.querySelector(selector))?.click();
+}
+document.querySelectorAll("[data-scheme-arrow]").forEach(b => b.addEventListener("click", () => {
+  const kind = b.getAttribute("data-scheme-arrow");
+  if (kind) schemeArrow(kind).catch(() => toast(t("draw.quick.slow")));
+}));
+
+// Keep the glyph paths in the Drawing module. The shell reserves their space
+// before it loads, so the first paint has the same row measurements.
+const glyphs = [
+  ["#quick-card .bar", "M13 13l4 4M14 8.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0"],
+  ["#ex-load", "M3 10h13m-5-5 5 5-5 5"],
+  ["#ds-copy", "M6 13H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1M9 8h6q2 0 2 2v5q0 2-2 2h-5q-2 0-2-2v-5q0-2 1-2"],
+  ["#ds-status", "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M8 8a2 2 0 1 1 3 2l-1 1m0 3v.1"],
+  ["#ds-status[data-state=ok]", "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10l2 2 4-5"],
+  ["#ds-ions summary", "M11 3a7 7 0 1 0 0 14M5 10h9m1-9v7m-3.5-3.5h7"],
+  ["#anal-card summary", "M3 17h15M6 13V9m4 4V3m4 10V7"],
+  ["#prop-card .rq-tg", "M7 2h6M8 2v6L3 16q-.5 2 2 2h10q2.5 0 2-2l-5-8V2M6 12h8"],
+  ["#sub-open,#sub-card .rq-tg", "M3 6l6-3 6 3v7l-6 3-6-3zM14 13l4 5"],
+  ["#cip-card .rq-tg", "M10 2l8 15H2zM10 2v15M6 10h8"],
+  ["#chk-card .rq-tg", "M2 10l5 5L17 4"],
+  ["#draw-editor", "M2 6h5m5 0h6M2 14h9m5 0h2M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M15 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
+  ["#lb-card .rq-tg", "M3 3h7l8 8-7 7-8-8zM7 7h.2"],
+  ["#ex-open", "M10 2v10m-4-4 4 4 4-4M3 12v3q0 2 2 2h10q2 0 2-2v-3"],
+  ["#cut-card .rq-tg", "M3 16L17 4M7 4l6 12"],
+  ["#mech-card .rq-tg,[data-draw-tool=\"electrons\"]", "M2 15Q4 0 16 9l-5 1m5-1-1-5"],
+];
+const masks = document.createElement("style");
+masks.textContent = glyphs.map(([selector, path]) =>
+  selector + "{--draw-icon:url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'><path d='" + path + "'/></svg>\")}"
+).join("\n");
+document.head.append(masks);
