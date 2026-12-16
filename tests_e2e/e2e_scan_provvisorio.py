@@ -22,12 +22,19 @@ def apex_then_cursor():
     try:
         with sync_playwright() as p:
             pg = r.page(p)
-            wait_for_js(pg, "window.qqReady === true && !!document.querySelector('#pick')?.onchange && !!document.querySelector('#start:not([hidden])')", 60000)
+            wait_for_js(pg, """() => {
+              const start = document.querySelector('#start:not([hidden])');
+              return window.qqReady === true && !!document.querySelector('#pick')?.onchange &&
+                !!start?.clientWidth && !!start.clientHeight && getComputedStyle(start).visibility === 'visible';
+            }""", 60000)
             pg.evaluate(HOLD)
             pg.set_input_files("#pick", [f])
             # The worker may deliver the apex before the provisional panel has painted its first series.
-            wait_for_js(pg, """!!window.TICPROV && !!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length
-              && !!document.querySelector('#scanprov canvas[aria-label]')?.clientWidth""", 120000)
+            wait_for_js(pg, """() => {
+              const canvas = document.querySelector('#scanprov canvas[aria-label]');
+              return !!window.TICPROV && !!TICPROV.scan() && !!TICPROV.panel()?._a?.sr?.[0]?.x.length &&
+                !!canvas?.clientWidth && !!canvas.clientHeight && getComputedStyle(canvas).visibility === 'visible';
+            }""", 120000)
             st = pg.evaluate(STATE)
             assert st and st["box"] and not st["sess"], f"the scan must show under the provisional TIC before the file opens: {st}"
             h = st["h"]

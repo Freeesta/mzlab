@@ -48,7 +48,8 @@
 #start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec):hover{background:var(--sel);border-color:var(--accent)}
 #start .land-row :is(#cartpick,#demobtn,.dl-b) svg{flex:none;width:18px;height:18px;color:var(--muted)}
 @media(pointer:coarse){#start .land-row :is(#cartpick.linkbtn,#demobtn.sec,.dl-b.sec){min-height:44px}}
-#v-workspace[data-work=landing]:has(#np-method:disabled) #tools{display:none}
+/* Restore paints the saved toolbar while its controls are disabled and #wdata is hidden. */
+#v-workspace[data-work=landing]:has(#np-method:disabled):has(#wdata:not([hidden])) #tools{display:none}
 #start #dropwrap #drop .drop-ic{margin:0;flex:none}
 #reader-formats{grid-area:2/1;text-align:center;white-space:pre-wrap;font-size:calc(12px * var(--tz,1));line-height:1.55;pointer-events:none;margin-top:8px}
 #start #droplink #cartpick.linkbtn{gap:6px;border:0;background:transparent;padding:0 10px;color:var(--accent);font-size:calc(15px * var(--tz,1))}
