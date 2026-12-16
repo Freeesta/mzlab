@@ -76,6 +76,17 @@
     ],
     "seen": 1797393225
   },
+  "MS2-MENU-CI": {
+    "branch": "codex/ms2-menu-ci",
+    "created": 1797393424,
+    "expires": 1797422224,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_spettro_confronto.py"
+    ],
+    "seen": 1797393424
+  },
   "MZML-DRAFT-PRECISION": {
     "branch": "claude/mzml-draft-precision",
     "checkout": "04a41426c14d44edaddb632672cb3cc7",
