@@ -143,20 +143,6 @@
     ],
     "seen": 1797418955
   },
-  "LEGAL-4857-SLICE": {
-    "branch": "claude/legal-licences-lock",
-    "checkout": "3fb3446679a94edfa84ac34b1712c281",
-    "created": 1797420659,
-    "expires": 1797435059,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/leaf-guests.js",
-      "tests/test_third_party_notices.py",
-      "tests_e2e/e2e_foglia.py"
-    ],
-    "seen": 1797420659
-  },
   "LIB-LICENCE-AUDIT2": {
     "branch": "claude/lib-licence-audit-2",
     "checkout": "9e3a98c589534a01af1d10147100a89f",
