@@ -2,6 +2,7 @@
 
 - [Quick guide for students](students.md)
 - [Guide for teachers](teachers.md)
+- [Tutorial: quantify one compound from MRM files](tutorial-mrm.md)
 - [Installing the desktop app](desktop.md)
 - [What is validated](validation.md)
 - [Privacy](privacy.md)
