@@ -56,11 +56,16 @@ try:
         wait_for_js(pg, "!document.querySelector('#tour-invito') || document.querySelector('#tour-invito').hidden || !document.querySelector('#tour-invito').offsetParent", 5000)
         assert not pg.is_visible("#tour-invito"), "invitation closed by Not now"
         pg.wait_for_selector("#tour-later.on")
-        assert pg.inner_text("#tour-later") == "The tour can be replayed from Settings." and pg.get_attribute("#tour-later", "aria-live") == "polite"
-        lb, gb = pg.locator("#tour-later").bounding_box(), pg.locator("#np-set").bounding_box()
-        assert lb["y"] >= gb["y"] + gb["height"] and lb["x"] <= gb["x"] + gb["width"] and lb["x"] + lb["width"] >= gb["x"], ("bubble under the gear", lb, gb)
-        pg.mouse.click(300, 300)
+        assert pg.inner_text("#tour-later") == "Open Info to replay this tour." and pg.get_attribute("#tour-later", "aria-live") == "polite"
+        lb, gb = pg.locator("#tour-later").bounding_box(), pg.locator("button.hq[data-help=header]").bounding_box()
+        assert lb["y"] >= gb["y"] + gb["height"] and lb["x"] <= gb["x"] + gb["width"] and lb["x"] + lb["width"] >= gb["x"], ("bubble under Info", lb, gb)
+        tip = pg.locator("#tour-later").evaluate("b => parseFloat(getComputedStyle(b).getPropertyValue('--tip'))")
+        assert abs(lb["x"] + lb["width"] - tip - 5 - gb["x"] - gb["width"] / 2) <= 2, "arrow points at the Info icon"
+        assert pg.locator("button.hq[data-help=header]:focus").count() == 1
+        pg.keyboard.press("Enter")
+        pg.wait_for_selector("#helppop #uip-tour")
         wait_for_js(pg, "!document.querySelector('#tour-later')", 3000)
+        pg.keyboard.press("Escape")
         st = pg.evaluate("JSON.parse(localStorage.getItem('mzlab.tour.lr'))")
         assert st["state"] == "invited", st
 
@@ -73,10 +78,10 @@ try:
         assert not pg.is_visible("#tour-invito"), "invitation does not return on reload"
         steps.append(("invitation shown on first LR load, closed by Not now, not repeated on reload", "ok"))
 
-        # 2. Replay tour from gear: all 15 steps tested
+        # 2. Replay tour from Info: all 15 steps tested
         wait_for_js(pg, "typeof E !== 'undefined' && E.files && E.files.length > 0")  # the label reads «Rifai» only once the reloaded file is back
-        pg.click("#np-set")
-        pg.wait_for_selector("#uipset", timeout=3000)
+        pg.click("button.hq[data-help=header]")
+        pg.wait_for_selector("#helppop", timeout=3000)
         assert pg.is_visible("#uip-tour") and "Replay tour" in pg.inner_text("#uip-tour")
         pg.click("#uip-tour")
 
@@ -199,9 +204,8 @@ try:
         assert not pg.is_visible("#tour-dialog"), "dialog closed by Escape"
         st = pg.evaluate("JSON.parse(localStorage.getItem('mzlab.tour.lr'))")
         assert st["state"] == "skipped", st
-        # Focus returned to gear
-        focused_id = pg.evaluate("document.activeElement.id")
-        assert focused_id == "np-set", f"expected focus on np-set, got {focused_id}"
+        # Focus returned to Info
+        assert pg.locator("button.hq[data-help=header]:focus").count() == 1, "focus returns to Info"
         steps.append(("keyboard controls: Enter advances, ArrowLeft back, ArrowRight advances, Esc exits", "ok"))
 
         # 4. Finish all steps of Chapter 2
@@ -238,13 +242,19 @@ try:
         hd = pg.inner_text("#tour-dialog .tour-hd")
         assert "Step 7 of 8 · Tools and moving around" in hd, hd
 
-        # Step 8: ingranaggio
+        # Step 8: Info
         pg.click("#tour-btn-next")
         wait_for_js(pg, "document.querySelector('#tour-dialog .tour-hd').innerText.includes('Step 8 of 8')")
         hd = pg.inner_text("#tour-dialog .tour-hd")
         ttl = pg.inner_text("#tour-dialog h3")
         assert "Step 8 of 8 · Tools and moving around" in hd, hd
-        assert ttl == "Settings and this tour", ttl
+        assert ttl == "Tour and help", ttl
+        pg.wait_for_function("""() => {
+            const spot = document.querySelector('#tour-spotlight').getBoundingClientRect();
+            const info = document.querySelector('button.hq[data-help=header]').getBoundingClientRect();
+            return Math.abs(spot.left + spot.width/2 - info.left - info.width/2) < 2
+                && Math.abs(spot.top + spot.height/2 - info.top - info.height/2) < 7;
+        }""", timeout=3000)
         assert pg.is_visible("#tour-btn-fine") and "Finish" in pg.inner_text("#tour-btn-fine")
 
         # Click Fine -> finishes and saves fatto
@@ -300,7 +310,7 @@ try:
         pg.click("#tour-btn-skip")
         steps.append(("headers, titles and buttons of the tour are in English", "ok"))
 
-        # 6. HR mode: no invitation, no entry in settings
+        # 6. HR mode: no invitation, tour available from Info
         pg.evaluate("fetch('api/new', {method:'POST', body:JSON.stringify({fresh:true})})")
         pg.reload()
         pg.wait_for_selector("#drop", timeout=60000)
@@ -314,11 +324,11 @@ try:
         assert pg.evaluate("window.BANCO && BANCO.on()"), "in HR mode"
         assert not pg.is_visible("#tour-invito"), "no invitation in HR mode"
 
-        pg.click("#np-set")
-        pg.wait_for_selector("#uipset", timeout=3000)
-        assert pg.is_visible("#uip-tour"), "Take tour is in the gear in HR mode too (its own tour: e2e_tour_hr)"
+        pg.click("button.hq[data-help=header]")
+        pg.wait_for_selector("#helppop", timeout=3000)
+        assert pg.is_visible("#uip-tour"), "Take tour is in Info in HR mode too (its own tour: e2e_tour_hr)"
         pg.keyboard.press("Escape")
-        steps.append(("HR mode: no invitation, tour button in the gear", "ok"))
+        steps.append(("HR mode: no invitation, tour button in Info", "ok"))
 
         # The sample table always starts the example tour. The first file adds a step only when its row is visible.
         for files_open, count in ((False, 8), (True, 9)):
@@ -330,8 +340,8 @@ try:
             assert pg.evaluate("typeof E === 'undefined' || !E.files || !E.files.length"), "no files loaded"
             pg.wait_for_function("window.BARRA && !!document.querySelector('#sb-toggle').onclick")
             assert pg.get_attribute("#sb-toggle", "aria-pressed") == str(files_open).lower()
-            pg.click("#np-set")
-            pg.wait_for_selector("#uipset", timeout=3000)
+            pg.click("button.hq[data-help=header]")
+            pg.wait_for_selector("#helppop", timeout=3000)
             assert pg.is_visible("#uip-tour") and pg.inner_text("#uip-tour").strip() == "Take tour"
             pg.click("#uip-tour")
 

@@ -66,3 +66,48 @@ header.scrolled ~ #v-data #pbar::after{inset:1px auto 1px 1px}
  box-sizing:border-box;width:6px;border-left:calc(var(--stripe-width,4px) - 1px) solid var(--stripe-color,var(--accent));
  border-radius:5px 0 0 5px
 }
+
+/* About and contact */
+#helppop.newinfo{padding:0;width:min(374px,calc(100vw - 20px));max-height:calc(100dvh - 76px);overflow:auto;border-radius:10px;border:1px solid var(--line);font-size:calc(13.5px * var(--tz,1.12));line-height:1.4;background:var(--panel);box-shadow:0 10px 32px rgb(22 40 77 / .15),0 2px 6px rgb(22 40 77 / .08)}
+#helppop.newinfo:after{display:none}
+.newinfo .identity{display:flex;align-items:center;gap:12px;padding:18px 20px 0}
+.newinfo .hp-motto{font-size:calc(12.5px * var(--tz,1.12));color:var(--accent);font-weight:500}
+.newinfo .identity strong{font-size:calc(18.75px * var(--tz,1.12));letter-spacing:-.4px;line-height:1.2}
+.newinfo small{display:block;color:var(--muted);font-size:calc(11.61px * var(--tz,1.12));font-weight:400;margin-top:1px}
+#helppop.newinfo .hp-t{top:12px;right:12px}
+.newinfo .intro{margin:0;padding:14px 20px 16px;font-size:calc(12.5px * var(--tz,1.12));line-height:1.55}
+.newinfo section{border-block:1px solid var(--line);padding:7px 10px}
+#helppop.newinfo details{margin:0}
+.newinfo summary.ir{list-style:none}
+.newinfo .ir{justify-content:flex-start;background:none;color:inherit;text-decoration:none;border:0;text-align:left;width:100%;font:inherit;display:flex;align-items:center;gap:12px;min-height:42px;padding:0 10px;font-weight:500;cursor:pointer;border-radius:6px}
+.newinfo .ir:hover,.newinfo details[open]>summary.ir{background:var(--soft)}
+.newinfo .ir svg{color:var(--accent);flex:none}
+.newinfo .ir svg:last-child:not(:only-child){width:16px;margin-left:auto;color:var(--muted)}
+.newinfo details[open]>summary.ir svg:last-child:not(:only-child){transform:rotate(180deg)}
+.newinfo .answers{margin:5px 0 5px 19px;padding-left:5px;border-left:1px solid var(--line)}
+.newinfo .answers .ir{padding:7px 8px;gap:10px;font-size:calc(12.5px * var(--tz,1.12))}
+.newinfo .answers svg:first-child{width:16px}
+.newinfo .ifoot{padding:13px 20px 16px;color:var(--muted);font-size:calc(11.61px * var(--tz,1.12));line-height:1.5}
+.newinfo .ifoot div{margin-top:7px}
+.newinfo .ifoot span{margin:0 5px}
+.newinfo .ifoot a{color:var(--accent)}
+@media(pointer:coarse){.newinfo .ir{min-height:46px}}
+
+#helppop.newinfo>div:last-child{padding-right:0}
+.newinfo .hp-logo,.newinfo img.logo{display:block;position:relative;flex:none;width:43px;height:43px}
+.newinfo .identity{padding-right:52px}
+.newinfo .hp-reference{margin:8px 10px;line-height:1.5;font-size:calc(12px * var(--tz,1.12));overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.newinfo .hp-reference a{display:block;color:var(--accent);margin-top:4px;text-underline-offset:2px}
+.newinfo .hp-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 8px}
+.newinfo .hp-row button{display:inline-flex;align-items:center;gap:6px;font-size:inherit;min-height:36px;border-radius:6px;padding:4px 10px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.newinfo .answers .imp-solo button{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;font:inherit;font-size:calc(12.5px * var(--tz,1.12));color:inherit;background:none;border:0;border-radius:6px;padding:7px 8px;min-height:42px}
+.newinfo .answers .imp-solo button:is(:hover,.on){background:var(--soft)}
+.newinfo .answers .imp-solo .ic{display:inline-flex;color:var(--accent)}
+.newinfo .answers .imp-solo svg{width:16px;height:16px}
+.newinfo .hp-row button:hover{background:var(--soft);border-color:var(--accent)}
+.newinfo .bg-box{padding:8px;overflow-wrap:anywhere}
+.newinfo summary.ir::-webkit-details-marker{display:none}
+.newinfo :is(.ir,button,a):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(pointer:coarse){.newinfo .answers .imp-solo button,.newinfo .hp-row button{min-height:44px}}
+.newinfo .ifoot [data-egg]{display:none}
+html[data-logo-gold] .newinfo .ifoot [data-egg]{display:inline-flex;margin-top:8px}
