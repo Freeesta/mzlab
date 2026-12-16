@@ -1,4 +1,15 @@
 {
+  "E2E-HEADER-POLY": {
+    "branch": "claude/e2e-header-poly",
+    "created": 1797432990,
+    "expires": 1797440190,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_header.py"
+    ],
+    "seen": 1797432990
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
