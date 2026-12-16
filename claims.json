@@ -1,6 +1,7 @@
 {
   "APP-RESUME-KEEP": {
     "branch": "claude/resume-keep-snapshot",
+    "checkout": "fa67de64a18e4d1086eb576c11b376bc",
     "created": 1797380739,
     "expires": 1797409539,
     "lease": 28800,
