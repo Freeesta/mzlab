@@ -15,11 +15,12 @@ async function dcText(request) {
   }
   return (await LIB.call("specdeconv", { request })).text;
 }
-/** The request for the spectrum the panel shows (its first file: raw intensities, not the relative ones), with the polarity of that file. @param {any} p @param {boolean} csv */
-function dcRequest(p, csv) {
+/** The request for the spectrum the panel shows (its first file: raw intensities, not the relative ones), with the polarity of that file; `prof`: with its profile line too (the answer then has `resolution`). @param {any} p @param {boolean} csv @param {boolean} [prof] */
+function dcRequest(p, csv, prof) {
   const x = p._a.data[0], d = x.d, pol = x.f && x.f.polarity === "negative" ? "neg" : "pos";
   const y = Array.prototype.map.call(d.y0 || d.y, (/** @type {number} */ v) => (v > 0 ? v : 0));
-  return `{"mz":[${Array.prototype.join.call(d.mz, ",")}],"y":[${y.join(",")}],"mode":"hr","polarity":"${pol}"${csv ? ',"format":"csv"' : ""}}`;
+  const line = prof && d.pmz && d.pmz.length === d.py.length ? `,"pmz":[${Array.prototype.join.call(d.pmz, ",")}],"py":[${Array.prototype.join.call(d.py, ",")}]` : "";
+  return `{"mz":[${Array.prototype.join.call(d.mz, ",")}],"y":[${y.join(",")}]${line},"mode":"hr","polarity":"${pol}"${csv ? ',"format":"csv"' : ""}}`;
 }
 /** The table of the answer. @param {any} v spec-deconv/1 */
 function dcTable(v) {
@@ -67,5 +68,24 @@ async function dcOpen(p) {
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="csv"]')).onclick = () => { dcText(dcRequest(p, true)).then(t => dl(plotName(p) + "_" + dcT("dc.file", null) + ".csv", "﻿" + t, "text/csv;charset=utf-8", false)).catch(fail); };
   /** @type {HTMLElement} */ (pop.querySelector('[data-f="no"]')).focus();
 }
-const SPECDC = { open: dcOpen, close: dcClose, request: dcRequest };
+/** @type {Map<string, { z: Map<string, number>, r: Map<string, number> } | null>} the label fields of the spectra seen (null while the engine works), by spectrum */
+const dcMemo = new Map();
+/**
+ * Charge and resolving power per peak, for the label fields: from the same answer as the table (`clusters`, `resolution`), asked once per spectrum; null until it
+ * arrives (the panel is drawn again then). A refused or failed request gives empty maps. Keys are the peak m/z to 5 decimals. @param {any} p
+ */
+function dcFields(p) {
+  const d = p._a.data[0].d; let sum = 0; for (let i = 0; i < d.y.length; i++) sum += d.y[i];
+  const key = [d.mz.length, d.mz[0], d.mz[d.mz.length - 1], sum, d.pmz ? d.pmz.length : 0].join("|");
+  if (dcMemo.has(key)) return dcMemo.get(key) || null;
+  dcMemo.set(key, null); if (dcMemo.size > 20) dcMemo.delete(/** @type {string} */ (dcMemo.keys().next().value));
+  const z = new Map(), r = new Map(), done = () => { dcMemo.set(key, { z, r }); /** @type {(p: any) => any} */ (/** @type {unknown} */ (draw))(p); };
+  dcText(dcRequest(p, false, true)).then(t => {
+    const v = JSON.parse(t);
+    for (const c of v.clusters) for (const k of c.peaks) z.set(k.mz.toFixed(5), c.charge);
+    for (const x of v.resolution || []) r.set(x.mz.toFixed(5), x.r);
+  }).catch(() => {}).then(done);
+  return null;
+}
+const SPECDC = { open: dcOpen, close: dcClose, request: dcRequest, fields: dcFields };
 /** @type {any} */ (window).SPECDC = SPECDC;
