@@ -4,9 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Offering a file helps mzLab read more instruments correctly. **Do not attach the file here**: this space is public. Paste a link to download it, or describe it and the maintainer will tell you how to send it. The [«Offer a file» issue form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml) does the same and is easier to follow; use this page if you first want to ask something.
+        Use this page to ask about a file, or to offer a file that is **private or under a confidentiality agreement**. **Do not attach the file here**: this space is public. The maintainer will tell you how to send it. A private file stays in the maintainer's private test collection and is never published.
 
-        Please offer only files you have the right to share, with no personal data (no patient, sample owner or staff names). Donated files are released under CC0 by default; a private option is possible. Details: [what to send](https://github.com/mzCommons/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/mzCommons/mzlab/blob/main/LEGAL.md#files-you-share).
+        To offer a file that may be public, use the [«Offer a file» issue form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml): you attach the file or paste a link there. A file offered there is released under CC0 and this cannot be undone. More: [what to send](https://github.com/mzCommons/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/mzCommons/mzlab/blob/main/LEGAL.md#files-you-share).
   - type: input
     id: instrument
     attributes:
@@ -19,25 +19,10 @@ body:
     attributes:
       label: What do you want to say or ask?
       description: File type, what mzLab did, anything unusual. Do not write real sample names.
-  - type: input
-    id: link
-    attributes:
-      label: Link to download the file (optional)
-      description: A link from your cloud drive, WeTransfer or your institute server. Anyone can see it here, so give one only if the file may be public. Leave it empty if the file is private or confidential, and say so above.
-      placeholder: https://
-  - type: dropdown
-    id: licence
-    attributes:
-      label: How may it be used?
-      options:
-        - Public, CC0 (default)
-        - Private, only for tests of the maintainer
-    validations:
-      required: true
   - type: checkboxes
     id: rights
     attributes:
       label: Declaration
       options:
-        - label: I may share this file, and it holds no personal data. I release it under CC0, unless I chose the private option.
+        - label: I may share this file, and it holds no personal data. I did not attach it here.
           required: true

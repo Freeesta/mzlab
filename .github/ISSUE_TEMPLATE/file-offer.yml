@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Do not attach the file here.** This page is public. Paste a link to download it in the box below. If the link is private, or the file is under a confidentiality agreement, leave the box empty and say so in the message: we will reply with another way to send it.
+        **The file is required, and it becomes public.** This page is public: anyone can download what you attach. A file you offer here is released under CC0, for everyone, and this cannot be undone. If the file is private or under a confidentiality agreement, do not use this form: write in [Offer files](https://github.com/mzCommons/mzlab/discussions/new?category=offer-files) without attaching it.
 
         A donated file lets mzLab learn to read that instrument, for everyone. Before you offer one, read [what to send and what we do with it](https://github.com/mzCommons/mzlab/blob/main/docs/users/send-files.md) and the [legal notes](https://github.com/mzCommons/mzlab/blob/main/LEGAL.md#files-you-share).
   - type: input
@@ -26,20 +26,12 @@ body:
     attributes:
       label: Message from mzLab or note
       description: Filled in by the «Donate this file» link. It holds no file name or path; check it before you submit. You can also add what you know about the file. Do not write real sample names.
-  - type: input
-    id: link
+  - type: textarea
+    id: file
     attributes:
-      label: Link to download the file (optional)
-      description: A link from your cloud drive, WeTransfer or your institute server. Anyone who reads this page can see the link, so give one only if the file may be public. We download the file, we do not open it on this page. Leave it empty if the file is private or confidential.
-      placeholder: https://
-  - type: dropdown
-    id: licence
-    attributes:
-      label: How may we use it?
-      description: CC0 lets anyone use the file for any purpose, with no conditions. Private means it stays in the maintainer's private test collection and is never published.
-      options:
-        - Public, CC0 (the file can go in the public examples and tests)
-        - Private (only for the maintainer's tests, never published)
+      label: The file, or a link to download it
+      description: |
+        Drag the file into this box, or paste a link. GitHub takes files up to 25 MB, and only some types (for example .zip, .gz, .csv, .txt, .pdf): put an instrument file, or a folder such as .D, .d or Waters .raw, in a .zip first. For a bigger file, upload the .zip to your cloud drive, WeTransfer or your institute server and paste the link, for example https://example.org/my-file.zip. Keep the link alive until we say we have the file.
     validations:
       required: true
   - type: input
@@ -52,5 +44,5 @@ body:
     attributes:
       label: Your declaration
       options:
-        - label: I may share this file, and it holds no personal data. I release it under CC0, unless I chose the private option.
+        - label: I may share this file, and it holds no personal data. I understand that it becomes public under CC0, and that this cannot be undone.
           required: true

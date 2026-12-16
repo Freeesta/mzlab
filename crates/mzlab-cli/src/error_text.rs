@@ -185,7 +185,7 @@ pub(crate) fn default_hint(key: &str) -> &'static str {
 }
 
 /// Files of a layout, version or scan type mzLab does not read yet: a shared file is how the reader learns it. The same public form
-/// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user describes the file there, never attaches it (docs/users/send-files.md).
+/// and the same keys as the site's «Donate this file» link (DIAG.OFFER_KEYS, diagnosi.js; tests/test_issue_forms.py); the user attaches the file or pastes a link there, and it becomes public (docs/users/send-files.md).
 const OFFER_KEYS: [&str; 12] = [
     "err.file.wiff",
     "err.file.wiffScanType",
@@ -200,7 +200,7 @@ const OFFER_KEYS: [&str; 12] = [
     "err.file.notAccepted",
     "err.load.failed",
 ];
-const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml (describe it there and paste a download link, never attach it; terms in docs/users/send-files.md)";
+const OFFER_HINT: &str = "if the file is complete, mzLab does not read this layout yet: if you may share the file, offer it at https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml (attach the file, zipped, or paste a download link: it becomes public under CC0; terms in docs/users/send-files.md)";
 
 impl crate::Outcome {
     /// An engine error as a failure: the code of its key (`exit::code_of`), its text rendered from the error itself (`human_error`)

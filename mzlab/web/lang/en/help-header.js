@@ -18,7 +18,7 @@ I18N.add("en", {
   "help.header.contact": "Help & contact",
   "help.header.public": "GitHub Discussions · Public",
   "help.header.offer": "Offer a file",
-  "help.header.offerNote": "Public · Paste a link, no attachments",
+  "help.header.offerNote": "Private files: describe only, no attachments",
   "help.header.references": "Cite mzLab",
   "help.header.licence": "MIT licence"
 });

@@ -34,27 +34,25 @@ Two kinds of files cannot be read whatever we receive: SCIEX `.wiff2`, which is 
 ## How to offer a file
 
 1. Open the [«Offer a file» form](https://github.com/mzCommons/mzlab/issues/new?template=file-offer.yml). In mzLab, the «Donate this file» link next to a read error opens it with the format, size, version and error already filled in. It never puts in the file name or a path.
-2. Describe the file and paste a link to download it (a cloud drive folder, WeTransfer or your institute server). **Do not attach the file**: the issue is public, and GitHub accepts only some file types and sizes.
-3. If the file is private or under a confidentiality agreement, leave the link empty and say so. We answer on the issue with another way to send it.
-4. We download the file, check the licence and add it to the private collection. We never open it on a public page.
+2. Give the file in the box «The file, or a link to download it». The file is required.
+   - **Attach it.** Drag it into the box. GitHub takes files up to 25 MB and only some types (for example `.zip`, `.gz`, `.csv`, `.txt`, `.pdf`). Put an instrument file, or a folder (`.D`, `.d`, Waters `.raw`), in a `.zip` first. Keep the `.wiff` together with its `.wiff.scan`.
+   - **Or paste a link.** For a bigger file, upload the `.zip` to your cloud drive, WeTransfer or your institute server and paste the link, for example `https://example.org/my-file.zip`. Keep it online until we say we have the file.
+3. Tick the declaration and send the form.
 
-A link in a public issue can be read by anyone. Give one only for a file you may publish. Keep the file online until we say we have it.
+The most useful package is the raw file plus, if you can, the mzML that the instrument software or MSConvert wrote from it. With both we can compare every spectrum.
 
-The most useful package is the raw file (the whole folder for `.D`, `.d` and Waters `.raw`; the `.wiff` together with its `.wiff.scan`) plus, if you can, the mzML that the instrument software or MSConvert wrote from it. With both we can compare every spectrum.
+**The file becomes public.** The issue is a public page: anyone can download an attached file or the file behind a link. A file offered in the form is released under CC0, and this cannot be undone. If the file is private or under a confidentiality agreement, do not use the form. Write in the [Offer files](https://github.com/mzCommons/mzlab/discussions/new?category=offer-files) discussion and do not attach it: we reply with another way to send it, and the file stays in a private collection.
 
 ## Before you send it
 
 - **You must have the right to share it.** If the data belong to your lab, your employer or a client, ask them first. Do not send files covered by a confidentiality agreement.
 - **No personal data.** No patient or donor data. Rename samples that carry a person's name (`blank`, `std 1`, `sample 3` is enough), and check the comment fields of the method and the sequence. A blank, a standard or a test mix is ideal.
-- **Choose the licence.**
-  - *Public, CC0* (the default): anyone may use the file for anything, with no conditions. It can then go in the public test files, so that anyone can check our work. Once published this cannot be undone.
-  - *Private*: the file stays in the maintainer's private test collection and is never published. You can ask us to delete it at any time.
 
-The form has one box. It says you may share the file, that it holds no personal data, and that you release it under CC0 unless you chose the private option. The [legal notes](../../LEGAL.md#files-you-share) say what we promise in return.
+The form has one box. It says you may share the file, that it holds no personal data, and that it becomes public under CC0. The [legal notes](../../LEGAL.md#files-you-share) say what we promise in return.
 
 ## What happens to the file
 
 - It is kept unchanged, with its SHA-256 fingerprint, in a private collection that the tests read (`tools/library.py`). The original is never edited.
-- If you chose CC0, a small cut of it may become a public test file. Nothing from a private file appears in public: at most its format, instrument model and scan count.
+- A small cut of a file from the form may become a public test file. Nothing from a private file (offered in the discussion) appears in public: at most its format, instrument model and scan count.
 - We say on the issue what we found, and when a release reads the file. This is a volunteer project, so there is no deadline.
 - If you wrote a name in the form, it goes on the [thanks page](../community/thanks.md).
