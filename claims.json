@@ -55,6 +55,7 @@
   },
   "LIB-EI-MASSBANK-GAP": {
     "branch": "claude/lib-ei-massbank-gap",
+    "checkout": "12954fe4700f4a6ab9143b26ba0a47bb",
     "created": 1797414211,
     "expires": 1797428611,
     "lease": 14400,
