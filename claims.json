@@ -138,6 +138,18 @@
     ],
     "seen": 1797378603
   },
+  "MZLIB-SAFE-ADD": {
+    "branch": "claude/project-thread-4egud2",
+    "created": 1797383230,
+    "expires": 1797394030,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-worker.js",
+      "tests_e2e/e2e_drop_libreria.py"
+    ],
+    "seen": 1797383230
+  },
   "UI-ABOUT-LAYOUT-FIX": {
     "branch": "codex/about-layout-fix",
     "checkout": "52e73ee5fdda4e398b20edabd785a4ed",
