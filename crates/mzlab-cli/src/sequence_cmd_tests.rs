@@ -77,6 +77,12 @@ fn exit_codes_are_pinned() {
     case(&["file", "sequence"], 2, "err.cli.usage");
     case(&["file", "sequence", "--nope", "x.sld"], 2, "err.cli.usage");
     case(&["file", "sequence", "a.sld", "b.sld"], 2, "err.cli.usage");
+    // a dash name is an option: it can never be both the input and the --out target
+    case(
+        &["file", "sequence", "-x.sld", "--out", "./-x.sld"],
+        2,
+        "err.cli.usage",
+    );
     case(
         &["file", "sequence", bad.to_str().unwrap()],
         4,

@@ -178,7 +178,7 @@ mzlab-cli file sequence FILE.sld [--json] [--out PATH]
 
 Output: JSON, schema `sequence/1`.
 
-Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable).
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
 See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
 

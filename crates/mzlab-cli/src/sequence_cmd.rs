@@ -16,7 +16,7 @@ usage: mzlab-cli file sequence FILE [--json] [--out PATH]
 rows[]: row, number, vial, injection_volume, sample_weight, sample_volume, istd_amount, dilution, sample_id, comment, user_labels, instrument_method, processing_method, raw_file, data_folder.
 A value the file leaves empty is absent. `read` says how many rows the file declares and how many were read; `warnings[]` names a part that is not decoded
 (`meta.notDecoded`) or a table cut inside its rows (`meta.truncated`): the rows read are kept. Nothing named in a row is opened; link a row to a .raw by its file name.
-exit codes: 0 ok, 2 usage, 4 file unreadable (not a sequence, a version not read, cut before its first row)";
+exit codes: 0 ok, 2 usage, 4 file unreadable (not a sequence, a version not read, cut before its first row), 6 --out not writable";
 
 /// The `sequence/1` text of the file at `path`.
 fn document(path: &std::path::Path) -> Result<String> {
@@ -39,7 +39,8 @@ pub fn run(args: Vec<String>) -> Outcome {
                 Some(p) => out = Some(std::path::PathBuf::from(p)),
                 None => return Outcome::fail("--out needs a path"),
             },
-            o if o.starts_with("--") => return Outcome::fail(&format!("unknown option {o}")),
+            // a name that starts with a dash is an option, never the input: the overwrite guard of --out skips such arguments (pass ./-name)
+            o if o.starts_with('-') => return Outcome::fail(&format!("unknown option {o}")),
             _ if file.is_none() => file = Some(std::path::PathBuf::from(a)),
             _ => return Outcome::fail("file sequence takes one file"),
         }
