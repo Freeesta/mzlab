@@ -60,7 +60,7 @@ async function analogSeries(p) {
   if (p.kind === "reg") return window.REGISTRO ? REGISTRO.series(p, shownFor(p)) : [];
   const r = await Promise.all(shownFor(p).filter(f => analogOf(f, p.kind)).map(f => {
     const a = analogOf(f, p.kind);
-    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: fdash(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
+    return memo(`an${f.k}|${a.i}`, () => J(`api/analog?k=${f.k}&i=${a.i}&n=2000`)).then(d => ({ x: d.t, y: d.y, color: f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `a|${f.k}|${a.i}`, ion: a.id, time: f.time, unit: d.unit }));
   }));
   return r.filter(s => s.x.length);
 }
@@ -89,7 +89,7 @@ async function rawSeries(p) {
     let fl = shownFor(p);
     if (p.kind !== "pda" && p.prec != null) fl = fl.filter(f => f.kind !== "ms2" || (f.precursors || []).some(v => Math.abs(v - p.prec) < 0.6));   // an MS2 experiment is a precursor: only the files that have it
     if (p.kind === "tic" || p.kind === "bpc") { const TB = (/** @type {any} */ (window).TICBG ||= await import("./tic-fondo-ui.js")); TB.mount(p); if (TB.on(p)) return TB.series(p, fl); }
-    const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: fdash(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
+    const r = await Promise.all(fl.map(f => (p.kind === "bpc" ? getBpcMz : getChrom)(f.k, p.kind, p.flv ?? f.lv, p.mz0, p.mz1, p.kind !== "pda" && f.kind === "ms2" ? p.prec : null, p.filt, p.ptol).then(d => ({ x: d.rt, y: d.y, bpmz: Array.isArray(d.mz) ? d.mz : null, color: p.kind !== "pda" && p.prec != null ? precShade(f, p.prec) : f.color, dash: [], w: fwidth(f), name: f.label, k: f.k, key: `c|${f.k}|${p.kind}`, ion: kindUp(p), time: f.time }))));
     if (p.xw && p.mz0 != null) r.push(...await (await xwc()).series(p, fl));      // extra XWC bands
     const sh = p.kind === "pda" && window.DISP ? DISP.pdaShift(p) : 0;       // «Allinea DAD e massa»: the PDA trace is shown later by the delay of the detector in series (display only)
     if (sh) r.forEach(s => { s.x = Array.from(s.x, v => v + sh); });
@@ -109,7 +109,7 @@ async function rawSeries(p) {
   const data = await Promise.all(mf.map(f => getMrm(f.k).then(tr => ({ f, tr }))));
   data.forEach(({ tr }) => tr.forEach(t => { const key = trKey(t); if (!seen.has(key)) seen.set(key, { key, name: t.name || "" }); }));
   const list = [...seen.values()], sel = mrmSel(p.tr, list.map(l => l.key)); if (p.tr !== p._trAuto) mrmRemember(p.tr, list.map(l => l.key));   // the student's choice outlives the panel
-  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank) : { color: f.color, dash: fdash(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
+  const idx = new Map((window.SIMUI ? SIMUI.sortIons(list) : list).map((l, i) => [l.key, i])), styOf = (/** @type {any} */ f, /** @type {string} */ key, /** @type {number | undefined} */ rank = undefined) => window.SIMUI ? SIMUI.style(f, idx.get(key) ?? 0, list.length, rank) : { color: f.color, dash: [], w: fwidth(f) };   // the place among ALL ions (in the order of the menu): ticking one never recolours another
   const lookNew = window.SIMUI && mf.length ? SIMUI.keep(p, Object.fromEntries(list.map(l => [l.key, SIMUI.lookOf(styOf(mf[0], l.key, 0), list.length, mf.length)]))) : false;   // the lists beside the chart read this: one colour per ion, computed here once
   if (JSON.stringify(list) !== JSON.stringify(p._trs) || lookNew) { p._trs = list; ctl(p); }
   const want = key => !sel || (Array.isArray(sel) ? sel.includes(key) : sel === key);

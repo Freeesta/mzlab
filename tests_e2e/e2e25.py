@@ -60,7 +60,7 @@ try:
             f = pg.evaluate("E.files.filter(f=>f.type==='blank'||f.type==='standard').map(f=>[f.type,f.color,f.rank])")
             d = {t: hexof(c) for t, c, _ in f}; print(d)
             assert d["blank"] == "#8a8a8a" and d["standard"] == "#4d4d4d" and all(x[2] is None for x in f)
-            dash = pg.evaluate("E.files.map(f=>[f.type,JSON.stringify(fdash(f))])"); print(dash)
+            dash = pg.evaluate("E.files.map(f=>[f.type,fwidth(f)])"); print(dash)
             assert all(v == "[]" for t, v in dash if t in ("blank", "standard")), dash
         step("blank and standard stay out of the scale (neutral greys, solid line)", neutral)
         def list_colours():
@@ -89,7 +89,7 @@ try:
             print(seen); assert len({tuple(v) for v in seen.values()}) == 3, "each palette changes the colours"
             # colour blind: also a line style per file; time order kept in luminance
             set_pal(pg, "cb"); pg.wait_for_timeout(300)
-            d = pg.evaluate("E.files.filter(f=>f.rank!=null).sort((a,b)=>a.rank-b.rank).map(f=>JSON.stringify(fdash(f)))"); print(d)
+            d = pg.evaluate("E.files.filter(f=>f.rank!=null).sort((a,b)=>a.rank-b.rank).map(f=>fwidth(f))"); print(d)
             assert len(set(d[:4])) == 4, d
             ls = [lum(h) for h in seen["cb"]]; assert all(ls[i] < ls[i + 1] for i in range(4)), "cividis rises in lightness"
             set_pal(pg, "time"); pg.wait_for_timeout(300)
