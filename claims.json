@@ -163,6 +163,7 @@
   },
   "READ-REPORT-ONE": {
     "branch": "claude/read-report-cli",
+    "checkout": "2396d84e88aa41f1bf5c2736922a8e9a",
     "created": 1797409585,
     "expires": 1797423985,
     "lease": 14400,
