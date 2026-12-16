@@ -67,6 +67,21 @@
     ],
     "seen": 1797376988
   },
+  "FIGURE-TIFF": {
+    "branch": "codex/figure-tiff-transport",
+    "created": 1797380427,
+    "expires": 1797409227,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/figure.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-rotte-wasm/src/lib.rs",
+      "docs/schemi/figure-export-1.json",
+      "tests/test_figure_tiff_wasm.py"
+    ],
+    "seen": 1797380427
+  },
   "LIB-CANDIDATE-COPY": {
     "branch": "codex/lib-candidate-copy",
     "checkout": "fa82d9c8213b42f2a3b151cee17d73b2",
