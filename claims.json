@@ -177,6 +177,19 @@
     ],
     "seen": 1797419774
   },
+  "RAW-PEAK-MEMORY": {
+    "branch": "claude/raw-peak-memory",
+    "created": 1797420100,
+    "expires": 1797434500,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/examples/raw_mem/peak.rs",
+      "crates/mzlab-core/examples/raw_times.rs",
+      "docs/agenti/thermo-speed.md"
+    ],
+    "seen": 1797420100
+  },
   "UI-LANDING-FORMATS": {
     "branch": "codex/landing-formats",
     "checkout": "a09b2817059b407baca164186f511948",
