@@ -97,12 +97,14 @@ export function prepare(p) {
   const key = JSON.stringify([p.sid, d.sid, p.si, p.avg, p.r0, p.r1, p.filt, prec, d.prec, d.scan?.prec, a.hrp]);
   const list = recent.get(p) || [];
   let s = list.find(r => r.file === f && r.key === key);
-  if (s && !same(s.peaks, d.mz, y)) s = undefined;
+  const charges = d.scan?.extra?.find((/** @type {Bag} */ x) => x.cv === "MS:1000516")?.values;
+  if (s && (!same(s.peaks, d.mz, y) || s.charges?.length !== charges?.length ||
+      charges?.some((/** @type {number} */ z, /** @type {number} */ i) => z !== s.charges[i]))) s = undefined;
   if (!s) {
     const precursor = d.scan?.prec ?? d.prec ?? prec;
     s = { key, file: f, precursor, res: a.hrp ? "hr" : "lr",
       peaks: Array.from(d.mz, (/** @type {number} */ m, i) => [m, y[i]]),
-      charges: d.scan?.extra?.find((/** @type {Bag} */ x) => x.cv === "MS:1000516")?.values };
+      charges: charges?.slice() };
   }
   const previous = list[0];
   if (previous && previous !== s && previous.pending) {
@@ -115,7 +117,9 @@ export function prepare(p) {
   header(p, s);
   if (s.result) return labels(s);
   // A scan left during a pending request can be revisited with its confirmed settings.
-  if (s.settings && !s.pending && !s.failed) queueMicrotask(() => run(p, s, s.settings, false));
+  if (s.settings && !s.pending && !s.failed) queueMicrotask(() => {
+    if (s.settings && !s.pending && !s.result && !s.failed) run(p, s, s.settings, s.losses, s.reference);
+  });
 }
 
 /** @param {number[][]} peaks @param {number[]} mz @param {number[]} y */
@@ -131,7 +135,7 @@ async function run(p, s, settings, losses, peak) {
   s.losses = losses;
   if (s.keySent === key && (s.pending || s.result)) { drawSoon(p); return; }
   const tag = s.tag = ++serial;
-  Object.assign(s, { keySent: key, settings, pending: true, result: null, failed: false });
+  Object.assign(s, { keySent: key, settings, reference: peak ? { i: peak.i } : undefined, pending: true, result: null, failed: false });
   drawSoon(p);
   try {
     const r = await post("api/ms2annot", { ...settings, peaks: s.peaks, res: s.res, max: 5, ref, tag });
