@@ -10,17 +10,5 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
-  },
-  "STB3": {
-    "branch": "claude/sticky-tools-bar",
-    "checkout": "a6e1ecee84d44c3faabcceb322782b86",
-    "created": 1797433249,
-    "expires": 1797447649,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_impaginazione.py"
-    ],
-    "seen": 1797433249
   }
 }
