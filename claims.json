@@ -27,19 +27,6 @@
     ],
     "seen": 1797399719
   },
-  "FEAT-WORKER-ONE-COPY": {
-    "branch": "claude/feat-worker-one-copy",
-    "checkout": "562b3294c5d942ee817d9e085d525fbf",
-    "created": 1797399811,
-    "expires": 1797414211,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "TP_Mine/files/feat-worker.js",
-      "tests_e2e/e2e_feat_worker.py"
-    ],
-    "seen": 1797399811
-  },
   "MS2-MENU-CI": {
     "branch": "codex/ms2-menu-ci",
     "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
