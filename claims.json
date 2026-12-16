@@ -1,4 +1,20 @@
 {
+  "5390": {
+    "branch": "claude/pbar-popups",
+    "created": 1797419456,
+    "expires": 1797441056,
+    "lease": 21600,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/dda-elenco.js",
+      "mzlab/web/pbar.js",
+      "mzlab/web/tic-fondo-ui.js",
+      "mzlab/web/xic-spettro.js",
+      "mzlab/web/xwc.js",
+      "tests_e2e/e2e_barra_sopra_pannelli.py"
+    ],
+    "seen": 1797419456
+  },
   "5528": {
     "branch": "claude/wasm-agilent-parity",
     "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
