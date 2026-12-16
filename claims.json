@@ -31,6 +31,19 @@
     ],
     "seen": 1797417319
   },
+  "5528": {
+    "branch": "claude/wasm-agilent-parity",
+    "created": 1797417404,
+    "expires": 1797431804,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/agilent/reader.rs",
+      "crates/mzlab-core/tests/agilent_same_mzml.rs",
+      "crates/mzlab-lettori/tests/agilent_same_mzml.rs"
+    ],
+    "seen": 1797417404
+  },
   "FIGURE-DESKTOP-VECTOR": {
     "branch": "codex/figure-desktop-vector",
     "created": 1797415057,
