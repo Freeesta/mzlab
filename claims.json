@@ -35,6 +35,19 @@
     ],
     "seen": 1797428888
   },
+  "ORIGIN-RAW-TEXTS": {
+    "branch": "claude/origin-raw-paths",
+    "created": 1797447675,
+    "expires": 1797462075,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_origin.rs",
+      "crates/mzlab-core/src/method_origin_tests.rs",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1797447675
+  },
   "SITE-READ-BRUKER": {
     "branch": "claude/site-read-bruker",
     "checkout": "2e81bb400e984b4a8395e4bf70471f46",
