@@ -166,5 +166,18 @@
       "tests_e2e/e2e_profilo.py"
     ],
     "seen": 1797398790
+  },
+  "WASM-JOURNEY-BASELINE": {
+    "branch": "claude/wasm-baseline",
+    "created": 1797401995,
+    "expires": 1797430795,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/measurements-loading.md",
+      "tests_e2e/misura_payload.py",
+      "tools/bench_map.py"
+    ],
+    "seen": 1797401995
   }
 }
