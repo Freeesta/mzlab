@@ -86,6 +86,7 @@ I18N.add("en", {
   "draw.font.medium": "Medium",
   "draw.font.large": "Large",
   "draw.bar.label": "Drawing tools",
+  "draw.bar.more": "More actions (right-click menu)",
   "draw.bar.rings": "Rings",
   "draw.bar.ring.benzene": "Benzene",
   "draw.bar.ring.cyclopentadiene": "Cyclopentadiene",

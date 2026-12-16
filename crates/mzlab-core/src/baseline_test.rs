@@ -353,3 +353,20 @@ fn clamped_area_overflow_is_unavailable_even_when_the_peak_is_finite() {
     let finite = super::peak_area_json(&rt, &y, 0.0, 2.0, level(-2.0)).unwrap();
     assert!(finite.contains("\"clamped\":240}"), "{finite}");
 }
+
+#[test]
+fn validate_before_locating_window_edges() {
+    let rt = [0.0, 1.0, 2.0];
+    let y = [0.0; 3];
+    for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        let broken = [0.0, bad, 2.0];
+        assert!(peak_area(&broken, &y, 0.0, 2.0, Baseline::Zero).is_none());
+        assert!(peak_area(&rt, &broken, 0.0, 2.0, Baseline::Zero).is_none());
+        assert!(peak_area(&rt, &y, bad, 2.0, Baseline::Zero).is_none());
+        assert!(peak_area(&rt, &y, 0.0, bad, Baseline::Zero).is_none());
+    }
+    assert_eq!(
+        super::peak_area_json(&rt, &y, 2.0, 0.0, Baseline::Zero).unwrap(),
+        r#"{"baseline":"zero","area":0,"below":0,"height":0,"rt":0}"#
+    );
+}

@@ -197,9 +197,11 @@ COMMANDS.handler("peaks.settings", {
 });
 
 // ------------------------------------------------------------------ spettri
-// Triangles of the scans/precursors on a spectrum (dda.js): on by default, off with the «Marker» switch (p.mk); with the switch off, the triangle
-// of the peak under the mouse or the finger (p._mk) still shows.
-const markOn = (/** @type {Bag} */ p) => (p.mk != null ? !!p.mk : true);
+// Triangles of the scans/precursors on a spectrum (dda.js), three states in p.mk: 1 = only the ▼ of this scan (default), 2 = also the ▽ of the scans within
+// ±0.5 min, 0 = off. Off, the triangle of the peak under the mouse or the finger (p._mk) still shows. Old saved files hold true (= 1) or false (= 0).
+const markLvl = (/** @type {Bag} */ p) => (p.mk === false ? 0 : typeof p.mk === "number" ? p.mk : 1);
+const markOn = (/** @type {Bag} */ p) => markLvl(p) > 0;
+const markNext = (/** @type {Bag} */ p) => [1, 2, 0][markLvl(p)];                  // the button: 1 -> 2 -> 0 -> 1
 // the spectrum a palette command acts on: the active one if it is a spectrum, else the first of the tab; pred tests its drawing state
 const specHere = (/** @type {(a: Bag) => unknown} */ pred) => { const l = [E.active, ...E.panels].filter(q => q && q.type === "spec" && q._a && pred(q._a)); return l[0] || null; };
 // the chromatogram a palette command acts on: the active one, else the first of the tab, that satisfies pred
@@ -210,7 +212,7 @@ const lastMs2 = () => {
   return q ? { p, j: q.j } : null;
 };
 function hoverMark(/** @type {Pannello} */ p, /** @type {number} */ px) {
-  if (!p._a || p._a.markN == null || markOn(p)) { if (p._mk != null) { p._mk = null; drawSoon(p); } return; }
+  if (!p._a || p._a.markN == null || markLvl(p) > 1) { if (p._mk != null) { p._mk = null; drawSoon(p); } return; }
   const l = (p._a.lbls || []).find((/** @type {Bag} */ b) => (b.fl != null || b.nb) && Math.abs(px - (b.peakX ?? b.x + b.w / 2)) <= 9), k = l ? (l.fl != null ? l.fl : "n" + l.nb[0]) : null;
   if (k !== (p._mk ?? null)) { p._mk = k; drawSoon(p); }
 }

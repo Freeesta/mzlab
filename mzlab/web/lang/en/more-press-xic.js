@@ -135,6 +135,7 @@ I18N.add("en", {
   "spec.par.sticks": "Spectrum {select}",
   "spec.par.sticks.profile": "Profile (line)",
   "spec.par.sticks.sticks": "Sticks (one peak per nominal mass)",
+  "spec.par.count": "{shown} of {total} labels shown",
   "spec.par.reset.title": "Back to the default values",
   "spec.par.reset": "Reset to defaults",
   "spec.scanLine.one": "scan {i}{of}",

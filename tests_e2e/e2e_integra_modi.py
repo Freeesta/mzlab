@@ -60,6 +60,17 @@ try:
         load(pg, [LRF], 4000, 1)
         xic(pg, "194")
         integrate(pg, 14.3)
+        def invalid_trace():
+            # Construct nonfinite numbers in JS so transport to the page cannot turn them into null.
+            rows = pg.evaluate("""async () => {
+                const rt = [0, 1, 2], zero = [0, 0, 0];
+                const measure = (x, y) => QUALITA.peakArea(x, y, 0, 2, 1, []);
+                return Promise.all([measure([], []), measure(rt, [0, NaN, 0]),
+                    measure([0, Infinity, 2], zero), measure(rt, zero), measure(rt, [0, -2, 0])]);
+            }""")
+            assert rows[:3] == [None] * 3, rows
+            assert [json.loads(row)["area"] for row in rows[3:]] == [0, -120], rows
+        step("zero baseline: empty and nonfinite traces are unavailable, zero and negative areas survive", invalid_trace)
         def from_zero():
             v = pg.evaluate(f"(()=>{{const i={IT};return {{bm:i.bm,area:i.area,below:i.below}}}})()")
             assert v["bm"] == "zero", v

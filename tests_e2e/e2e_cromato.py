@@ -64,7 +64,7 @@ try:
             hd = [c[1] for c in xlsx_rows(d.value.path())[0] if c]; assert any(x.startswith("S/N") for x in hd) and any("plates" in x for x in hd), hd
         step("Excel has the extra columns", xl)
         def cascade():
-            pg.evaluate(f"NOISEINFO.toTrace({XP}, {XP}.ints.find(i=>i.nz))")      # «Share noise region across trace files» (the menu entry): the region becomes the trace's
+            # sn_all_files already shared the region. Check it survived the export.
             assert pg.evaluate(f"Object.keys({XP}.noise||{{}}).length") == 1 and pg.evaluate(f"{XP}.ints.filter(i=>i.nz).length") == 0
             pg.evaluate("E.files.forEach(f=>f.vis=true); syncBrowse(); redrawAll()")
             pg.evaluate("E.panels.filter(p=>p.type==='xic').forEach(p=>p.el.querySelector('.x').click())"); pg.wait_for_timeout(300)
