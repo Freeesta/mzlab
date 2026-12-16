@@ -190,6 +190,17 @@ def split(p: Path, out_dir: Path, lib_id: str) -> list[dict]:
     return pieces
 
 
+def entry(lib_id: str, name: str, pol: int, version: str, source: str, link: str, lic_text: str, lics: dict, contrib: dict, mzlib: Path, out_dir: Path, attribution: str,
+          spdx: str = "CC-BY-SA-4.0") -> dict:
+    """Catalog entry of a complete `.mzlib` served as it is (no index to rebuild); the merged packages use `merged_entry`."""
+    h = header(mzlib)
+    pieces = split(mzlib, out_dir, lib_id)
+    extra.license_file(out_dir / lib_id / "LICENSE.txt", name, f"{source} ({link})", version, spdx, h["spectra"], attribution)
+    return {"id": lib_id, "name": name, "version": version, "source": source, "source_url": link, "license": lic_text, "licenses": lics, "contributors": contrib,
+            "polarity": pol, "spectra": h["spectra"], "peaks": h["peaks"], "size": mzlib.stat().st_size, "sha256": sha256_file(mzlib),
+            "reader_min": h["reader_min"], "attribution": attribution, "license_file": f"{lib_id}/LICENSE.txt", "pieces": pieces}
+
+
 def build_package(builder: list[str], completer: list[str], inputs: list[tuple[Path, int | None]], work: Path, lib_id: str) -> tuple[Path, Path, dict]:
     """Builds the slim file from `inputs` (path, peak cap) in this order, adds the index to a copy and returns (slim, full, report of the builder).
     The first input stays when two repeat each other, so the order is the order of trust."""
