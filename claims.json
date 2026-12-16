@@ -121,6 +121,7 @@
   },
   "UI-SAMPLE-COMPACT": {
     "branch": "codex/sample-compact",
+    "checkout": "0dc9727fb824490296c333241ece893d",
     "created": 1797404788,
     "expires": 1797433588,
     "lease": 28800,
