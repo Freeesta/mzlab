@@ -1,6 +1,7 @@
 {
   "LIB-MANIFEST": {
     "branch": "claude/lib-config",
+    "checkout": "ec27caeea41d4458824fe13033fbb468",
     "created": 1797434545,
     "expires": 1797520945,
     "lease": 86400,
