@@ -1,4 +1,16 @@
 {
+  "5525": {
+    "branch": "claude/origin-fields",
+    "created": 1797421039,
+    "expires": 1797428239,
+    "lease": 7200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs",
+      "mzlab/web/schemi/method-1.json"
+    ],
+    "seen": 1797421039
+  },
   "5528": {
     "branch": "claude/wasm-agilent-parity",
     "checkout": "6606c35e9cfb4d768b6b83a6b6edefc1",
