@@ -77,6 +77,23 @@
     ],
     "seen": 1797428888
   },
+  "SEARCH-CMD-ARGS": {
+    "branch": "claude/search-export-cmd",
+    "created": 1797442567,
+    "expires": 1797456967,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/search_box/cmdargs.rs",
+      "crates/mzlab-core/src/search_box/cmdargs_tests.rs",
+      "crates/mzlab-desktop/tests/parity_search.rs",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_calcolo.py"
+    ],
+    "seen": 1797442567
+  },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
