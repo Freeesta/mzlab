@@ -14,6 +14,8 @@ use crate::natives::Src;
 use crate::rpc::*;
 use crate::store::clean;
 
+mod meth;
+
 impl State {
     pub(crate) fn labs_of(eng: &Eng) -> Vec<Lab> {
         eng.labs.iter().map(|(l, _)| l.clone()).collect()
@@ -27,7 +29,10 @@ impl State {
         if eng.labs_sig.as_deref() == Some(sig.as_str()) {
             return Ok(());
         }
+        // the `.meth` methods of the session (`lr_meth_put`) are not in the store: they stay through a reload of the `.dam` ones
+        let meths: Vec<_> = eng.labs.iter().filter(|(l, _)| l.name.to_ascii_lowercase().ends_with(".meth")).cloned().collect();
         eng.labs = dams.iter().filter_map(|(n, e, _)| std::fs::read(&e.path).ok().map(|b| (Lab::read(n, b.clone()), b.len() as u64))).collect();
+        eng.labs.extend(meths);
         eng.labs_sig = Some(sig);
         Ok(())
     }
@@ -282,6 +287,7 @@ impl State {
         let f = |k: &str| p[k].as_f64().unwrap_or(0.0);
         let q = || Query::parse(s("query"));
         match op {
+            "lr_meth_put" | "lr_meth_remove" => self.lab_meth(eng, op, p),
             "lr_dam_sync" => {
                 self.lab_sync(eng)?;
                 let mut o = Out::default();
