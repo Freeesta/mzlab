@@ -144,18 +144,5 @@
       "tests_e2e/e2e_hr_display.py"
     ],
     "seen": 1797423263
-  },
-  "WASM-CGU-HOT-SPLIT": {
-    "branch": "claude/wasm-cgu-hot-split",
-    "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
-    "created": 1797421125,
-    "expires": 1797435525,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-potential.md",
-      "tools/banco_wasm.py"
-    ],
-    "seen": 1797421125
   }
 }
