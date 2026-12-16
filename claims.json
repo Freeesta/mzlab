@@ -197,6 +197,19 @@
     ],
     "seen": 1797392656
   },
+  "UI-LANDING-PLAY": {
+    "branch": "codex/landing-play",
+    "created": 1797393164,
+    "expires": 1797421964,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/app-files-panel.css",
+      "mzlab/web/area-lavoro.js",
+      "tests_e2e/e2e_landing_play.py"
+    ],
+    "seen": 1797393164
+  },
   "UI-PALETTE-GLYPHS": {
     "branch": "codex/palette-glyphs",
     "checkout": "4637a2ca8b5b44babe6544ff3876397d",
