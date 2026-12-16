@@ -77,7 +77,7 @@ function listTools(/** @type {(cmd: string, payload?: Record<string, any>) => Pr
   const compare = el("button", { type: "button", text: t("lib.list.compare") });
   save.onclick = async () => {
     try {
-      const a = el("a", { download: "mzlab-libraries.json" });
+      const a = /** @type {HTMLAnchorElement} */ (el("a", { download: "mzlab-libraries.json" }));
       a.href = URL.createObjectURL(new Blob([JSON.stringify(await make(""), null, 2)], { type: "application/json" }));
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
