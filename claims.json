@@ -84,6 +84,7 @@
   },
   "HEADER-STABLE-NUMBERS": {
     "branch": "claude/header-stable-numbers",
+    "checkout": "7532992470a84c33b91cd0d1aeebd9a0",
     "created": 1797380492,
     "expires": 1797387692,
     "lease": 7200,
