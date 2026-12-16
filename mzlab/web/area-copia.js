@@ -52,6 +52,50 @@ document.addEventListener("mouseup", e => {
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.copyArea", group: "tools", order: 0, views: ["chrom", "xic", "mrm"],
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.copy.menu"),
   run: (/** @type {Bag} */ c) => { const l = target(c.p, c.x, c.px, c.py); if (l) copy(c.p, l); } });
+// A history is a record of committed results. Never include the trace, sample names, file paths, annotations or a live measurement.
+const fields = (/** @type {Bag} */ o, /** @type {string} */ keys) =>
+  Object.fromEntries(keys.split(" ").filter(k => o && Object.hasOwn(o, k)).map(k => [k, o[k]]));
+function measurement(/** @type {Bag} */ r) {
+  return { ...fields(r, "a b area below height rt base bl bm zero lvl st splits nz"),
+    snap: r.snap && fields(r.snap, "a b"), my: r.my && fields(r.my, "a b"),
+    auto: r.auto && fields(r.auto, "half half_auto valley sn_min split baseline noise sn end0 end1 b0 b1 clamp0 clamp1 area below area_zero tail") };
+}
+function historyDocument(/** @type {Bag} */ h) {
+  const o = h.original, m = h.metadata;
+  if (!m?.method || !Array.isArray(m.checks) || !h.revisions.every((/** @type {Bag} */ r, /** @type {number} */ i) => {
+    if (!r || typeof r.at !== "string" || !Number.isFinite(Date.parse(r.at))) return false;
+    if (!i || r.action === "restore") return !r.result;
+    const v = r.result;
+    return ["manual", "recalculate"].includes(r.action) && v?.id === o.id && v.key === o.key && v.k === o.k && v.ion === o.ion &&
+      Number.isFinite(v.a) && Number.isFinite(v.b) && v.a < v.b && Number.isFinite(v.area);
+  })) return null;
+  return { format: "peak-history/1", source: h.source, route: h.route, id: o.id, key: o.key,
+    metadata: { ...fields(m, "engine version commit search unit noise indices state"),
+      method: fields(m.method, "half half_auto valley sn min_pts despike split baseline noise min_half max_fwhm max_asym"),
+      checks: m.checks.map((/** @type {Bag} */ v) => fields(v, "name value limit op pass")) },
+    original: measurement(o), revisions: h.revisions.map((/** @type {Bag} */ r) => ({ action: r.action, at: r.at,
+      details: fields(r.details, "gesture mode depthPercent"), result: r.result ? measurement(r.result) : undefined })) };
+}
+// Bind the menu row to this peak and history. Re-resolving the pointer alone could export a replacement after undo.
+function historyTarget(/** @type {Bag} */ c) {
+  // Shift+F10 places the menu halfway down the chart. A label there can belong to a different peak.
+  const p = c.p, it = target(p, c.x, c.e?.kbd ? NaN : c.px, c.py)?.int, h = it?.peakHistory;
+  return !p._cmp && !p._split && h?.version === 1 && h.route === "lr" && h.original && !it.fol && !it.none &&
+    p.ints.includes(it) && /^[a-f0-9]{64}$/i.test(h.source) && E.files[it.k]?.sha256 === h.source ? it : null;
+}
+function historyRows(/** @type {Bag} */ c) {
+  const it = historyTarget(c); if (!it) return [];
+  const h = it.peakHistory, f = E.files[it.k], G = /** @type {any} */ (window);
+  return [{ name: I18N.t("int.history.menu"), run: async () => {
+    const { originalOf } = await import("./integra-originale.js");
+    if (!E.panels.includes(c.p) || historyTarget(c) !== it || E.files[it.k] !== f || it.peakHistory !== h) return G.nearMsg(I18N.t("int.restore.stale"));
+    const doc = originalOf(it, f.sha256) && historyDocument(h);
+    if (!doc) return G.nearMsg(I18N.t("int.restore.unavailable"));
+    return G.dl("peak-history.json", JSON.stringify(doc, null, 2) + "\n", "application/json");
+  } }];
+}
+if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.exportHistory", group: "tools", order: 0, views: ["chrom", "xic", "mrm"],
+  iconKey: "save", visible: (/** @type {Bag} */ c) => !!historyTarget(c), rows: historyRows });
 // the baseline of the integration under the pointer or selected (key B): its dialog in integra-base.js, loaded on demand
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "int.baseline", group: "tools", order: 0, views: ["chrom", "xic", "mrm"], shortcut: { key: "b", where: "chart", label: "scorc.base" },
   visible: (/** @type {Bag} */ c) => !!target(c.p, c.x, c.px, c.py), name: () => I18N.t("int.base.menu"),
