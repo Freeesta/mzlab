@@ -351,3 +351,8 @@ fn a_lower_peak_always_has_its_mass_difference() {
     let second = d.get("peaks").unwrap().at(1).unwrap();
     assert!(second.get("delta").unwrap().f64().is_some());
 }
+
+#[test]
+fn a_hydrate_with_a_middle_dot_is_still_a_formula() {
+    assert!(route("{\"formula\":\"C2H6\u{b7}H2O\",\"peaks\":[]}").is_ok());
+}

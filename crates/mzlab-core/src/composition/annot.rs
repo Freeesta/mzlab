@@ -112,8 +112,8 @@ pub fn read_ion(formula: &str, adduct: &str) -> Result<Ion> {
         return Err(bad());
     }
     let a = if a.is_empty() { "[M+H]+" } else { a };
-    // The adduct reader works on bytes: text beyond ASCII (explicit or inline) is not an adduct.
-    if !a.is_ascii() || !f.is_ascii() {
+    // The adduct reader works on bytes: text beyond ASCII (explicit or inline) is not an adduct; the formula may hold a middle dot.
+    if !a.is_ascii() {
         return Err(bad());
     }
     let neutral = fmt(&crate::formula_any::parse_formula_any(f)?);
