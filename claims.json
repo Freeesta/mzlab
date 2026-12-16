@@ -24,19 +24,6 @@
     ],
     "seen": 1797393202
   },
-  "INT-NOISE-HARDEN": {
-    "branch": "claude/int-noise-hardening",
-    "checkout": "3c66bd5fddcc4fe8b876beffc82e6afa",
-    "created": 1797394457,
-    "expires": 1797423257,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/eventi.js",
-      "tests/test_noise_pick_detached.py"
-    ],
-    "seen": 1797394457
-  },
   "JS-MASS-CLEANUP": {
     "branch": "claude/js-mass-cleanup",
     "checkout": "d58efb7b594d4c0ca833317a598ec74f",
