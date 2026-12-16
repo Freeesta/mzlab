@@ -2897,6 +2897,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-querychk-wasm"
+version = "1.1.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "mzlab-feat",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-raw-wasm"
 version = "1.1.0"
 dependencies = [

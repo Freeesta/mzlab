@@ -12,6 +12,7 @@ pub mod filters;
 pub mod json;
 pub mod ms2link;
 pub mod querychk;
+pub mod querychk_route;
 pub mod redraw;
 pub mod refilter;
 pub mod reposition;
