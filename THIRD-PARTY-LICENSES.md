@@ -32,6 +32,8 @@ mzLab (program code, logo and icons) is licensed under the MIT licence (`LICENSE
 
 The files in `mzlab/web/esempi/` (offered by «Try example files») are anonymous synthetic data, created for teaching: they do not come from real samples or instruments. They can be used, copied and modified freely (**CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/).
 
+One file is not synthetic: `GC-EI.mzML` (the GC example) is a cut of a public GC-MS run of linear hydrocarbons, file `Hydrocarbons.qgd` of "Original dataset of the study entitled Effects of trabectedin on the hepatic metabolism of adult zebrafish Danio rerio" by Évila Damasceno (University of Aveiro), Zenodo, 2023, DOI 10.5281/zenodo.8312045, licence **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes: converted to mzML, cut to the window 14-28 min, scan spectra only, sample and method names removed. Credit the author when you reuse it (Damasceno, 2023, CC BY 4.0).
+
 ## In silico candidate package (PubChemLite)
 
 The package `static/insilico/` (downloaded by the user with one click, used by `spectra.insilico`) contains the structures of **PubChemLite for Exposomics** (Schymanski, Bolton et al., University of Luxembourg, LCSB; Zenodo, DOI 10.5281/zenodo.22953038), version 3.3.0 of 25/09/2026, SHA-256 `6a258459e1ccf29a5d08e82fcf5240a2fc8afbabe5ba9c678e39aa0801dd89cd`, licence **CC-BY-4.0** (the data come from PubChem, public domain). For each structure: identifier, name, SMILES, formula and monoisotopic mass, unmodified. Built by `mzlab-cli db insilico pack` in the Pages CI, never in the repository; the attribution is also in the package catalogue. https://doi.org/10.5281/zenodo.22953038

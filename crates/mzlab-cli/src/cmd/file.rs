@@ -65,7 +65,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
-    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words", |a| crate::samples_cmd::run(pre("roles", a))),
+    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields read from file names, with span and rule", |a| crate::samples_cmd::run(pre("preview", a))),
     Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
     Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   what a file holds per sample", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
@@ -98,6 +98,7 @@ pub(crate) static TABLE: &[Entry] = &[
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   library packages to download for these files", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
     Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries, by compound", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),

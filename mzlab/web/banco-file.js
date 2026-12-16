@@ -1,7 +1,8 @@
 // @ts-check
 // «File and instrument» tab of the bench information bar (banco.js, BODY.fil): the HTML of its sections on ONE grid (labels column of the same width in
 // every section; «Scans by type» as a list: name and count on a line, the RT range small under it) and the helper of the MS level label (MS<sup>n</sup>),
-// also used by the other tabs of the bar. Loaded by banco.js on first use; the numbers come from /api/fileinfo, nothing is computed here.
+// also used by the other tabs of the bar, and the list «All the parameters of the header» (paramsHtml: rows that wrap, rounded numbers, readable names).
+// Loaded by banco.js on first use; the numbers come from /api/fileinfo and /api/scaninfo, nothing is computed here but the display.
 
 const CSS = `:is(#hri-body,.hri-body) .fi-kv{display:grid;grid-template-columns:minmax(9ch,34%) minmax(0,1fr);gap:2px 8px;margin:0}
 :is(#hri-body,.hri-body) .fi-kv dt{color:var(--muted);overflow-wrap:break-word}:is(#hri-body,.hri-body) .fi-kv dd{margin:0;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
@@ -9,7 +10,11 @@ const CSS = `:is(#hri-body,.hri-body) .fi-kv{display:grid;grid-template-columns:
 :is(#hri-body,.hri-body) .fi-types{list-style:none;margin:0;padding:0}:is(#hri-body,.hri-body) .fi-types li{display:grid;grid-template-columns:minmax(6ch,1fr) auto;gap:0 8px;padding:2px 0;border-bottom:1px solid var(--line)}
 :is(#hri-body,.hri-body) .fi-tn{min-width:0}:is(#hri-body,.hri-body) .fi-w{display:inline-block;max-width:100%;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .fi-c{white-space:nowrap;text-align:right;min-width:6ch;font-variant-numeric:tabular-nums;font-weight:600}
 :is(#hri-body,.hri-body) .fi-rt{grid-column:1/-1;white-space:nowrap;font-size:calc(11px*var(--tz,1));color:var(--muted);font-variant-numeric:tabular-nums}
-:is(#hri-body,.hri-body) sup,.ms-lv sup{font-size:.75em;line-height:0}`;
+:is(#hri-body,.hri-body) sup,.ms-lv sup{font-size:.75em;line-height:0}
+:is(#hri-body,.hri-body) .hp{margin:0}:is(#hri-body,.hri-body) .hp-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:2px 0;border-bottom:1px solid var(--line)}
+:is(#hri-body,.hri-body) .hp dt{flex:1 1 auto;min-width:0;color:var(--muted);overflow-wrap:anywhere}
+:is(#hri-body,.hri-body) .hp dd{margin:0 0 0 auto;max-width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
+:is(#hri-body,.hri-body) .hp dd.hp-t{white-space:normal;overflow-wrap:anywhere}:is(#hri-body,.hri-body) .hp dd.hp-l{text-align:left}`;
 
 /** @param {unknown} s */
 const esc = s => EH(String(s ?? ""));
@@ -47,5 +52,48 @@ export function fileHtml(j) {
     + (types ? `<h2>${esc(t("bn.f.byType"))}</h2><ul class="fi-types">${types}</ul>` : "");
 }
 
+// ---- «All the parameters of the header»: display only (the route, the CLI and scaninfo/1 keep the reader's names and digits; the tooltip has them)
+/** @type {Record<string, string>} */
+const UNIT = { millisecond: "ms", second: "s", minute: "min", microsecond: "µs", electronvolt: "eV", volt: "V", kilovolt: "kV", hertz: "Hz", dalton: "Da", percent: "%", "part per million": "ppm", "degree celsius": "°C", celsius: "°C" };
+/** Acronyms of the reader's field names. @type {Record<string, string>} */
+const ACRONYM = { agc: "AGC", ms: "MS", rf: "RF", tic: "TIC", rt: "RT", cv: "CV", faims: "FAIMS", hcd: "HCD", cid: "CID", etd: "ETD", dia: "DIA", sps: "SPS", ps: "PS", ovft: "OVFT", uv: "UV", ev: "eV", ppm: "ppm", mz: "m/z" };
+const NUMBER = /^[-+]?(\d+(?:\.\d*)?|\.\d+)(e[-+]?\d+)?$/i;
+const trimmed = (/** @type {number} */ x, /** @type {number} */ d) => String(+x.toFixed(d));
+
+/** The readable name of a parameter and the unit its last word carries («opentfraw.max_ion_time_ms» → «Max ion time», ms).
+ *  @param {string} raw @returns {{ text: string, unit: string }} */
+function paramName(raw) {
+  const w = raw.replace(/^opentfraw\./, "").replace(/^trailer\./, "").replace(/[_.:]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  let unit = "";
+  const m = w.length > 1 ? /^\(?(ms|s|min|ppm|ev|%)\)?$/i.exec(w[w.length - 1]) : null;
+  if (m) { w.pop(); unit = m[1].toLowerCase() === "ev" ? "eV" : m[1].toLowerCase(); }
+  const text = w.map((x, i) => ACRONYM[x.toLowerCase()] || (i === 0 ? cap(x) : /^[A-Z][a-z]+$/.test(x) ? x.toLowerCase() : x)).join(" ");
+  return { text: text || raw, unit };
+}
+
+/** The value as shown: a number with float noise rounded (the full text stays in `full`), the unit abbreviated, and whether the cell holds long text.
+ *  @param {{ name: string, value: unknown, unit?: string }} p @param {string} nameUnit @returns {{ text: string, full: string, long: boolean, num: boolean }} */
+function paramValue(p, nameUnit) {
+  const raw = String(p.value ?? "").trim(), u0 = String(p.unit || "").trim();
+  const full = raw + (u0 ? " " + u0 : "");
+  if (!NUMBER.test(raw)) return { text: full + (!u0 && nameUnit ? " " + nameUnit : ""), full, long: raw.length > 28, num: false };
+  const x = +raw, [mant, exp] = raw.split(/e/i), dec = (mant.split(".")[1] || "").length;
+  const unit = UNIT[u0.toLowerCase()] || u0 || nameUnit || (/temperature/i.test(p.name) ? "°C" : /s_lens_rf/i.test(p.name) ? "%" : "");
+  let t = raw;
+  if (exp !== undefined) { if (dec > 3) t = x.toExponential(3); }
+  else if (dec > 4) t = unit === "m/z" || /(^|[^a-z])(mz|m\/z)|mass/i.test(p.name) ? trimmed(x, 4) : Math.abs(x) >= 1 ? trimmed(x, 2) : String(+x.toPrecision(3));
+  else if (dec === 0 && Math.abs(x) >= 1000) t = x.toLocaleString("en-US");
+  return { text: t + (unit ? (unit === "%" ? "" : " ") + unit : ""), full, long: false, num: true };
+}
+
+/** The list of the header parameters of a scan: a row per parameter, the value on the same line when it fits and under the name when the panel is narrow;
+ *  numbers never break. @param {{ name: string, value: unknown, unit?: string }[]} pairs */
+export function paramsHtml(pairs) {
+  return `<dl class="hp">${pairs.map(p => {
+    const n = paramName(String(p.name)), v = paramValue(p, n.unit);
+    return `<div class="hp-r"><dt${n.text !== p.name ? ` title="${esc(p.name)}"` : ""}>${esc(n.text)}</dt><dd${v.num ? "" : v.long ? ' class="hp-t hp-l"' : ' class="hp-t"'}${v.text !== v.full ? ` title="${esc(v.full)}"` : ""}>${esc(v.text)}</dd></div>`;
+  }).join("")}</dl>`;
+}
+
 if (!document.getElementById("fi-css")) { const st = document.createElement("style"); st.id = "fi-css"; st.textContent = CSS; document.head.appendChild(st); }
-window.BFIL = { fileHtml, msLv };
+window.BFIL = { fileHtml, msLv, paramsHtml };

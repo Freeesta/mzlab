@@ -16,8 +16,11 @@ while read -r _ local_sha destination remote_sha; do
     fi
   fi
   remote="$remote_sha"
+  head_sha="$local_sha"
 done
 [ -n "$remote" ] || exit 0
 cd "$root" || exit 0
+# a merge of main that main did not need is refused (tools/controlla_fondi.py; MZLAB_MAIN_MERGE_OK=1 lets it through)
+[ -f tools/controlla_fondi.py ] && { python3 tools/controlla_fondi.py "$remote" "$head_sha" </dev/null || exit 1; }
 [ -n "$remote" ] && [ -f tools/ci_attesa.py ] && python3 tools/ci_attesa.py "$remote" </dev/null
 exec python3 tools/pre_pr.py --fast

@@ -2,8 +2,10 @@
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
-CSS = (WEB / "app.css").read_text(encoding="utf-8")
+CSS = app_css(WEB)
 HTML = (WEB / "index.html").read_text(encoding="utf-8")
 
 

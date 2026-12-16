@@ -616,7 +616,9 @@ impl<S: Source> Library<S> {
     }
 
     /// Index ranges to look at for a query of polarity `pol` (+1, -1, 0 = any); spectra of unknown polarity are always kept.
+    /// Entries without a precursor (electron ionisation, precursor 0) are never in these ranges: no window of any width reaches them; `ei_ranges` gives them.
     pub fn ranges(&self, pol: i8, lo: f64, hi: f64) -> Result<Vec<std::ops::Range<u32>>> {
+        let lo = lo.max(f64::MIN_POSITIVE);
         let keys: &[u8] = match pol {
             p if p > 0 => &[1, 2],
             p if p < 0 => &[0, 1],
@@ -625,6 +627,23 @@ impl<S: Source> Library<S> {
         let mut out = Vec::new();
         for &k in keys {
             let r = self.range_for_pol(k, lo, hi)?;
+            if !r.is_empty() {
+                out.push(r);
+            }
+        }
+        Ok(out)
+    }
+
+    /// The entries with no precursor (electron ionisation) of polarity `pol` (+1, -1, 0 = any, unknown polarity always kept): precursor 0 sorts first in each polarity.
+    pub fn ei_ranges(&self, pol: i8) -> Result<Vec<std::ops::Range<u32>>> {
+        let keys: &[u8] = match pol {
+            p if p > 0 => &[1, 2],
+            p if p < 0 => &[0, 1],
+            _ => &[0, 1, 2],
+        };
+        let mut out = Vec::new();
+        for &k in keys {
+            let r = self.range_for_pol(k, 0.0, 0.0)?;
             if !r.is_empty() {
                 out.push(r);
             }

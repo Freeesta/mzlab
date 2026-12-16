@@ -2,9 +2,11 @@
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 ICONS = (WEB / "icons-modi.js").read_text(encoding="utf-8")
-CSS = (WEB / "app.css").read_text(encoding="utf-8")
+CSS = app_css(WEB)
 
 
 def square_keys():

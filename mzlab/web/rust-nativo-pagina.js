@@ -1,7 +1,7 @@
 // @ts-strict
 // Page side of the files of a maker read as they are (rust-nativo.js is the worker side): the samples of a dataset, which files of the session are samples of a maker's file,
 // and «Download .mzML» (the mzML of one sample written on request to a file of OPFS). `h` = { rpc, base, current, abort } of the bridge (rust-bridge.js).
-import { ensureRoom } from "./archivio.js";
+import { ensureRoom, removeHeld } from "./archivio.js";
 
 /** the calls of the sample chooser that copy ahead (rust-prefetch.js in the worker) */
 function prefetchApi(/** @type {any} */ h) {
@@ -104,7 +104,8 @@ export function makeNativo(h) {
       const dest = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mzML`;
       const onAbort = () => { if (w && w === h.current()) h.abort(w, dest); };
       if (signal) signal.addEventListener("abort", onAbort, { once: true });
-      const drop = () => navigator.storage.getDirectory().then(d => d.getDirectoryHandle("mzlab")).then(d => d.getDirectoryHandle("conv")).then(d => d.removeEntry(dest)).catch(() => {});
+      // the stopped worker may still hold the file for a moment: removeHeld tries again, so a cancelled conversion leaves no partial mzML in conv/
+      const drop = () => removeHeld("conv", dest).catch(() => {});
       const r = await h.rpc({ op: "nat2mzml", name: h.base(name), dest, compression: compression || "standard", ...(dadDelay ? { dad_delay: dadDelay } : {}) }, onProgress);      // dad_delay: `file convert --dad-delay`, absent when off
       if (signal) signal.removeEventListener("abort", onAbort);
       if (r.cancelled || signal && signal.aborted) { drop(); throw cancelled(); }

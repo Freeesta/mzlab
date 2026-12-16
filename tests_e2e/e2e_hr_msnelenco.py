@@ -35,6 +35,17 @@ try:
             d = pg.evaluate("(async()=>{const f=E.files.find(x=>x.dda);const j=await (await fetch('api/dda?k='+f.k)).json();return {lev:j.lev.slice(0,3),z:'z' in j,n:j.sid.length}})()"); print(d)
             assert d["lev"] and all(x >= 2 for x in d["lev"]) and d["z"], d
         step("the tree button of a DDA file opens on «Experiments», with the columns of the brief and /api/dda carrying lev and z", opens)
+        def fit():
+            open_list()
+            cut = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-r > span')].filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent)")
+            assert not cut, ("a cell is cut", cut[:8])
+            cols = "(() => { const g = document.querySelector('#mt-pexp .msnl-g'); return [...g.children].map(c => Math.round(c.getBoundingClientRect().width)); })()"
+            w = pg.evaluate(cols)
+            pg.evaluate("document.querySelector('#mt-pexp .msnl').style.width = '760px'"); frames(pg, 2)
+            w2 = pg.evaluate(cols)
+            pg.evaluate("document.querySelector('#mt-pexp .msnl').style.width = ''")
+            assert w2[5] < w[5] and all(w2[i] == w[i] for i in (0, 1, 2, 3, 4, 6)), ("only Activation takes the free width", w, w2)
+        step("the list: no cell is cut (RT range whole), the free width goes to Activation, not to the numeric columns", fit)
         def sort_filter():
             pg.click("#mt-pexp [data-c=prec] button")
             m = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-g')].map(r=>+r.children[3].textContent)")

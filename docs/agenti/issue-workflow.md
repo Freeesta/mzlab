@@ -42,3 +42,6 @@ After merge, verify the result and tests for each ID on main. Update only comple
 Use `python3 tools/coda_drift.py --print` to compare issue and PR evidence. A PR whose body names an existing issue (`Refs`, `Closes`) is not reported for a Queue ID that no issue lists: the issue link carries the tracking. The coordinator's `python3 tools/pr_digest.py` summarizes work. A report, missing search result or merged PR title alone cannot close an item.
 
 The [former task tables](https://github.com/mzCommons/mzlab/tree/d5497f9ebf448ba9091fb66524aa3912ce0c2832/docs/coda) preserve historical context only.
+
+## Merging main
+Merge `origin/main` only on a real conflict (`tools/fondi_main.py`). The pre-push hook refuses a push that adds a merge of main which merges cleanly (`tools/controlla_fondi.py`). Set `MZLAB_MAIN_MERGE_OK=1` when the coordinator verified that GitHub asks for an updated branch.

@@ -31,20 +31,46 @@ export function tip(/** @type {any} */ l) {
     t("lib.cont.tip.version", { version: [i.version, i.date].filter(Boolean).join(" · ") || t("lst.info.noDate") }), t("lib.cont.tip.candidate")].join("\n");
 }
 
-/** Fills the fieldset; `box` is the fieldset of the Library window. */
+/** Share idle preparation with a foreground open. Retain only the summaries, never all ion records. */
+let pending = /** @type {Promise<any> | null} */ (null);
+export function prepare() {
+  if (!pending) pending = fetch(new URL("contaminanti.json", import.meta.url)).then(async r => {
+    if (!r.ok) throw new Error(String(r.status));
+    const doc = await r.json();
+    for (const l of doc.lists || []) { l.count = (l.items || []).length; delete l.items; }
+    return doc;
+  }).catch(e => { pending = null; throw e; });
+  return pending;
+}
+
+/** Re-read the current switches on every open. */
 export async function mount(/** @type {HTMLElement} */ box) {
   let doc;
-  try { const r = await fetch(new URL("contaminanti.json", import.meta.url)); if (!r.ok) throw new Error(String(r.status)); doc = await r.json(); } catch (e) { box.textContent = t("lib.cont.err"); return; }
+  try { doc = await prepare(); } catch (_) { box.textContent = t("lib.cont.err"); return; }
   const act = read(), lists = (doc.lists || []).filter((/** @type {any} */ l) => l.builtin);
+  const number = el("strong", { "aria-live": "polite" }), all = el("button", { type: "button" });
+  const switches = /** @type {HTMLInputElement[]} */ ([]);
+  function refresh() {
+    const n = switches.filter(c => c.checked).length;
+    number.textContent = t("lib.cont.enabled", { n });
+    all.textContent = t(n === switches.length ? "lib.cont.disableAll" : "lib.cont.enableAll");
+  }
   const rows = lists.map((/** @type {any} */ l) => {
-    const cb = el("input", { type: "checkbox", "data-cont": l.id, "aria-label": l.name, checked: act[l.id] !== false });
-    cb.addEventListener("change", () => toggle(l.id, /** @type {HTMLInputElement} */ (cb).checked));
-    const i = l.info || {};
-    return el("tr", {}, el("td", {}, cb), el("td", { title: tip(l), text: l.name }), el("td", { class: "sm", text: t("lib.cont.count", { n: (l.items || []).length }) }), el("td", { class: "sm", text: i.version || "" }));
+    const cb = /** @type {HTMLInputElement} */ (el("input", { type: "checkbox", role: "switch", "data-cont": l.id, "aria-label": l.name, checked: act[l.id] !== false }));
+    switches.push(cb);
+    cb.addEventListener("change", () => { toggle(l.id, cb.checked); refresh(); });
+    const details = el("details", {}, el("summary", { text: l.name }), el("div", { class: "sm muted", text: tip(l) }));
+    return el("tr", {}, el("td", {}, cb), el("td", { title: tip(l) }, details), el("td", { class: "sm", text: t("lib.cont.count", { n: l.count }) }));
   });
+  all.addEventListener("click", () => {
+    const on = switches.some(c => !c.checked);
+    for (const cb of switches) if (cb.checked !== on) cb.click();
+  });
+  refresh();
   const links = (doc.links || []).map((/** @type {any} */ x) => el("li", {}, el("a", { href: x.url, target: "_blank", rel: "noopener noreferrer", text: x.name }), " ", el("span", { class: "sm muted", text: t("lib.cont.link.note", { license: x.license }) })));
   box.replaceChildren(el("legend", { class: "sm", text: t("lib.cont.title"), title: t("lib.cont.intro") }),
-    el("table", { "aria-label": t("lib.cont.title") }, el("tr", {}, el("th", {}), ...["list", "ions", "version"].map(k => el("th", { text: t(`lib.cont.col.${k}`) }))), ...rows),
+    el("div", { class: "lib-list-controls" }, number, all),
+    el("table", { "aria-label": t("lib.cont.title") }, el("tr", {}, el("th", {}), ...["list", "ions"].map(k => el("th", { text: t(`lib.cont.col.${k}`) }))), ...rows),
     el("p", { class: "sm muted", text: t("lib.cont.candidate") }),
-    ...(links.length ? [el("div", { class: "sm", text: t("lib.cont.links") }), el("ul", { class: "sm" }, ...links)] : []));
+    ...(links.length ? [el("details", {}, el("summary", { text: t("lib.cont.sources") }), el("div", { class: "sm", text: t("lib.cont.links") }), el("ul", { class: "sm" }, ...links))] : []));
 }
