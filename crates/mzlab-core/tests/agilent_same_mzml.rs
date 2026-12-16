@@ -22,5 +22,11 @@ fn synthetic_d_gives_the_same_mzml_in_both_builds() {
             conv_help::member("x.D/AcqData/MSPeak.bin", &peak),
         ],
     });
-    assert_eq!(sha256_hex(&out), SAME);
+    // the text is in the message so that a different machine can be compared line by line
+    assert!(
+        sha256_hex(&out) == SAME,
+        "mzML changed ({}):\n{}",
+        sha256_hex(&out),
+        String::from_utf8_lossy(&out).replace('>', ">\n")
+    );
 }
