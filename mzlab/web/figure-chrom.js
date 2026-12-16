@@ -1,5 +1,6 @@
 // A single completed TIC/BPC frame. The live canvas already includes the
 // retention time and signal axes, the zoom and numeric peak labels.
+import { captureChromatogram } from "./figure-scene.js";
 import { openFigure } from "./figure-preview.js";
 
 /** @param {Pannello} p
@@ -15,5 +16,5 @@ export function openChromFigure(p, axes, saveBlob) {
   const file = source.file?.split("#")[0].split(/[\\/]/).pop();
   return openFigure({ cv: p.cv, anns: p.anns, _a: axes }, {
     legend: p.kind.toUpperCase(), file, sample: source.label
-  }, saveBlob);
+  }, saveBlob, captureChromatogram(p));
 }
