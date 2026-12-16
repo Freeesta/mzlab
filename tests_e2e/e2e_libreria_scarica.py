@@ -65,10 +65,11 @@ def handler(route):
     if act == "hold": held.append(route); return          # no answer until the test cancels: the page's fetch stays pending
     return route.continue_()
 
+RAW = []
 def publish(msp, version, wrong_total=False):
     """A package whose .mzlib is built by the engine of the page from `msp`: cut into pieces of 2 KiB and described in catalogo.json."""
     pg.evaluate("T.wipe()"); boot(); pg.evaluate("""async (t) => { await LIB.call("add", { file: new File([t], "x.msp", { type: "text/plain" }) }); }""", msp)
-    raw = base64.b64decode(pg.evaluate("T.b64", ".mzlab/x.msp.mzlib"))
+    raw = base64.b64decode(pg.evaluate("T.b64", ".mzlab/x.msp.mzlib")); RAW.append(raw)
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "p.mzlib"; f.write_bytes(raw)
         if OUT.exists(): shutil.rmtree(OUT)
@@ -175,6 +176,28 @@ try:
                 try: r.abort()
                 except Exception: pass
         step("cancel stops the download, keeps the verified pieces and installs nothing", cancel)
+        def queue_others():
+            # while one package downloads the other rows stay usable: a click queues them and they run after it
+            pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "p.mzlib"; f.write_bytes(RAW[0])
+                if OUT.exists(): shutil.rmtree(OUT)
+                ea = lp.entry("prova-pos", "Prova · ESI+ · MS2", 1, "1", "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "A")
+                eb = lp.entry("prova-due", "Seconda · ESI+ · MS2", 1, "1", "Test", "https://example.org", "CC0; prova", {"CC0": 1}, {"Prova": 1}, f, OUT, "B")
+            (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [ea, eb], "external": []}), encoding="utf-8")
+            boot(); plan["prova-pos/001.bin"] = lambda n: "hold"
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-due']")
+            pg.click("#libdlg [data-one='prova-pos']"); pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('piece 1 of')", timeout=20000)
+            assert pg.is_disabled("#libdlg [data-one='prova-pos']") and pg.is_enabled("#libdlg [data-one='prova-due']") and pg.is_enabled("#libdlg [data-dl='prova-due']")
+            pg.click("#libdlg [data-one='prova-due']")
+            pg.wait_for_function("document.querySelector(\"#libdlg [data-one='prova-due']\").innerText.includes('Queued')", timeout=5000)
+            for r in held:
+                try: r.continue_()
+                except Exception: pass
+            held.clear(); plan.clear()
+            pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.length > 0 && !document.querySelector('#libdlg [data-one]')", timeout=60000)
+            s = pg.evaluate("T.states()"); assert sorted(x[0] for x in s) == ["prova-due.mzlib", "prova-pos.mzlib"], s
+        step("other rows stay usable while a package downloads: they queue and run after it", queue_others)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:
