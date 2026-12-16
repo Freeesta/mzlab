@@ -16,6 +16,27 @@ try:
         pg = r.page(p)
         pg.set_input_files("#pick", [mz("B_FullMass-t0"), mz("B_FullMass-t15")]); wait_for_js(pg, "document.querySelectorAll('#flist input[data-k=use]').length >= 2")
         pg.click("text=Load data"); ready(pg)
+        def short_axes():
+            pg.evaluate("""() => {
+              const g = document.createElement("canvas").getContext("2d"), saved = window.QTZ;
+              try {
+                for (const scale of [1, 1.5]) {
+                  window.QTZ = scale;
+                  for (const [max, opts] of [[7, {}], [1e7, {log: true, lo: 1}], [120, {tickMax: 100}], [6, {ymin: -1}]]) {
+                    const {yt, Y} = axes(g, 460, M.t + 68 + M.b, 0, 10, max, String, opts);
+                    if (yt.length < 2 || yt.some((t, i) => i && Y(yt[i - 1]) - Y(t) < 16 * scale - 1e-6))
+                      throw Error("Y tick spacing " + scale + " " + yt);
+                    if (opts.tickMax && yt.some(t => t > opts.tickMax)) throw Error("Above 100%");
+                    if (opts.ymin && !yt.includes(0)) throw Error("Missing zero");
+                    if (Math.abs(Y(max) - M.t) > 1e-6) throw Error("Scale changed");
+                  }
+                }
+                window.QTZ = 1;
+                const {yt} = axes(g, 460, M.t + 224 + M.b, 0, 10, 7, String, {});
+                if (yt.join() !== "0,1,2,3,4,5,6,7") throw Error("Tall plot lost ticks " + yt);
+              } finally { window.QTZ = saved; }
+            }""")
+        step("short panels keep linear and log labels apart at both text sizes", short_axes)
         def rect(expr):   # canvas rectangle + margins of a panel
             return pg.evaluate(f"(()=>{{const p={expr},r=p.cv.getBoundingClientRect();p.el.scrollIntoView({{block:'center'}});const q=p.cv.getBoundingClientRect();return {{l:q.left,t:q.top,w:q.width,h:q.height,M:M}}}})()")
         def pt(expr, xs, ys):  # pixel of axis values

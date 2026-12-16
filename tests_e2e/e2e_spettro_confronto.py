@@ -34,7 +34,9 @@ shifted(FC)
 SP2 = "E.panels.find(p => p.tab === 'ms2' && p.type === 'spec')"
 def menu_entry(pg):
     c = pg.evaluate(f"(() => {{ const p = {SP2}; p.el.scrollIntoView({{block: 'center'}}); const q = p.cv.getBoundingClientRect(); return {{x: q.left + q.width * 0.5, y: q.top + q.height * 0.3}}; }})()")
-    pg.mouse.click(c["x"], c["y"], button="right"); pg.wait_for_selector("#ctx >> text=Compare with another MS2 spectrum")
+    pg.mouse.click(c["x"], c["y"], button="right")
+    pg.locator('#ctx [data-azione="menu.more"]').click()
+    pg.locator('#ctx [data-azione="spec.compare"]').filter(has_text="Compare with another MS2 spectrum").wait_for(state="visible")
 def card(pg):
     menu_entry(pg); pg.click("#ctx >> text=Compare with another MS2 spectrum"); wait_for_js(pg, "document.querySelector('#spcmp') && document.querySelector('#spcmp').open")
     assert pg.evaluate("document.querySelectorAll('#spcmp [data-s] select[data-f=file] option').length") == 6, "each side offers the three files"

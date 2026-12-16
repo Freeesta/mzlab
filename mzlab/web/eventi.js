@@ -518,14 +518,14 @@ async function showHeldMethods(note) {
   const d = Q("#bigdlg"); if (d.open) d.close();
   big(I18N.t("method.dialog.title"), (note ? `<div class="sm">${note}</div>` : "") + (await METODO_M.html()).replace(/m\/z/g, "<i>m/z</i>"));
 }
-// a method can also be loaded here, without going back to the start screen; the picker takes the formats the program reads (METHOD_FORMATS, shell.js)
+// a method can also be loaded here, without going back to the start screen; the picker takes the formats the program reads (METHOD_FORMATS, shell.js) and a Thermo .meth, which a drop on the page opens as data
 function loadMethod() {
   const inp = document.createElement("input"); inp.type = "file";
-  inp.accept = (typeof METHOD_FORMATS !== "undefined" ? METHOD_FORMATS.map(x => x.ext) : [".dam"]).flatMap(x => [x, x.toUpperCase()]).join(",");
+  inp.accept = [...(typeof METHOD_FORMATS !== "undefined" ? METHOD_FORMATS.map(x => x.ext) : [".dam"]), ".meth"].flatMap(x => [x, x.toUpperCase()]).join(",");
   inp.onchange = async () => {
     const fl = /** @type {FileList} */ (inp.files)[0]; if (!fl) return;
     try {
-      const j = await (await fetch("api/upload?name=" + encodeURIComponent(fl.name), { method: "POST", body: fl })).json();
+      const j = await (await fetch("api/upload?as=method&name=" + encodeURIComponent(fl.name), { method: "POST", body: fl })).json();
       if (j.error) throw I18N.err(j);
       if (typeof ST !== "undefined") { ST.methods = j.methods || ST.methods; renderMethods(); }
       await methodWarn(await methodMismatch(fl.name)); showMethod();

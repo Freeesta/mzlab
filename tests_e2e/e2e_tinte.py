@@ -1,4 +1,4 @@
-# e2e_tinte: the Tint of the settings (Daylight, Paper, Sage, Lavender, Slate, Graphite) colours the light theme at once and after a reload (first paint included),
+# e2e_tinte: the Tint of the settings (Daylight, Paper, Sage, Lavender, Slate, Graphite, Sky) colours the light theme at once and after a reload (first paint included),
 # is one undoable action, leaves the dark theme alone, and «Restore defaults» brings Slate back
 # covers: mzlab/web/settings.js, mzlab/web/impostazioni-comp.js, mzlab/web/app.css, mzlab/web/index.html
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,7 +19,7 @@ try:
         def pick():
             pg.evaluate("document.querySelector('#np-set').click()"); wait_for_js(pg, "!!document.querySelector('#uipset')")
             names = pg.evaluate("[...document.querySelectorAll('input[name=uip-tone]')].map(i => i.closest('label').textContent.trim())")
-            assert names == ["Daylight", "Paper", "Sage", "Lavender", "Slate", "Graphite"], names
+            assert names == ["Daylight", "Paper", "Sage", "Lavender", "Slate", "Graphite", "Sky"], names
             pg.locator("input[name=uip-tone][value=paper]").check()
             wait_for_js(pg, "document.documentElement.getAttribute('data-tone') === 'paper'")
             wait_for_js(pg, f"{BG} === '#f6f0e1'")

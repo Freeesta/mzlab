@@ -5,7 +5,7 @@
     python tools/library_build_audit.py --cache DIR --catalog URL  # also read the published catalog (a file or an https URL, `librerie/catalogo.json`)
 
 Three checks, each a problem (exit 1) when it fails:
-- every kept record carries a licence line that the fail-closed rule of `librerie_extra.terms_ok` accepts for its package, and no accession repeats;
+- every kept record carries a licence line that the fail-closed rule of `librerie_extra.terms_ok` accepts for its package (repeated accessions are only noted: the builder merges them);
 - the record counts and the source checksums of `provenance.json` match the MGF files on disk;
 - every licence class in the catalog entries is one a package may hold (CC0, CC BY, CC BY-SA, dl-de/by-2-0).
 The catalog contributor counts against the rebuilt counts are only listed: dedup and a newer source version change them without a licence problem.
@@ -58,9 +58,10 @@ def audit_package(path: Path, licence: str) -> dict:
     return out
 
 
-def audit_cache(cache: Path) -> tuple[list[str], list[str], dict]:
-    """(report lines, problems, kept per package id) for a folder written by `librerie_extra.prepare`."""
+def audit_cache(cache: Path, notes: list[str] | None = None) -> tuple[list[str], list[str], dict]:
+    """(report lines, problems, kept per package id); `notes` collects what is only worth reading for a folder written by `librerie_extra.prepare`."""
     lines, problems, kept = [], [], {}
+    notes = notes if notes is not None else []
     pv = cache / "provenance.json"
     if not pv.is_file():
         return lines, [f"{pv}: not found"], kept
@@ -81,7 +82,7 @@ def audit_cache(cache: Path) -> tuple[list[str], list[str], dict]:
         if a["no_licence"]:
             problems.append(f"{pid}: {a['no_licence']} kept records have no licence line (the builder writes one for each)")
         if a["repeated"]:
-            problems.append(f"{pid}: {a['repeated']} accessions repeat")
+            notes.append(f"{pid}: {a['repeated']} accessions repeat (the builder merges repeats with --dedup; not a licence problem)")
         for s in p["sources"]:
             if not s.get("sha256"):
                 problems.append(f"{pid}: source {s.get('file')} has no checksum")
@@ -123,7 +124,7 @@ def main() -> int:
     a = ap.parse_args()
     if not (a.build or a.cache):
         ap.error("give --build or --cache DIR")
-    text, problems = ["# Audit of the published GNPS and MSnLib builds", ""], []
+    text, problems, notes = ["# Audit of the published GNPS and MSnLib builds", ""], [], []
     with tempfile.TemporaryDirectory(prefix="mzlab-build-audit-") as tmp:
         cache = a.cache
         if a.build:
@@ -132,7 +133,7 @@ def main() -> int:
                 extra.prepare(cache)
             except (SystemExit, OSError) as e:
                 problems.append(f"the sources could not be rebuilt: {e}")
-        lines, p, kept = audit_cache(cache) if cache else ([], [], {})
+        lines, p, kept = audit_cache(cache, notes) if cache else ([], [], {})
         text += ["## Sources against the filtered files", ""] + lines + [""]
         problems += p
     if a.catalog:
@@ -140,8 +141,9 @@ def main() -> int:
             lines, p = audit_catalog(load_catalog(a.catalog), kept)
             text += ["## Published catalog", ""] + lines + [""]
             problems += p
-        except (OSError, ValueError) as e:
-            problems.append(f"the catalog could not be read: {e}")
+        except (OSError, ValueError) as e:                 # the catalog ships in the release site zip; Pages may not serve it
+            notes.append(f"the catalog could not be read ({e}); pass a catalogo.json from the release site zip with --catalog FILE")
+    text += ["## Notes", ""] + ([f"- {n}" for n in notes] or ["None."]) + [""]
     text += ["## Problems", ""] + ([f"- {p}" for p in problems] or ["None."])
     out = "\n".join(text)
     print(out)

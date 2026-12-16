@@ -49,6 +49,15 @@ fn a_map_limited_to_an_mz_range() {
 }
 
 #[test]
+fn three_d_opens_the_3d_map_with_no_arguments() {
+    for q in ["3d", "3D", "3 d"] {
+        let (verb, a) = action(q);
+        assert_eq!(verb, "cmd_3d", "{q}");
+        assert!(a.get("mz0").is_none(), "{q}");
+    }
+}
+
+#[test]
 fn zoom_on_rt_or_mz() {
     let (verb, a) = action("zoom rt 3-5");
     assert_eq!(verb, "cmd_zoom");
@@ -69,6 +78,8 @@ fn nothing_runs_on_a_guess() {
         "zoom 3-5",
         "zoom rt 5-3",
         "zoom x 3-5",
+        "3d 4",
+        "2d",
     ] {
         let v = ask(q, SCANS);
         assert!(
@@ -77,7 +88,7 @@ fn nothing_runs_on_a_guess() {
                     r.get("action")
                         .and_then(|a| a.get("verb"))
                         .and_then(Value::str),
-                    Some("cmd_spec" | "cmd_map" | "cmd_zoom")
+                    Some("cmd_spec" | "cmd_map" | "cmd_zoom" | "cmd_3d")
                 )
             }),
             "{q}"

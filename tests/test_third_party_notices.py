@@ -46,3 +46,14 @@ def test_ketcher_npm_packages_named_once_and_list_follows_the_bundle():
         assert npm.count(line) == 1, p["name"]
         for t in p["texts"]:
             assert d["texts"][t] in npm
+
+
+def test_hand_kept_sci_form_version_follows_the_lock():
+    """THIRD-PARTY-LICENSES.md names the sci-form version that ships; it must be the one in Cargo.lock (#4857)."""
+    import re
+    lock = (ROOT / "Cargo.lock").read_text(encoding="utf-8")
+    versions = {re.search(r'version = "(.*)"', b).group(1) for b in lock.split("[[package]]")[1:]
+                if re.search(r'name = "sci-form-(core|conformer|ff|qm)"', b)}
+    assert len(versions) == 1, versions
+    row = next(l for l in (ROOT / "THIRD-PARTY-LICENSES.md").read_text(encoding="utf-8").splitlines() if l.startswith("| sci-form "))
+    assert f"| {versions.pop()} (" in row, row[:200]

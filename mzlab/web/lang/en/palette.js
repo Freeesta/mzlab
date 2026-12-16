@@ -89,6 +89,7 @@ I18N.add("en", {
   "pal.go.xictol": "Extract the ion m/z {mz} \u00b1 {tol}",
   "pal.go.spec": "Spectrum at {rt} min",
   "pal.go.specavg": "Spectrum averaged over {a}\u2013{b} min",
+  "pal.go.map3d": "Open the 3D map of the first scan file",
   "pal.go.map": "RT \u00d7 m/z map, m/z {a}\u2013{b}",
   "pal.go.zoomrt": "Zoom the active panel to RT {a}\u2013{b} min",
   "pal.go.zoommz": "Zoom the active panel to m/z {a}\u2013{b}",
