@@ -82,6 +82,18 @@
     ],
     "seen": 1797404109
   },
+  "INT-SPLIT-HISTORY": {
+    "branch": "codex/int-split-history",
+    "created": 1797406606,
+    "expires": 1797435406,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/integra-valli.js",
+      "tests_e2e/e2e_integra_tutti.py"
+    ],
+    "seen": 1797406606
+  },
   "LOAD-METHOD-GENERIC": {
     "branch": "claude/load-method-vendor-row",
     "checkout": "3f845c4f5fdd4788b57beb51f4292eab",
