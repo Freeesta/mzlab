@@ -203,6 +203,7 @@ pub mod insilico_pack;
 mod ion_pattern_cmd;
 mod items_cmd;
 mod layout_cmd;
+mod layout_render;
 mod lib_default_cmd;
 mod lib_find_cmd;
 mod lib_manifest_cmd;

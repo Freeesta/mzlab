@@ -2,8 +2,15 @@
 
 use super::Entry;
 
-pub(crate) static TABLE: &[Entry] = &[Entry::new(
-    "layout check",
-    "mzlab-cli layout check FILE [--data FILE...] [--out PATH]",
-    crate::layout_cmd::run,
-)];
+pub(crate) static TABLE: &[Entry] = &[
+    Entry::new(
+        "layout check",
+        "mzlab-cli layout check FILE [--data FILE...] [--out PATH]",
+        crate::layout_cmd::run,
+    ),
+    Entry::new(
+        "layout render",
+        "mzlab-cli layout render FILE.json FILE... --out PATH [--dry-run]",
+        crate::layout_render::run,
+    ),
+];

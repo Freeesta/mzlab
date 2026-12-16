@@ -20,7 +20,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 |---|---|---|
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan number |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--sum` | bool | sum scans |
@@ -33,7 +33,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--deconvolve` | bool | z to mass |
 | `--format` | json\|csv | see usage line |
 | `--out` | path | output file |
-| `--peak` | string | auto: apex of the window |
+| `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--precursor` | string | m/z |
 
@@ -69,7 +69,7 @@ mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt 
 | `--set` | set | NAME=VALUE |
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--out` | path | output file |
 
 Output: JSON, schema `spectrum-compare/1`.
@@ -104,7 +104,7 @@ mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt
 | `--b-mz-offset` | string | B: DA\|auto:MZ |
 | `--a-sample` | string | A: sample id |
 | `--b-sample` | string | B: sample id |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--out` | path | output file |
 
 Output: JSON, schema `residual/1`.
@@ -131,7 +131,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--scan` | string | scan number |
 | `--lib` | path | .mzlib file or folder |
 | `--set` | set | NAME=VALUE |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
@@ -157,9 +157,9 @@ mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]
 | `--format` | mgf\|msp\|massbank\|sirius | see usage line |
 | `--rt` | string | min: A,B or A |
 | `--scan` | string | scan number |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
-| `--adduct` | string | adduct, signed shift |
+| `--adduct` | string | adduct or shift |
 | `--set` | set | NAME=VALUE |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
@@ -183,7 +183,7 @@ mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--form
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--format` | json\|csv | see usage line |
@@ -209,7 +209,7 @@ mzlab-cli spectrum header FILE (--scan NO | --rt MIN) [--ms-level N] [--id CHANN
 |---|---|---|
 | `--scan` | string | scan number |
 | `--rt` | string | min: A,B or A |
-| `--ms-level` | string | MS level, default 1 |
+| `--ms-level` | string | MS level (1) |
 | `--id` | string | step or channel id |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
 | `--out` | path | output file |

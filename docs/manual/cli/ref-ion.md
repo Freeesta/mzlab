@@ -18,7 +18,7 @@ mzlab-cli ion mz TEXT [--adduct A]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--adduct` | string | adduct, signed shift |
+| `--adduct` | string | adduct or shift |
 | `--out` | path | output file |
 
 Output: JSON, schema `ion_mz/1`.

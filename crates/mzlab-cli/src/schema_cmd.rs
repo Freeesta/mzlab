@@ -94,6 +94,7 @@ embed!(
     "items-1.json",
     "layout-1.json",
     "layout-check-1.json",
+    "layout-render-1.json",
     "method-check-1.json",
     "raw-cache-1.json",
     "raw-companions-1.json",
