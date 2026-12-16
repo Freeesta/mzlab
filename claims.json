@@ -30,6 +30,7 @@
   },
   "E2E-READERS-MODULES": {
     "branch": "claude/e2e-readers-modules",
+    "checkout": "c30e80194cf74790a003a0fec26a2729",
     "created": 1797451542,
     "expires": 1797465942,
     "lease": 14400,
