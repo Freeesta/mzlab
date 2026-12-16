@@ -37,6 +37,11 @@ try:
                     syncWork(true);
                 }""", count)
                 pg.wait_for_selector("#wtable")
+                if touch and count == 3:
+                    # A wider Linux fallback used to push Open folder onto a second row.
+                    pg.locator("#dropwrap *").evaluate_all("""els => {
+                        for (const el of els) el.style.fontFamily = '"DejaVu Sans", sans-serif';
+                    }""")
                 for width, height in ([(1180, 820), (820, 1180)] if touch else [(1440, 900), (1280, 800)]):
                     check_row(pg, width, height, touch)
             with pg.expect_file_chooser() as picker:
