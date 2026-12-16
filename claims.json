@@ -32,6 +32,7 @@
   },
   "EXAMPLES-HR-LICENCE": {
     "branch": "claude/examples-hr-licence",
+    "checkout": "7c6d736abe1b4b9f820e272f32730aee",
     "created": 1797385815,
     "expires": 1797400215,
     "lease": 14400,
