@@ -1,4 +1,18 @@
 {
+  "FIGURE-CHROM-VECTOR": {
+    "branch": "codex/figure-chrom-vector",
+    "created": 1797435625,
+    "expires": 1797464425,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-chrom.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_figure_chrom.py"
+    ],
+    "seen": 1797435625
+  },
   "INT-BATCH-LARGE": {
     "branch": "codex/int-batch-large",
     "created": 1797435603,
