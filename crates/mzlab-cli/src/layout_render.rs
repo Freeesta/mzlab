@@ -26,7 +26,10 @@ progress on stderr. exit codes: 0 ok, 1 the layout has problems (nothing is writ
 /// A number written as text ("0.4", "0,4"), kept as the user typed it for the command line.
 fn number(s: &str) -> Option<&str> {
     let s = s.trim();
-    s.replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite())?;
+    s.replace(',', ".")
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())?;
     Some(s)
 }
 
@@ -43,43 +46,94 @@ fn tolerance(t: &str) -> Option<(&'static str, String)> {
 
 fn range(p: &Value, key: &str) -> Option<String> {
     let a = p.get(key)?.arr();
-    Some(format!("{},{}", number(a.first()?.str()?)?, number(a.get(1)?.str()?)?))
+    Some(format!(
+        "{},{}",
+        number(a.first()?.str()?)?,
+        number(a.get(1)?.str()?)?
+    ))
 }
 
 /// The arguments of the route a panel uses, `Err(reason)` when it has none.
-fn route(p: &Value, file: &Path, channels: &[Value]) -> std::result::Result<Vec<String>, &'static str> {
+fn route(
+    p: &Value,
+    file: &Path,
+    channels: &[Value],
+) -> std::result::Result<Vec<String>, &'static str> {
     let f = file.display().to_string();
     let rt = range(p, "rt_range");
     let mut a: Vec<String> = Vec::new();
     let mut add = |x: &[&str]| a.extend(x.iter().map(|s| s.to_string()));
     match p.get("type").and_then(Value::str).unwrap_or("") {
         "chrom" | "mrm" => {
-            let own = p.get("trace").and_then(Value::str).filter(|t| !t.is_empty());
+            let own = p
+                .get("trace")
+                .and_then(Value::str)
+                .filter(|t| !t.is_empty());
             let id = own.map(str::to_string).or_else(|| {
                 let want = |c: &&Value| match p.get("type").and_then(Value::str) {
-                    Some("mrm") => matches!(c.get("family").and_then(Value::str), Some("srm" | "sim")),
+                    Some("mrm") => {
+                        matches!(c.get("family").and_then(Value::str), Some("srm" | "sim"))
+                    }
                     _ => true,
                 };
-                channels.iter().find(want).and_then(|c| c.get("id").and_then(Value::str)).map(str::to_string)
+                channels
+                    .iter()
+                    .find(want)
+                    .and_then(|c| c.get("id").and_then(Value::str))
+                    .map(str::to_string)
             });
-            add(&["trace", "chrom", &f, "--id", &id.ok_or("no_trace")?, "--whole", "--format", "csv"]);
+            add(&[
+                "trace",
+                "chrom",
+                &f,
+                "--id",
+                &id.ok_or("no_trace")?,
+                "--whole",
+                "--format",
+                "csv",
+            ]);
             if let Some(r) = &rt {
                 add(&["--rt", r]);
             }
         }
         "xic" => {
-            let mz: Vec<&str> = p.get("mz").and_then(Value::str).unwrap_or("").split([' ', ',', ';']).filter_map(|t| number(t)).collect();
+            let mz: Vec<&str> = p
+                .get("mz")
+                .and_then(Value::str)
+                .unwrap_or("")
+                .split([' ', ',', ';'])
+                .filter_map(|t| number(t))
+                .collect();
             if mz.is_empty() {
                 return Err("no_mz");
             }
-            let (flag, n) = tolerance(p.get("tol").and_then(Value::str).unwrap_or("")).ok_or("bad_tol")?;
-            add(&["trace", "xic", &f, "--mz", &mz.join(","), flag, &n, "--format", "csv"]);
+            let (flag, n) =
+                tolerance(p.get("tol").and_then(Value::str).unwrap_or("")).ok_or("bad_tol")?;
+            add(&[
+                "trace",
+                "xic",
+                &f,
+                "--mz",
+                &mz.join(","),
+                flag,
+                &n,
+                "--format",
+                "csv",
+            ]);
             if let Some(r) = &rt {
                 add(&["--rt", r]);
             }
         }
         "spec" => {
-            add(&["spectrum", "get", &f, "--rt", &rt.ok_or("no_range")?, "--format", "csv"]);
+            add(&[
+                "spectrum",
+                "get",
+                &f,
+                "--rt",
+                &rt.ok_or("no_range")?,
+                "--format",
+                "csv",
+            ]);
             if let Some(l) = p.get("level").and_then(Value::f64) {
                 add(&["--ms-level", &format!("{l}")]);
             }
@@ -102,7 +156,9 @@ fn row(i: usize, kind: &str, file: &str, path: &str, why: &str) -> Value {
 
 /// A folder name for a data file that no earlier file took.
 fn folder(file: &Path, taken: &mut Vec<String>) -> String {
-    let stem = file.file_stem().map_or_else(|| "file".into(), |s| s.to_string_lossy().into_owned());
+    let stem = file
+        .file_stem()
+        .map_or_else(|| "file".into(), |s| s.to_string_lossy().into_owned());
     let mut n = stem.clone();
     let mut k = 1;
     while taken.contains(&n) {
@@ -140,7 +196,12 @@ fn parse(args: Vec<String>) -> std::result::Result<Option<Job>, String> {
         return Err("layout render needs --out DIR (or --dry-run)".into());
     }
     let layout = pos.remove(0);
-    Ok(Some(Job { layout, data: pos, out, dry }))
+    Ok(Some(Job {
+        layout,
+        data: pos,
+        out,
+        dry,
+    }))
 }
 
 /// Why a render stopped: an engine error, or the failed outcome of one of the routes (its code and its text are kept).
@@ -156,17 +217,28 @@ impl From<Error> for Stop {
 }
 
 fn render(j: &Job) -> std::result::Result<(String, bool), Stop> {
-    let bytes = std::fs::read(&j.layout).map_err(|_| Error::new("err.cli.file").with("path", j.layout.display()))?;
-    let layout = json::parse(&bytes).map_err(|_| Error::new("err.layout.notLayout").with("detail", "not JSON"))?;
+    let bytes = std::fs::read(&j.layout)
+        .map_err(|_| Error::new("err.cli.file").with("path", j.layout.display()))?;
+    let layout = json::parse(&bytes)
+        .map_err(|_| Error::new("err.layout.notLayout").with("detail", "not JSON"))?;
     // the layout is judged before any data file is read: a bad layout is exit 1 or 3 whatever the files are
     let ok = mzlab_core::viewlayout::check_files(&bytes, &[])?.1;
     let mut files = Vec::new();
     for d in j.data.iter().filter(|_| ok) {
-        let ch = crate::channels_cmd::first_sample_json(d).map_err(|_| Error::new("err.cli.file").with("path", d.display()))?;
-        files.push((d.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned()), ch));
+        let ch = crate::channels_cmd::first_sample_json(d)
+            .map_err(|_| Error::new("err.cli.file").with("path", d.display()))?;
+        files.push((
+            d.file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
+            ch,
+        ));
     }
     let doc = mzlab_core::viewlayout::check_files(&bytes, &files)?.0;
-    let name = layout.get("name").and_then(Value::str).unwrap_or("").to_string();
+    let name = layout
+        .get("name")
+        .and_then(Value::str)
+        .unwrap_or("")
+        .to_string();
     let mut rows = Vec::new();
     if ok {
         let check = json::parse(doc.as_bytes())?;
@@ -174,13 +246,22 @@ fn render(j: &Job) -> std::result::Result<(String, bool), Stop> {
         for (f, path) in j.data.iter().enumerate() {
             let dir = folder(path, &mut taken);
             let ch = json::parse(files[f].1.as_bytes()).ok();
-            let list = ch.as_ref().and_then(|c| c.get("channels")).map_or(&[][..], Value::arr);
-            let verdict = check.get("files").map_or(&[][..], Value::arr)[f].get("panels").map_or(&[][..], Value::arr);
+            let list = ch
+                .as_ref()
+                .and_then(|c| c.get("channels"))
+                .map_or(&[][..], Value::arr);
+            let verdict = check.get("files").map_or(&[][..], Value::arr)[f]
+                .get("panels")
+                .map_or(&[][..], Value::arr);
             for (i, p) in panels.iter().enumerate() {
                 let kind = p.get("type").and_then(Value::str).unwrap_or("");
                 let skip = verdict[i].get("reason").and_then(Value::str).unwrap_or("");
                 let rel = format!("{dir}/{:02}-{kind}.csv", i + 1);
-                let made = if skip.is_empty() { route(p, path, list) } else { Err(skip_static(skip)) };
+                let made = if skip.is_empty() {
+                    route(p, path, list)
+                } else {
+                    Err(skip_static(skip))
+                };
                 match made {
                     Err(why) => rows.push(row(i, kind, &files[f].0, "", why)),
                     Ok(args) => {
@@ -194,7 +275,10 @@ fn render(j: &Job) -> std::result::Result<(String, bool), Stop> {
             }
         }
     }
-    let out = j.out.as_ref().map_or(String::new(), |o| o.display().to_string());
+    let out = j
+        .out
+        .as_ref()
+        .map_or(String::new(), |o| o.display().to_string());
     let doc = Obj::new()
         .put("schema", text("layout_render/1"))
         .put("ok", Value::Bool(ok))
@@ -221,7 +305,9 @@ fn write_csv(args: &[String], to: &Path) -> std::result::Result<(), Stop> {
     if o.code != 0 {
         return Err(Stop::Route(o));
     }
-    let out = |e: std::io::Error| Error::new("err.cli.out").with("path", format!("{}: {e}", to.display()));
+    let out = |e: std::io::Error| {
+        Error::new("err.cli.out").with("path", format!("{}: {e}", to.display()))
+    };
     if let Some(d) = to.parent() {
         std::fs::create_dir_all(d).map_err(out)?;
     }
@@ -239,8 +325,12 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok((t, ok)) => {
             let t = t + "\n";
             if let (false, Some(out)) = (j.dry, &j.out) {
-                if let Err(e) = std::fs::create_dir_all(out).and_then(|_| std::fs::write(out.join("render.json"), &t)) {
-                    return Outcome::fail_error(&Error::new("err.cli.out").with("path", format!("{}: {e}", out.display())));
+                if let Err(e) = std::fs::create_dir_all(out)
+                    .and_then(|_| std::fs::write(out.join("render.json"), &t))
+                {
+                    return Outcome::fail_error(
+                        &Error::new("err.cli.out").with("path", format!("{}: {e}", out.display())),
+                    );
                 }
             }
             let mut o = Outcome::ok(t.into_bytes());
