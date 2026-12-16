@@ -132,6 +132,17 @@
     ],
     "seen": 1797428888
   },
+  "SPEC-LIST-TIES": {
+    "branch": "codex/spec-list-ties",
+    "created": 1797430263,
+    "expires": 1797459063,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "tests_e2e/e2e_spectrum_list.py"
+    ],
+    "seen": 1797430263
+  },
   "STICKY-TOOLS-BAR": {
     "branch": "claude/sticky-tools-bar",
     "created": 1797429926,
