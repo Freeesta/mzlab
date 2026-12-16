@@ -16,11 +16,13 @@ fn main() {
     let f = File::options().read(true).write(true).open(path).unwrap();
     let io = FileIo::new(f);
     let lib = Library::open(io.clone(), CACHE_BYTES).unwrap();
+    // a stale scratch file of an earlier run goes first; the new one is created exclusively, so it can never be the library itself or a link to it
+    assert_ne!(&scratch, path, "the scratch file must not be the library");
+    let _ = std::fs::remove_file(&scratch);
     let sc = File::options()
         .read(true)
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .open(&scratch)
         .unwrap();
     let c = complete_index(&lib, &mut io.clone(), FileIo::new(sc)).unwrap();
