@@ -143,6 +143,7 @@
   },
   "UI-DESIGN-STUDY": {
     "branch": "codex/design-study",
+    "checkout": "64b217e001ec461ba2ba18c35234bee4",
     "created": 1797392656,
     "expires": 1797421456,
     "lease": 28800,
