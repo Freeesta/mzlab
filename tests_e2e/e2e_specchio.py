@@ -73,12 +73,13 @@ try:
             global clicks
             pg.click(".ft-cmp-go"); clicks += 1
             pg.wait_for_selector(".ft-cmp canvas:visible", timeout=30000)
-            assert pg.locator(".ft-cmp-b").count() == 5, pg.locator(".ft-cmp-b").count()
+            # «Shifted» shares no peak with the query: the worker asks for min_shared 1, so it counts as precursor-only and is not listed
+            assert pg.locator(".ft-cmp-b").count() == 4, pg.locator(".ft-cmp-b").all_inner_texts()
             assert pg.locator(".ft-cmp-b").first.get_attribute("aria-pressed") == "true"
             assert pg.locator(".ft-cmp-b").first.inner_text().startswith("1. Match"), pg.locator(".ft-cmp-b").first.inner_text()
             assert pg.locator(".ft-cmp canvas").get_attribute("aria-label"), "the mirror has a name"
             assert pg.locator(".ft-cmp .tdbtn").count() == 1, "the mirror has its table of the data"
-        step("the best match is drawn as a mirror with its TDATI table and 5 results", mirror)
+        step("the best match is drawn as a mirror with its TDATI table and 4 results", mirror)
         def keyboard():
             pg.locator(".ft-cmp-b").nth(1).focus(); pg.keyboard.press("Enter")
             assert pg.locator(".ft-cmp-b").nth(1).get_attribute("aria-pressed") == "true"
