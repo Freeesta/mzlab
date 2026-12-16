@@ -92,6 +92,7 @@
   },
   "SILENT-DAMAGE-CHECKS": {
     "branch": "claude/silent-damage-count",
+    "checkout": "3466d1c3aed343c8b408102242ffaa74",
     "created": 1797456201,
     "expires": 1797470601,
     "lease": 14400,
