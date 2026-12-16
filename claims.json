@@ -1,22 +1,4 @@
 {
-  "DOCS-SHOTS-MORE": {
-    "branch": "claude/docs-shots",
-    "checkout": "57c3f0885e7841d8b1bdf6359e4301b3",
-    "created": 1797397849,
-    "expires": 1797426649,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/manual/data/method.md",
-      "docs/manual/img/calculator.png",
-      "docs/manual/img/contaminants.png",
-      "docs/manual/img/scan-list.png",
-      "docs/manual/tools/calculator.md",
-      "docs/manual/tools/contaminants.md",
-      "tools/manual_shots.py"
-    ],
-    "seen": 1797397849
-  },
   "DRAW-MENU-INPUT": {
     "branch": "codex/draw-menu-input",
     "created": 1797393202,
