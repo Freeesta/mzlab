@@ -204,10 +204,11 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
-      const bad = () => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what: "header" } });
+      const bad = (/** @type {string} */ what = "header") => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what } });
       if (!(await CARTELLA.readHead(file))) throw bad();
-      // the whole package: the engine opens it (directory and sections) before it replaces anything
-      try { w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)).free(); } catch (e) { throw bad(); }
+      // the whole package: the engine opens it (directory and sections) and checks every block against its CRC before it replaces anything
+      let lib; try { lib = w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)); } catch (e) { throw bad(); }
+      try { lib.verify(); } catch (e) { throw bad("crc"); } finally { try { lib.free(); } catch (e) { /* gone */ } }
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
       await FOLD.dir.write(key, file);

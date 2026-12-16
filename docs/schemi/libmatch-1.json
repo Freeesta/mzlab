@@ -77,7 +77,7 @@
         "accession": {"type": "string"},
         "inchikey": {"type": "string"},
         "score": {"type": "number", "minimum": 0},
-        "score_kind": {"enum": ["entropy", "modified_cosine"]},
+        "score_kind": {"enum": ["entropy", "modified_cosine", "stein_cosine"]},
         "reverse": {"type": "number", "minimum": 0},
         "explained": {"type": "number", "minimum": 0},
         "matched": {"type": "integer", "minimum": 0},

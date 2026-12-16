@@ -22,6 +22,8 @@ pub struct Pkg {
     /// 1 positive, -1 negative, 0 both (the lab standards).
     pub polarity: i64,
     pub size: u64,
+    /// `"optional": true` in the catalogue: available to download by name, never part of a default pick (the GC-EI package).
+    pub optional: bool,
 }
 
 /// Why the packages were chosen; the text of each is a key of `lang/` on the page (`lib.pick.reason.<key>`).
@@ -93,12 +95,13 @@ pub fn packages_of(catalog: &str) -> Result<Vec<Pkg>> {
                     .to_string(),
                 polarity,
                 size: p.get("size").and_then(Value::as_u64).unwrap_or(0),
+                optional: p.get("optional").and_then(Value::as_bool) == Some(true),
             })
         })
         .collect())
 }
 
-/// The packages for these scans. A package of one polarity goes with the scans of that polarity; the packages of both polarities (standards) always go.
+/// The packages for these scans (never an `optional` one). A package of one polarity goes with the scans of that polarity; the packages of both polarities (standards) always go.
 pub fn pick(c: &Counts, pkgs: &[Pkg]) -> Pick {
     let (reason, pos, neg) = if c.gc_ei && c.pos + c.neg == 0 {
         (Reason::GcEi, false, false)
@@ -116,6 +119,7 @@ pub fn pick(c: &Counts, pkgs: &[Pkg]) -> Pick {
     let packages = pkgs
         .iter()
         .filter(|p| match p.polarity {
+            _ if p.optional => false,
             1 => pos,
             -1 => neg,
             _ => pos || neg,
