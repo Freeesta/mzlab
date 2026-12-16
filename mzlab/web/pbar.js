@@ -44,7 +44,7 @@
   /** the states that differ from the default, as [id, text key]: smoothing is off by default on every chromatogram panel, so the chip says when it is on @param {Pannello} p */
   const odd = p => {
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
-    if (p.smooth) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
+    if (p.smooth) l.push(["smooth", p.smooth === 5 ? "pbar.dot.smooth5" : "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
     return l;
   };
