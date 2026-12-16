@@ -20,6 +20,19 @@
     ],
     "seen": 1797426230
   },
+  "FIGURE-TIFF-MAX-MEMORY": {
+    "branch": "codex/figure-tiff-max-memory",
+    "created": 1797430175,
+    "expires": 1797458975,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "docs/agenti/figure-tiff-browser.md",
+      "tests/test_figure_tiff_probe.py",
+      "tools/figure_tiff_browser_probe.py"
+    ],
+    "seen": 1797430175
+  },
   "INT-BATCH-HIDDEN-DUP": {
     "branch": "codex/int-batch-hidden-dup",
     "created": 1797430154,
