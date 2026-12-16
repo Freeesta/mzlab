@@ -110,20 +110,6 @@
     ],
     "seen": 1797393424
   },
-  "UI-LANDING-CI": {
-    "branch": "codex/landing-ci",
-    "checkout": "fba16fd60ac0451da5e9953a066ab781",
-    "created": 1797393412,
-    "expires": 1797422212,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_banco_info.py",
-      "tests_e2e/e2e_carica_cartella.py",
-      "tests_e2e/e2e_scan_provvisorio.py"
-    ],
-    "seen": 1797393412
-  },
   "UI-MENU-ROLES": {
     "branch": "codex/menu-roles",
     "checkout": "035b63c9281d4083981deda3382f12ed",
