@@ -13,19 +13,6 @@
     ],
     "seen": 1797430838
   },
-  "INT-ORIGINAL-TAIL": {
-    "branch": "codex/int-original-tail",
-    "checkout": "1fcf222aa9ee436aae3516ffb1961568",
-    "created": 1797430798,
-    "expires": 1797459598,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "mzlab/web/integra-tutti.js",
-      "tests/test_integra_originale.py"
-    ],
-    "seen": 1797430798
-  },
   "MENU-PANEL-KIND-FIX": {
     "branch": "claude/panel-kind",
     "checkout": "7dfa9b0825d746be9f176cbcd32fc703",
