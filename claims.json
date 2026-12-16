@@ -168,21 +168,6 @@
     ],
     "seen": 1797398790
   },
-  "WASM-ENGINE-CAP-DOWN": {
-    "branch": "claude/engine-cap-lower",
-    "checkout": "562b3294c5d942ee817d9e085d525fbf",
-    "created": 1797399347,
-    "expires": 1797413747,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.md",
-      "docs/agenti/wasm-potential.md",
-      "tools/cargo_wasm.sh",
-      "tools/moduli/motore.toml"
-    ],
-    "seen": 1797399347
-  },
   "WASM-JOURNEY-BASELINE": {
     "branch": "claude/wasm-baseline",
     "checkout": "3d46ffd6da2644de828bf7e38efe0c6a",
