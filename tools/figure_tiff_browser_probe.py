@@ -16,7 +16,7 @@ ORIGIN = "http://localhost/"
 MODULE = "mzlab_rotte_wasm"
 
 # Measure linear memory before serialising any output to the test driver.
-ENCODE = """async ([raw, width, height, dpi]) => {
+ENCODE = """async ([raw, width, height, dpi], tablet) => {
     const pixels = raw === null ? new Uint8Array(width * height * 4) : Uint8Array.from(atob(raw), c => c.charCodeAt(0));
     if (raw === null) {
         for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++) {
@@ -26,9 +26,9 @@ ENCODE = """async ([raw, width, height, dpi]) => {
             pixels[i++] = x + y;
         }
     }
-    const {default: init, figure_tiff} = await import('/mzlab_rotte_wasm.js');
+    const {default: init, figure_tiff} = await import(tablet?.binding ?? '/mzlab_rotte_wasm.js');
     if (!figure_tiff) throw Error('Rebuild the rotte web module with figure_tiff');
-    const {memory} = await init();
+    const {memory} = await init(tablet && {module_or_path: tablet.wasm});
     const before = memory.buffer.byteLength;
     for (const [h, reason] of [[4096, 'pixel_length'], [4097, 'dimensions']]) {
         let refusal, calls = 0;
@@ -48,12 +48,54 @@ ENCODE = """async ([raw, width, height, dpi]) => {
     });
     if (size !== offset || parts.length < 2) throw Error('Incomplete TIFF');
     const after = memory.buffer.byteLength;
-    const a = document.createElement('a');
+    const a = tablet?.save ?? document.createElement('a');
     a.href = URL.createObjectURL(new Blob(parts, {type:'image/tiff'}));
     a.download = 'preview.tiff';
-    a.click();
+    if (!tablet) a.click();
     return {before, after, chunks: parts.length};
 }"""
+
+
+def tablet_html(rotte, output, dpi):
+    """Embed the binding as data so opening a local file needs no server or CORS exemption."""
+    binding = rotte / (MODULE + ".js")
+    module = rotte / (MODULE + "_bg.wasm")
+    js = base64.b64encode(binding.read_bytes()).decode("ascii")
+    wasm = base64.b64encode(module.read_bytes()).decode("ascii")
+    with output.open("x", encoding="utf-8") as page:
+        page.write(f"""<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'unsafe-inline'">
+<title>mzLab TIFF tablet probe</title>
+<style>body {{font: 18px system-ui; margin: 2rem; overflow-wrap: anywhere}}
+button, a {{font: inherit; padding: .75rem}} pre {{white-space: pre-wrap}}</style>
+<h1>TIFF tablet probe</h1>
+<p>{MAX_EDGE} × {MAX_EDGE} pixels at {dpi} dpi. This test uses substantial memory. Close other tabs first.</p>
+<button disabled>Run once</button><a hidden>Save TIFF</a>
+<pre role="status">JavaScript required</pre>
+<p>WASM SHA-256 <code>{digest(module)}</code></p>
+<p>Binding SHA-256 <code>{digest(binding)}</code></p>
+<script>
+const run = document.querySelector('button'), save = document.querySelector('a');
+const statusLine = document.querySelector('pre');
+statusLine.textContent = 'Ready';
+run.disabled = false;
+run.onclick = async () => {{
+    run.disabled = true;
+    statusLine.textContent = 'Encoding…';
+    try {{
+        const binding = 'data:text/javascript;base64,{js}';
+        const wasm = Uint8Array.from(atob('{wasm}'), c => c.charCodeAt(0));
+        const memory = await ({ENCODE})([null, {MAX_EDGE}, {MAX_EDGE}, {dpi}], {{binding, wasm, save}});
+        save.hidden = false;
+        statusLine.textContent = 'Verify the saved TIFF on the host.\\n' +
+            JSON.stringify({{wasm_memory_bytes: memory}}, null, 2);
+    }} catch (error) {{
+        statusLine.textContent = 'Failed. ' + String(error);
+    }}
+}};
+</script></html>""")
 
 
 def verify(data, image):
@@ -119,9 +161,9 @@ def native_max(cli, dpi):
 
 
 def verify_max(path, dpi, expected):
+    assert digest(path) == expected
     from PIL import Image
 
-    assert digest(path) == expected
     with Image.open(path) as image:
         assert image.format == "TIFF" and image.mode == "RGBA" and image.size == (MAX_EDGE, MAX_EDGE)
         tags = image.tag_v2
@@ -209,15 +251,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rotte", type=Path, default=ROOT / "site/static/wasm-feat/rotte")
     parser.add_argument("--cli", type=Path, default=ROOT / "target/release/mzlab-cli")
-    parser.add_argument("--max-size", action="store_true", help="run only the 4096 x 4096 RGBA8 stress case")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tablet-html", type=Path, help="write a new standalone offline tablet probe")
+    mode.add_argument("--verify-tablet", type=Path, help="check a tablet TIFF against the CLI and every fixture pixel")
+    mode.add_argument("--max-size", action="store_true", help="run only the 4096 x 4096 RGBA8 stress case")
     args = parser.parse_args()
     args.cli = args.cli.resolve()
-    for path in (args.cli, args.rotte / (MODULE + ".js"), args.rotte / (MODULE + "_bg.wasm")):
+    inputs = [] if args.tablet_html else [args.cli]
+    if args.verify_tablet:
+        inputs.append(args.verify_tablet)
+    else:
+        inputs.extend([args.rotte / (MODULE + ".js"), args.rotte / (MODULE + "_bg.wasm")])
+    for path in inputs:
         if not path.is_file():
             parser.error(f"Missing build input: {path}")
     from playwright.sync_api import sync_playwright
     from figure_formats_probe import DPI, SCENES
 
+    if args.tablet_html:
+        tablet_html(args.rotte, args.tablet_html, DPI)
+        print(json.dumps(dict(html_sha256=digest(args.tablet_html))))
+        return
+    if args.verify_tablet:
+        expected = native_max(args.cli, DPI)
+        verify_max(args.verify_tablet, DPI, expected)
+        print(json.dumps(dict(sha256=expected, cli_sha256=digest(args.cli), tiff_bytes=args.verify_tablet.stat().st_size)))
+        return
     expected = native_max(args.cli, DPI) if args.max_size else None
     cases = [("max-size", None)] if args.max_size else SCENES.items()
     with sync_playwright() as pw:

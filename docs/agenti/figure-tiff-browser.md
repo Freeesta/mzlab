@@ -2,6 +2,16 @@
 
 Run `python3 tools/figure_tiff_browser_probe.py` from a complete Linux checkout. Use a release `mzlab-cli` and web-target wasm-bindgen output for `mzlab-rotte-wasm` from the same revision. Supply `--cli /path/to/mzlab-cli --rotte /path/to/rotte` to override `target/release/mzlab-cli` and `site/static/wasm-feat/rotte`. No build is started. The shared [preview fixture](figure-formats.md) imports Pillow, Playwright and ReportLab. Use Playwright Chromium or set `MZLAB_CHROMIUM`. The process needs local access to Linux renderer status in `/proc`.
 
+## Offline tablet run
+
+1. On the host, run `python3 tools/figure_tiff_browser_probe.py --tablet-html tablet.html` with a fresh output path. Record the printed HTML SHA-256 and build revision. The page embeds the binding and WASM from `--rotte` and shows both hashes. Transfer just this file to the device.
+2. Open it in a browser that supports local scripts, WebAssembly and downloads. If the tablet only opens a document viewer, serve the file from a local static server. After the page says **Ready**, disconnect the network. With other tabs closed, start the platform memory profiler, tap **Run once**, then **Save TIFF**. Record the model, OS, browser version, WASM capacities, chunk count, peak process memory and any tab reload or failure.
+3. Copy the unmodified download back and run `python3 tools/figure_tiff_browser_probe.py --verify-tablet preview.tiff` with the matching CLI. Require a successful exit. The host compares the file hash with fresh native output before checking every pixel and TIFF tag covered by the maximum-size test.
+
+The page exercises the 4096 × 4096 writer without user data. The binding and module embedded in the page also occupy memory. The reported WASM capacities alone cannot establish peak process memory. An offline Chromium touch emulation passed the download and host checks. Physical tablet measurements remain outstanding.
+
+## Preview fixtures
+
 The default run produces four JSON lines. Fresh Chromium instances at 1440 × 900 and 820 × 1180 (touch emulation) render the same synthetic spectrum and chromatogram, each with a negative signal and a label. Requests are intercepted locally. Only the probe's encode step requests the web binding and WASM. The browser control, worker and application startup path are outside this harness.
 
 Pillow decodes the 720 × 360 transparent PNG preview to straight RGBA8. Both transports receive those exact bytes. The probe requires byte-identical TIFF, CLI JSON agreement, uncompressed strips with a partial last strip, straight alpha, 300 dpi on both axes and identical decoded pixels. Empty inputs at 4096 × 4096 and 4096 × 4097 distinguish a wrong buffer length from a dimension refusal without allocating a 64 MiB fixture. Neither may emit a chunk.

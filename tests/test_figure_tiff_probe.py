@@ -1,4 +1,5 @@
 """Test the max-size TIFF probe without launching Chromium or allocating the full raster."""
+import base64
 import hashlib
 import importlib.util
 import json
@@ -44,3 +45,30 @@ def test_cli_summary_must_match_real_output(tmp_path, monkeypatch):
         with pytest.raises(AssertionError):
             probe.cli_export(*args)
         report[field] -= 1
+
+
+def test_tablet_page_embeds_build_inputs_and_requires_an_explicit_run(tmp_path):
+    binding = tmp_path / (probe.MODULE + ".js")
+    module = tmp_path / (probe.MODULE + "_bg.wasm")
+    binding.write_bytes(b"// </script><script>bad()</script>")
+    module.write_bytes(bytes(range(256)))
+    html = tmp_path / "tablet.html"
+    probe.tablet_html(tmp_path, html, 300)
+    text = html.read_text(encoding="utf-8")
+    for artifact in (binding, module):
+        assert base64.b64encode(artifact.read_bytes()).decode("ascii") in text
+        assert probe.digest(artifact) in text
+    assert text.count("</script>") == 1
+    assert "default-src 'none'" in text
+    assert text.index("run.onclick") < text.index(probe.ENCODE)
+    assert "[null, 4096, 4096, 300]" in text
+    with pytest.raises(FileExistsError):
+        probe.tablet_html(tmp_path, html, 300)
+    assert html.read_text(encoding="utf-8") == text
+
+
+def test_tablet_rejects_a_modified_download_before_decoding(tmp_path):
+    path = tmp_path / "preview.tiff"
+    path.write_bytes(b"wrong")
+    with pytest.raises(AssertionError):
+        probe.verify_max(path, 300, hashlib.sha256(b"right").hexdigest())
