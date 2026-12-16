@@ -166,6 +166,7 @@
   },
   "UI-SPECTRUM-FILTER-MARKER": {
     "branch": "codex/spectrum-filter-marker",
+    "checkout": "87badf7516564b45a1d3531a24325a3e",
     "created": 1797406590,
     "expires": 1797435390,
     "lease": 28800,
