@@ -205,7 +205,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       drop.ondrop = (/** @type {DragEvent} */ e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([.../** @type {DataTransfer} */ (e.dataTransfer).files]); };
       listeners.push(() => { if (d.open) refresh(); });
       // the regulatory lists: a module of its own, loaded with the window
-      d.querySelector("#lib-find").addEventListener("toggle", ev => { if (/** @type {HTMLDetailsElement} */ (ev.target).open) import("./libreria-trova.js").then(m => m.mount(d.querySelector("#lib-find-box"), call)).catch(() => {}); }, { once: true });
+      d.querySelector("#lib-find").addEventListener("toggle", (/** @type {Event} */ ev) => { if (/** @type {HTMLDetailsElement} */ (ev.target).open) import("./libreria-trova.js").then(m => m.mount(d.querySelector("#lib-find-box"), call)).catch(() => {}); }, { once: true });
       import("./libreria-normative.js").then(m => m.mount(d.querySelector("#lib-reg"))).catch(e => { d.querySelector("#lib-reg").textContent = String(e && e.message || e); });
     }
     if (!d.open) d.showModal();

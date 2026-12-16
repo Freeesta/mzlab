@@ -51,7 +51,7 @@ export function mount(box, call) {
 function show(/** @type {HTMLElement} */ out, /** @type {any} */ r) {
   out.replaceChildren();
   const total = r.libraries.reduce((/** @type {number} */ n, /** @type {any} */ l) => n + l.matches, 0);
-  out.append(el("p", { class: "sm", text: t("lib.find.count", { n: total, libs: r.libraries.length, by: BY()[r.by] }) }));
+  out.append(el("p", { class: "sm", text: t("lib.find.count", { n: total, libs: r.libraries.length, by: /** @type {Record<string, string>} */ (BY())[r.by] }) }));
   if (r.duplicates.length) {
     out.append(el("p", { class: "sm", role: "status", text: t("lib.find.dup", { n: r.duplicates.length }) }));
     const ul = el("ul", { class: "sm" });
