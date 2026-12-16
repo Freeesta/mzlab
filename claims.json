@@ -47,6 +47,7 @@
   },
   "UI-MIXED-PRECISION": {
     "branch": "codex/ui-mixed-precision",
+    "checkout": "1b87eaa2e1fe4d70b8d06daaeb2338a7",
     "created": 1797449853,
     "expires": 1797478653,
     "lease": 28800,
