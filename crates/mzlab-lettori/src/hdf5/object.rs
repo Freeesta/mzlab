@@ -28,7 +28,8 @@ impl File {
         if v2 {
             let flags = *probe.get(5).ok_or_else(|| bad("object header cut short"))?;
             let width = 1usize << (flags & 3);
-            let prefix = 6 + if flags & 0x20 != 0 { 16 } else { 0 } + if flags & 0x10 != 0 { 4 } else { 0 };
+            let prefix =
+                6 + if flags & 0x20 != 0 { 16 } else { 0 } + if flags & 0x10 != 0 { 4 } else { 0 };
             let head = self.read(addr, (prefix + width) as u64)?;
             let mut c = Cur::new(&head);
             c.skip(prefix)?;
@@ -56,7 +57,11 @@ impl File {
             if v2 && block.get(..4) == Some(b"OCHK") {
                 c.skip(4)?;
             }
-            let end = if v2 && block.get(..4) == Some(b"OCHK") { block.len().saturating_sub(4) } else { block.len() };
+            let end = if v2 && block.get(..4) == Some(b"OCHK") {
+                block.len().saturating_sub(4)
+            } else {
+                block.len()
+            };
             while c.p + if v2 { 4 } else { 8 } <= end {
                 let (kind, size) = if v2 {
                     let k = u16::from(c.u8()?);
@@ -163,10 +168,18 @@ pub(crate) fn pipeline(m: &[u8]) -> Result<Vec<Filter>> {
     let mut out = Vec::new();
     for _ in 0..n {
         let id = c.u16()?;
-        let name_len = if version == 1 || id >= 256 { c.u16()? as usize } else { 0 };
+        let name_len = if version == 1 || id >= 256 {
+            c.u16()? as usize
+        } else {
+            0
+        };
         let flags = c.u16()?;
         let count = c.u16()? as usize;
-        c.skip(if version == 1 { name_len.div_ceil(8) * 8 } else { name_len })?;
+        c.skip(if version == 1 {
+            name_len.div_ceil(8) * 8
+        } else {
+            name_len
+        })?;
         let values = (0..count).map(|_| c.u32()).collect::<Result<Vec<_>>>()?;
         if version == 1 && count % 2 == 1 {
             c.skip(4)?;
@@ -183,9 +196,16 @@ pub(crate) fn pipeline(m: &[u8]) -> Result<Vec<Filter>> {
 /// Where the data of a dataset lives.
 pub(crate) enum Layout {
     Compact(Vec<u8>),
-    Contiguous { addr: u64, size: u64 },
+    Contiguous {
+        addr: u64,
+        size: u64,
+    },
     /// B-tree address and the chunk size in elements of the first dimension (rank 1 only).
-    Chunked { tree: u64, chunk: u64, rank: usize },
+    Chunked {
+        tree: u64,
+        chunk: u64,
+        rank: usize,
+    },
 }
 
 pub(crate) fn layout(m: &[u8], osz: usize, lsz: usize) -> Result<Layout> {

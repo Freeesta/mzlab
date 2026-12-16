@@ -67,7 +67,10 @@ impl File {
         }
         let n = c.uint(1 << (flags & 3))? as usize;
         let name = String::from_utf8_lossy(c.take(n)?).into_owned();
-        Ok((kind == 0).then(|| c.uint(self.osz)).transpose()?.map(|a| (name, a)))
+        Ok((kind == 0)
+            .then(|| c.uint(self.osz))
+            .transpose()?
+            .map(|a| (name, a)))
     }
 
     fn symbol_lookup(&mut self, tree: u64, heap: u64, name: &str) -> Result<Option<u64>> {
@@ -89,7 +92,10 @@ impl File {
                 return Err(bad("group B-tree node"));
             }
             let (level, used) = (head[5], u16::from_le_bytes([head[6], head[7]]) as usize);
-            let body = self.read(node + head.len() as u64, (used * (self.lsz + self.osz) + self.lsz) as u64)?;
+            let body = self.read(
+                node + head.len() as u64,
+                (used * (self.lsz + self.osz) + self.lsz) as u64,
+            )?;
             let mut b = Cur::new(&body);
             for _ in 0..used {
                 b.skip(self.lsz)?;
@@ -117,7 +123,9 @@ impl File {
             let off = c.uint(self.osz)? as usize;
             let addr = c.uint(self.osz)?;
             c.skip(24)?;
-            let tail = names.get(off..).ok_or_else(|| bad("name outside the heap"))?;
+            let tail = names
+                .get(off..)
+                .ok_or_else(|| bad("name outside the heap"))?;
             let end = tail.iter().position(|&x| x == 0).unwrap_or(tail.len());
             if tail[..end] == *name.as_bytes() {
                 return Ok(Some(addr));
@@ -141,7 +149,10 @@ impl File {
                 return Err(bad("chunk B-tree node"));
             }
             let (level, used) = (head[5], u16::from_le_bytes([head[6], head[7]]) as usize);
-            let body = self.read(node + head.len() as u64, (used * (key + self.osz) + key) as u64)?;
+            let body = self.read(
+                node + head.len() as u64,
+                (used * (key + self.osz) + key) as u64,
+            )?;
             let mut b = Cur::new(&body);
             for _ in 0..used {
                 let (size, mask) = (b.u32()?, b.u32()?);
@@ -151,7 +162,12 @@ impl File {
                 if level > 0 {
                     stack.push((child, depth + 1));
                 } else {
-                    out.push(ChunkRef { start, size, mask, addr: child });
+                    out.push(ChunkRef {
+                        start,
+                        size,
+                        mask,
+                        addr: child,
+                    });
                     self.limits.ok_entries(out.len() as u64)?;
                 }
             }

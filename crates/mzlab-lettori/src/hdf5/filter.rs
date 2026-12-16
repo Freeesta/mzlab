@@ -11,7 +11,13 @@ const ZSTD: u16 = 32015;
 
 impl File {
     /// The chunk as stored (`raw`) back to its plain bytes; `mask` has a bit set for each filter the writer skipped for this chunk; `plain` is the size it must come to.
-    pub(crate) fn unfilter(&self, mut raw: Vec<u8>, filters: &[Filter], mask: u32, plain: u64) -> Result<Vec<u8>> {
+    pub(crate) fn unfilter(
+        &self,
+        mut raw: Vec<u8>,
+        filters: &[Filter],
+        mask: u32,
+        plain: u64,
+    ) -> Result<Vec<u8>> {
         for (i, f) in filters.iter().enumerate().rev() {
             if i < 32 && mask & (1 << i) != 0 {
                 continue;
@@ -20,7 +26,10 @@ impl File {
                 DEFLATE => inflate(&raw, plain)?,
                 SHUFFLE => unshuffle(&raw, f.values.first().copied().unwrap_or(1) as usize),
                 FLETCHER32 => {
-                    let n = raw.len().checked_sub(4).ok_or_else(|| bad("chunk shorter than its checksum"))?;
+                    let n = raw
+                        .len()
+                        .checked_sub(4)
+                        .ok_or_else(|| bad("chunk shorter than its checksum"))?;
                     raw.truncate(n);
                     raw
                 }

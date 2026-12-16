@@ -17,13 +17,19 @@ fn a_file_without_a_superblock_is_refused() {
     assert!(File::open(Box::new(MAGIC.to_vec()), 8, &l).is_err());
     let mut cut = MAGIC.to_vec();
     cut.extend_from_slice(&[0u8; 20]);
-    assert!(File::open(Box::new(cut), 28, &l).is_err(), "version 0 with zero sizes of address");
+    assert!(
+        File::open(Box::new(cut), 28, &l).is_err(),
+        "version 0 with zero sizes of address"
+    );
 }
 
 #[test]
 fn shuffle_puts_each_byte_plane_back() {
     // two 4-byte elements 01 02 03 04 and 05 06 07 08, shuffled to the planes 01 05, 02 06, 03 07, 04 08
-    assert_eq!(unshuffle(&[1, 5, 2, 6, 3, 7, 4, 8], 4), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(
+        unshuffle(&[1, 5, 2, 6, 3, 7, 4, 8], 4),
+        [1, 2, 3, 4, 5, 6, 7, 8]
+    );
     // a tail that is not a whole element is kept as it is
     assert_eq!(unshuffle(&[1, 3, 2, 4, 9], 2), [1, 2, 3, 4, 9]);
     assert_eq!(unshuffle(&[7, 8, 9], 1), [7, 8, 9]);
@@ -37,5 +43,8 @@ fn an_inflated_chunk_cannot_be_larger_than_its_size() {
     let packed = z.finish().unwrap();
     assert_eq!(inflate(&packed, 4096).unwrap().len(), 4096);
     assert!(inflate(&packed, 100).is_err());
-    assert!(inflate(&packed[..packed.len() / 2], 4096).is_err() || inflate(&packed[..packed.len() / 2], 4096).unwrap().len() < 4096);
+    assert!(
+        inflate(&packed[..packed.len() / 2], 4096).is_err()
+            || inflate(&packed[..packed.len() / 2], 4096).unwrap().len() < 4096
+    );
 }

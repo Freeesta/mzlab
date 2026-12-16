@@ -21,7 +21,9 @@ fn open(name: &str, b: &[u8]) -> Result<Box<dyn Reader>> {
 /// The values the generator writes: m/z `100 + 10 k + 0.25 i`, intensity `1000 + k + i`.
 fn expect(k: usize, n: usize) -> (Vec<f64>, Vec<f32>) {
     (
-        (0..n).map(|i| 100.0 + 10.0 * k as f64 + 0.25 * i as f64).collect(),
+        (0..n)
+            .map(|i| 100.0 + 10.0 * k as f64 + 0.25 * i as f64)
+            .collect(),
         (0..n).map(|i| (1000 + k + i) as f32).collect(),
     )
 }
@@ -40,7 +42,11 @@ fn every_layout_reads_the_same_spectra() {
             let s = l.scan(0, k).unwrap();
             let (mz, it) = expect(k, n);
             assert_eq!((s.mz, s.intensity), (mz, it), "{name} scan {k}");
-            assert_eq!((s.level, s.polarity, s.id.as_str()), (1, 1, format!("scan={}", k + 1).as_str()), "{name}");
+            assert_eq!(
+                (s.level, s.polarity, s.id.as_str()),
+                (1, 1, format!("scan={}", k + 1).as_str()),
+                "{name}"
+            );
             assert!((s.rt - 0.5 * (k + 1) as f64).abs() < 1e-9, "{name}");
         }
     }
@@ -59,7 +65,10 @@ fn the_mzml_written_is_indexed_and_has_the_arrays() {
     let mut l = open("run.mzMLb", CHUNKED).unwrap();
     let out = String::from_utf8(written_mzml(&mut l)).unwrap();
     assert!(out.matches("<spectrum ").count() == 3);
-    assert!(!out.contains("MS:1002841"), "the external references do not travel");
+    assert!(
+        !out.contains("MS:1002841"),
+        "the external references do not travel"
+    );
 }
 
 #[test]
@@ -68,7 +77,10 @@ fn the_name_is_not_enough_the_content_counts() {
     assert_eq!(e.key, "err.file.notAccepted");
     let e = open("other.mzMLb", NOT_MZMLB).err().unwrap();
     assert_eq!(e.key, "err.file.notThisFormat");
-    assert!(e.params.iter().any(|(k, v)| *k == "ext" && v == "mzMLb"), "{e:?}");
+    assert!(
+        e.params.iter().any(|(k, v)| *k == "ext" && v == "mzMLb"),
+        "{e:?}"
+    );
     // the same bytes under another name are not read as mzMLb
     assert!(open("run.bin", CHUNKED).is_err());
 }
@@ -86,11 +98,16 @@ fn damaged_files_never_panic() {
     assert!(cuts > 100);
     let mut seed = 0x9e3779b97f4a7c15u64;
     // MZLAB_HDF5_FUZZ_ROUNDS raises the number of rounds for a long local run
-    let rounds = std::env::var("MZLAB_HDF5_FUZZ_ROUNDS").ok().and_then(|v| v.parse().ok()).unwrap_or(400);
+    let rounds = std::env::var("MZLAB_HDF5_FUZZ_ROUNDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(400);
     for r in 0..rounds {
         let mut b = [CHUNKED, MANY, CONTIGUOUS][r % 3].to_vec();
         for _ in 0..4 {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             let at = (seed >> 33) as usize % b.len();
             b[at] ^= (seed >> 20) as u8 | 1;
         }
@@ -105,7 +122,10 @@ fn damaged_files_never_panic() {
 
 #[test]
 fn a_tight_budget_is_refused_not_allocated() {
-    let tight = Limits { byte: 1 << 10, ..Limits::sito() };
+    let tight = Limits {
+        byte: 1 << 10,
+        ..Limits::sito()
+    };
     let e = mzlab_lettori::open(file_set("run.mzMLb", MANY.to_vec()), &tight).err();
     assert!(e.is_some(), "the 20 KB XML does not fit in 1 KB");
 }
@@ -117,8 +137,12 @@ fn the_official_sample_reads_as_its_mzml() {
         eprintln!("SKIP the official mzMLb sample: no data repository (MZLAB_DATI)");
         return;
     };
-    let dir = std::path::Path::new(&dati).join("dati/formati/aperti/mzML_ufficiali_psi/esempi_mzML_1_1");
-    let (Ok(b), Ok(x)) = (std::fs::read(dir.join("tiny.pwiz.1.1.mzMLb")), std::fs::read(dir.join("tiny.pwiz.1.1.mzML"))) else {
+    let dir =
+        std::path::Path::new(&dati).join("dati/formati/aperti/mzML_ufficiali_psi/esempi_mzML_1_1");
+    let (Ok(b), Ok(x)) = (
+        std::fs::read(dir.join("tiny.pwiz.1.1.mzMLb")),
+        std::fs::read(dir.join("tiny.pwiz.1.1.mzML")),
+    ) else {
         eprintln!("SKIP the official mzMLb sample: file not in the data repository");
         return;
     };
@@ -128,12 +152,21 @@ fn the_official_sample_reads_as_its_mzml() {
     assert_eq!(hdf.samples()[0].scansioni, n);
     for k in 0..n {
         let (h, m) = (hdf.scan(0, k).unwrap(), xml.spectra[k].clone());
-        assert_eq!((h.mz, h.intensity, h.level, h.id), (m.mz, m.intensity, m.level, m.id), "scan {k}");
+        assert_eq!(
+            (h.mz, h.intensity, h.level, h.id),
+            (m.mz, m.intensity, m.level, m.id),
+            "scan {k}"
+        );
         assert_eq!(h.rt, m.rt);
         assert_eq!(h.precursor, m.precursor);
     }
     for m in &xml.chromatograms {
         let h = hdf.chromatogram(0, &m.id).unwrap();
-        assert_eq!((h.time, h.intensity), (m.time.clone(), m.intensity.clone()), "chromatogram {}", m.id);
+        assert_eq!(
+            (h.time, h.intensity),
+            (m.time.clone(), m.intensity.clone()),
+            "chromatogram {}",
+            m.id
+        );
     }
 }

@@ -8,9 +8,9 @@ use mzlab_core::readers::Limits;
 
 mod data;
 mod filter;
+pub mod mzmlb;
 mod object;
 mod tree;
-pub mod mzmlb;
 
 pub use data::Dataset;
 pub use object::Dtype;
@@ -47,7 +47,10 @@ impl<'a> Cur<'a> {
     }
     pub fn take(&mut self, n: usize) -> Result<&'a [u8]> {
         let end = self.p.checked_add(n).ok_or_else(|| bad("overflow"))?;
-        let s = self.b.get(self.p..end).ok_or_else(|| bad("structure cut short"))?;
+        let s = self
+            .b
+            .get(self.p..end)
+            .ok_or_else(|| bad("structure cut short"))?;
         self.p = end;
         Ok(s)
     }
@@ -122,7 +125,8 @@ impl File {
         }
         self.limits.fits(n)?;
         let mut b = Vec::new();
-        b.try_reserve_exact(n as usize).map_err(|_| Error::memory_budget())?;
+        b.try_reserve_exact(n as usize)
+            .map_err(|_| Error::memory_budget())?;
         b.resize(n as usize, 0);
         self.src.read_at(self.base + addr, &mut b)?;
         Ok(b)

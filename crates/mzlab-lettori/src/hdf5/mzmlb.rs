@@ -28,7 +28,11 @@ fn recognize(fs: &mut FileSet) -> Fiducia {
 }
 
 fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
-    let (name, size) = fs.members.first().map(|m| (m.name.clone(), m.dim)).unwrap_or_default();
+    let (name, size) = fs
+        .members
+        .first()
+        .map(|m| (m.name.clone(), m.dim))
+        .unwrap_or_default();
     read(fs, limits).map_err(|e| named(e, &name, size, "mzMLb"))
 }
 
@@ -36,7 +40,12 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     let i = fs.find(".mzmlb").ok_or_else(|| fs.not_accepted())?;
     let refused = fs.not_accepted();
     let m = fs.members.get_mut(i).ok_or(refused)?;
-    let name = m.name.rsplit(['/', '\\']).next().unwrap_or("x.mzMLb").to_string();
+    let name = m
+        .name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("x.mzMLb")
+        .to_string();
     let data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
     let mut file = File::open(data, m.dim, limits)?;
     let mut xml = file
@@ -44,11 +53,27 @@ fn read(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
         .ok_or_else(|| bad("no dataset mzML: this is not an mzMLb file"))?;
     let n = xml.len;
     let bytes = file.read_le(&mut xml, 0, n)?;
-    if !bytes.iter().find(|b| !b.is_ascii_whitespace()).is_some_and(|&b| b == b'<' || b == 0xEF) {
+    if !bytes
+        .iter()
+        .find(|b| !b.is_ascii_whitespace())
+        .is_some_and(|&b| b == b'<' || b == 0xEF)
+    {
         return Err(bad("the dataset mzML does not hold XML"));
     }
     let dim = bytes.len() as u64;
-    open_data(name, Box::new(bytes), dim, limits, Some((Box::new(Fill { file, sets: HashMap::new() }), "mzmlb")))
+    open_data(
+        name,
+        Box::new(bytes),
+        dim,
+        limits,
+        Some((
+            Box::new(Fill {
+                file,
+                sets: HashMap::new(),
+            }),
+            "mzmlb",
+        )),
+    )
 }
 
 struct Fill {
@@ -81,7 +106,11 @@ impl Externals for Fill {
         while let Some(rel) = s[at..].find("<binaryDataArray") {
             let a = at + rel;
             // `<binaryDataArrayList` is not an array
-            if !s.as_bytes().get(a + 16).is_some_and(|b| b.is_ascii_whitespace() || *b == b'>') {
+            if !s
+                .as_bytes()
+                .get(a + 16)
+                .is_some_and(|b| b.is_ascii_whitespace() || *b == b'>')
+            {
                 out.push_str(&s[at..a + 1]);
                 at = a + 1;
                 continue;
@@ -90,7 +119,11 @@ impl Externals for Fill {
                 break;
             };
             out.push_str(&s[at..a]);
-            out.push_str(&if s[a..end].contains(EXTERNAL[0]) { self.array(&s[a..end])? } else { s[a..end].to_string() });
+            out.push_str(&if s[a..end].contains(EXTERNAL[0]) {
+                self.array(&s[a..end])?
+            } else {
+                s[a..end].to_string()
+            });
             at = end;
         }
         out.push_str(&s[at..]);
@@ -101,17 +134,26 @@ impl Externals for Fill {
 impl Fill {
     /// One `<binaryDataArray>` of the XML with its array read from the dataset it names.
     fn array(&mut self, block: &str) -> Result<String> {
-        let name = cv_value(block, EXTERNAL[0]).ok_or_else(|| bad("external array without a dataset name"))?;
-        let first = cv_value(block, EXTERNAL[1]).map_or(Ok(0), |v| v.parse::<u64>()).map_err(|_| bad("external offset"))?;
+        let name = cv_value(block, EXTERNAL[0])
+            .ok_or_else(|| bad("external array without a dataset name"))?;
+        let first = cv_value(block, EXTERNAL[1])
+            .map_or(Ok(0), |v| v.parse::<u64>())
+            .map_err(|_| bad("external offset"))?;
         let count = cv_value(block, EXTERNAL[2])
             .ok_or_else(|| bad("external array without a length"))?
             .parse::<u64>()
             .map_err(|_| bad("external array length"))?;
         if !self.sets.contains_key(&name) {
-            let ds = self.file.dataset(&name)?.ok_or_else(|| bad(format!("dataset {name} is missing")))?;
+            let ds = self
+                .file
+                .dataset(&name)?
+                .ok_or_else(|| bad(format!("dataset {name} is missing")))?;
             self.sets.insert(name.clone(), ds);
         }
-        let ds = self.sets.get_mut(&name).ok_or_else(|| Error::new("error.badIndex"))?;
+        let ds = self
+            .sets
+            .get_mut(&name)
+            .ok_or_else(|| Error::new("error.badIndex"))?;
         let t = ds.dtype;
         let bytes = self.file.read_le(ds, first, count)?;
         let mut b = block.to_string();
@@ -134,15 +176,25 @@ impl Fill {
                 "<cvParam cvRef=\"MS\" accession=\"{}\" name=\"{}\" value=\"\"/><cvParam cvRef=\"MS\" accession=\"{NO_COMPRESSION}\" name=\"no compression\" value=\"\"/>",
                 prec.0, prec.1
             );
-            let at = [b.find("<binary/>"), b.find("<binary>")].into_iter().flatten().min().or_else(|| b.rfind("</binaryDataArray>")).unwrap_or(b.len());
+            let at = [b.find("<binary/>"), b.find("<binary>")]
+                .into_iter()
+                .flatten()
+                .min()
+                .or_else(|| b.rfind("</binaryDataArray>"))
+                .unwrap_or(b.len());
             b.insert_str(at, &terms);
         }
         let text = base64_of(&bytes);
         let (open, close) = (b.find("<binary/>"), b.find("<binary>"));
         match (open, close) {
-            (Some(i), _) => b.replace_range(i..i + "<binary/>".len(), &format!("<binary>{text}</binary>")),
+            (Some(i), _) => b.replace_range(
+                i..i + "<binary/>".len(),
+                &format!("<binary>{text}</binary>"),
+            ),
             (None, Some(i)) => {
-                let e = b[i..].find("</binary>").map_or(b.len(), |e| i + e + "</binary>".len());
+                let e = b[i..]
+                    .find("</binary>")
+                    .map_or(b.len(), |e| i + e + "</binary>".len());
                 b.replace_range(i..e, &format!("<binary>{text}</binary>"));
             }
             _ => {
@@ -183,5 +235,3 @@ fn drop_term(block: &str, acc: &str) -> String {
     }
     out
 }
-
-
