@@ -31,11 +31,26 @@ try:
             wait_for_js(pg, f"(()=>{{const s={S1};return markOn(s)===true&&{BTN}.getAttribute('aria-pressed')==='true'}})()")
         step("a click hides the flags and a second click shows them again", toggles)
         def narrow():
-            pg.set_viewport_size({"width": 600, "height": 1400})
-            wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&(!!b.closest('.hmore')||b.getBoundingClientRect().right<={S1}.el.getBoundingClientRect().right+1)}})()")
-            v = pg.evaluate(f"(()=>{{const b={BTN},s={S1};return {{more:!!b.closest('.hmore'),over:s.el.querySelector('.hd').scrollWidth>s.el.querySelector('.hd').clientWidth+1}}}})()")
-            assert not v["over"], v
-        step("at 600 px the header does not overflow: the switch stays or goes into «⋯»", narrow)
+            for w in (600, 420):
+                pg.set_viewport_size({"width": w, "height": 1400})
+                wait_for_js(pg, f"(()=>{{const b={BTN},hd={S1}.el.querySelector('.hd');return !!b&&hd.scrollWidth<=hd.clientWidth+1&&(!!b.closest('.hmore')||b.getBoundingClientRect().width>0)}})()")   # the header refits after a resize: wait until it has settled
+                v = pg.evaluate(f"(()=>{{const b={BTN},s={S1},hd=s.el.querySelector('.hd');return {{more:!!b.closest('.hmore'),over:hd.scrollWidth>hd.clientWidth+1,w:b.getBoundingClientRect().width,right:b.getBoundingClientRect().right,panel:s.el.getBoundingClientRect().right}}}})()")
+                assert not v["over"], (w, v)
+                if v["more"]:          # in the «⋯» menu: it is there, and visible once the menu is open
+                    pg.evaluate(f"{S1}.el.querySelector('.hd [data-a=more]').click()")
+                    wait_for_js(pg, f"(()=>{{const b={BTN};return b.getBoundingClientRect().width>=24&&!b.closest('.hmore').hidden}})()")
+                    pg.evaluate(f"{S1}.el.querySelector('.hd [data-a=more]').click()")
+                else: assert v["w"] >= 24 and v["right"] <= v["panel"] + 1, (w, v)
+        step("at 600 and 420 px the header does not overflow: the switch stays visible or is visible in the open «⋯» menu", narrow)
+        def space():
+            pg.set_viewport_size({"width": 1500, "height": 2200})
+            wait_for_js(pg, f"(()=>{{const b={BTN};return !!b&&b.getBoundingClientRect().width>=24&&!b.closest('.hmore')}})()")
+            on = bool(pg.evaluate(f"!!markOn({S1})"))
+            pg.evaluate(f"{BTN}.focus()")
+            assert pg.evaluate(f"document.activeElement==={BTN}"), "the switch did not take focus"
+            pg.keyboard.press("Space")
+            wait_for_js(pg, f"!!markOn({S1})==={'false' if on else 'true'}")
+        step("Space on the focused switch toggles it (it does not start the scan playback)", space)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

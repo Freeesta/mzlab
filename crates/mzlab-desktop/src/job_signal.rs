@@ -38,6 +38,18 @@ pub fn note_failure() {
     FAILED.store(true, Ordering::SeqCst);
 }
 
+/// Whether an error of a job is a failure for the icon: a build stopped by «Cancel» is not (`note_cancel` covers it).
+pub fn is_failure(e: &mzlab_core::Error) -> bool {
+    e.key != "err.load.cancelled"
+}
+
+/// Notes the end of a job that failed: index builds, Flow runs and feature runs call it with their result.
+pub fn note_result<T>(r: &Result<T, mzlab_core::Error>) {
+    if r.as_ref().is_err_and(is_failure) {
+        note_failure();
+    }
+}
+
 /// What happened since the last look: `(cancelled, failed)`.
 pub fn take_events() -> (bool, bool) {
     (
