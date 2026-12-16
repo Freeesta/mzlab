@@ -54,7 +54,7 @@ LICENCE_URLS = {"CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
 # Terms a record may carry for each package, after `licence_token`; anything else (another licence, an empty or unknown value) is refused.
 ACCEPTED_TERMS = {"CC-BY-4.0": {"CCBY40"}, "CC0-1.0": {"CC0", "CC010"}}
 # part of the cache pin: a change of the licence rule rebuilds the filtered files too
-LICENCE_RULE = "record-terms-fail-closed-1"
+LICENCE_RULE = "record-terms-fail-closed-2"
 # part of the cache pin: a change of how lines are decoded makes the filtered MGF files stale
 DECODING = "utf-8-then-cp1252"
 
@@ -142,8 +142,8 @@ def record_terms(rec: list[str]) -> list[str]:
 
 
 def has_plain_line(rec: list[str]) -> bool:
-    """True when the record has a line the Rust parser reads as the licence: the key LICENSE (any case) with no space inside."""
-    return any(s.partition("=")[1] and s.partition("=")[0].strip().upper() == "LICENSE" and "\t" not in s.partition("=")[0].strip() for s in rec[1:-1])
+    """True when the record has a line the Rust parser reads as the licence: the key LICENSE (any case, padded only with spaces, never a tab)."""
+    return any("=" in s and s.partition("=")[0].strip(" ").upper() == "LICENSE" for s in rec[1:-1])
 
 
 def terms_ok(rec: list[str], licence: str) -> bool:

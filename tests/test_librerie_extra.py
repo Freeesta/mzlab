@@ -179,7 +179,7 @@ def test_the_licence_rule_is_part_of_the_cache_pin(monkeypatch):
 
 @pytest.mark.parametrize("kind,good", [("msnlib", "CC-BY-4.0"), ("gnps", "CC0")])
 def test_an_accepted_value_under_a_key_the_rust_reader_misses_gets_the_default_line_and_an_alias_is_checked(tmp_path, kind, good):
-    p = ex.prepare(tmp_path / "c", terms_sources(tmp_path, f"LICENCE\t={good}\n", kind))["packages"]
+    p = ex.prepare(tmp_path / "c", terms_sources(tmp_path, f"LICENSE\t={good}\n", kind))["packages"]
     text = (tmp_path / "c" / f"{kind}-pos.mgf").read_text(encoding="utf-8")
     assert sum(v["records"] for v in p.values()) == 2 and text.count("LICENSE=") == 2        # both records, each with a plain line
     hid = ex.prepare(tmp_path / "d", terms_sources(tmp_path, "LICEN-CE=CC-BY-NC-4.0\n", kind))["packages"]
