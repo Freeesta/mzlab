@@ -31,6 +31,7 @@
   },
   "DASH-FREE-GUIDES": {
     "branch": "claude/no-dashed-guides",
+    "checkout": "3b6f25dc8d20457f8978a78a705269b4",
     "created": 1797443101,
     "expires": 1797471901,
     "lease": 28800,
