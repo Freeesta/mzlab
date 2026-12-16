@@ -2452,7 +2452,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-attributio-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2463,7 +2463,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-calc-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2472,7 +2472,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-cascadefig-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2481,7 +2481,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-chem"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libm",
  "mzlab-core",
@@ -2497,7 +2497,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-chem-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "getrandom 0.2.17",
  "mzlab-chem",
@@ -2507,7 +2507,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-cli"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "flate2",
  "mzlab-chem",
@@ -2528,7 +2528,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-cmdfuzzy-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2537,7 +2537,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-core"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -2554,7 +2554,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-desktop"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -2586,7 +2586,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libm",
  "mzlab-core",
@@ -2598,7 +2598,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat-grafo-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2607,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat-import-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2616,7 +2616,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat-slots-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2627,7 +2627,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat-table-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2638,7 +2638,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-feat-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2651,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-filemethod-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2660,7 +2660,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-finder-lr-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2672,7 +2672,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-flowcal-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-ops",
@@ -2681,7 +2681,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-flowkin-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-ops",
@@ -2690,7 +2690,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-ion-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2699,7 +2699,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-ionfacts-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2708,7 +2708,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-isofit-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "wasm-bindgen",
@@ -2716,7 +2716,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-lettori"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "base64 0.23.1",
  "bzip2-rs",
@@ -2733,7 +2733,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-lettori-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2745,7 +2745,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-lib"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libm",
  "mzlab-core",
@@ -2756,7 +2756,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-lib-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2767,14 +2767,14 @@ dependencies = [
 
 [[package]]
 name = "mzlab-llm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
 ]
 
 [[package]]
 name = "mzlab-llm-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-llm",
@@ -2783,7 +2783,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-manions-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2792,7 +2792,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-methodview-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2801,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-mol"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2810,7 +2810,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-mol-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2819,7 +2819,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-ms2annot-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2828,7 +2828,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-msnfigura-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2837,7 +2837,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-msngrafo-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2847,7 +2847,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-msnregole-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2856,7 +2856,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-normative-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2865,7 +2865,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-ops"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2873,7 +2873,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-pack-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2882,7 +2882,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-parent-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "mzlab-feat",
@@ -2891,14 +2891,14 @@ dependencies = [
 
 [[package]]
 name = "mzlab-picchi"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "mzlab-querychk-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-feat",
@@ -2907,7 +2907,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-raw-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2916,7 +2916,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawchecks-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2925,7 +2925,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawcomp-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2934,7 +2934,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawiso-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2943,7 +2943,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawms2-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2952,7 +2952,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawprofile-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2961,7 +2961,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawscan-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2970,7 +2970,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rawxic-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2979,7 +2979,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rolewords-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2988,7 +2988,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-rotte-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -2997,7 +2997,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-samplepair-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3006,7 +3006,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-search-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3015,7 +3015,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-sequence-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3024,7 +3024,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-specdeconv-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "mzlab-core",
  "wasm-bindgen",
@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-specpeak-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3041,7 +3041,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-target"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "libm",
  "mzlab-core",
@@ -3050,7 +3050,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-textread-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3059,7 +3059,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-ticfondo-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3068,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",
@@ -3077,7 +3077,7 @@ dependencies = [
 
 [[package]]
 name = "mzlab-zip-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "js-sys",
  "mzlab-core",

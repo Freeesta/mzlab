@@ -3,7 +3,7 @@
 to install a new version of itself. One entry per platform: the URL of the release file and its signature (the `.sig` made at build time with
 the owner's updater key). Used by release.yml (job `bozza`) on the files already renamed in `dist/`.
 
-    python3 tools/updater_manifest.py --tag v1.2.0 --repo mzCommons/mzlab --dist dist > dist/latest.json
+    python3 tools/updater_manifest.py --tag v2.5.0 --repo mzCommons/mzlab --dist dist > dist/latest.json
 
 Exit 0 written, 3 no signature at all (installers built without the key: no latest.json, the app keeps the notice), 1 only some signatures.
 """
