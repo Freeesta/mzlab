@@ -35,6 +35,7 @@ def save_png(pg, dialog, include_ids, identifiers, note):
         const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
         return [img.naturalWidth, img.naturalHeight, Array.from(hash)];
     }""")
+    assert dialog.locator("[name=format]").evaluate_all("nodes => nodes.every(node => node.value === 'png')")
     assert dialog.locator("output").inner_text() == f"{width} × {height} px"
     with pg.expect_download() as download:
         dialog.get_by_role("button", name="Save PNG").click()

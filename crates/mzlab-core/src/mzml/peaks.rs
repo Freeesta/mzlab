@@ -15,6 +15,8 @@ pub(crate) struct Peaks {
     pub(crate) mob: Option<Vec<f64>>,
     /// Extra arrays as (`accession<TAB>name`, values); one that does not decode is left out, never a damage of the spectrum.
     pub(crate) extra: Vec<(String, Vec<f64>)>,
+    /// An array was read at the width its bytes prove, not the one its label says (`Item::Rewidth`).
+    pub(crate) rewidth: bool,
 }
 
 /// What `decode_peaks` needs of one array.
@@ -45,7 +47,29 @@ const MAX_EXTRA: usize = 16;
 // one copy in the binary: the parser and the helpers of the browser share it
 #[inline(never)]
 pub(crate) fn decode_peaks<'a>(
-    arrays: impl Iterator<Item = Arr<'a>>,
+    arrays: impl Iterator<Item = Arr<'a>> + Clone,
+    len: usize,
+    inf: &mut Inflate,
+) -> Result<Peaks> {
+    inf.take_rewidth();
+    let mut p = decode_all(&mut arrays.clone(), len, inf)?;
+    let (seen, again) = inf.take_rewidth();
+    // a label that disagrees with the bytes is believed only when every array of the spectrum disagrees the same way (the 0.99 drafts): one array
+    // alone that is half or double its declared size is a damaged array, never another width
+    if again > 0 && again < seen {
+        inf.allow_rewidth = false;
+        let r = decode_all(&mut { arrays }, len, inf);
+        inf.allow_rewidth = true;
+        inf.take_rewidth();
+        return r;
+    }
+    p.rewidth = again > 0;
+    Ok(p)
+}
+
+// not generic: one copy in the binary for every caller
+fn decode_all<'a>(
+    arrays: &mut dyn Iterator<Item = Arr<'a>>,
     len: usize,
     inf: &mut Inflate,
 ) -> Result<Peaks> {
@@ -97,6 +121,8 @@ pub(crate) struct Decoded {
     pub(crate) mobility: Option<Mobility>,
     pub(crate) extra: Vec<Extra>,
     pub(crate) damaged: bool,
+    /// Its arrays were read at the width their bytes prove (`Item::Rewidth`).
+    pub(crate) rewidth: bool,
 }
 
 impl Decoded {
@@ -107,6 +133,9 @@ impl Decoded {
             out.push(Item::Damaged {
                 chromatogram: false,
             });
+        }
+        if self.rewidth {
+            out.push(Item::Rewidth);
         }
         out.extend(self.mobility.map(Item::Mobility));
         out.extend(self.extra.into_iter().map(Item::Extra));
@@ -122,6 +151,7 @@ pub(crate) fn header_only(s: Spec) -> Decoded {
         mobility: None,
         extra: Vec::new(),
         damaged: true,
+        rewidth: false,
     }
 }
 
@@ -174,6 +204,7 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
         wide,
         mob,
         extra,
+        rewidth,
     } = p;
     let mob_unit = s
         .arrays
@@ -246,5 +277,6 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
         mobility,
         extra,
         damaged,
+        rewidth,
     })
 }

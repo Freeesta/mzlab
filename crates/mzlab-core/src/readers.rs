@@ -224,7 +224,7 @@ pub struct ChromatogramEntry {
 
 pub use listing::{empty_ids, list_samples, samples_json, Listing, Summary};
 pub use outcome::{
-    cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, BRUKER_CUT_BIN,
+    cause_key, Losses, ReadOutcome, ReadOutcomes, AGILENT_DAMAGED, ARRAY_WIDTH, BRUKER_CUT_BIN,
     BRUKER_NO_CALIBRATION, CYCLES, DAMAGED, EVENTS_REFUSED, MEMBER_MISSING, RAW_DAMAGED,
     RECORD_WIDTH, STREAMS, TRUNCATED, WATERS_DAMAGED,
 };

@@ -66,12 +66,15 @@ function syncWork(/** @type {boolean} */ force = false) {
   const was = ws.dataset.work;
   _workSig = sig; ws.dataset.work = w;
   // the landing forgets «Sample table»; once empty it waits again for the first file to be shown
-  const rows = workRows(typeof E !== "undefined" ? E.files : []), land = w === "landing" && rows;
+  // Reading starts in the side list. Keep the full drop surface until the first panel opens,
+  // unless the sample table is already on screen or the user explicitly asks for it.
+  const table = workQ("#wtable"), rows = workRows(typeof E !== "undefined" ? E.files : []);
+  const land = w === "landing" && rows && (!up || !table.hidden || was !== "landing");
   workQ("#wdata").hidden = w === "panels" || w === "opening";
   // «Back to work!» waits for a file to go back to, and for the reading to end (it would push the drop area down while the files load)
   workQ("#backwork").hidden = !(S.sess && !none && !up && (w === "add" || w === "landing"));
   workQ("#start").hidden = !(w === "landing" || w === "add");
-  workQ("#wtable").hidden = !(w === "add" || land);
+  table.hidden = !(w === "add" || land);
   // never inert, never a toggle: it shows whenever the table has rows and only brings the table into view (see below)
   const sb = workQ("#samptab"); sb.hidden = !tab; sb.removeAttribute("aria-pressed"); sb.disabled = false;
   if (!openedData && !none && !up && S.sess) {
@@ -82,7 +85,7 @@ function syncWork(/** @type {boolean} */ force = false) {
   const demo = workQ("#demobtn");
   if (!demo.dataset.initialized && w === "landing" && !tab && demo.onclick) {
     demo.dataset.initialized = "1";
-    if (!openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
+    if (window.innerWidth >= 820 && !openedData && !document.querySelector("#recent:not([hidden])") && demo.getAttribute("aria-expanded") === "false") demo.click();
   }
   if (typeof placeOpeningOptions === "function") placeOpeningOptions();
   // the add buttons scroll sideways in a narrow window: with every button disabled the strip has no stop of its own, so the keyboard reaches it directly (axe scrollable-region-focusable)
@@ -95,8 +98,23 @@ function syncWork(/** @type {boolean} */ force = false) {
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback
   if ((was === "landing" || was === "add") && w === "panels") {
-    const v = workQ("#v-data"), end = (/** @type {AnimationEvent} */ e) => { if (e.animationName === "tr-fade") done(); }, done = () => { endReveal(v); v.removeEventListener("animationend", end); };
-    v.classList.add("opn-rev"); v.addEventListener("animationend", end); setTimeout(done, 2000);
+    const v = workQ("#v-data");
+    // A busy frame can deliver the first end before its siblings' start events.
+    // Keep their animation styles until the browser has dispatched the entire batch.
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      v.removeEventListener("animationend", end);
+      endReveal(v);
+    };
+    const end = (/** @type {AnimationEvent} */ e) => {
+      if (e.animationName === "tr-fade" && e.target instanceof Element &&
+          e.target.matches("#dpanels,#tools,#sb-panels")) FRAME.next(done);
+    };
+    v.classList.add("opn-rev");
+    v.addEventListener("animationend", end);
+    FRAME.next(() => setTimeout(done, 2000));
   }
   // the side panel takes the width of the names once a file is shown (barra.js)
   if (was !== w && window.BARRA) BARRA.fitNames();
@@ -118,6 +136,10 @@ function tableToView() {
   const t = workQ("#wtable"), h = /** @type {HTMLElement | null} */ (t.querySelector(".samphead b")) || t;
   if (window.innerWidth < 900 && window.BARRA) BARRA.close(false);
   // from the panels the page is new: it is drawn already at the table (instant), a smooth scroll there would move the whole page up just after it appears
+  if (t.hidden && workState() === "landing") {
+    t.hidden = false;
+    if (typeof placeOpeningOptions === "function") placeOpeningOptions();
+  }
   const fresh = S.sess && workState() === "panels";
   if (fresh) {
     STATO.aggiunta(true, "sample-table");

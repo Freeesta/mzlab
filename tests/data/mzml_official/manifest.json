@@ -131,8 +131,8 @@
    },
    "chromatograms": 0,
    "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
+    "error": "err.file.xml",
+    "row": "MZML-DRAFT-PRECISION"
    }
   },
   {
@@ -169,8 +169,9 @@
    },
    "chromatograms": 0,
    "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
+    "error": null,
+    "partial": true,
+    "row": "MZML-DRAFT-PRECISION"
    }
   },
   {
@@ -206,8 +207,8 @@
    },
    "chromatograms": 0,
    "gap": {
-    "error": "err.file.notAccepted",
-    "row": "MZML-DRAFT-XML"
+    "error": "err.file.xml",
+    "row": "MZML-DRAFT-PRECISION"
    }
   },
   {

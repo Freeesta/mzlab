@@ -25,6 +25,11 @@ pub(crate) struct Inflate {
     buf: Vec<u8>,
     /// Bytes of `buf` that hold the last array.
     n: usize,
+    /// Arrays decoded since the last `take_rewidth`, and how many of them held the other width than their label said (`decode_array`).
+    seen: usize,
+    rewidth: usize,
+    /// False: an array is always read at the width of its label (the second try of a spectrum where only some arrays disagreed).
+    pub(crate) allow_rewidth: bool,
 }
 
 /// Output room of a first try, in compressed bytes: past it the buffer doubles.
@@ -36,7 +41,18 @@ impl Inflate {
             dec: Decompress::new(true),
             buf: Vec::new(),
             n: 0,
+            seen: 0,
+            rewidth: 0,
+            allow_rewidth: true,
         }
+    }
+
+    /// (arrays decoded, of them read at the width their bytes prove) since the last call.
+    pub(crate) fn take_rewidth(&mut self) -> (usize, usize) {
+        (
+            std::mem::take(&mut self.seen),
+            std::mem::take(&mut self.rewidth),
+        )
     }
 
     /// What the last `run` inflated.
@@ -186,7 +202,7 @@ pub(crate) fn big_to_little(num: Num, zlib: bool, text: &str, declared: usize) -
 }
 
 pub(crate) fn decode_array(
-    num: Num,
+    mut num: Num,
     zlib: bool,
     text: &str,
     expected: usize,
@@ -204,8 +220,9 @@ pub(crate) fn decode_array(
     // the declared points must fit the budget of this target before a byte is inflated
     crate::budget::points_fit(expected, num.width() + kept, crate::budget::TARGET_BYTES)?;
     let bytes: &[u8] = if zlib {
-        // an array inflates to what the spectrum declares; when it declares nothing, to what the bytes of the file explain: a zlib stream may claim far more
-        let limit = match expected.saturating_mul(num.width()) {
+        // an array inflates to what the spectrum declares; when it declares nothing, to what the bytes of the file explain: a zlib stream may claim far more.
+        // A declared count allows the wider type: a label of 32 bits over 64-bit values is read at the width the bytes prove (below)
+        let limit = match expected.saturating_mul(num.width().max(8)) {
             0 => crate::budget::undeclared_inflate(raw.len()) / (1 + kept / num.width()),
             n => n,
         };
@@ -214,6 +231,17 @@ pub(crate) fn decode_array(
     } else {
         &raw
     };
+    // the label says one width and the bytes hold exactly the declared count at the other (the 0.99 drafts): the bytes win, and the read says so
+    let mut reread = false;
+    if inf.allow_rewidth
+        && expected > 0
+        && bytes.len() != expected.saturating_mul(num.width())
+        && let Some(other) = num.other_width()
+        && bytes.len() == expected.saturating_mul(other.width())
+    {
+        num = other;
+        reread = true;
+    }
     let n = bytes.len() / num.width();
     let mut f64s: Vec<f64> = Vec::new();
     let mut f32s: Vec<f32> = Vec::new();
@@ -250,6 +278,8 @@ pub(crate) fn decode_array(
             &mut f32s,
         ),
     }
+    inf.seen += 1;
+    inf.rewidth += usize::from(reread);
     Ok((f64s, f32s))
 }
 
