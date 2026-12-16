@@ -349,6 +349,9 @@ impl IdxBuilder {
             }
             Err(e) => {
                 let _ = std::fs::remove_file(&part);
+                if crate::job_signal::is_failure(&e) {
+                    crate::job_signal::note_failure();
+                }
                 Err(e)
             }
         }

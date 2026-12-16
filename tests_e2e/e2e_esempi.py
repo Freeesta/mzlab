@@ -15,6 +15,10 @@ try:
         assert pg.is_visible(download), "download in the Files footer before any import"
         assert pg.is_visible("#sb-panel-file #demochoice"), "examples expanded on first visit"
         assert pg.locator("#demochoice [data-demo]").count() == 5 and not reqs
+        pg.click("#np-addloss"); pg.wait_for_selector("#sb-panel-addloss:not([hidden])")
+        assert not pg.is_visible("#start #demobtn") and not pg.is_visible("#start #dlrow") and not pg.is_visible("#start #opening-options"), "another panel is open: no examples or download button under the drop area"
+        pg.get_by_role("button", name="Files", exact=True).click(); pg.wait_for_selector("#sb-panel-file #demobtn")
+        assert pg.is_visible("#sb-panel-file #demobtn") and pg.is_visible(download), "the Files panel brings them back"
         pg.click("#demobtn"); assert not pg.is_visible("#demochoice")
         pg.click("#demobtn"); assert pg.is_visible("#demochoice") and not reqs
         # LOAD-UX: the rows of the whole set are in the side list at once, in the order of the set, and keep it until each file is open; one system of progress (no panel under the button, no card bar)

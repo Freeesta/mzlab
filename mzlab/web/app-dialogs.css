@@ -1,0 +1,132 @@
+/* Peak detection dialog (picchi.js) */
+.pk-intro{margin:0 0 6px}.pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 12px;align-items:start}
+.pk-stack{display:flex;flex-direction:column;gap:6px;min-width:0}.pk-sec{border:1px solid var(--line);border-radius:6px;margin:0;padding:2px 10px 6px;min-width:0}
+.pk-sec legend{font-weight:600;padding:0 4px}.pk-sec[hidden]{display:none}
+/* a field sits next to its label: the label column is as wide as the longest label of the section (subgrid), up to 18rem, never the whole dialog */
+.pk-row{display:grid;grid-template-columns:minmax(0,16rem) 72px;justify-content:start;gap:0 10px;align-items:center;margin:5px 0;padding:0}
+@supports (grid-template-columns:subgrid){.pk-sec.pk-rows{display:grid;grid-template-columns:fit-content(18rem) 72px;column-gap:10px;align-content:start}.pk-sec.pk-rows>:not(legend){grid-column:1/-1}.pk-sec.pk-rows>:not(legend,.pk-row){width:0;min-width:100%}.pk-sec>.pk-row{grid-template-columns:subgrid}}
+.pk-row input{grid-column:2;grid-row:1/3;min-height:28px;box-sizing:border-box;width:100%;margin:0}
+.pk-row>span{grid-column:1;line-height:1.25}
+.pk-act{margin-top:8px}
+td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cvrow] .prog{height:4px}
+/* loading table: fixed columns and fixed blocks from the first row, so no phase of the loading moves anything */
+.fl-uphead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:2px 8px}
+.cvtool{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:36px;margin-top:8px}
+.cvtool .cvl,.cvtool .cvr2{display:flex;align-items:center;gap:8px;min-height:32px}
+.cvtool [data-off]{visibility:hidden}
+.cvtool .cvr2 details{margin:0}
+.ldwrap{margin-top:8px;overflow-x:auto}
+.ldtab{table-layout:fixed;width:100%;min-width:1060px}
+.ldtab col.c-use{width:34px}.ldtab col.c-exp{width:16%}.ldtab col.c-typ{width:15%}.ldtab col.c-tim{width:176px}.ldtab col.c-con{width:130px}.ldtab col.c-siz{width:112px}.ldtab col.c-act{width:112px}
+.ldtab td,.ldtab th{overflow-wrap:anywhere}
+.ldtab th{white-space:nowrap;overflow-wrap:normal}
+/* the actions stay in view when the table scrolls sideways in a narrow window */
+.ldtab thead th:last-child,.ldtab tbody tr:not(.tg-head) td:last-child{position:sticky;right:0;background:var(--panel)}
+.ldtab td:last-child{white-space:nowrap}
+.ldtab .ldname{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.ldtab col.c-x{width:120px}
+.samphead #colsbtn{margin-left:8px}
+.ldtab th.colplus{text-align:center}
+.tg-head .tg-name{cursor:text;border-radius:3px}.tg-head .tg-name:focus-visible{outline:2px solid var(--accent)}.tg-head .tg-edit{font:inherit;padding:1px 4px}.tg-head .tg-err{color:var(--bad);margin-left:6px}
+.colsdlg{width:min(640px,94vw);max-width:none;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:16px}
+.colsdlg::backdrop{background:rgba(0,0,0,.4)}
+/* preset columns: a grid of equal cells (two at the dialog width, one on a phone), the box right before its label, both centred on one line */
+.colsset{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:8px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px 16px}
+.colsset legend{font-weight:600;padding:0 4px}
+.colsrow{display:flex;align-items:center;gap:8px;min-height:32px}
+.colsrow>span{min-width:0}
+.colsrow input[type=checkbox]{margin:0;flex:none;width:auto}
+.colslist{list-style:none;margin:0;padding:0;grid-column:1/-1}
+.colslist .colsrow input[type=text]{flex:1 1 auto;min-width:0;width:auto;margin:0}
+/* the custom column form: Name | Type | Unit | Add on one row, the labels above fields of the same height */
+.colsadd{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:8px 10px;align-items:end}
+.colsadd label{display:flex;flex-direction:column;gap:4px}
+.colsadd input,.colsadd select{width:100%;box-sizing:border-box;min-height:32px;margin:0}
+.colsadd button{min-height:32px}
+@media(max-width:520px){.colsadd{grid-template-columns:minmax(0,1fr)}}
+.colsfoot{text-align:right;margin-top:8px}
+.colsdlg button{min-height:24px;min-width:24px}
+.ldtab td input[data-xk][aria-invalid=true]{border-color:var(--bad)}
+.ldtab tbody td{height:48px}
+.ldtab td select,.ldtab td input[type=text]{max-width:100%;box-sizing:border-box}
+.ldtab tr.cvr .prog i,.convprog .prog i{width:100%;transform-origin:left center;transform:scaleX(0)}
+.convprog .cp-head{min-height:34px}.convprog .cp-phase{min-height:1.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.convprog [data-r=detail]{min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:no-preference){.ldtab tr.cvr .prog i,.convprog .prog i{transition:transform .35s linear}}
+
+/* m/z calculator: adduct table */
+.cadd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:6px 0}.cadd[hidden]{display:none}
+.cadd-f{display:flex;flex-direction:column;gap:2px;font-size:calc(12px*var(--tz,1));color:var(--muted);flex:1 1 120px}
+#calcdlg .cadd-f input{margin:0;min-height:32px;font-variant-numeric:tabular-nums}
+.cadd .seg button{min-width:44px;min-height:32px;font-size:calc(12px*var(--tz,1))}
+.cadd-wrap{overflow-x:auto;margin:4px 0}.cadd-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cadt{width:100%;border-collapse:collapse;font-size:calc(12px*var(--tz,1));font-variant-numeric:tabular-nums}
+.cadt th,.cadt td{padding:0 3px;height:32px;text-align:left;font-weight:400;border-bottom:1px solid var(--line);white-space:nowrap}
+.cadt thead th{font-size:calc(11px*var(--tz,1));color:var(--muted);height:28px;white-space:normal;line-height:1.1;vertical-align:bottom}
+.cadt .num{text-align:right}
+.cadt tbody th[scope=row]:not(.num){font-weight:600}
+.cadt tr.hit{background:color-mix(in srgb,var(--accent) 14%,transparent)}.cadt tr.hit td,.cadt tr.hit th{font-weight:700}
+.cadt .cxic{min-width:28px;min-height:26px;padding:0 4px;font-size:calc(11px*var(--tz,1))}
+.cadd-more{background:none;border:0;padding:0 4px;min-height:28px;color:var(--accent);font:inherit;font-size:calc(12px*var(--tz,1));cursor:pointer;text-decoration:underline}
+.cadd-more:focus-visible,.cadd-diffs summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cadd-match{margin:4px 0;font-weight:600}.cadd-match.muted{font-weight:400}
+.cadd-diffs{margin-top:12px}.cadd-diffs summary{cursor:pointer;min-height:28px;font-weight:600}
+/* «What can this number be?»: small, muted and scrollable under the calculator; the same groups in the Adducts and Neutral losses panels */
+.cq{margin-top:var(--sp-3);font-size:calc(12px*var(--tz,1));color:var(--muted)}
+#calcout{max-height:40vh;overflow-y:auto}
+.cq-g{border-top:1px solid var(--line);padding:2px 0}
+.cq-g>summary{cursor:pointer;min-height:28px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.cq-g>summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cq-n{min-width:18px;padding:0 5px;border:1px solid var(--line);border-radius:9px;text-align:center;font-size:calc(11px*var(--tz,1));font-weight:400;color:var(--muted)}
+.cq-l{margin:2px 0 4px 16px;padding:0}.cq-l li{margin:3px 0;color:var(--ink)}
+.cq-lb{background:none;border:0;padding:2px 4px;min-height:24px;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.cq-lb:focus-visible,.cq-link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cq-ld{margin:2px 0 4px 0}
+.cq-links{margin:4px 0}.cq-link{background:none;border:0;padding:0 4px;min-height:28px;color:var(--accent);font:inherit;font-size:calc(12px*var(--tz,1));cursor:pointer;text-decoration:underline}.cq-link[hidden]{display:none}
+.cq-none{margin:6px 0}
+#calcres-wrap{min-height:calc(38px + 45px*var(--z,1));display:flex;flex-direction:column;align-items:stretch;gap:6px}#calcres-wrap #calcres{justify-content:center;text-align:center;width:100%;margin:0}#calcres-wrap .calc-nl-btn{justify-content:center;width:100%;box-sizing:border-box;min-height:32px;margin:0}#calcsum{min-height:1.5em}
+.cq-ctl .seg button{min-width:44px;min-height:32px;font-size:calc(12px*var(--tz,1))}
+@media (pointer:coarse){.cq-lb,.cq-link,.cq-g>summary{min-height:40px}}
+#sb-panel-adducts .nlbar{flex-wrap:wrap;gap:4px}#sb-panel-adducts .nlbar input{width:100%;max-width:100%;box-sizing:border-box}
+
+.cadd-diffs .cadd-f{margin:8px 0 4px}.cadd-diffs ul{margin:4px 0;padding-left:18px}
+@media (pointer:coarse){.cadd .seg button,.cadt .cxic,.cadd-more{min-height:40px}.cadt th,.cadt td{height:40px}}
+/* the Adducts & losses page of the drawer: calculator on top (folds), one field, one choices row, the tabs */
+#al-calc{border-bottom:1px solid var(--line);margin:0 0 6px;padding:0 0 4px}
+.al-calc-tg{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:2px 6px;margin:0;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.al-calc-tg:hover{background:var(--sel)}.al-calc-tg:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.al-calc-tg .al-chev{margin-left:auto;color:var(--muted);transition:transform .15s}.al-calc-tg[aria-expanded=false] .al-chev{transform:rotate(-90deg)}
+@media (prefers-reduced-motion:reduce){.al-calc-tg .al-chev{transition:none}}
+#al-calc-body[hidden]{display:none}
+#calcdlg.sb-docked #calcqui{display:none}
+#calcres-wrap,#calcres-wrap #calcres{min-height:0}
+#calcres-wrap{flex-direction:row!important;align-items:center!important;gap:8px!important;min-height:calc(40px*var(--z,1))!important}
+#calcres-wrap .calc-nl-btn{width:auto!important;flex:none;min-height:32px}
+#calcres-wrap #calcres{flex:1 1 auto;width:auto!important;justify-content:flex-end!important;text-align:right!important;height:calc(38px*var(--z,1));font-size:calc(26px*var(--z,1))}
+#calcdlg.sb-docked #calcsum{min-height:0}
+#calcdlg.sb-docked .cpad{gap:4px;margin:4px 0}
+#calcdlg.sb-docked .cpad button{min-height:34px;font-size:calc(17px*var(--z,1))}
+#calcdlg.sb-docked #calctape{max-height:5.5em;overflow:auto}
+#al-find{margin:2px 0 4px}#al-find .sb-search-box{flex:1}#al-find input{width:100%;box-sizing:border-box;min-height:28px}#al-find input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}#al-find .sb-search-box:focus-within{border-color:transparent}
+#al-ctl .cq-ctl{margin:2px 0 6px;align-items:center;flex-wrap:nowrap;gap:3px}#al-ctl .cq-ctl .seg button{padding:2px 5px;min-width:0}#al-ctl .cq-tolf{gap:4px!important}#al-ctl .cq-tolf input{width:4ch!important;padding-left:2px;padding-right:2px}#al-ctl .cq-tl{font-size:calc(12px*var(--tz,1))}
+.cq-tolf{flex-direction:row!important;align-items:center;gap:6px!important;flex:none!important}
+.cq-tolf input{width:6ch!important;min-width:0;text-align:right;margin:0!important;min-height:32px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+#al-tabs{display:flex;flex-wrap:wrap;margin:4px 0 2px}#al-tabs button{flex:1 1 0;min-height:32px;line-height:1.15;padding:2px 4px}
+.al-body .cq-flat .cq-l{margin-left:0;list-style:none}.al-body .cq-flat .cq-l li{border-bottom:1px solid var(--line);padding:4px 2px;margin:0}
+.cq-sub{font-weight:600;margin:6px 0 2px;font-size:calc(12px*var(--tz,1))}
+@media (pointer:coarse){.al-calc-tg,#al-tabs button,.cq-tolf input{min-height:40px}#calcdlg.sb-docked .cpad button{min-height:40px}}
+/* precursor tree of an MSn infusion (infusione-albero.js): three groups of labelled controls on one row that wraps cleanly, rows with a visible selection */
+.inf-ctl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 28px;margin-bottom:8px}
+.inf-g{display:flex;flex-wrap:wrap;gap:8px 8px}
+.inf-f{display:flex;flex-direction:column;gap:2px;font-size:calc(11px*var(--tz,1));font-weight:600;color:var(--muted)}
+.inf-f select{min-height:28px;box-sizing:border-box;font-size:calc(13px*var(--tz,1));font-weight:400;color:var(--ink)}
+#inf-busy{align-self:center;font-size:calc(12px*var(--tz,1))}
+#inf-wrap{overflow-x:auto}
+#inf-tree tbody tr{cursor:pointer}
+#inf-tree tbody tr[aria-selected=true]{background:var(--sel)}
+#inf-tree tbody tr[aria-selected=true] td{font-weight:700}
+#inf-tree tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#inf-tree[aria-busy=true]{cursor:progress}
+.msn sup{font-size:.72em}
+.pnl .ovb{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border:1px solid transparent;border-radius:4px;color:var(--muted);cursor:pointer}
+.pnl .ovb.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));background:var(--tint)}
+.pnl .ovb.dis{opacity:.3;cursor:default}.pnl .ovb:focus-within{outline:2px solid var(--accent);outline-offset:1px}

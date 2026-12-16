@@ -201,6 +201,14 @@ pub(crate) fn roles_args(args: Vec<String>) -> Result<String, String> {
     ))
 }
 
+/// `sample preview`: the same sources as `roles` (NAME words or `--names FILE|-`), no `--candidates`.
+pub(crate) fn preview_args(args: Vec<String>) -> Result<String, String> {
+    if args.iter().any(|a| a == "--candidates") {
+        return Err("unknown option --candidates".into());
+    }
+    roles_args(args)
+}
+
 #[cfg(test)]
 #[path = "samples_role_tests.rs"]
 mod role_tests;

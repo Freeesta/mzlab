@@ -35,7 +35,7 @@ HOST = """<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="
 <body><main><fieldset id="lib-reg" aria-label="Regulatory lists"></fieldset></main>
 <script>window.I18N = { d: {}, add(l, o) { Object.assign(this.d, o); }, t(k, p) { let s = this.d[k] ?? k; for (const [a, b] of Object.entries(p || {})) s = s.split("{" + a + "}").join(String(b)); return s; } };</script>
 <script src="lang/normative.js"></script>
-<script type="module">import * as m from "./libreria-normative.js"; window.NP = m; m.mount(document.getElementById("lib-reg")).then(() => { window.NP_READY = 1; });</script></body></html>"""
+<script type="module">import * as m from "./libreria-normative.js"; window.NP = m; Promise.all([m.prepare(), m.mount(document.getElementById("lib-reg"))]).then(() => { window.NP_READY = 1; });</script></body></html>"""
 (tmp / "index.html").write_text(HOST)
 port = free_port()
 srv = subprocess.Popen([sys.executable, str(Path(__file__).with_name("servi.py")), str(port), str(tmp)], cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
@@ -54,6 +54,7 @@ try:
             assert not pg.is_visible("#lib-reg-get")
         step("the lists download by themselves and show one row per list", download)
         def rows():
+            pg.locator("#lib-reg table summary").first.click()
             t = pg.inner_text("#lib-reg table")
             assert "Invented T_LIST_A" in t and "EU" in t and "in force" in t and "2000-01-01" in t, t
             assert "70 entries: 61 screened, 6 groups, 3 inorganic" in t, t
@@ -65,10 +66,16 @@ try:
             assert on == ["T_LIST_A", "T_LIST_B"], on
         step("lists in force and adopted start ticked, proposals and drafts not", defaults)
         def tick():
+            pg.select_option("#lib-region", "US")
+            pg.select_option("#lib-status", "proposal")
+            assert pg.locator("#lib-reg input[data-reg]:visible").count() == 1
             pg.focus("input[data-reg=T_LIST_P]"); pg.keyboard.press("Space")
             sel = pg.evaluate("JSON.parse(localStorage.getItem('mzlab.normative.sel'))")
             assert sel == {"lists": "T_LIST_A,T_LIST_B,T_LIST_P", "include": "proposal"}, sel
             assert pg.evaluate("NP.selection().lists") == "T_LIST_A,T_LIST_B,T_LIST_P"
+            assert "3 selected in total · 1 shown" in pg.inner_text("#lib-reg")
+            pg.select_option("#lib-region", "")
+            pg.select_option("#lib-status", "")
             pg.uncheck("input[data-reg=T_LIST_A]"); pg.uncheck("input[data-reg=T_LIST_B]"); pg.uncheck("input[data-reg=T_LIST_P]")
             assert pg.evaluate("localStorage.getItem('mzlab.normative.sel')") is None and "Tick at least one list." in pg.inner_text("#lib-reg")
             pg.check("input[data-reg=T_LIST_A]")
@@ -86,6 +93,7 @@ try:
             pg.evaluate("""async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('normative-imported', { create: true });
               const w = await (await d.getFileHandle('SVHC.json', { create: true })).createWritable();
               await w.write(JSON.stringify([{ id: 'SVHC', tags: { status: 'in_force', jurisdiction: 'EU', instrument: 'x', citation: 'imported by you', version_date: '2000-01-03' }, coverage: { entries: 3, screenable: 2, groups: 0, uvcb: 0, inorganic: 0, unresolved: 1 } }])); await w.close(); await NP.mount(document.getElementById('lib-reg')); }""")
+            pg.get_by_text("SVHC (your file)", exact=True).click()
             t = pg.inner_text("#lib-reg table")
             assert "SVHC (your file)" in t and "3 entries: 2 screened" in t, t
             assert pg.locator("input[data-reg=SVHC]").count() == 0 and pg.locator("input[data-reg]").count() == 4

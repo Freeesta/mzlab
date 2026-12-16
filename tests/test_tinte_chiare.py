@@ -3,9 +3,10 @@ details and the active control stay readable (WCAG AA 4.5:1) on each of its back
 import re
 from pathlib import Path
 
+from css_all import app_css
 from test_contrasto_temi import _rgb, _ratio
 
-CSS = (Path(__file__).resolve().parent.parent / "mzlab" / "web" / "app.css").read_text(encoding="utf-8")
+CSS = app_css()
 TONES = ("paper", "sage", "lavender")
 NAMES = ("--bg", "--panel", "--line", "--ink", "--muted", "--accent", "--sel", "--soft", "--tint")
 

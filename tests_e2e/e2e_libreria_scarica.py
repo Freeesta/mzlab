@@ -96,7 +96,9 @@ try:
             assert "None yet" in pg.inner_text("#libdlg #lib-list")
         step("opening the window loads the list of the site and no package", no_network)
         def reg_visible():
-            pg.evaluate("document.querySelector('#lib-reg-more').open = true"); pg.wait_for_selector("#libdlg #lib-reg-check", state="visible", timeout=10000)
+            pg.click("#lib-tab-reg")
+            pg.wait_for_selector("#libdlg #lib-reg-check", state="visible", timeout=10000)
+            pg.click("#lib-tab-spectra")
         step("the regulatory controls are visible in the real dialog (its CSS hides only the legend)", reg_visible)
         def show():
             t = pg.text_content("#lib-avail-list"); tip = pg.get_attribute("#lib-avail-list tr", "title"); assert "Prova · ESI+ · MS2" in t, t
@@ -106,7 +108,7 @@ try:
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
             plan["prova-pos/002.bin"] = lambda n: "abort" if n == 1 else "ok"
-            pg.check("#libdlg [data-dl='prova-pos']"); pg.click("#lib-avail-go")
+            pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('No connection')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2, hits           # the corrupt piece was fetched again
             assert hits["prova-pos/002.bin"] == 1
