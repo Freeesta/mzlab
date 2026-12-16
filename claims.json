@@ -36,6 +36,7 @@
   },
   "EXAMPLES-ORIGIN-WORDING": {
     "branch": "claude/examples-origin-wording",
+    "checkout": "0ce2a930b60d4e27adb5471590e1a7b0",
     "created": 1797381125,
     "expires": 1797395525,
     "lease": 14400,
