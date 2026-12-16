@@ -101,6 +101,27 @@
     ],
     "seen": 1797378603
   },
+  "MZDATA-READ": {
+    "branch": "claude/psi-gaps",
+    "created": 1797389907,
+    "expires": 1797418707,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/src/lib.rs",
+      "crates/mzlab-lettori/src/open/mod.rs",
+      "crates/mzlab-lettori/src/open/mzdata.rs",
+      "crates/mzlab-lettori/src/open/mzdata_scan.rs",
+      "crates/mzlab-lettori/src/open/mzml_numpress.rs",
+      "crates/mzlab-lettori/src/open/mzml_xml.rs",
+      "crates/mzlab-lettori/tests/open_mzdata.rs",
+      "docs/agenti/readers-open.md",
+      "mzlab/web/formati-noti.js",
+      "mzlab/web/lettori-famiglie.js",
+      "tests/data/mzml_official/manifest.json"
+    ],
+    "seen": 1797389907
+  },
   "MZML-DRAFT-PRECISION": {
     "branch": "claude/mzml-draft-precision",
     "checkout": "04a41426c14d44edaddb632672cb3cc7",
