@@ -25,21 +25,6 @@
     ],
     "seen": 1797446280
   },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-report-site",
-    "checkout": "3466d1c3aed343c8b408102242ffaa74",
-    "created": 1797445772,
-    "expires": 1797460172,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session.rs",
-      "crates/mzlab-lettori-wasm/src/reading/session_tests.rs",
-      "mzlab/web/lettore-esterno.js"
-    ],
-    "seen": 1797445772
-  },
   "SITE-READ-AGILENT-LCMS": {
     "branch": "claude/site-read-agilent",
     "checkout": "2e81bb400e984b4a8395e4bf70471f46",
