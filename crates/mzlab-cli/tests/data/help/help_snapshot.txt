@@ -63,15 +63,15 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect-filtered trace
        mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash from name words
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names, span and rule
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from name words
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -87,13 +87,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
        mzlab-cli dad ms-at FILE ...   MS linked to a DAD time
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
-       mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
+       mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
@@ -114,7 +115,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   SIM/MRM/XIC peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   MSn infusion fragment graph
        mzlab-cli msn complete GRAPH.json ...   graph plus missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -148,7 +149,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input or result columns
-       mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
+       mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text of a file
@@ -244,15 +245,15 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect-filtered trace
        mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash from name words
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names, span and rule
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from name words
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -268,13 +269,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
        mzlab-cli dad ms-at FILE ...   MS linked to a DAD time
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
-       mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
+       mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
@@ -295,7 +297,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   SIM/MRM/XIC peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   MSn infusion fragment graph
        mzlab-cli msn complete GRAPH.json ...   graph plus missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -329,7 +331,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input or result columns
-       mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
+       mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text of a file
@@ -425,15 +427,15 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error
        mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw
        mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time
-       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background
+       mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum
        mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor
        mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z
        mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect-filtered trace
        mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash from name words
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names, span and rule
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from name words
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample
@@ -449,13 +451,14 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli dad trace FILE ...   UV trace at a wavelength
        mzlab-cli dad ms-at FILE ...   MS linked to a DAD time
        mzlab-cli dad delay FILE ...   DAD-to-MS delay
-       mzlab-cli dad peaks FILE ...   UV peaks, lambda-max, MS ions
+       mzlab-cli dad peaks FILE ...   UV peaks
        mzlab-cli dad purity FILE --rt START,END ...   UV peak purity
        mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--id CHANNEL] [--sample ID] [--sum] [--fill-ms T] [--minus FILE] [--minus-sample ID] [--minus-rt A,B] [--bin nominal|0.1 [--mz-offset OFFSET]] [--deconvolve] [--format json|csv] [--out PATH]   one spectrum as JSON or CSV
        mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass
        mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference
        mzlab-cli lib default [FILE...] --catalog PATH|URL   default packages
        mzlab-cli lib find ...   library lookup
+       mzlab-cli lib manifest ...   library list
        mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries
        mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export
        mzlab-cli spectrum list FILE [--ms-level N] [--id CHANNEL] [--sample ID] [--format json|csv] [--out PATH]   scans of a file
@@ -476,7 +479,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]   one peak from zero or a line
        mzlab-cli peak window TRACE.csv|- --end MIN --other MIN [--at MIN] [--step N]   dragged window end
        mzlab-cli peak split FILE... --tr J --a MIN --b MIN [--baseline zero|edges|line] [--split auto|MIN,...]   one peak split at its valleys
-       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   SIM/MRM/XIC peaks of many files
+       mzlab-cli peak table (FILE... | --traces PATH...) (--auto | --windows PATH) [--with-table] [--columns sn,fig,quality,state,auto] [--max-shift MIN] [--rt-ref MZ@RT[:S]] [--json]   peaks of many files
        mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]   MSn infusion fragment graph
        mzlab-cli msn complete GRAPH.json ...   graph plus missing nodes
        mzlab-cli msn compare GRAPH.json GRAPH.json ...   two graphs side by side
@@ -510,7 +513,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli mol biot SPEC|OUT.csv   BioTransformer hypotheses
        mzlab-cli mol sel REQUEST.json|-   masses, atoms, rings
        mzlab-cli mol ecosar STRUCTURES.csv [--read OUT.csv] [--table T.csv]   ECOSAR input or result columns
-       mzlab-cli mol link REQUEST.json|-   PubChem, ChEBI, BioTransformer URLs
+       mzlab-cli mol link REQUEST.json|-   database URLs
        mzlab-cli mol draw SPEC [--format molfile|scene|ket|cdxml|svg|png] [--set NAME=VALUE...] [--out PATH]   molfile, KET, CDXML, picture or scene
        mzlab-cli mol export MOLFILE|-   drawing as .mol or .sdf
        mzlab-cli mol open FILE|- [--check]   editor text of a file
@@ -1006,8 +1009,8 @@ exit 0
 usage: mzlab-cli sample vars NAME...   file names as variables
        mzlab-cli sample group NAME...   file names' group name
        mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names
-       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash from name words
-       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names, span and rule
+       mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   roles from name words
+       mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names
        mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV
        mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed
        mzlab-cli sample list FILE...   what a file holds per sample

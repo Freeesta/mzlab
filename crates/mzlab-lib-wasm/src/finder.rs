@@ -35,4 +35,9 @@ impl Finder {
     pub fn find(&self, request_json: &str) -> std::result::Result<String, JsValue> {
         mzlab_lib::find::find_request(request_json, &self.cats).map_err(|e| JsValue::from_str(&e))
     }
+
+    /// `lib-manifest/1` of the added libraries; `against` is the document of another machine (empty: no comparison).
+    pub fn manifest(&self, against: &str) -> std::result::Result<String, JsValue> {
+        mzlab_lib::manifest::manifest_json(&self.cats, against).map_err(|e| JsValue::from_str(&e))
+    }
 }

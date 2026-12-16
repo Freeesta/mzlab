@@ -139,7 +139,7 @@ See also: `quant targets`, `trace xic`, [`raw info`](#raw-info).
 
 ## `raw scan`
 
-Window spectrum minus background.
+Window spectrum.
 
 ```
 mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]

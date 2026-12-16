@@ -19,6 +19,13 @@ DOC = {
 }
 
 
+MANIFEST = {
+    "schema": "lib-manifest/1", "libraries": [],
+    "diff": {"same": 1, "changed": [{"source": "Invented source", "here": "2", "there": "1"}],
+             "only_here": [{"name": "b.mgf", "source": "", "version": ""}], "only_there": []},
+}
+
+
 def exercise(pg):
     pg.route("**/*", lambda route: route.fulfill(content_type="text/html", body="<main></main>"))
     pg.goto("http://localhost/")
@@ -26,14 +33,15 @@ def exercise(pg):
     pg.add_script_tag(content=(WEB / "lang/en/libraries.js").read_text())
     pg.add_script_tag(type="module", content=(WEB / "libreria-trova.js").read_text() + "\nwindow.bindFind = mount;")
     pg.wait_for_function("!!window.bindFind")
-    pg.evaluate("""(doc) => {
-      window.sent = [];
+    pg.evaluate("""([doc, man]) => {
+      window.sent = []; window.manifests = [];
       bindFind(document.querySelector("main"), async (cmd, payload) => {
+        if (payload.op === "manifest") { manifests.push(payload.against); return {text: JSON.stringify(man)}; }
         sent.push([cmd, JSON.parse(payload.request)]);
         if (JSON.parse(payload.request).value === "bad") throw new Error(JSON.stringify({error_key: "err.lib.find.value", params: {}}));
         return {text: JSON.stringify(doc)};
       });
-    }""", DOC)
+    }""", [DOC, MANIFEST])
     box = pg.locator("#lib-find-q")
     box.fill("fictacin")
     box.press("Enter")                      # the keyboard alone submits
@@ -47,6 +55,11 @@ def exercise(pg):
     pg.get_by_role("button", name="Find").click()
     pg.wait_for_function("document.querySelector('[aria-live]').textContent.startsWith('Write what to look for')")
     assert pg.locator("table").count() == 0
+    # the list of libraries: compare with a saved list from another computer
+    pg.set_input_files("input[type=file]", files=[{"name": "other.json", "mimeType": "application/json", "buffer": b'{"schema":"lib-manifest/1"}'}])
+    pg.wait_for_function("document.body.textContent.includes('have another version')")
+    assert pg.evaluate("manifests") == ['{"schema":"lib-manifest/1"}']
+    assert "this computer 2, the other list 1" in pg.locator("li").first.inner_text()
     assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 

@@ -63,7 +63,7 @@ See also: [`sample import`](#sample-import), [`sample pair`](#sample-pair), [`sa
 
 ## `sample roles`
 
-Blank, QC or wash from name words.
+Roles from name words.
 
 ```
 mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]
@@ -84,7 +84,7 @@ Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing 
 
 ## `sample preview`
 
-Fields from file names, span and rule.
+Fields from file names.
 
 ```
 mzlab-cli sample preview (NAME... | --names FILE|-)
