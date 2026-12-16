@@ -19,13 +19,14 @@ MSDIAL_URL = "https://zenodo.org/records/10951913/files/GCMS%20DB-Public-KovatsR
 MSDIAL_MD5 = "34c20f2d8fbfb21c53b44e7ebab6b1ad"
 MONA_URL = "https://mona.fiehnlab.ucdavis.edu/rest/downloads/retrieve/a09f9652-c7bc-48b2-9dd9-0dc4343bb360"
 FREE = ("CC0", "CC BY", "CC BY-SA")
-RULES = "4"                                            # raise when a rule below changes: the CI cache starts again
+RULES = "5"                                            # raise when a rule below changes: the CI cache starts again
 LICENCE_EQ = re.compile(r"^[ \t]*licen[cs]e[ \t]*=[ \t]*(.+?)[ \t]*$", re.M | re.I)                       # `LICENSE=CC0` (MGF); an MSP engine ignores it, so it is only checked
 LICENCE_QUOTED = re.compile(r"\"[ \t]*licen[cs]e[ \t]*[=:][ \t]*([^\"\n]*)\"", re.I)                    # "license=CC BY-SA 4.0": the whole quoted value
 LICENCE_BARE = re.compile(r"(?:^|[ \t;,])licen[cs]e[ \t]*[=:][ \t]*\"?([^;\"\n]*)", re.I)               # license=... up to `;` or a quote
 KEY = re.compile(r"[A-Za-z][A-Za-z0-9 _\-#]*")                                                                 # a header key as the engine accepts it
 GRANT = re.compile(r"(cc ?0( 1 0)?( universal)?|cc zero|public domain|(cc )?by( sa)?( \d( \d)?)?|creative commons attribution( share alike)?( \d( \d)?)?)"
                    r"( international| unported| universal| licen[sc]e| legalcode)*")
+NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?")
 PRECURSOR_KEYS = ("precursormz", "precursor", "pepmass", "precursorm/z")
 RI_KEYS = ("ri", "retentionindex", "kovats", "kovatsri", "kovatsretentionindex")             # the engine reads the first of these that is present
 ION_KEYS = ("ionization", "ionizationtype", "ionisation", "spectrumtype")       # the engine reads the first of these that is present
@@ -55,6 +56,17 @@ def classify(text: str | None) -> str:
     return "other: " + text.strip()[:40]
 
 
+def header_text(rec: str) -> str:
+    """The lines of a record before `Num Peaks`."""
+    out = []
+    for line in rec.splitlines():
+        kv = key_value(line)
+        if kv and kv[0] == "numpeaks":
+            break
+        out.append(line)
+    return "\n".join(out)
+
+
 def licence_lines(rec: str) -> list[str]:
     """The values of the `License`/`Licence` header lines (keys read as the engine reads them: `LI_CENSE` is one too), peaks excluded."""
     out = []
@@ -71,7 +83,8 @@ def licence_values(rec: str) -> list[str]:
     """Every licence text a record names, in order and without repeats: its `License`/`Licence` header lines, then a `license=` inside another field
     (MoNA writes `"license=CC BY-SA 4.0"` in the comments; a quoted value is read to its closing quote, so a restriction after a comma is kept)."""
     out: list[str] = []
-    for v in licence_lines(rec) + [m.group(1) for m in LICENCE_EQ.finditer(rec)] + [m.group(1) for m in LICENCE_QUOTED.finditer(rec)] + [m.group(1) for m in LICENCE_BARE.finditer(rec)]:
+    head = header_text(rec)                                    # never the peak lines: an annotation there is not a licence declaration
+    for v in licence_lines(rec) + [m.group(1) for m in LICENCE_EQ.finditer(head)] + [m.group(1) for m in LICENCE_QUOTED.finditer(head)] + [m.group(1) for m in LICENCE_BARE.finditer(head)]:
         v = v.strip()
         if v and v not in out:
             out.append(v)
@@ -80,7 +93,7 @@ def licence_values(rec: str) -> list[str]:
 
 def key_value(line: str) -> tuple[str, str] | None:
     """(key as the engine normalises it, value) of a `Key: value` line, else None: no whitespace, `_` or `-` in the key, lower case."""
-    t = line.strip()
+    t = line.strip().lstrip("\ufeff")                       # the engine drops a byte-order mark at the start of every line
     k, sep, v = t.partition(":")
     if not sep or not KEY.fullmatch(k):
         return None
@@ -124,13 +137,9 @@ def header(rec: str) -> dict[str, str]:
 
 
 def number(v: str | None) -> float:
-    try:
-        return float((v or "").split()[0])
-    except (ValueError, IndexError):
-        return 0.0
-
-
-NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?")
+    """The first number of a value as the engine reads it (a decimal comma too), else 0."""
+    m = NUMBER.search(v or "")
+    return float(m.group(0).replace(",", ".")) if m else 0.0
 
 
 def has_peaks(rec: str) -> bool:

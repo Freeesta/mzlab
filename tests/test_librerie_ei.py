@@ -197,3 +197,16 @@ def test_the_polarity_follows_the_engine_rule(tmp_path):
     assert pol(Ion_adduct="[M]-", Charge="1+") == -1                # the adduct before the charge
     assert pol(Charge="+1") == 1 and pol(Charge="2-") == -1 and pol() == 0
     assert pol(Precursor_type="[M+2H]2+") == 1 and pol(Precursor_type="M+H") == 0
+
+
+def test_a_licence_in_a_peak_annotation_is_not_a_declaration(tmp_path):
+    rec = "Name: a\nRI: 900\nIon_mode: P\nNum Peaks: 1\n50 10 \"license=CC0\"\n\n"
+    prov, _ = run(tmp_path, "msdial", rec)
+    assert prov["msdial-ei"]["records"] == 0 and prov["msdial-ei"]["left_out"] == {"licence none": 1}
+
+
+def test_a_byte_order_mark_and_a_decimal_comma_precursor_are_read_like_the_engine(tmp_path):
+    text = msdial("a") + "﻿NAME: b\nRETENTIONINDEX: 900\nIONMODE: Positive\nLICENSE: CC BY-NC 4.0\nNum Peaks: 1\n50 10\n"
+    assert len(list(ei.split_msp(text.replace("\n\n﻿", "\n﻿")))) == 2
+    prov, _ = run(tmp_path, "msdial", msdial("c", extra="PRECURSORMZ: 250,1\n"))
+    assert prov["msdial-ei"]["records"] == 0 and prov["msdial-ei"]["left_out"] == {"has a precursor": 1}
