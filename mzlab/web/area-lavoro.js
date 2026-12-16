@@ -98,8 +98,23 @@ function syncWork(/** @type {boolean} */ force = false) {
   // the content fades in once in place of the landing (opacity only, transizioni.css)
   // the class leaves when the fade ends (a long task on a slow machine must not remove it before the first frame, or the fade never starts); the timer is only the fallback
   if ((was === "landing" || was === "add") && w === "panels") {
-    const v = workQ("#v-data"), end = (/** @type {AnimationEvent} */ e) => { if (e.animationName === "tr-fade") done(); }, done = () => { endReveal(v); v.removeEventListener("animationend", end); };
-    v.classList.add("opn-rev"); v.addEventListener("animationend", end); setTimeout(done, 2000);
+    const v = workQ("#v-data");
+    // A busy frame can deliver the first end before its siblings' start events.
+    // Keep their animation styles until the browser has dispatched the entire batch.
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      v.removeEventListener("animationend", end);
+      endReveal(v);
+    };
+    const end = (/** @type {AnimationEvent} */ e) => {
+      if (e.animationName === "tr-fade" && e.target instanceof Element &&
+          e.target.matches("#dpanels,#tools,#sb-panels")) requestAnimationFrame(done);
+    };
+    v.classList.add("opn-rev");
+    v.addEventListener("animationend", end);
+    requestAnimationFrame(() => setTimeout(done, 2000));
   }
   // the side panel takes the width of the names once a file is shown (barra.js)
   if (was !== w && window.BARRA) BARRA.fitNames();
