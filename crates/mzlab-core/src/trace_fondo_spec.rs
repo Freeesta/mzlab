@@ -4,7 +4,8 @@ use crate::json::{parse, write_value, Out, Value};
 use crate::trace_fondo::{apply, Fondo, Stat, ZONE_MIN};
 
 /// SPEC grammar: `auto[:w=MIN][,zd=MIN]` (SNIP, default w=1, zone=0.5), `mean:A-B`, `median:A-B`, `line:A-B,C-D` (times in minutes).
-pub const GRAMMAR: &str = "auto[:w=MIN,zd=MIN] | mean:A-B | median:A-B | line:A-B,C-D";
+pub const GRAMMAR: &str =
+    "auto[:w=MIN,zd=MIN] | poly[:order=N,below=PCT,tol=T] | mean:A-B | median:A-B | line:A-B,C-D";
 
 fn num(s: &str, what: &str) -> Result<f64, String> {
     s.trim()
@@ -25,6 +26,43 @@ fn stretch(s: &str) -> Result<(f64, f64), String> {
         return Err(format!("background stretch {a}-{b} ends before it starts"));
     }
     Ok((a, b))
+}
+
+/// `poly[:order=N,below=PCT,tol=T]`: defaults order 3, 10 percent below, tolerance 0.001.
+fn parse_poly(rest: &str) -> Result<Fondo, String> {
+    let (mut order, mut below, mut tol) = (3u8, 10.0, 0.001);
+    for kv in rest.split(',').filter(|s| !s.is_empty()) {
+        let bad =
+            || format!("background poly takes order=1..8, below=0..100 and tol>0, not \"{kv}\"");
+        match kv.split_once('=') {
+            Some(("order", v)) => {
+                order = v
+                    .trim()
+                    .parse()
+                    .ok()
+                    .filter(|o| (1..=8).contains(o))
+                    .ok_or_else(bad)?
+            }
+            Some(("below", v)) => {
+                below = v
+                    .trim()
+                    .parse()
+                    .ok()
+                    .filter(|b| (0.0..=100.0).contains(b))
+                    .ok_or_else(bad)?
+            }
+            Some(("tol", v)) => {
+                tol = v
+                    .trim()
+                    .parse()
+                    .ok()
+                    .filter(|t: &f64| t.is_finite() && *t > 0.0)
+                    .ok_or_else(bad)?
+            }
+            _ => return Err(bad()),
+        }
+    }
+    Ok(Fondo::Poly { order, below, tol })
 }
 
 /// Parses a SPEC (see `GRAMMAR`); the error names what is wrong.
@@ -54,6 +92,7 @@ pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
             }
             Ok(Fondo::Auto { w, zd })
         }
+        "poly" => parse_poly(rest),
         "mean" | "median" => Ok(Fondo::Tract {
             stat: if mode == "mean" {
                 Stat::Mean
@@ -77,7 +116,7 @@ pub fn parse_spec(spec: &str) -> Result<Fondo, String> {
     }
 }
 
-/// The wasm form of a background: `[mode, w, zd (NaN = default), a0, a1, b0, b1]` with mode 1 = auto, 2 = mean, 3 = median, 4 = line; `None` for any other mode.
+/// The wasm form of a background: `[mode, w, zd (NaN = default), a0, a1, b0, b1]` with mode 1 = auto, 2 = mean, 3 = median, 4 = line, 5 = poly (`[5, order, below, tol]`); `None` for any other mode.
 pub fn from_slice(p: &[f64]) -> Option<Fondo> {
     let g = |i: usize| p.get(i).copied().unwrap_or(f64::NAN);
     let a = (g(3), g(4));
@@ -95,6 +134,15 @@ pub fn from_slice(p: &[f64]) -> Option<Fondo> {
             stat: Stat::Median,
             a,
             b: None,
+        }),
+        5 => Some(Fondo::Poly {
+            order: g(1).clamp(1.0, 8.0) as u8,
+            below: if g(2).is_finite() {
+                g(2).clamp(0.0, 100.0)
+            } else {
+                10.0
+            },
+            tol: if g(3) > 0.0 { g(3) } else { 0.001 },
         }),
         4 => Some(Fondo::Tract {
             stat: Stat::Line,
@@ -114,6 +162,15 @@ pub fn params_json(fo: &Fondo) -> String {
                 .num(w)
                 .raw(",\"zone_min\":")
                 .num(zd.unwrap_or(ZONE_MIN))
+                .raw("}");
+        }
+        Fondo::Poly { order, below, tol } => {
+            o.raw("{\"mode\":\"poly\",\"order\":")
+                .num(order as f64)
+                .raw(",\"below_pct\":")
+                .num(below)
+                .raw(",\"tol\":")
+                .num(tol)
                 .raw("}");
         }
         Fondo::Tract { stat, a, b } => {
@@ -190,62 +247,5 @@ pub fn correct_samples(text: &str, fo: &Fondo) -> Result<(String, Vec<String>), 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn specs_parse_and_name_errors() {
-        assert_eq!(parse_spec("auto"), Ok(Fondo::Auto { w: 1.0, zd: None }));
-        assert_eq!(
-            parse_spec("auto:w=2,zd=0.8"),
-            Ok(Fondo::Auto {
-                w: 2.0,
-                zd: Some(0.8)
-            })
-        );
-        assert_eq!(
-            parse_spec("line:0.2-1,5-6"),
-            Ok(Fondo::Tract {
-                stat: Stat::Line,
-                a: (0.2, 1.0),
-                b: Some((5.0, 6.0))
-            })
-        );
-        assert!(parse_spec("median:3-1")
-            .unwrap_err()
-            .contains("ends before"));
-        assert!(parse_spec("snip").unwrap_err().contains("auto["));
-        assert!(parse_spec("auto:x=1").is_err() && parse_spec("line:1-2").is_err());
-        assert_eq!(
-            params_json(&parse_spec("auto").unwrap()),
-            "{\"mode\":\"auto\",\"w_min\":1,\"zone_min\":0.5}"
-        );
-    }
-
-    #[test]
-    fn the_wasm_form_equals_the_text_form() {
-        let n = f64::NAN;
-        assert_eq!(
-            from_slice(&[1.0, 2.0, n, 0.0, 0.0, 0.0, 0.0]),
-            parse_spec("auto:w=2").ok()
-        );
-        assert_eq!(
-            from_slice(&[4.0, 1.0, n, 0.2, 1.0, 5.0, 6.0]),
-            parse_spec("line:0.2-1,5-6").ok()
-        );
-        assert_eq!(from_slice(&[0.0]), None);
-    }
-
-    #[test]
-    fn samples_are_corrected_and_logged() {
-        let t = "[{\"name\":\"a\",\"transitions\":[{\"rt\":[0,1,2,3,4,5,6,7,8,9],\"y\":[5,5,5,5,5,5,5,5,5,5],\"q1\":1},{\"rt\":[0,1],\"y\":[1,1]}]}]";
-        let (out, log) = correct_samples(t, &parse_spec("mean:0-9").unwrap()).unwrap();
-        assert!(
-            out.contains("\"y\":[0,0,0,0,0,0,0,0,0,0]") && out.contains("\"q1\":1"),
-            "{out}"
-        );
-        assert_eq!(log.len(), 2);
-        let (_, log) = correct_samples(t, &parse_spec("auto").unwrap()).unwrap();
-        assert!(log[1].contains("left raw"), "{log:?}");
-    }
-}
+#[path = "trace_fondo_spec_tests.rs"]
+mod tests;

@@ -19,6 +19,8 @@ pub enum Stat {
 pub enum Fondo {
     /// SNIP baseline of half-width `w` min, outside the initial zone `zd` min (`None` = `ZONE_MIN`).
     Auto { w: f64, zd: Option<f64> },
+    /// Polynomial of `order` pulled under the peaks, `below` percent of the points under the curve, refits until the change is under `tol`.
+    Poly { order: u8, below: f64, tol: f64 },
     /// Level of the stretch `a` (min); `Line` joins the levels of the stretches `a` and `b`.
     Tract {
         stat: Stat,
@@ -203,6 +205,17 @@ pub fn apply(x: &[f64], y: &[f64], fo: &Fondo) -> Option<Corrected> {
                 levels: None,
                 baseline: Some((lo, hi)),
                 zone_end: Some(zone_end(x, zd)),
+            })
+        }
+        Fondo::Poly { order, below, tol } => {
+            let bl = crate::trace_fondo_poly::poly_baseline(x, y, order as usize, below, tol)?;
+            let lo = bl.iter().copied().fold(f64::INFINITY, f64::min);
+            let hi = bl.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            Some(Corrected {
+                y: y.iter().zip(&bl).map(|(v, b)| v - b).collect(),
+                levels: None,
+                baseline: Some((lo, hi)),
+                zone_end: None,
             })
         }
         Fondo::Tract {
