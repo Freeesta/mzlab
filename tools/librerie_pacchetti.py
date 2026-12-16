@@ -36,6 +36,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import librerie_ei as ei
 import librerie_extra as extra
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -340,6 +341,9 @@ def run(out_dir: Path, zip_path: Path | None, builder: list[str] | None, version
         builder = builder or default_builder()
         completer = completer or default_completer()
         prov = extra.prepare(extra_cache, extra_sources) if extra_cache is not None else {"packages": {}}
+        if extra_cache is not None:
+            local = None if extra_sources is None else {k: extra_sources.get(k, []) for k in ("msdial", "mona")}
+            prov["packages"].update(ei.prepare(extra_cache, extra.fetch, local))
         n_lab = merged_records(work)
         if out_dir.exists():
             shutil.rmtree(out_dir)

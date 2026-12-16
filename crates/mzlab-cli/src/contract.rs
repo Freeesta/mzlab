@@ -66,6 +66,14 @@ pub(crate) fn is_verdict(args: &[String]) -> bool {
     })
 }
 
+/// A partial read of a `PARTIAL` command whose whole answer went to `--out`: stdout is empty by design, and exit 3 stays the plain signal (no `error/1`).
+fn partial_to_file(args: &[String], command: &str, o: &Outcome) -> bool {
+    o.code == crate::exit::INTEGRITY
+        && o.error.is_none()
+        && crate::partial_read::PARTIAL.contains(&command)
+        && args.iter().any(|a| a == "--out")
+}
+
 /// `o` with the contract applied; `command` is the name of the entry that ran (`""` when none matched).
 pub(crate) fn finish(args: &[String], command: &str, mut o: Outcome) -> Outcome {
     let json = args.iter().any(|a| a == "--json") || crate::cmd::json_by_default(command);
@@ -75,7 +83,7 @@ pub(crate) fn finish(args: &[String], command: &str, mut o: Outcome) -> Outcome 
         o.code == crate::exit::GROWING && command == "sample list" && o.error.is_none();
     let verdict = (is_verdict(args) || crate::partial_read::PARTIAL.contains(&command))
         && (matches!(o.code, crate::exit::DATA | crate::exit::INTEGRITY) || growing_listing)
-        && !o.stdout.is_empty();
+        && (!o.stdout.is_empty() || partial_to_file(args, command, &o));
     if o.code != 0
         && json
         && !verdict

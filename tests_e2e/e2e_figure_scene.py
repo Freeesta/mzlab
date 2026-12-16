@@ -1,16 +1,19 @@
 """Centroid layer against the completed MS1 draw and the PNG of that exact frame."""
 # covers: mzlab/web/figure-scene.js, mzlab/web/picchi.js
+import re
+import xml.etree.ElementTree as ET
+
 from lib import ROOT, Run, frames, free_port, ready, sync_playwright, wait_for_js
 from lib_hr import load
 
 
 CHECK = """async zoom => {
-    const {captureCentroidLayer: capture} = await import('/static/figure-scene.js');
+    const {captureCentroidLayer: capture, captureSpectrum, svgScene} = await import('/static/figure-scene.js');
     const {snapshotPanel, renderFigure} = await import('/static/figure-preview.js');
     const p = E.panels.find(q => q.type === 'spec'), cv = p.cv;
     if (zoom) p.zoom = [180, 230];
     // Observe the actual canvas commands, independent of the hit box conversion.
-    const g = cv.getContext('2d'), paths = [], text = [];
+    const g = cv.getContext('2d'), paths = [], text = [], visible = [];
     let start;
     const methods = ['moveTo', 'lineTo', 'fillText'];
     for (const name of methods) {
@@ -20,6 +23,7 @@ CHECK = """async zoom => {
             if (name === 'moveTo') start = [x*s, y*s];
             if (name === 'lineTo' && start && Math.abs(this.lineWidth - 1.4) < 1e-5 &&
                 start[0] === x*s && start[1] > y*s) paths.push([...start, x*s, y*s]);
+            if (name === 'fillText') visible.push(String(x));
             if (name === 'fillText' && this.textAlign === 'center') {
                 text.push([x, (y - this.measureText(x).width / 2)*s, baseline*s, parseFloat(this.font)*s, this.fillStyle]);
             }
@@ -86,9 +90,100 @@ CHECK = """async zoom => {
         if (capture({...p,_a:{...a,data:[{...trace,d:{...d,...fields}}]}}) !== null)
             throw Error('unsupported signal accepted');
     }
+    const vector = captureSpectrum(p);
+    if (!vector || JSON.stringify(captureSpectrum(dirty)) !== JSON.stringify(vector)) throw Error('unsafe spectrum');
+    // The same eligible spectrum must use the PNG-only path in the desktop shell.
+    const desktop = Object.getOwnPropertyDescriptor(window, 'MZLAB_DESKTOP');
+    try {
+        window.MZLAB_DESKTOP = true;
+        if (captureSpectrum(p) !== null) throw Error('desktop offered an unavailable encoder');
+    } finally {
+        if (desktop) Object.defineProperty(window, 'MZLAB_DESKTOP', desktop);
+        else delete window.MZLAB_DESKTOP;
+    }
+    const plot = svgScene(vector, {scale:1, top:0, lines:[], paper:'#ffffff'});
+    const labelsOut = plot.primitives.filter(o => o.Label).map(o => o.Label.text);
+    if (JSON.stringify(labelsOut.sort()) !== JSON.stringify(visible.sort())) throw Error('different axis or scientific label');
+    if (!labelsOut.includes('m/z') || !labelsOut.includes(I18N.t('axis.intensity'))) throw Error('units missing');
+    const axes = plot.primitives.filter(o => o.Polyline)[0].Polyline.points;
+    const s = g.getTransform().a;
+    if (axes.length !== 3 || Math.abs(axes[0][0] - (M.l + .5)*s) > .001 ||
+        Math.abs(axes[2][1] - ((a.H-M.b+.5)*s + vector.extra)) > .001) throw Error('axes shifted');
     if (before !== state()) throw Error('live panel changed');
-    return [lines.length, labels.length];
+    return [lines.length, labels.length, labelsOut];
 }"""
+
+
+def export_svg(page, labels, touch):
+    page.evaluate("""async () => {
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const p = E.panels.find(q => q.type === 'spec');
+        const data = p._a.data.map(r => ({...r, f:{...r.f, file:'private-file', label:'private-id'}}));
+        openSpectrumFigure({...p, _a:{...p._a,data}}, (blob,name)=>{window.savedSvg={blob,name}}, .01);
+    }""")
+    dialog = page.locator("dialog.figure-preview")
+    form = dialog.locator("[name=format]")
+    assert form.input_value() == "png"
+    assert not form.locator('option[value=pdf]').count()
+    form.select_option("svg")
+    image = dialog.locator("img")
+    image.wait_for()
+    raw = image.evaluate("async img => (await fetch(img.src)).text()")
+    assert "private-file" not in raw and "private-id" not in raw
+    root = ET.fromstring(raw)
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert all(t in [n.text for n in root.findall("{*}text")] for t in labels)
+    assert len(root.findall("{*}polyline")) > 2
+    assert {node.tag.split("}")[-1] for node in root} <= {"metadata", "rect", "polyline", "text"}
+    dialog.locator("summary").click()
+    note = '</text><script>alert(1)</script><image href="https://invalid/"/>&'
+    dialog.locator("textarea").fill(note)
+    dialog.locator("[name=sample]").check()
+    dialog.locator("[name=background]").select_option("transparent")
+    image.wait_for()
+    final = image.evaluate("async img => (await fetch(img.src)).text()")
+    root = ET.fromstring(final)
+    assert "private-id" in final and "private-file" not in final
+    assert not root.findall("{*}rect") and not root.findall(".//{*}image") and not root.findall(".//{*}script")
+    assert note in "".join(n.text or "" for n in root.findall("{*}text"))
+    button = dialog.get_by_role("button", name="Save SVG")
+    button.tap() if touch else button.press("Enter")
+    assert page.evaluate("savedSvg.name") == "figure.svg"
+    assert page.evaluate("savedSvg.blob.text()") == final
+    dialog.wait_for(state="detached")
+
+
+def export_pdf(page, labels, touch):
+    page.evaluate("""async () => {
+        const url = new URL(location.href);
+        url.searchParams.set("figurepdf", "1");
+        history.replaceState(history.state, "", url);
+        const {openSpectrumFigure} = await import('/static/figure-preview.js');
+        const p = E.panels.find(q => q.type === 'spec');
+        openSpectrumFigure(p, (blob,name)=>{window.savedPdf={blob,name}}, .01);
+    }""")
+    dialog = page.locator("dialog.figure-preview")
+    dialog.locator("[name=format]").select_option("pdf")
+    dialog.locator("summary").click()
+    note = dialog.locator("textarea")
+    note.fill("Δ")
+    dialog.locator("output").filter(has_text="ASCII").wait_for()
+    save = dialog.get_by_role("button", name="Save PDF")
+    assert save.is_disabled()
+    note.fill("Note 123")
+    image = dialog.locator("img")
+    image.wait_for()
+    raw = image.evaluate("async img => (await fetch(img.src)).text()")
+    assert ET.fromstring(raw).tag == "{http://www.w3.org/2000/svg}svg"
+    assert "Helvetica" in dialog.locator("output").inner_text()
+    save.tap() if touch else save.press("Enter")
+    assert page.evaluate("[savedPdf.name, savedPdf.blob.type]") == ["figure.pdf", "application/pdf"]
+    body = page.evaluate("savedPdf.blob.text()")
+    assert body.startswith("%PDF-1.4") and "/MediaBox" in body
+    texts = [bytes.fromhex(s).decode("ascii") for s in re.findall(r"<([0-9A-F]+)> Tj", body)]
+    assert all(label in texts for label in labels)
+    assert "Note 123" in "".join(texts)
+    dialog.wait_for(state="detached")
 
 
 with sync_playwright() as pw:
@@ -102,8 +197,10 @@ with sync_playwright() as pw:
             frames(page, 3)
             full = page.evaluate(CHECK, False)
             zoomed = page.evaluate(CHECK, True)
+            export_svg(page, zoomed[2], touch)
+            export_pdf(page, zoomed[2], touch)
             assert full[0] > zoomed[0] > 0, (full, zoomed)
             assert not [e for e in run.errs if e[0] in ("pageerror", "console.error")], run.errs
-            print("OK centroid scene", width, full, zoomed)
+            print("OK centroid scene", width, full[:2], zoomed[:2])
         finally:
             run.close()

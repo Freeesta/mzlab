@@ -5,6 +5,9 @@ Three low-resolution groups and one high-resolution group come from LC-MS runs (
 Each group is offered under "Try example files" on the start page, sorted by technique and resolution: LC (low resolution, high
 resolution) and GC. Only the group you pick is downloaded.
 
+THE STORY. One experiment, four views: Full Scan to see, MS2 to identify, MRM to quantify, HRMS to confirm. The three low-resolution groups
+follow one pesticide (flufenacet) irradiated on TiO2; the high-resolution group follows a second compound (timolol) under the same treatment.
+
 LC, LOW RESOLUTION (SCIEX 3200 QTRAP, unit resolution): one solution degraded by photocatalysis with TiO2. The three groups tell one story.
 
 FULL SCAN: five files, sampled at 0, 5, 10, 15 and 30 minutes of treatment.

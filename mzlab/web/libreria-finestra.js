@@ -2,6 +2,8 @@
 // «What is it?» and «Identify all the MS2» (high resolution): one large resizable window, master/detail. Left the candidates (or the analogs, or the precursors
 // of the file) as a sortable table, right the selected one: 2D structure, mirror plot with hover, evidence behind «Details». Rare settings in «Options…»,
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
+import { candidateFields, copyCss } from "./libreria-copia.js";
+import { reviewButton } from "./libreria-review.js";
 import { smilesSvg } from "./mol-svg.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -65,7 +67,7 @@ const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-
 @media (pointer:coarse){#libwhat button,#libwhat summary,#libwhat select,#libwhat input,#libwhat tr.row td{min-height:40px}}`;
 function ensureCss() {
   if (document.getElementById("lwcss")) return;
-  const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS; document.head.appendChild(s);
+  const s = document.createElement("style"); s.id = "lwcss"; s.textContent = CSS + copyCss; document.head.appendChild(s);
 }
 const SIZE = "mzlab.libwhat.size", CHUNK = 120;
 const sizeRead = () => { try { return JSON.parse(localStorage.getItem(SIZE) || "null"); } catch (_) { return null; } };
@@ -114,7 +116,7 @@ async function copyTable(/** @type {string[]} */ h, /** @type {any[][]} */ rs, /
 /** Rows of a table move with the arrows and are chosen with Enter or Space. */
 function rowKeys(/** @type {HTMLElement} */ box) {
   box.onkeydown = e => {
-    const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (!tr || /** @type {HTMLElement} */ (e.target).closest(".lw-th")) return;
+    const tr = /** @type {HTMLElement} */ (e.target).closest("tr.row"); if (!tr || /** @type {HTMLElement} */ (e.target).closest("button")) return;
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); /** @type {HTMLElement} */ (tr).click(); return; }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
@@ -164,9 +166,9 @@ function hover(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ t
   };
 }
 
-/** @typedef {{ peaks: number[][], prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
+/** @typedef {{ peaks: number[][], sid?: number, prec: number | null, pol: number, f: any, rt: number | null, title: string }} Query */
 /** @typedef {{ q: Query, ctx: any, d: HTMLDialogElement, L: any, st: any, $: (s: string) => any, msg: (x?: string) => void, pics: Map<string, Promise<string | null>> }} View */
-const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
+const selOf = (/** @type {any} */ st) => { const A = st.sel.k === "an" ? st.an : st.res; return st.tab === st.sel.k && A && A.results[st.sel.i] ? A.results[st.sel.i] : null; };
 
 // the headline (badge + best candidate) and, behind «Details», the evidence and the chemist's decision
 function showVerdict(/** @type {View} */ V) {
@@ -241,9 +243,11 @@ function showDetail(/** @type {View} */ V) {
   const facts = an ? `<div>&Delta;m ${sgn(r.delta)} · <span data-dmd>${EHt(deltaKnown(r.delta) || "…")}</span></div><div>${t("lib.an.mcos")} ${r.mcos.toFixed(2)} · ${t("lib.an.matched")} ${t("lib.an.shifted", { matched: r.matched, shifted: r.shifted })}</div>`
     : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
-    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(r.formula ? h`<div>${typeof fmtFormula === "function" ? raw(fmtFormula(r.formula)) : r.formula}${r.type ? " · " + r.type : ""}</div>` : r.type ? h`<div>${r.type}</div>` : "")}${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
+    <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
     <div class="lw-plot"><canvas id="lw-cv"></canvas><div class="lw-tip" hidden></div></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
+  candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
+  reviewButton($(".lw-meta"), V, r);
   $("#lw-more").ontoggle = () => { st.more = $("#lw-more").open; };
   const cv = $("#lw-cv");
   L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
@@ -343,17 +347,21 @@ function showQuery(q, ctx) {
   });
   rowKeys($("#lw-list"));
 
+  let search = 0;
   const run = async () => {
     const num = (/** @type {string} */ id) => numIt(String($(id).value));
     st.prec = num("#lw-prec"); st.v = num("#lw-tol"); st.frag = num("#lw-frag");
     if (!(st.prec > 0) || !(st.v > 0) || !(st.frag > 0)) return msg(t("lib.checkTol"));
+    const id = ++search, detail = $("#lw-detail");
     msg(t("lib.searching")); const t0 = performance.now(); st.an = null; st.res = null; st.sel = { k: "id", i: 0 }; st.tab = "id";
+    showVerdict(V); showList(V); showDetail(V);
     try {
       const [a, b] = await Promise.all([L.call("search", { peaks: q.peaks, prec: st.prec, pol: q.pol, tol: { v: st.v, unit: "ppm" }, frag: st.frag }), L.call("analogs", { peaks: q.peaks, prec: st.prec, pol: q.pol, frag: st.frag, maxDelta: 200, max: 10 })]);
+      if (id !== search || !detail.isConnected) return;
       st.res = a; st.an = b; msg(a.libs ? t("lib.results", { n: a.results.length, ms: Math.round(performance.now() - t0) }) : "");
       // no identity candidate: the analogs open first
-      if (a.libs && !a.results.length && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
-    } catch (e) { st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }
+      if (a.libs && (!a.results.length || st.tab === "an") && b && b.results.length) { st.tab = "an"; st.sel = { k: "an", i: 0 }; }
+    } catch (e) { if (id !== search || !detail.isConnected) return; st.res = null; msg(t("lib.error", { message: /** @type {Error} */ (e).message })); }
     showVerdict(V); showList(V); showDetail(V);
   };
   thrBind(d, () => { showVerdict(V); });
@@ -375,6 +383,7 @@ function showQuery(q, ctx) {
 /** «What is it?» of the MS2 spectrum of the panel `p`, or of the peaks `q0` (the remainder of «A − B», spettro-residuo.js) with `p` = `{k}` of the file. */
 async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
   const q = q0 || LIB().queryOf(p);
+  if (q && !q0 && !p.avg?.length) q.sid = p.sid ?? p._a?.data?.[0]?.d?.scan?.sid;
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
   if (await noLibrary()) return;
   showQuery(q, q0 ? { k: p.k } : { p });
@@ -477,7 +486,7 @@ async function identifyAll(/** @type {number} */ k) {
         if (!qq) return;
         const back = () => { shell(); if (show) show(); const x = /** @type {HTMLElement | null} */ (d.querySelector(`#li-list tr.row[data-i="${sel}"]`)); if (x) x.focus(); };
         DK.mark(null);
-        showQuery({ peaks: qq.peaks, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
+        showQuery({ peaks: qq.peaks, sid: qq.key, prec: qq.prec, pol: qq.pol, f, rt: qq.rt, title: `${f.label || ""} · RT ${Number(qq.rt).toFixed(2)} min` }, { k: k2, nScans: g.n, back, show: () => gotoScan(b.key, d) });
       };
       // docked: a click (or ↑/↓) shows the row's scan in the DDA trio and keeps the table; Enter or a double click opens its candidates
       const choose = async (/** @type {HTMLElement} */ tr) => {

@@ -160,7 +160,7 @@ fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
     let d = std::env::temp_dir().join(format!("mzlab-match-rt-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let mut b = mzlab_lib::build::Builder::new(Vec::<u8>::new(), BuildOpts::default());
-    b.set_chrom("C18 water-MeOH 18 min");
+    b.set_chrom("C18 water-MeOH 18 min").unwrap();
     b.add(&Spectrum {
         prec: 200.0,
         pol: 1,
@@ -220,4 +220,16 @@ fn a_library_with_the_same_chromatography_gives_the_retention_difference() {
     );
     assert_eq!(go(SET), ("query_unstated".into(), None));
     std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
+fn a_zero_scan_time_is_sent_as_absent() {
+    let doc = |rt: &str| format!(r#"{{"mz":[60],"it":[1],"prec":200,"polarity":1,"rt":{rt}}}"#);
+    let has_rt = |rt: &str| {
+        super::match_cmd::request(&doc(rt), &[])
+            .unwrap()
+            .contains("\"rt\"")
+    };
+    assert!(!has_rt("0"));
+    assert!(has_rt("5.5"));
 }

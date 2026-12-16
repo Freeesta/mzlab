@@ -17,6 +17,8 @@ pub struct Losses {
     pub unit: &'static str,
     /// Chromatograms of an mzML whose own data were damaged (`with_damaged`): kept with no points or with the finite points; 0 for any other read.
     pub traces: usize,
+    /// Spectra of an mzML with an array read at the width its bytes prove, not the one its label says (`warn.file.arrayWidth`); the read is complete.
+    pub rewidth: usize,
 }
 
 impl Losses {
@@ -28,6 +30,7 @@ impl Losses {
             cause: "",
             unit: "",
             traces: 0,
+            rewidth: 0,
         }
     }
     /// `read` items of `declared`, missing for `cause` when fewer.
@@ -39,6 +42,7 @@ impl Losses {
             cause: if read < declared { cause } else { "" },
             unit: "",
             traces: 0,
+            rewidth: 0,
         }
     }
     /// The same read with `spectra` spectra and `traces` chromatograms whose own data were damaged (an mzML parse): they stay in the file as rows with
@@ -53,6 +57,10 @@ impl Losses {
             traces,
             ..self
         }
+    }
+    /// The same read with `n` spectra read at the width their bytes prove.
+    pub fn with_rewidth(self, n: usize) -> Losses {
+        Losses { rewidth: n, ..self }
     }
     /// Spectra whose own data were damaged (`with_damaged`): 0 when the read lost items for another cause.
     pub fn damaged(&self) -> usize {
@@ -109,6 +117,17 @@ impl Losses {
     pub fn lost(&self) -> usize {
         self.declared - self.read
     }
+    /// The stderr line of spectra read at the width their bytes prove, none when there are none.
+    pub fn width_notice(&self, file: &std::path::Path) -> Option<String> {
+        (self.rewidth > 0).then(|| {
+            format!(
+                "{ARRAY_WIDTH}: {}: {} {} read at the width their bytes prove, not the one the file says",
+                file.display(),
+                self.rewidth,
+                self.unit_word()
+            )
+        })
+    }
     /// The stderr line of a partial read of `file` (cause, file, spectra read of declared), none for a complete one.
     pub fn report(&self, file: &std::path::Path) -> Option<String> {
         let end = if self.cause == TRUNCATED {
@@ -121,7 +140,8 @@ impl Losses {
         } else {
             String::new()
         };
-        self.partial().then(|| {
+        let width = self.width_notice(file);
+        let partial = self.partial().then(|| {
             format!(
                 "{}: {}: {} of {} {} read{end}{traces}",
                 self.cause,
@@ -130,7 +150,11 @@ impl Losses {
                 self.declared,
                 self.unit_word()
             )
-        })
+        });
+        match (partial, width) {
+            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
+            (a, b) => a.or(b),
+        }
     }
     /// `{declared, read, cause}`: what the `source` of an index (`lost`) and the note of a file in the record of a run (`files`) say.
     pub fn note(&self) -> Value {
@@ -141,6 +165,9 @@ impl Losses {
         ];
         if self.traces > 0 {
             v.push(("traces".into(), Value::Num(self.traces as f64)));
+        }
+        if self.rewidth > 0 {
+            v.push(("rewidth".into(), Value::Num(self.rewidth as f64)));
         }
         Value::Obj(v)
     }
@@ -158,6 +185,9 @@ pub const CYCLES: &str = "cycles";
 
 /// `Losses::unit` of a container cut short that lost streams while every scan was read.
 pub const STREAMS: &str = "streams";
+
+/// Notice of the spectra of an mzML whose array label (32 or 64 bit) disagrees with its bytes: read at the width the bytes prove, nothing lost.
+pub const ARRAY_WIDTH: &str = "warn.file.arrayWidth";
 
 /// Cause of the scans an index lists beyond the end of its data file (`Reader::missing`).
 pub const TRUNCATED: &str = "warn.file.truncated";
