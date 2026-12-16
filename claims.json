@@ -53,6 +53,20 @@
     ],
     "seen": 1797435589
   },
+  "INT-ORIGINAL-EXPORT": {
+    "branch": "codex/int-original-export",
+    "created": 1797435952,
+    "expires": 1797464752,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/area-copia.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "tests_e2e/e2e_integra_tablet.py"
+    ],
+    "seen": 1797435952
+  },
   "LIB-MANIFEST": {
     "branch": "claude/lib-config",
     "checkout": "ec27caeea41d4458824fe13033fbb468",
