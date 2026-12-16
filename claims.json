@@ -1,6 +1,7 @@
 {
   "FIGURE-TIFF-STARTUP": {
     "branch": "codex/figure-tiff-startup",
+    "checkout": "60d16a38648947f6ac5560577edae7d3",
     "created": 1797433638,
     "expires": 1797462438,
     "lease": 28800,
