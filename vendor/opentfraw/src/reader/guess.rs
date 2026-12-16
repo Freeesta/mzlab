@@ -43,10 +43,18 @@ impl RawFileReader {
             let peaks = self
                 .read_scan_peaks(source, number)
                 .map_err(|e| fail(format!("scan {number} does not decode: {e}")))?;
+            // the peaks sit inside the m/z range the index names for the scan, up to the rounding of its fields
+            let e = &self.scan_index[k];
+            let slack = 1.0 + 1e-3 * e.high_mz;
             for p in &peaks {
                 if !(p.mz.is_finite() && p.mz >= 0.0 && p.abundance.is_finite()) {
                     return Err(fail(format!(
                         "scan {number} holds a peak that is not a number"
+                    )));
+                }
+                if p.mz < e.low_mz - slack || p.mz > e.high_mz + slack {
+                    return Err(fail(format!(
+                        "scan {number} holds a peak outside the m/z range of its index entry"
                     )));
                 }
             }
@@ -85,7 +93,7 @@ pub(super) fn guessed<R: Read + Seek>(r: &mut BinaryReader<R>) -> Option<(u32, u
     r.seek_to(2 + 18 + 16).ok()?;
     let found = r.read_u32().ok()?;
     let read_as = crate::robust::layout_for(found)?;
-    (read_as != found).then_some((found, read_as))
+    (!crate::robust::is_verified(found, read_as)).then_some((found, read_as))
 }
 
 #[cfg(test)]
@@ -134,6 +142,8 @@ mod tests {
         };
         assert_eq!(guessed(&mut header(65)), Some((65, 64)));
         assert_eq!(guessed(&mut header(66)), None);
+        // 50 is read with the layout of 57 as a verified alias: no guess
+        assert_eq!(guessed(&mut header(50)), None);
         assert_eq!(guessed(&mut header(62)), None);
         assert_eq!(guessed(&mut header(0)), None);
     }

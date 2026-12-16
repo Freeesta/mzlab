@@ -580,7 +580,9 @@ impl RawFileReader {
             let trailer = (|| -> Result<(GenericDataHeader, GenericRecordStream)> {
                 // the files of 50, 60 and 62 keep the schema of the trailer after the error log as 64 and later do (checked on a real file of each)
                 Ok(
-                    if version >= 64 || crate::robust::trailer_after_error_log(header.found_version)
+                    if version >= 64
+                        || crate::robust::trailer_after_error_log(header.found_version)
+                        || crate::robust::trailer_after_error_log(version)
                     {
                         let scan_distance =
                             run_header.scan_trailer_addr.saturating_sub(after_error_log);

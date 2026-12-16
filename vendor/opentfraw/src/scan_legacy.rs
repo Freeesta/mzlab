@@ -40,7 +40,7 @@ pub fn read_fixed_point_peaks<R: Read + Seek>(
             let frac = u16::from_le_bytes([c[6], c[7]]);
             Peak {
                 mz: f64::from(whole) + f64::from(frac) / 65536.0,
-                abundance: ((a >> 8) as f64 * 8f64.powi((a & 0xff).min(16) as i32)) as f32,
+                abundance: ((a >> 8) as f64 * 8f64.powi((a & 0xff) as i32)) as f32,
             }
         })
         .collect())
@@ -81,6 +81,10 @@ mod tests {
         let peaks = read_fixed_point_peaks(&mut Cursor::new(data), 0, 0, 2).unwrap();
         assert_eq!(peaks[0].abundance, 17_255_504.0);
         assert_eq!(peaks[1].abundance, 320.0);
+        // an exponent above 16 is decoded as written, not clamped: 2^3 * 8^17 = 2^54
+        let big = peak_exp(300, 0, 8, 17);
+        let p = read_fixed_point_peaks(&mut Cursor::new(big), 0, 0, 1).unwrap();
+        assert_eq!(p[0].abundance, 2f32.powi(54));
     }
 
     #[test]

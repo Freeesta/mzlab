@@ -228,6 +228,9 @@ pub fn plausible_index(
     data_addr: u64,
     file_len: u64,
 ) -> std::result::Result<(), String> {
+    if !(run.0.is_finite() && run.1.is_finite() && run.0 <= run.1) {
+        return Err("the run header range is not finite and ordered".into());
+    }
     if ordered_prefix(index) != index.len() {
         return Err("the scan times are not finite and rising".into());
     }
@@ -372,6 +375,8 @@ mod tests {
             e.high_mz = 500.0;
         }
         assert_eq!(plausible_index(&ix, (0.0, 0.3), 100, 1000), Ok(()));
+        let e = plausible_index(&ix, (0.0, f64::NAN), 100, 1000).unwrap_err();
+        assert!(e.contains("run header range"), "{e}");
         let e = plausible_index(&ix, (0.0, 0.2), 100, 1000).unwrap_err();
         assert!(e.contains("scan 4") && e.contains("run range"), "{e}");
         let e = plausible_index(&ix, (0.0, 0.3), 100, 350).unwrap_err();
