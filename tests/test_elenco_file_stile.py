@@ -3,6 +3,8 @@ group is expanded by default (a choice in E._grpOpen wins), and the file name ta
 import re
 from pathlib import Path
 
+from css_all import app_css
+
 WEB = Path(__file__).resolve().parent.parent / "mzlab" / "web"
 
 
@@ -13,7 +15,7 @@ def test_only_first_group_open_by_default():
 
 
 def test_name_gets_room_and_meta_is_compact():
-    css = (WEB / "app.css").read_text(encoding="utf-8")
+    css = app_css(WEB)
     assert ".fl .nm{flex:1 1 auto;min-width:3ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex}" in css
     # a long name is cut in the middle: the head shrinks with an ellipsis, the tail (time point, replicate) never shrinks
     assert ".nm-a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" in css and ".nm-b{flex:none;white-space:pre}" in css

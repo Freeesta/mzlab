@@ -3,8 +3,18 @@
 use super::*;
 
 impl<S: Source> Library<S> {
+    /// A search of a slim file is a plain error, never an empty answer.
+    pub(super) fn need_index(&self) -> Result<()> {
+        if self.indexed {
+            Ok(())
+        } else {
+            Err(Error::new("lib.err.noIndex"))
+        }
+    }
+
     pub(super) fn page(&self, nl: bool, p: u32) -> Result<Rc<Vec<u8>>> {
         let kind = if nl { Kind::Nl } else { Kind::Frag };
+        self.need_index()?;
         if let Some(v) = self.cache.borrow_mut().get((kind, p)) {
             return Ok(v);
         }
@@ -33,6 +43,7 @@ impl<S: Source> Library<S> {
         hi: u32,
         mut f: impl FnMut(u32, u32, u16),
     ) -> Result<()> {
+        self.need_index()?;
         let d = self.index_dir(nl);
         if d.pages.is_empty() || lo > hi {
             return Ok(());

@@ -127,6 +127,23 @@ export function campiDiagnostica(d, nomi = [], pulisci = s => s, only = null) {
   return F;
 }
 
+/** The groups of the diagnostics list: one box each, details on demand. A key outside every group goes to «other»; a group with no field is not shown. */
+export const DIAG_GROUPS = [
+  { id: "app", keys: ["version", "date", "mode", "lang"] },
+  { id: "system", keys: ["ua", "screen", "device"] },
+  { id: "engine", keys: ["isolated", "opfs", "engine", "sw", "storage"] },
+  { id: "state", keys: ["view", "tool", "cards", "files", "settings", "actions", "errors"] },
+];
+/** Lists of 3 fields or fewer (the suggestion) stay flat.
+ * @param {ReturnType<typeof campiDiagnostica>} fields */
+export function groupFields(fields) {
+  if (fields.length <= 3) return [{ id: "", fields }];
+  const out = DIAG_GROUPS.map(g => ({ id: g.id, fields: fields.filter(f => g.keys.includes(f.key)) }));
+  const rest = fields.filter(f => !DIAG_GROUPS.some(g => g.keys.includes(f.key)));
+  if (rest.length) out.push({ id: "other", fields: rest });
+  return out.filter(g => g.fields.length);
+}
+
 /** The lines of the diagnostics block of the fields still ticked. @param {ReturnType<typeof campiDiagnostica>} fields @param {Set<string>} [off] keys the user unticked */
 export function righe(fields, off = new Set()) {
   return fields.filter(f => !off.has(f.key)).flatMap(f => f.lines);

@@ -390,6 +390,18 @@ impl State {
 
     /// The routes of mzFinder (`feat/*`, `finder/*`).
     pub(crate) fn op_feat(&self, op: &str, p: &Value) -> Result<Answer> {
+        let r = self.op_feat_job(op, p);
+        // the runs that take their time tell the icon when they fail (a probe or a read of the table does not)
+        if matches!(
+            op,
+            "feat/detect" | "feat/align" | "feat/untargeted/detect" | "feat/untargeted/align"
+        ) {
+            crate::job_signal::note_result(&r);
+        }
+        r
+    }
+
+    fn op_feat_job(&self, op: &str, p: &Value) -> Result<Answer> {
         let _busy = crate::busy::for_op(op); // long calls hold a mark: an app update waits for them
         match op {
             "feat/detect" => self.feat_detect(p),

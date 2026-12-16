@@ -28,7 +28,7 @@ impl<S: Source> Library<S> {
             return Err(Error::corrupt("peaks"));
         }
         self.inchikeys()?;
-        for nl in [false, true] {
+        for nl in [false, true].into_iter().filter(|_| self.indexed) {
             let d = self.index_dir(nl);
             let mut total = 0u64;
             let mut last = 0u32;

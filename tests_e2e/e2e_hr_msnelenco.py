@@ -39,8 +39,12 @@ try:
             open_list()
             cut = pg.evaluate("[...document.querySelectorAll('#mt-pexp .msnl-r > span')].filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent)")
             assert not cut, ("a cell is cut", cut[:8])
-            w = pg.evaluate("(() => { const g = document.querySelector('#mt-pexp .msnl-g'); return [...g.children].map(c => Math.round(c.getBoundingClientRect().width)); })()")
-            assert w[1] >= 90 and w[3] <= 240, ("RT column holds «44.38–50.12», the precursor column does not take the free space", w)
+            cols = "(() => { const g = document.querySelector('#mt-pexp .msnl-g'); return [...g.children].map(c => Math.round(c.getBoundingClientRect().width)); })()"
+            w = pg.evaluate(cols)
+            pg.evaluate("document.querySelector('#mt-pexp .msnl').style.width = '760px'"); frames(pg, 2)
+            w2 = pg.evaluate(cols)
+            pg.evaluate("document.querySelector('#mt-pexp .msnl').style.width = ''")
+            assert w2[5] < w[5] and all(w2[i] == w[i] for i in (0, 1, 2, 3, 4, 6)), ("only Activation takes the free width", w, w2)
         step("the list: no cell is cut (RT range whole), the free width goes to Activation, not to the numeric columns", fit)
         def sort_filter():
             pg.click("#mt-pexp [data-c=prec] button")

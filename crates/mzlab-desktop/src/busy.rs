@@ -95,6 +95,15 @@ pub fn jobs(convert: usize) -> Jobs {
     }
 }
 
+/// The fraction of the alignment while one owns it; none otherwise.
+pub(crate) fn fractions(owner: bool, (done, total): (usize, usize)) -> Vec<f64> {
+    if owner && total > 0 {
+        vec![done as f64 / total as f64]
+    } else {
+        Vec::new()
+    }
+}
+
 impl crate::State {
     /// The jobs running now, conversions included.
     pub fn busy_jobs(&self) -> Jobs {
@@ -103,12 +112,8 @@ impl crate::State {
 
     /// Fractions (0..=1) of the running jobs that know how far they are: the alignment of mzFinder; the others are indeterminate.
     pub fn known_fractions(&self) -> Vec<f64> {
-        let (done, total) = *self.feat_at.lock().unwrap_or_else(|e| e.into_inner());
-        if FEATURES.load(Ordering::SeqCst) > 0 && total > 0 {
-            vec![done as f64 / total as f64]
-        } else {
-            Vec::new()
-        }
+        let at = *self.feat_at.lock().unwrap_or_else(|e| e.into_inner());
+        fractions(self.feat_align.load(Ordering::SeqCst), at)
     }
 }
 
