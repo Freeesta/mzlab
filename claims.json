@@ -100,6 +100,7 @@
   },
   "LIB-WINDOW-SIMPLE": {
     "branch": "claude/lib-window-simple",
+    "checkout": "fb955728976e4c7087c885338e43473b",
     "created": 1797428750,
     "expires": 1797443150,
     "lease": 14400,
