@@ -20,13 +20,15 @@ mzlab-cli msn graph FILE.mzML [--formula ION] [--summary] [...]
 | Flag | Type | Meaning |
 |---|---|---|
 | `--formula` | string | start ion formula |
-| `--summary` | bool | numbers only, msn-summary/1 |
+| `--summary` | bool | numbers only |
 | `--out` | path | output file |
 | `--truth` | path | with --summary: paths and formulas expected ({nodes: [{path, formula}]}), counted in the summary |
 
 Output: JSON, schema `msn-graph/1`.
 
 Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
+
+See also: [`msn rules`](#msn-rules), `ion match`.
 
 ## `msn complete`
 

@@ -135,6 +135,12 @@ try:
             }""")
         assert pg.evaluate("_queries.length === 1")
         print("MS² worker, candidates, collision priority and cached redraws OK")
+        # the box of a peak: theoretical m/z, RDB and delta in the unit of the tolerance; a peak without a formula says so
+        pg.evaluate("_product.zoom = null")
+        box = pg.evaluate("""async () => { await draw(_product); const f = _product._a.data[0].f, one = m => PEAKINFO.extra(_product, { m, y: 1, y0: 1, f }); return [one(120.0808), one(77.0386), one(91.5)]; }""")
+        assert "Theoretical m/z 120.08" in box[0] and "RDB " in box[0] and "Δ " in box[0] and ("mDa" in box[0] or "ppm" in box[0]), box[0]
+        assert "No formula within the tolerance" in box[2], box[2]
+        print("Peak box with theoretical m/z, RDB and delta OK")
 
         pg.evaluate("_spectrumMenu(2, true, 1)")
         enter("menu.ms2Losses")
@@ -147,6 +153,12 @@ try:
         pg.keyboard.press("Enter")
         wait_for_js(pg, "_product._a.ms2.result?.ref.index === 3 && _product.leg.textContent.includes('From m/z 120')")
         assert pg.evaluate("_queries.length === 2 && _queries[1].ref.index === 3")
+        header.click()
+        form.locator("[name=tol]").fill("7")
+        form.locator("[type=submit]").click()
+        wait_for_js(pg, "_queries.length === 3 && !_product._a.ms2.pending")
+        assert pg.evaluate("_queries[2].tol === 7 && _queries[2].ref.index === 3")
+        wait_for_js(pg, "_product._a.ms2.losses && _product._a.ms2.result?.ref.index === 3 && _product.leg.textContent.includes('From m/z 120')")
         pg.evaluate("window._hold = true")
         header.click()
         form.locator("[name=tol]").fill("8")

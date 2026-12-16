@@ -6,6 +6,8 @@ One function, `mzlab_core::specdeconv::deconvolve_text(request)`, answers the sa
 - Interface: spectrum right click «Deconvolve charges» (`spec.deconv`, only on a high-resolution spectrum), `spec-deconv.js` (`SPECDC`): the table under the header (click a row: zoom on the cluster), «Labels» writes `z=2 · M …` notes on the monoisotopic peaks (ordinary notes, `dc: true`, one undo step), «Download CSV» is the engine's `"format":"csv"`.
 - Parity: `crates/mzlab-desktop/tests/parity_spec_deconv.rs` (app = function = CLI on a synthetic FTMS mzML, the `.wasm` through `tests/test_spec_deconv_wasm.py` and `tests/specdeconv_wasm_node.js`); engine tests `crates/mzlab-core/tests/specdeconv.rs` (z = 1, 2, 3 within 2 ppm, both polarities). Schema `docs/schemi/spec-deconv-1.json`.
 
+- Resolution (`specres.rs`): with the profile line in the request (`pmz`, `py`; the CLI passes them when the scan is profile) the answer adds `resolution`, one `{mz, fwhm, r}` per kept peak, m / FWHM from the line at half the apex (linear interpolation). No profile line: no member. It feeds the label field «resolution» (the charge field reads `clusters`).
+
 ## What it does
 1. Peaks above `min_rel` % of the base peak, sorted by m/z.
 2. Grouping: `mzlab_core::isogroup::group`, the rule of the feature table (`mzlab_feat::isotopes::group` calls the same code): each peak takes its best lighter parent one 13C step (or a +2 step: 13C2, 34S, 37Cl, 81Br) divided by the charge above it, within `tol_ppm`, with a ratio the averagine of that neutral mass allows. Peaks go in m/z order, so the half or third step of a charge 2 or 3 claims the parent before the whole step of charge 1.

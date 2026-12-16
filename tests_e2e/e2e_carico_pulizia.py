@@ -10,7 +10,7 @@ try:
             os.makedirs(shots, exist_ok=True)
             for width, height in ((1440, 900), (820, 1180)):
                 screen = r.page(p, touch=width == 820, viewport={"width": width, "height": height})
-                screen.wait_for_selector("#reader-formats")
+                screen.wait_for_selector("#drop")
                 screen.wait_for_selector("#sb-panel-file #demochoice [data-demo]")
                 screen.evaluate("document.fonts.ready")
                 frames(screen, 3)

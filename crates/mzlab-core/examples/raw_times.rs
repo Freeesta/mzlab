@@ -2,7 +2,7 @@
 //! «Scarica .mzML» (after the early TIC, opened whole and from the scan head alone), each with the reader as it is and with the centroids of `lettori_centroidi`. The member is read through a 256 KB block
 //! cache like the `thermo` module's `JsMember` (`--blocks N` blocks, 3 by default), and the number of reads asked of it, the blocks fetched and the bytes asked, fetched and
 //! fetched again are counted (in the browser each fetch is a JS call).
-//! `cargo run --release --example raw_times -- FILE.raw [--no-cen] [--no-mzml] [--blocks N] [--threads N] [--sha]`; numbers in `docs/agenti/thermo-speed.md`.
+//! `cargo run --release --example raw_times -- FILE.raw [--no-cen] [--no-mzml] [--only PHASE] [--blocks N] [--threads N] [--sha]`; numbers in `docs/agenti/thermo-speed.md`.
 use std::cell::Cell;
 use std::fs::File;
 use std::io::{Cursor, Read, Seek, SeekFrom, Write};
@@ -10,6 +10,10 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use sha2::{Digest, Sha256};
+
+#[path = "raw_mem/peak.rs"]
+mod peak;
+use peak::{peak_rss_mb, reset_peak, rss_mb, want};
 
 use mzlab_core::blocks::BlockCache;
 use mzlab_core::idxread::ReadAt;
@@ -163,17 +167,6 @@ impl Write for Sink {
     }
 }
 
-fn peak_rss_mb() -> f64 {
-    std::fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("VmHWM:"))
-                .and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok())
-        })
-        .map_or(f64::NAN, |kb| kb / 1024.0)
-}
-
 fn open(path: &str, cen: bool) -> (Box<dyn Reader>, Counters, f64) {
     let (fs, c) = set(path);
     let t = Instant::now();
@@ -197,9 +190,11 @@ fn hash12(b: &[u8]) -> String {
 
 fn line(what: &str, secs: f64, c: &Counters, extra: &str) {
     let (calls, fills, [asked, fetched, reread]) = c.take();
+    let (peak, now) = (peak_rss_mb(), rss_mb());
+    reset_peak();
     let mb = |b: u64| b as f64 / 1e6;
     println!(
-        "{what:<28} {secs:>8.3} s  reads {calls:>10}  blocks {fills:>7}  MB asked {:>8.1} fetched {:>8.1} re-read {:>8.1}  {extra}",
+        "{what:<28} {secs:>8.3} s  reads {calls:>10}  blocks {fills:>7}  MB asked {:>8.1} fetched {:>8.1} re-read {:>8.1}  peak {peak:>6.0} MB (end {now:.0})  {extra}",
         mb(asked),
         mb(fetched),
         mb(reread)
@@ -274,36 +269,38 @@ fn scratch_phases(
 ) {
     // the same with a scratch file for the peaks that do not fit in the budget (the browser's second OPFS file, a temporary file on the desktop): the scans are decoded once
     let tmp = std::env::temp_dir().join(format!("raw_tempi_{}.sp", std::process::id()));
-    let t = Instant::now();
-    let mut out = Cursor::new(Vec::new());
-    let mut sp = scratch(&tmp);
-    let (st, _) = upload::index_reader_with(
-        &mut *l,
-        0,
-        &mut || Ok(imp.to_vec()),
-        &format!("{name}.mzML"),
-        &mut out,
-        192 << 20,
-        Some(&mut sp),
-        None,
-        &mut |_| {},
-    )
-    .expect("index");
-    line(
-        "table + .mzidx + scratch",
-        t.elapsed().as_secs_f64(),
-        c,
-        &format!(
-            "{:.1} MB, {} passes, scratch {:.1} MB, sha256 {}",
-            st.bytes as f64 / 1e6,
-            st.passes,
-            sp.metadata().map_or(0.0, |m| m.len() as f64 / 1e6),
-            hash12(out.get_ref())
-        ),
-    );
-    drop(sp);
+    if want("scratch") {
+        let t = Instant::now();
+        let mut out = Cursor::new(Vec::new());
+        let mut sp = scratch(&tmp);
+        let (st, _) = upload::index_reader_with(
+            &mut *l,
+            0,
+            &mut || Ok(imp.to_vec()),
+            &format!("{name}.mzML"),
+            &mut out,
+            192 << 20,
+            Some(&mut sp),
+            None,
+            &mut |_| {},
+        )
+        .expect("index");
+        line(
+            "table + .mzidx + scratch",
+            t.elapsed().as_secs_f64(),
+            c,
+            &format!(
+                "{:.1} MB, {} passes, scratch {:.1} MB, sha256 {}",
+                st.bytes as f64 / 1e6,
+                st.passes,
+                sp.metadata().map_or(0.0, |m| m.len() as f64 / 1e6),
+                hash12(out.get_ref())
+            ),
+        );
+        drop(sp);
+    }
 
-    if !cen {
+    if !cen && want("desktop") {
         desktop_phase(path, name, &tmp, c);
     }
     let _ = std::fs::remove_file(&tmp);
@@ -313,8 +310,13 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args
         .first()
-        .expect("usage: raw_times FILE.raw [--no-cen] [--no-mzml]")
+        .expect("usage: raw_times FILE.raw [--no-cen] [--no-mzml] [--only idx|one|scratch|desktop]")
         .clone();
+    peak::set_only(
+        args.iter()
+            .position(|a| a == "--only")
+            .and_then(|i| args.get(i + 1).cloned()),
+    );
     let with_cen = !args.iter().any(|a| a == "--no-cen");
     let with_mzml = !args.iter().any(|a| a == "--no-mzml");
     let name = std::path::Path::new(&path)
@@ -455,41 +457,45 @@ fn phases(path: &str, name: &str, cen: bool, with_mzml: bool) {
     line("scan table (righe)", t.elapsed().as_secs_f64(), &c, "");
 
     // phase 3: the .mzidx by itself (pass 1 and the rounds decode the scans again)
-    let t = Instant::now();
-    let mut out = Cursor::new(Vec::new());
-    let st = mzidx::build_reader(&p.table, &mut *l, 0, &mut out, 192 << 20).expect("build");
-    line(
-        "build .mzidx",
-        t.elapsed().as_secs_f64(),
-        &c,
-        &format!(
-            "{:.1} MB, {} sections, {} passes, sha256 {}",
-            st.bytes as f64 / 1e6,
-            st.sections,
-            st.passes,
-            hash12(out.get_ref())
-        ),
-    );
+    if want("idx") {
+        let t = Instant::now();
+        let mut out = Cursor::new(Vec::new());
+        let st = mzidx::build_reader(&p.table, &mut *l, 0, &mut out, 192 << 20).expect("build");
+        line(
+            "build .mzidx",
+            t.elapsed().as_secs_f64(),
+            &c,
+            &format!(
+                "{:.1} MB, {} sections, {} passes, sha256 {}",
+                st.bytes as f64 / 1e6,
+                st.sections,
+                st.passes,
+                hash12(out.get_ref())
+            ),
+        );
+    }
 
     // phases 2 and 3 in one call, as the site does: the table and pass 1 share one decoding of the scans
-    let t = Instant::now();
-    let mut out = Cursor::new(Vec::new());
-    let (st, _) = upload::index_reader(
-        &mut *l,
-        0,
-        &imp,
-        &format!("{name}.mzML"),
-        &mut out,
-        192 << 20,
-        &mut |_| {},
-    )
-    .expect("index");
-    line(
-        "table + .mzidx (one call)",
-        t.elapsed().as_secs_f64(),
-        &c,
-        &format!("{:.1} MB, {} passes", st.bytes as f64 / 1e6, st.passes),
-    );
+    if want("one") {
+        let t = Instant::now();
+        let mut out = Cursor::new(Vec::new());
+        let (st, _) = upload::index_reader(
+            &mut *l,
+            0,
+            &imp,
+            &format!("{name}.mzML"),
+            &mut out,
+            192 << 20,
+            &mut |_| {},
+        )
+        .expect("index");
+        line(
+            "table + .mzidx (one call)",
+            t.elapsed().as_secs_f64(),
+            &c,
+            &format!("{:.1} MB, {} passes", st.bytes as f64 / 1e6, st.passes),
+        );
+    }
 
     scratch_phases(path, name, cen, &mut *l, &imp, &c);
 

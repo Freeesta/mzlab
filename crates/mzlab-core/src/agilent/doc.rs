@@ -285,9 +285,24 @@ impl AgilentD {
         let created = self
             .acquired()
             .map(|t| t.chars().take(19).collect::<String>());
+        // the data folder as the instrument PC named it: the first drive path of the sample file that ends in `.d`
+        let path = self
+            .metadata
+            .iter()
+            .filter(|i| i.origin == "AcqData/sample_info.xml" && is_path(&i.value))
+            .find(|i| {
+                i.value
+                    .trim_end_matches(['\\', '/'])
+                    .to_lowercase()
+                    .ends_with(".d")
+            })
+            .map(|i| i.value.trim().to_string());
         let doc = obj(vec![
             ("schema", Some(V::s(method::SCHEMA))),
-            ("origin", method::origin(src, created.as_deref())),
+            (
+                "origin",
+                method::origin_at(src, created.as_deref(), path.as_deref()),
+            ),
             ("sample", sample(self)),
             ("instrument", strumento(self)),
             (

@@ -47,6 +47,10 @@ fn convert_mzml() -> Step {
             .default_bool(false)
             .doc("Lossy MS-Numpress linear prediction of m/z and short logged float of intensities, smaller files")
             .advanced(),
+        Param::boolean("keep_origin", "Keep origin")
+            .default_bool(false)
+            .doc("Keep the folder, computer and user names the file holds; off: the mzML keeps the file name only")
+            .advanced(),
         Param::boolean("dad", "Optical detector")
             .default_bool(false)
             .doc("Also write the UV / PDA matrix of the sample as MS:1000804 spectra (one per instant, wavelengths in nm) after the scans; off: the file is the one written without the option")

@@ -233,6 +233,17 @@ pub fn from_wiff(ole: &Ole, n: u32, src: &Source) -> String {
     from_wiff_noted(ole, n, src, 0)
 }
 
+/// The full path of the `.wiff` sits in the file as UTF-16 text, in a property or a log record.
+fn wiff_path(props: &[(u32, String)], log: &[String]) -> Option<String> {
+    let texts = props
+        .iter()
+        .map(|(_, s)| s.as_str())
+        .chain(log.iter().map(String::as_str));
+    texts
+        .into_iter()
+        .find_map(|t| crate::method_origin::path_ending(t, ".wiff"))
+}
+
 /// As `from_wiff`, with `guessed` the scan block version (0: none) read with the nearest known layout, told as `meta.versionGuessed`.
 pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> String {
     let method = method_of_sample(ole, crate::wiff::method_no(ole, n))
@@ -283,9 +294,13 @@ pub fn from_wiff_noted(ole: &Ole, n: u32, src: &Source, guessed: usize) -> Strin
         ]));
     }
 
+    let path = wiff_path(&props, &log);
     let doc = obj(vec![
         ("schema", Some(V::s(crate::method::SCHEMA))),
-        ("origin", crate::method::origin(src, prop(12))),
+        (
+            "origin",
+            crate::method::origin_at(src, prop(12), path.as_deref()),
+        ),
         ("sample", campione(&data, get("", "Injection Volume"))),
         ("instrument", strumento(cfg, software, version)),
         ("operator", operator(user, computer)),

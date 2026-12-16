@@ -45,3 +45,13 @@ def test_catalog_licence_classes():
     lines, problems = au.audit_catalog(cat, {"gnps-pos": 3})
     assert len(problems) == 2 and "NC" in problems[0] and "no LICENSE.txt" in problems[1]
     assert any("Rebuilt from the sources" in line for line in lines)
+
+
+def test_repeated_accessions_are_only_a_note(tmp_path):
+    cache = built(tmp_path)
+    mgf = cache / "gnps-pos.mgf"
+    text = mgf.read_text(encoding="utf-8").replace("NAME=Gamma", "SPECTRUMID=X1\nNAME=Gamma")
+    mgf.write_text(text, encoding="utf-8")
+    notes: list[str] = []
+    _, problems, _ = au.audit_cache(cache, notes)
+    assert problems == [] and any("accessions repeat" in n for n in notes)

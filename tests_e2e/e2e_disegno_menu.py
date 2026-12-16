@@ -46,6 +46,16 @@ try:
             assert rows.nth(1).is_visible() and rows.nth(1).evaluate("e => document.activeElement === e"), "arrow did not move"
             pg.keyboard.press("Escape"); assert pg.locator("#ctx").is_hidden()
         step("arrows move between items and Esc closes", keys)
+        def more_button():
+            fr = pg.frame_locator("#kframe"); b = fr.locator('#tp-bar button[data-tp=more]')
+            b.wait_for(timeout=10000); assert b.get_attribute("aria-label"), "no label"
+            for _ in range(10):                                          # the first click can land while the menu of the structure is still filling
+                b.click()
+                try: pg.wait_for_selector("#ctx:not([hidden]) div[role=menuitem]", timeout=3000); break
+                except Exception: pass
+            else: raise AssertionError("the more-actions button did not open the menu")
+            pg.keyboard.press("Escape")
+        step("a visible more-actions button opens the same menu", more_button)
 finally:
     r.close()
 r.report()

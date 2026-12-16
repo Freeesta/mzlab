@@ -56,6 +56,8 @@ pub struct Report {
     pub unmatched: Vec<String>,
     /// Rows of the table whose file and ion came before (the first one is kept).
     pub duplicates: usize,
+    /// Rows of the table with no file or no ion identity: they are not read.
+    pub skipped: usize,
 }
 
 /// The area table: ions in the order they first appear, and the cells by (file of the table, ion).
@@ -66,6 +68,7 @@ struct Table {
     unmatched: Vec<String>,
     cells: HashMap<(usize, usize), Area>,
     duplicates: usize,
+    skipped: usize,
 }
 
 fn bad_table(what: &str) -> Error {
@@ -100,6 +103,7 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
         return Err(bad_table("no id, channel or label column"));
     }
     let (mut files, mut file_ids, mut rows) = (Vec::new(), HashMap::new(), Vec::new());
+    let mut skipped = 0;
     let (start, end) = (col("start_min"), col("end_min"));
     let (sub, origin, panel) = (col("sub_sample"), col("origin"), col("panel"));
     let manual =
@@ -119,6 +123,7 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
             [cell(panel), cell(channel), cell(label)]
         };
         if f.is_empty() || ion.iter().all(|v| v.is_empty()) {
+            skipped += 1;
             continue;
         }
         let name = (f, sub.map(|i| cell(Some(i))));
@@ -149,6 +154,7 @@ fn read_table(text: &str, order: &[&Sample], dry_run: bool) -> Result<Table> {
         .is_none()
         .then(|| [panel, channel, label].map(|c| c.is_some()));
     input::index_cells(&mut t, rows, manual, dry_run)?;
+    t.skipped = skipped;
     Ok(t)
 }
 
@@ -242,6 +248,7 @@ fn build(samples: &[Sample], text: &str, threshold: Option<f64>, dry_run: bool) 
             .collect(),
         unmatched: t.unmatched,
         duplicates: t.duplicates,
+        skipped: t.skipped,
     })
 }
 
@@ -318,6 +325,8 @@ impl Report {
         }
         o.raw("],\"duplicates\":")
             .int(self.duplicates as i64)
+            .raw(",\"skipped\":")
+            .int(self.skipped as i64)
             .raw("}\n");
         o.0
     }

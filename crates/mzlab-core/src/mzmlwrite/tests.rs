@@ -188,7 +188,7 @@ fn a_plain_precursor_keeps_its_energy_and_window_in_every_build() {
 #[test]
 fn file_content_names_the_kinds_of_spectra_the_reader_gives() {
     let content = |h: &Header| {
-        let t = head_text(h, false);
+        let t = head_text(h, false, false);
         t[t.find("<fileContent>").unwrap()..t.find("</fileContent>").unwrap()].to_string()
     };
     let msn = vec![("MS:1000580".to_string(), "MSn spectrum".to_string())];
@@ -198,4 +198,27 @@ fn file_content_names_the_kinds_of_spectra_the_reader_gives() {
     assert!(both.contains("MS:1000579") && both.contains("MS:1000580"));
     let only = content(&Header { content: msn, no_ms1: true, ..Default::default() });
     assert!(!only.contains("MS:1000579") && only.contains("MS:1000580"));
+}
+
+#[test]
+fn the_privacy_rule_drops_folder_computer_and_user_from_the_run() {
+    let doc = r#"{"schema":"method/1","origin":{"source_path":"D:\\Lab\\Study_A\\sample_01.raw"},"operator":{"user":"someone","computer":"PC-EXAMPLE"}}"#;
+    let h = Header {
+        run_params: vec![
+            ("opentfraw.computer_name".into(), "PC-EXAMPLE".into()),
+            ("opentfraw.original_file_path".into(), "D:\\Lab\\Study_A".into()),
+            ("opentfraw.sample_id".into(), "s1".into()),
+            (crate::method::USERPARAM.into(), doc.into()),
+        ],
+        ..Default::default()
+    };
+    let kept = head_text(&h, false, false);
+    assert!(kept.contains("PC-EXAMPLE") && kept.contains("Study_A"), "{kept}");
+    let t = head_text(&h, false, true);
+    for gone in ["PC-EXAMPLE", "Study_A", "someone", "opentfraw.computer_name", "original_file_path"] {
+        assert!(!t.contains(gone), "{gone} in {t}");
+    }
+    assert!(t.contains("opentfraw.sample_id") && t.contains("sample_01.raw"), "{t}");
+    // the download (`compression_options`) scrubs, an internal read does not
+    assert!(compression_options("standard").unwrap().scrub_origin && !Options::default().scrub_origin);
 }

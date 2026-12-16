@@ -70,10 +70,15 @@ try:
             n0 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length")
             pg.fill(".sp-pop [data-s=thr]", "60"); pg.press(".sp-pop [data-s=thr]", "Tab"); wait_for_js(pg, f"{n0} <= 1 || {SPEC}._a.lbls.filter(l=>!l.ann).length < {n0}")
             n1 = pg.evaluate(f"{SPEC}._a.lbls.filter(l=>!l.ann).length"); assert n1 < n0 or n0 <= 1, (n0, n1)
+            wait_for_js(pg, f"document.querySelector('.sp-pop .sp-count').textContent.startsWith({SPEC}._a.lblN[0] + ' of ')")      # the popup counts the labels shown
+            assert pg.evaluate(f"{SPEC}._a.lblN[0]") >= n1
             pg.keyboard.press("Escape"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"{SPEC}._a.ymax < 200 && {SPEC}._a.yfull[1] < 200")      # since 8/10 the % axis is the «%» button of the panel, not a field of the popover
             assert pg.evaluate(f"{SPEC}._a.ymax") < 200 and pg.evaluate(f"{SPEC}._a.yfull[1]") < 200, "y axis in %"
             ypct = pg.evaluate(f"{SPEC}._a.ymax"); bar(pg, ".pnl.spec", "rel"); wait_for_js(pg, f"specRel({SPEC}) === false && {SPEC}._a.ymax !== {ypct}"); ready(pg); assert pg.evaluate(f"specRel({SPEC})") is False
             bar(pg, ".pnl.spec", "par"); pg.wait_for_selector(".pnl.spec .sp-pop")
+            pg.select_option(".sp-pop [data-s=dec]", "2"); frames(pg, 2)
+            pg.select_option(".sp-pop [data-s=dec]", "0"); frames(pg, 2)      # the peak table of the same panel follows the panel decimals
+            assert pg.evaluate(f"TABPICCHI.indexedRows({SPEC}).body.every(r => !String(r[0]).includes('.') && !String(r[0]).includes(','))"), "table m/z has no decimals"
             pg.select_option(".sp-pop [data-s=dec]", "2"); frames(pg, 2)
             pg.click(".sp-pop [data-s=reset]"); wait_for_js(pg, f"{SPEC}.thr === 5")
             assert pg.evaluate(f"{SPEC}.thr") == 5

@@ -57,6 +57,7 @@ pub(crate) fn parse_args(args: Vec<String>) -> Result<Option<Args>, String> {
                 .sets
                 .push(format!("conv.zlib_level={}", value(&mut it, &x)?)),
             "--numpress" => a.sets.push("conv.numpress=true".into()),
+            "--keep-origin" => a.sets.push("conv.keep_origin=true".into()),
             "--compression" => a.sets.extend(compression_sets(&value(&mut it, &x)?)?),
             "--peaks" => {
                 let v = value(&mut it, &x)?;

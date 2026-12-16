@@ -38,6 +38,10 @@ fn request(text: &str, hr: bool, neg: bool, set: &str, csv: bool) -> Result<Stri
     let (mz, y) = (nums("mz").ok_or_else(bad)?, nums("y").ok_or_else(bad)?);
     let mut o = Out::default();
     o.raw("{\"mz\":").floats(&mz).raw(",\"y\":").floats(&y);
+    // a profile scan also carries its line: the answer then adds the resolving power of each peak
+    if let (Some(pm), Some(py)) = (nums("pmz"), nums("py")) {
+        o.raw(",\"pmz\":").floats(&pm).raw(",\"py\":").floats(&py);
+    }
     o.raw(",\"mode\":").str(if hr { "hr" } else { "unit" });
     if !set.contains("\"polarity\"") {
         o.raw(",\"polarity\":").str(if neg { "neg" } else { "pos" });

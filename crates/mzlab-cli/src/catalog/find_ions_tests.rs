@@ -38,3 +38,18 @@ fn the_ions_of_a_trace_and_its_noise_are_found_from_the_task() {
         assert!(got.iter().any(|g| g == want), "{q:?}: {want} not in {got:?}");
     }
 }
+
+#[test]
+fn neutral_loss_and_fragmentation_words_reach_their_commands() {
+    for (q, want) in [
+        ("neutral loss of a number", "ion match"),
+        ("fragmentation tree of an infusion", "msn graph"),
+    ] {
+        let hits = search(&words(q));
+        assert!(
+            hits.iter().take(5).any(|h| h.0.name == want),
+            "{q}: {:?}",
+            hits.iter().map(|h| h.0.name.clone()).collect::<Vec<_>>()
+        );
+    }
+}

@@ -16,7 +16,7 @@ usage: mzlab-cli quant carryover AREAS.csv --samples FILE [--set threshold_pct=N
   --samples FILE   the samples/1 of the sequence (`mzlab-cli sample table`): role `kind` (blank = a blank, with `blank_kind` solvent, procedure or wash;
                    any other role is a loaded injection) and `injection_order` (the order of the run)
   --set threshold_pct=N  a flag column: true when the carry-over is at or over N % (0 to 1000; default off: no flag column, no flag key)
-  --json           carryover/1 on stdout (order_source, params, ids, rows, unmatched_files, duplicates) with the citation
+  --json           carryover/1 on stdout (order_source, params, ids, rows, unmatched_files, duplicates, skipped) with the citation
   --dry-run        what would be paired: carryover-plan/1 (order_source, ids, every blank with its position and the injection before it); no area is read
   --out PATH       write the output there instead of the standard output
 

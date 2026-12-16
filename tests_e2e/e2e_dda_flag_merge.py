@@ -18,7 +18,7 @@ try:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2)
         wait_for_js(pg, "(()=>{const t=" + TRIO + ";return t.s1&&t.s1._a&&t.s2&&DDA.ready(t.s1.k)})()", 60000); ready(pg)
-        pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.mk=true;t.c.el.scrollIntoView({block:'center'})})()")
+        pg.evaluate("(()=>{const t=" + TRIO + ";t.s1.mk=2;t.c.el.scrollIntoView({block:'center'})})()")
         # the MS1 scans that started at least one MS2 (the first ones in time that have a different scan after them)
         parents = pg.evaluate("(()=>{const t=" + TRIO + ";const D=DDA.ready(t.s1.k);return [...D.byParent.keys()].filter(s=>D.ms1pos.has(s)).slice(3,40).map(s=>({sid:s,rt:D.ms1.rt[D.ms1pos.get(s)],first:D.sid[D.byParent.get(s)[0]]}))})()")
         assert len(parents) >= 3, parents

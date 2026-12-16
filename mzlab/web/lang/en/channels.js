@@ -1,4 +1,5 @@
 I18N.add("en", {
+  "canali.batch.apply": "Apply ({n})",
   "canali.sg.PREC": "Prec",
   "canali.sg.NL": "NL",
   "canali.sg.NG": "NG",

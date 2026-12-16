@@ -22,6 +22,8 @@
   const PHONE = matchMedia("(max-width:599px)"), SEL = ".pbtools button, .pbtools select, .pbmore";
   /** @type {Pannello | null} */ let shown = null;
   let raf = 0, said = "", more = false, hintXic = false, hov = false;
+  /** Top of a popup of panel `p`, in panel coordinates: 4 px under `bottom` (a viewport y), never behind the bar when the panel header is scrolled under it (the four bar popups). */
+  AZIONI.popTop = (/** @type {any} */ p, /** @type {number} */ bottom) => { const bar = host()?.getBoundingClientRect(); return Math.round(Math.max(bottom, bar && bar.height ? bar.bottom : bottom) - p.el.getBoundingClientRect().top + 4); };
   const scanOk = () => !!(window.hasScanData?.());   // the hint offers the XIC with scan data
   const host = () => /** @type {HTMLElement | null} */ (document.getElementById("pbar"));
   const first = () => /** @type {Pannello | undefined} */ (tabPanels().filter((/** @type {Pannello} */ q) => q.el).sort(LAYOUT.ordine)[0]);
@@ -44,7 +46,7 @@
   /** the states that differ from the default, as [id, text key]: smoothing is off by default on every chromatogram panel, so the chip says when it is on @param {Pannello} p */
   const odd = p => {
     const l = /** @type {[string, string, string][]} */ ([]); if (!["chrom", "xic", "mrm"].includes(p.type)) return l;
-    if (p.smooth) l.push(["smooth", "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
+    if (p.smooth) l.push(["smooth", p.smooth === 5 ? "pbar.dot.smooth5" : "pbar.dot.smoothon", "pbar.dot.smoothon.title"]);
     if (p.log) l.push(["log", "pbar.dot.log", "pbar.dot.log.title"]);
     return l;
   };
