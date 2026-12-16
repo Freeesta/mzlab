@@ -240,6 +240,21 @@
     ],
     "seen": 1797409667
   },
+  "TUTORIAL-PUBLIC-DATA": {
+    "branch": "claude/tutorial-public-data",
+    "created": 1797414158,
+    "expires": 1797442958,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "README.md",
+      "docs/manual/guides/quantify-mrm.md",
+      "docs/users/README.md",
+      "docs/users/tutorial-mrm.md",
+      "tests/test_tutorial_mrm.py"
+    ],
+    "seen": 1797414158
+  },
   "UI-PANEL-PAIR-HIT": {
     "branch": "codex/panel-pair-hit",
     "checkout": "aca9545f58d2408dad929b38498618c8",
