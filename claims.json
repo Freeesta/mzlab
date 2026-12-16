@@ -20,40 +20,6 @@
     ],
     "seen": 1797423140
   },
-  "5583": {
-    "branch": "claude/offer-form-simple",
-    "checkout": "db465a54f8aa4ee9b9f8138e42a23b26",
-    "created": 1797420926,
-    "expires": 1797507326,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      ".github/DISCUSSION_TEMPLATE/offer-files.yml",
-      ".github/ISSUE_TEMPLATE/file-offer.yml",
-      "LEGAL.md",
-      "docs/community/thanks.md",
-      "docs/users/send-files.md",
-      "mzlab/web/help.js",
-      "mzlab/web/lang/contesto/help-header.json",
-      "mzlab/web/lang/en/help-header.js",
-      "tests/test_issue_forms.py",
-      "tests_e2e/e2e_header.py"
-    ],
-    "seen": 1797420926
-  },
-  "CHECKBOX-TICK-CENTER": {
-    "branch": "claude/checkbox-tick-center",
-    "checkout": "a707f143a6364fa48ec4d4d826592708",
-    "created": 1797420426,
-    "expires": 1797506826,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/canali.css"
-    ],
-    "seen": 1797420426
-  },
   "FIGURE-DESKTOP-TIFF": {
     "branch": "codex/figure-desktop-tiff",
     "checkout": "2058cc80c7d84addb322dd011596e74a",
@@ -66,21 +32,6 @@
       "crates/mzlab-desktop/tests/parity_figure_tiff.rs"
     ],
     "seen": 1797425438
-  },
-  "GUIDE-NO-POINTER": {
-    "branch": "claude/guide-no-pointer-word",
-    "checkout": "13b043461f4e47409ef2a032a1165a26",
-    "created": 1797420638,
-    "expires": 1797507038,
-    "lease": 86400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/guida.js",
-      "mzlab/web/lang/contesto/more-lv-defaults.json",
-      "mzlab/web/lang/en/more-lv-defaults.js",
-      "tests_e2e/e2e_linked_spectrum.py"
-    ],
-    "seen": 1797420638
   },
   "INT-BATCH-APPLY": {
     "branch": "codex/int-batch-apply",
@@ -97,19 +48,6 @@
       "tests_e2e/e2e_manint_layout.py"
     ],
     "seen": 1797425843
-  },
-  "LIB-LICENCE-AUDIT2": {
-    "branch": "claude/lib-licence-audit-2",
-    "checkout": "9e3a98c589534a01af1d10147100a89f",
-    "created": 1797420190,
-    "expires": 1797434590,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_library_build_audit.py",
-      "tools/library_build_audit.py"
-    ],
-    "seen": 1797420190
   },
   "LIB-LOCAL-FIND": {
     "branch": "claude/lib-local-find",
