@@ -139,6 +139,7 @@
   },
   "SLD-SURFACES": {
     "branch": "claude/sld-app-op",
+    "checkout": "fe4f322ead434b789579ab88e87c6309",
     "created": 1797405416,
     "expires": 1797419816,
     "lease": 14400,
