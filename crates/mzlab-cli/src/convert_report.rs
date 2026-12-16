@@ -240,6 +240,32 @@ pub(crate) fn partial_of(conv: &str) -> Option<(usize, usize, String)> {
     Some((n("declared"), n("read"), cause.to_string()))
 }
 
+/// The `read-report/1` of a written file: the counts of its `conversion/1` when the read was partial, else every one of its `spectra`; the notes of its head.
+fn read_report(conv: Option<&str>, notes: &[(String, String)], spectra: usize) -> String {
+    use mzlab_core::json::Value::{Obj, Str};
+    let losses = match conv.and_then(partial_of) {
+        Some((d, r, c)) => {
+            mzlab_core::readers::Losses::of(d, r, crate::partial_read::static_cause(&c))
+        }
+        None => mzlab_core::readers::Losses::complete(spectra),
+    };
+    let notes: Vec<_> = notes
+        .iter()
+        .map(|(k, d)| {
+            Obj(vec![
+                ("key".into(), Str(k.clone())),
+                ("place".into(), Str(d.clone())),
+            ])
+        })
+        .collect();
+    let mut out = Out::default();
+    mzlab_core::json::write_value(
+        &mut out,
+        &mzlab_core::readers::report::build(&losses, &notes, None),
+    );
+    out.0
+}
+
 /// The keys of a written file read back from its mzML: `conversion`, `warnings`, `centroids`, `spectrum_type`.
 fn done_tail(
     o: &mut Out,
@@ -327,6 +353,8 @@ pub(crate) fn report(items: &[Item], out: &Path, dry: bool) -> String {
                     *flagged,
                     (spectrum_type.as_deref(), dad_delay.as_deref()),
                 );
+                o.raw(",\"read_report\":")
+                    .raw(&read_report(conv.as_deref(), notes, *spectra));
                 o.raw("}");
             }
             Item::Left { input, reason } => {
