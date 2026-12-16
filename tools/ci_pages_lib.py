@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import sys
 
-from librerie_pacchetti import CATALOG_FORMAT, PACKAGE_IDS
+from librerie_pacchetti import CATALOG_FORMAT, OPTIONAL_IDS, PACKAGE_IDS
 
 
 def trusted_run(run: dict, repo: str) -> bool:
@@ -32,7 +32,8 @@ def valid(root: Path) -> bool:
         if catalog["format"] != CATALOG_FORMAT:
             return False
         libs = catalog["libraries"]
-        if len(libs) != len(expected) or {lib["id"] for lib in libs} != expected:
+        ids = {lib["id"] for lib in libs}
+        if len(ids) != len(libs) or not expected <= ids or not ids <= expected | set(OPTIONAL_IDS):
             return False
         for lib in libs:
             name = lib["id"]

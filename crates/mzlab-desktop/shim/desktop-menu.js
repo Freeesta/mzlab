@@ -20,6 +20,7 @@
     "file.example.ms2": () => example("ms2"),
     "file.example.mrm": () => example("mrm"),
     "file.example.hrms": () => example("hrms"),
+    "file.example.gc": () => example("gc"),
     "file.export": () => { if (g.AZIONI) g.AZIONI.run("app.esporta", { view: (g.S && g.S.view) || "data", p: g.E && g.E.active }); },
     "file.closeall": () => click("#np-closeall"),
     "view.data": () => view("data"),

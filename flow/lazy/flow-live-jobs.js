@@ -189,8 +189,11 @@
     return detached(x, spec, inst, async () => {
       const release = raise ? raiseBudget(p, high) : null;
       try {
-        const run = () => p.align(stored, up.map(u => u.path), recipe, jk, est.mb > BIG_MB);
+        // a session retired while this alignment waited for the memory lock submits nothing and writes nothing
+        const gone = () => Object.assign(new Error("err.flow.cancelled"), { key: "tpmine.feat.cancelled", params: {} });
+        const run = () => { if (x.retired) throw gone(); return p.align(stored, up.map(u => u.path), recipe, jk, est.mb > BIG_MB); };
         const table = est.mb > BIG_MB && navigator.locks ? await navigator.locks.request(LOCK, run) : await run();
+        if (x.retired) throw gone();
         // the old recipe goes first: a page closed between the two writes leaves a table without a recipe (made again), never a new table under the old recipe
         await p.fs.remove(DIR + alKey + ".recipe").catch(() => {});
         await p.fs.write(DIR + alKey + ".mzfeat", table.slice());
