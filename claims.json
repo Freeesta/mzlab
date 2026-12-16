@@ -70,26 +70,6 @@
     ],
     "seen": 1797428888
   },
-  "ORIGIN-UI": {
-    "branch": "claude/origin-ui",
-    "checkout": "fbaa2c2ebc884f2aa67a310b3295afa9",
-    "created": 1797442778,
-    "expires": 1797457178,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/banco-file.js",
-      "mzlab/web/banco.js",
-      "mzlab/web/lang/contesto/method.json",
-      "mzlab/web/lang/en/method.js",
-      "mzlab/web/metodo-doc.js",
-      "mzlab/web/metodo-origine.js",
-      "tests_e2e/e2e_origine_ui.py",
-      "tools/i18n_eccezioni.txt",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797442778
-  },
   "TEXT-READ-CLI": {
     "branch": "claude/ion-read-cli",
     "checkout": "8f7310a69e14416f9475cbffaa283e08",
