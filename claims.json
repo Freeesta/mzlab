@@ -137,6 +137,26 @@
     ],
     "seen": 1797375928
   },
+  "LIB-PACK-SLIM": {
+    "branch": "claude/lib-pack-slim",
+    "created": 1797382378,
+    "expires": 1797411178,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/download.rs",
+      "crates/mzlab-desktop/src/download/index.rs",
+      "crates/mzlab-lib/examples/complete.rs",
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "docs/agenti/libraries.md",
+      "mzlab/web/libreria-scarica.js",
+      "tests/test_ci_pages_lib.py",
+      "tests/test_libreria_scarica.py",
+      "tools/ci_pages_lib.py",
+      "tools/librerie_pacchetti.py"
+    ],
+    "seen": 1797382378
+  },
   "MAP-CASCADE-FIGURE-SITE": {
     "branch": "claude/map-cascade-site",
     "checkout": "42601e4103524bccae6d6f1eaa476f3c",
