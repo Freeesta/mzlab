@@ -1,4 +1,16 @@
 {
+  "5528": {
+    "branch": "claude/wasm-wiff-parity",
+    "created": 1797430993,
+    "expires": 1797445393,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/wiff_same_mzml.rs",
+      "crates/mzlab-lettori/tests/wiff_same_mzml.rs"
+    ],
+    "seen": 1797430993
+  },
   "FIGURE-VECTOR-PARITY": {
     "branch": "codex/figure-vector-parity",
     "checkout": "2cc42bce94e541cab90167d7249b6f88",
