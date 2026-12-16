@@ -167,6 +167,21 @@
     ],
     "seen": 1797420713
   },
+  "MENU-PANEL-KIND": {
+    "branch": "claude/panel-kind",
+    "created": 1797426511,
+    "expires": 1797440911,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/carica.js",
+      "mzlab/web/lang/en/ctx.js",
+      "mzlab/web/panel-kind.js",
+      "tests_e2e/e2e_panel_kind.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797426511
+  },
   "SPEC-NORM-MODES": {
     "branch": "claude/spec-norm-modes",
     "checkout": "7f808140c2c54e6e9e4625d1833de295",
