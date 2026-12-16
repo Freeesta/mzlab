@@ -152,6 +152,7 @@
   },
   "LEGAL-4857-SLICE": {
     "branch": "claude/legal-licences-lock",
+    "checkout": "3fb3446679a94edfa84ac34b1712c281",
     "created": 1797420659,
     "expires": 1797435059,
     "lease": 14400,
