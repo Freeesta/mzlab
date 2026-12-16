@@ -22,6 +22,7 @@
   },
   "FIGURE-TIFF-MAX-MEMORY": {
     "branch": "codex/figure-tiff-max-memory",
+    "checkout": "392deec3600e4e8fa9fa4cfff1049445",
     "created": 1797430175,
     "expires": 1797458975,
     "lease": 28800,
