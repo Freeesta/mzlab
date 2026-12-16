@@ -328,7 +328,7 @@ async function drawLines(p) {
   const flo = Math.floor(lo * 10 + 1e-6) / 10, fhi = Math.ceil(hi * 10 - 1e-6) / 10, x0 = p.zoom ? p.zoom[0] : flo, x1 = p.zoom ? p.zoom[1] : fhi;
   const so = window.SUBREF ? SUBREF.eff(p) : null, clipDraw = !!p.clipDraw || !!(so && so.clip), stk = p.mode === "stk" || (!!p.ranges && p.ranges.length > 1), cas = p.mode === "cas" && sr.length > 1 && !p.log; const amp = !!window.AMPLI && !!p.amp && !stk && !cas; if (p.amp && !window.AMPLI) loadScript("m:amplifica.js").then(() => drawSoon(p));      // «Amplify region…» (amplifica.js): not in the stacked and waterfall views, whose rows have fixed heights
   sr.forEach(s => {
-    s.ys = p.smooth ? cachedMap(SMOOTHED, s.y, y => smooth(y, 3)) : s.y;
+    s.ys = p.smooth ? SMOOTHPTS.apply(p, s.y) : s.y;
     if (clipDraw) s.ys = cachedMap(CLIPPED, s.ys, ys => ys.map(v => Math.max(0, v))); s.ym = s.ys; if (amp) s.ys = AMPLI.trace(p, s, s.ys);          // «negativi a 0»: only the drawing; areas, heights and S/N use s.y; ym = as measured (hover), ys = as drawn
     const { m, neg } = traceMax(DC, s, x0, x1);
     s.mx = Math.max(m, -neg * 0.1);                       // a trace that is only below zero keeps some room above the zero line

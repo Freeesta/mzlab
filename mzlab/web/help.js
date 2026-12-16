@@ -141,7 +141,6 @@ const LOGO_WARM = new Image(); LOGO_WARM.src = "static/logo-64.png"; if (LOGO_WA
         if (typeof S !== "undefined" && S.view !== "data" && typeof setView === "function") { setView("data"); setTimeout(go, 150); } else go();
       });
     }
-    if (key === "header") loadScript("m:eggs.js").then(() => { if (cur === b) EGGS.about(pop); }).catch(() => {});      // EGGS: «Don't panic»
     const r = b.getBoundingClientRect(), w = pop.offsetWidth, hgt = pop.offsetHeight;
     let left = Math.min(innerWidth - w - 8, Math.max(8, r.left - 12)), top = r.bottom + 6;
     if (top + hgt > innerHeight - 8) top = Math.max(8, r.top - hgt - 6);

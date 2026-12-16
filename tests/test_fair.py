@@ -157,7 +157,7 @@ def test_instrument_type_and_adducts_are_the_engines():
     # spectrum-export-options/1: the dialog offers what the engine's tables say (the parity of site, app and CLI is in parity_spectrum_export.rs)
     build("-p", "mzlab-cli")
     o = json.loads(subprocess.run(cli_argv("spectrum", "export", "--options"), check=True, capture_output=True, encoding="utf-8").stdout)
-    assert o["instrument_type"] == "LC-ESI-" and "[M+H]+" in o["adducts"] and "[M-H]-" in o["adducts"] and o["formats"] == ["mgf", "msp", "massbank", "sirius"]
+    assert o["instrument_type"] == "LC-ESI-" and "[M+H]+" in o["adducts"] and "[M-H]-" in o["adducts"] and o["formats"] == ["mgf", "msp", "massbank", "sirius", "amdis"]
     src = (WEB / "fair.js").read_text()
     assert "ADDUCTS" not in src and "instrumentType" not in src and "siriusMs" not in src and "engineExportOptions" in src
 

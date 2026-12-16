@@ -53,8 +53,7 @@ fn main() {
     let mut sp = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true) // never follow a planted file or link with the predictable name
         .open(&tmp)
         .expect("scratch");
     let t = Instant::now();

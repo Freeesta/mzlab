@@ -119,3 +119,26 @@ Measurements (4 vCPU, Chromium and Node, median of 5 runs, same checksums in all
 "200 XIC from the HR index" is slower than `base` in both variants and in both engines (+9-27 %); jobs under 30 ms fluctuate by a few ms between runs.
 
 **Readers modules (Dec 2026): adopted.** `MZLAB_WASM_CDYLIB=1` makes `tools/cargo_wasm.sh build` a `cargo rustc --crate-type cdylib`; `tools/build_lettori_wasm.sh` and `tools/build_misura_ci.sh` set it for every site module; the engine joined in PR 5445 (the XIC regression above did not show in the A/B of #5457). After `wasm-opt`, same bytes out and same speed in Node (`tools/bench_raw.py`): thermo −8.9 %, aperti −8.0 %, sciex −8.4 %, waters −9.1 %, andi −9.8 %, bruker −6.3 %, agilent, shimadzu, valida and wiffwrite −3 to −8 %.
+
+## 11. Codegen units 1, 2, 4, 8, 16 (WASM-CGU-HOT-SPLIT, #5529, 16 Dec 2026)
+Question of #5457: codegen-units 16 makes the engine 5.7 % smaller and the cold build 2x faster, but the first bench said some jobs got up to 31 % slower. Same source, same binaryen (`@motore`), `lto = true`, `cdylib` only (`MZLAB_WASM_CDYLIB=1`). Variants `lto1 lto2 lto4 lto8 lto16` of `tools/banco_wasm.py` (`CDYLIB_UNITS`); 4 vCPU cloud, medians of 7 rounds, Node 22 and Chromium 158, check values identical in all five.
+
+Engine (`mzlab-wasm`, optimised bytes / gzip -9): 1 unit 2,430,717 / 1,052,941; 2 units 2,320,781 (-4.5 %) / 1,027,594 (-2.4 %); 4 units 2,322,093 (-4.5 %) / 1,028,809 (-2.3 %); 16 units 2,292,755 (-5.7 %) / 1,019,489 (-3.2 %).
+
+Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is faster; Chromium in brackets):
+
+| job | 2 units | 4 | 8 | 16 |
+|---|---|---|---|---|
+| mzML HR read | 1.17 (1.31) | 1.13 (1.28) | 1.11 (1.30) | 1.10 (1.27) |
+| mzidx HR | 1.09 (1.15) | 1.09 (1.14) | 1.02 (1.12) | 1.02 (1.08) |
+| 200 XIC HR index (35 ms) | 0.97 (0.95) | 1.00 (0.94) | 0.98 (0.97) | 0.99 (0.97) |
+| centroids 100 HR scans | 1.01 (0.98) | 1.00 (0.99) | 0.99 (0.98) | 0.99 (0.96) |
+| entropy 300x300 | 1.01 (0.99) | 1.02 (0.99) | 0.95 (0.97) | 1.01 (0.99) |
+| mzidx LR | 0.97 (1.07) | 1.01 (1.02) | 0.98 (0.94) | 0.93 (0.86) |
+| 200 compositions | 1.02 (0.99) | 1.03 (0.97) | 1.04 (0.96) | 1.02 (0.93) |
+| inflate 64 MB | 1.04 (1.00) | 1.03 (0.96) | 1.01 (1.01) | 1.01 (0.99) |
+| SHA-256 + SHA-1 64 MB | 1.00 (1.01) | 0.99 (1.00) | 0.98 (1.02) | 1.01 (1.01) |
+
+- The regressions of the first bench (inflate x0.69, centroids x0.85, 200 XIC x0.82) do not reproduce on this crate. The three jobs under 3 ms (200 XIC LR, 50 XIC + peaks LR and HR) move 10-30 % between two runs of the same binary, so they cannot carry the 5 % gate.
+- 16 units loses on mzidx LR in Chromium (x0.86) and on compositions (x0.93); 2 units stays within 5 % on every job above 10 ms in Node and Chromium. Cold build of the engine: about 3 min at 1 unit, much less at 16.
+- Verdict: 2 units keeps most of the gain (-4.5 % bytes, -2.4 % gzip) without a job slower than the noise. Not applied here: `codegen-units` is in the shared `release` profile, and a change moves every `.wasm` and its cap. Follow-up issue WASM-CGU-2-ADOPT. Per-crate `[profile.release.package.*] codegen-units` was not needed.

@@ -135,6 +135,7 @@ function specParams(p, btn, fromMenu = false) {
   const cur = { rel: specRel(p), thr: p.thr ?? SPEC_DEF.thr, nlab: p.nlab ?? SPEC_DEF.nlab, dec: p.dec ?? (p._a ? p._a.dec : SPEC_DEF.dec) };
   pop.innerHTML = `<label title="${I18N.t("spec.par.thr.title")}">${I18N.t("spec.par.thr", { input: `<input data-s="thr" data-num="0:100" value="${cur.thr}">` })}</label>
     <label title="${I18N.t("spec.par.nlab.title")}">${I18N.t("spec.par.nlab", { input: `<input data-s="nlab" data-num="1:60 i" value="${cur.nlab}">` })}</label>
+    <label title="${I18N.t("spec.par.ymax.title")}">${I18N.t("spec.par.ymax", { input: `<input data-s="ymaxFix" data-num=">0 v" inputmode="decimal" placeholder="${I18N.t("spec.par.ymax.auto")}" value="${p.ymaxFix || ""}">` })}</label>
     <label>${I18N.t("spec.par.dec", { select: `<select data-s="dec">${(p._a && p._a.hrp ? [0, 1, 2, 3, 4, 5] : [0, 1, 2]).map(n => `<option ${cur.dec === n ? "selected" : ""}>${n}</option>`).join("")}</select>` })}</label>
     <label title="${I18N.t("spec.par.sticks.title")}">${I18N.t("spec.par.sticks", { select: `<select data-s="sty">${Object.keys(STY_KEYS).map(k => `<option value="${k}" ${(specStyle(p) || "auto") === k ? "selected" : ""}>${I18N.t(STY_KEYS[k])}</option>`).join("")}</select>` })}</label>
     <label title="${I18N.t("disp.dots.title")}"><input data-s="dots" type="checkbox" ${p.dots ? "checked" : ""}> ${I18N.t("disp.dots")}</label>
@@ -148,11 +149,12 @@ function specParams(p, btn, fromMenu = false) {
   showCount();
   pop.querySelectorAll("[data-s]").forEach(x => {
     const k = x.dataset.s;
-    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.sty = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
+    if (k === "reset") x.onclick = () => { COMMANDS.run("spec.display", p, () => { p.sticks = false; p.sty = null; p.dots = false; p.thr = SPEC_DEF.thr; p.nlab = SPEC_DEF.nlab; p.dec = null; p.ymaxFix = null; }); pop.remove(); specParams(p, btn, fromMenu); apply(); };
     else x.onchange = () => {
       COMMANDS.run("spec.display", p, () => {
         if (k === "sty") { p.sty = x.value === "auto" ? null : x.value; p.sticks = false; }
         else if (k === "dots") p.dots = x.checked;
+        else if (k === "ymaxFix") { const v = CAMPI.num(x.value); p.ymaxFix = v && v > 0 ? v : null; if (p.ymaxFix) p.lock = null; AZIONI.refresh({ view: p.type, p }); }      // typed top of the intensity axis; empty = automatic
         else p[k] = Math.max(k === "nlab" ? 1 : 0, Math.min(k === "thr" ? 100 : k === "nlab" ? 60 : 5, Math.round(numIt(x.value) || 0)));
       });
       apply();
@@ -250,6 +252,12 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   const top0 = topAbs(d0.y), thr = (p.thr ?? 5) / 100 * top0, NL = p.nlab ?? 10;       // labels: only the peaks above the threshold, at most NL
   { const lab = (/** @type {number} */ j) => { const m = d0.mz[j]; if (m >= x0 && m <= x1 && Math.abs(d0.y[j]) >= thr && d0.y[j] <= ymax && d0.y[j] >= ymin && !(hid0 && hid0(j))) pk.push([m, d0.y[j]]); };
     if (data[0].tall && !p.zoomY && !lk) data[0].tall.forEach(lab); else { const [a0, a1] = spanOf(d0.mz, x0, x1); for (let j = a0; j < a1; j++) lab(j); } }      // too many peaks: the tallest of each column hold every label (a shorter one shares its pixel)
+  // optional second-line fields (display options «charge», «resolution»): the engine's answer for this spectrum, asked once; the panel is drawn again when it arrives
+  /** @type {{ z: Map<string, number>, r: Map<string, number> } | null} */ let lf = null;
+  if ((p.lblz || p.lblr) && p._a.hrp && !p.uv) {
+    if (window.SPECDC) lf = SPECDC.fields(p);
+    else if (!p._lfLoad) { p._lfLoad = true; loadScript("spec-deconv.js").then(() => draw(p), () => { p._lfLoad = false; }); }
+  }
   const pinned = window.PEAKINFO ? PEAKINFO.pinned(p, pk, d0, x0, x1, ymin, ymax) : []; pk.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   /** @type {{ x: number, w: number }[]} */ const used = [];
   g.fillStyle = ecss("--ink"); g.textAlign = "center"; g.font = fpx(12);
@@ -257,7 +265,8 @@ function spectrumPeakLabels(p, g, AK, lk, hid0, chem) {
   /** @type {Bag[]} */ const lbls = []; p._a.lbls = lbls;                      // clickable labels: hover draws a small box, right click opens the menu
   for (const [m, y] of [...pinned, ...pk.slice(0, 40)]) {
     const px = X(m), t = m.toFixed(DEC), pin = pinned.some((/** @type {number[]} */ v) => v[0] === m);
-    const fo = subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), up = fo ? 13 * fz() : 0;
+    const key = m.toFixed(5), zz = lf && p.lblz ? lf.z.get(key) : undefined, rr = lf && p.lblr ? lf.r.get(key) : undefined;
+    const fo = [subText(chem ? chem.get(m) : p.fm?.find((/** @type {Bag} */ z) => Math.abs(z.m - m) < 1e-4)?.text), zz ? I18N.t("lblf.z.short", { z: zz }) : "", rr ? I18N.t("lblf.r.short", { r: I18N.num(rr, 0) }) : ""].filter(Boolean).join(" · "), up = fo ? 13 * fz() : 0;
     let w = g.measureText(t).width;
     if (fo) { g.font = fpx(11, "italic "); w = Math.max(w, g.measureText(fo).width); g.font = fpx(12); }
     if ((!pin && used.length - pinned.length >= NL) || ((!pin || chem) && used.some(u => Math.abs(u.x - px) < (u.w + w) / 2 + 8))) continue;
