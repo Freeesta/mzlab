@@ -503,3 +503,18 @@ fn a_json_stdout_is_said_once_in_the_compact_listing() {
         );
     }
 }
+
+#[test]
+fn ms2_annotate_detail_uses_its_own_flag_help() {
+    let full = json(&out(&["commands", "--json", "ms2", "annotate"]));
+    let flags = full["commands"][0]["flags"].as_array().unwrap();
+    let help = |n: &str| {
+        flags.iter().find(|f| f["name"] == n).unwrap()["help"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    assert!(help("--max").contains("candidates per peak"));
+    assert!(help("--tol").contains("default"));
+    assert!(help("--ref").contains("precursor"));
+}
