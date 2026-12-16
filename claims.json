@@ -62,6 +62,7 @@
   },
   "INT-EDIT": {
     "branch": "claude/project-thread-xbev1o",
+    "checkout": "8caa5c94360842578371e188b1286048",
     "created": 1797415244,
     "expires": 1797429644,
     "lease": 14400,
