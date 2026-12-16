@@ -29,6 +29,7 @@
   },
   "SITE-READ-SHIMADZU": {
     "branch": "claude/site-read-shimadzu",
+    "checkout": "3d74410c5147481f8cf3b17f47d4f472",
     "created": 1797448632,
     "expires": 1797477432,
     "lease": 28800,
