@@ -39,7 +39,7 @@ def named_tests(files: set[str]) -> tuple[set[str], list[str]]:
             continue
         if f.startswith("tests_e2e/"):
             n = Path(f).stem
-            if n in ("lib", "lib_hr", "lib_add", "synth"):
+            if n in ("lib", "lib_hr", "synth"):
                 core.append(f)
             elif n.startswith("e2e"):
                 tests.add(n)
