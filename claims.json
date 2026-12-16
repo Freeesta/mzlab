@@ -28,21 +28,6 @@
     ],
     "seen": 1797395510
   },
-  "LIB-PACK-SLIM-UI": {
-    "branch": "claude/lib-pack-slim-ui",
-    "checkout": "62d360b504c84d52bf1c10e07442ff9a",
-    "created": 1797395337,
-    "expires": 1797424137,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-worker.js"
-    ],
-    "seen": 1797395337
-  },
   "LIB-QUERY-CHECKS": {
     "branch": "claude/lib-query-checks-engine",
     "checkout": "fc6122ada46e4516bfa43647cb486119",
