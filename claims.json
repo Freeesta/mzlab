@@ -1,4 +1,19 @@
 {
+  "FIGURE-PDF": {
+    "branch": "codex/figure-pdf-ui",
+    "created": 1797393225,
+    "expires": 1797422025,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "tests_e2e/e2e_figure_scene.py"
+    ],
+    "seen": 1797393225
+  },
   "LIB-DEFAULT-PICK": {
     "branch": "claude/lib-default-pick-followup",
     "checkout": "af23f524677d49d7b3940562e7627392",
