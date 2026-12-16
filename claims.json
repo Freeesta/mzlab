@@ -133,6 +133,20 @@
     ],
     "seen": 1797393424
   },
+  "THERMO-PRECURSOR-INTENSITY": {
+    "branch": "claude/precursor-intensity",
+    "created": 1797407633,
+    "expires": 1797436433,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/ddafinestra.rs",
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/rawreader/extra.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs"
+    ],
+    "seen": 1797407633
+  },
   "UI-SAMPLE-COMPACT": {
     "branch": "codex/sample-tablet-font",
     "checkout": "2f38974d1cc444d4800446b9dbb19fa9",
