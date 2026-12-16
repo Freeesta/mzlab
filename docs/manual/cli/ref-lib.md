@@ -6,7 +6,7 @@ Generated from `mzlab-cli commands --json lib`. Every command also has `--json` 
 
 ## `lib default`
 
-Library packages to download for these files.
+Library packages for these files.
 
 ```
 mzlab-cli lib default [FILE...] --catalog PATH|URL
@@ -18,7 +18,7 @@ mzlab-cli lib default [FILE...] --catalog PATH|URL
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--catalog` | path | libraries catalogue: file or https |
+| `--catalog` | path | libraries: file or https |
 | `--out` | path | output file |
 
 Output: JSON, schema `lib-default/1`.

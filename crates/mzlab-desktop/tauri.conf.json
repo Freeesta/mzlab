@@ -38,6 +38,7 @@
       { "ext": ["mzML"], "name": "mzML", "description": "mzML mass spectrometry data", "mimeType": "application/x-mzml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzXML"], "name": "mzXML", "description": "mzXML mass spectrometry data", "mimeType": "application/x-mzxml", "role": "Viewer", "rank": "Default" },
       { "ext": ["mzdata"], "name": "mzData", "description": "mzData mass spectrometry data", "mimeType": "application/x-mzdata", "role": "Viewer", "rank": "Default" },
+      { "ext": ["mzMLb"], "name": "mzMLb", "description": "mzMLb mass spectrometry data", "mimeType": "application/x-mzmlb", "role": "Viewer", "rank": "Default" },
       { "ext": ["raw"], "name": "raw", "description": "Thermo / Waters RAW mass spectrometry data", "mimeType": "application/x-thermo-raw", "role": "Editor", "rank": "Default" },
       { "ext": ["meth"], "name": "meth", "description": "Thermo instrument method", "mimeType": "application/x-thermo-meth", "role": "Editor", "rank": "Default" },
       { "ext": ["wiff"], "name": "wiff", "description": "SCIEX WIFF mass spectrometry data", "mimeType": "application/x-sciex-wiff", "role": "Editor", "rank": "Default" },

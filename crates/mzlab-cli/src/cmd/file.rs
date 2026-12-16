@@ -3,45 +3,21 @@
 use super::{pre, Entry};
 use crate::Outcome;
 
-#[cfg(not(target_family = "wasm"))]
-fn validate(a: Vec<String>) -> Outcome {
-    crate::validate::run(a.into_iter())
-}
-// In the wasm build the command exists in the help but runs nowhere.
-#[cfg(target_family = "wasm")]
-fn validate(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file validate")
-}
-
-#[cfg(not(target_family = "wasm"))]
-use crate::pack_cmd::pack_run;
-#[cfg(not(target_family = "wasm"))]
-use crate::pack_read_cmd::{unpack_run, verify_run};
-#[cfg(target_family = "wasm")]
-fn pack_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file pack")
-}
-#[cfg(target_family = "wasm")]
-fn unpack_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file unpack")
-}
-#[cfg(target_family = "wasm")]
-fn verify_run(_: Vec<String>) -> Outcome {
-    Outcome::fail("unknown command file check-pack")
-}
-
 pub(crate) static TABLE: &[Entry] = &[
     Entry::new("file list", "mzlab-cli file list DIR [--json] [--out PATH]   what «Open folder» lists", |a| crate::folder_cmd::run(pre("list", a))).schema("folder/1"),
-    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, items, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
+    Entry::new("file info", "mzlab-cli file info FILE... [--sample LIST] [--out PATH]   container, samples, channels", crate::file_info_cmd::run).schema("file_info/1").exits(&[0, 2, 3, 4, 5]),
     Entry::new("file index", "mzlab-cli file index FILE... [--sample ID] [--out PATH] [--threads N]   build index cache", crate::file_index_cmd::run)
         .schema("index-build/1")
         .exits(&[0, 2, 4, 5, 6]),
     Entry::new("file inventory", "mzlab-cli file inventory FILE.wiff... [--full]   WIFF pair contents", |a| crate::wiff_cmd::run(pre("list", a))),
-    Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   does an output equal its sources", |a| crate::wiff_cmd::run(pre("verify", a))),
+    Entry::new("file verify", "mzlab-cli file verify OUT.wiff --against SRC.wiff...   output equals its sources?", |a| crate::wiff_cmd::run(pre("verify", a))),
     Entry::new("file items", "mzlab-cli file items FILE [--sample ID] [--no-points] [--out PATH]   what the page learns of a file", crate::items_cmd::run).schema("items/1").exits(&[0, 2, 4, 5, 6]),
     Entry::new("file method", "mzlab-cli file method FILE [--sample LIST] [--out PATH]   segment precursor, CE, DP, Q1", crate::method_cmd::run)
         .schema("file_method/1")
         .exits(&[0, 2, 4, 5, 6]),
+    Entry::new("file sequence", "mzlab-cli file sequence FILE.sld [--json] [--out PATH]   Thermo sequence rows", crate::sequence_cmd::run)
+        .schema("sequence/1")
+        .exits(&[0, 2, 4, 6]),
     Entry::new("file channels", "mzlab-cli file channels FILE [--sample LIST] [--out PATH]   channels JSON", crate::channels_cmd::run).schema("channels/1"),
     Entry::new("file pair", "mzlab-cli file pair FILE... [--json]   SCIEX companion file", crate::pair_cmd::run).exits(&[0, 1, 2]),
     Entry::new("file validate", "mzlab-cli file validate FILE.mzML... [--json]   mzML validity check", validate).schema("mzml-validation/1").exits(&[0, 1, 2, 4]),
@@ -52,22 +28,22 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("raw info", "mzlab-cli raw info FILE... [--sample ID] [--probe N] [--offset-ion MZ[@RT]] [--tic] [--dry-run] [--out PATH]   data kind, ion quantum, grid", crate::raw_cmd::info_run)
         .schema("raw-info/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check the index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass check: ion m/z error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw cache", "mzlab-cli raw cache FILE... [--sample ID] [--check] [--out PATH]   build or check index cache", crate::raw_cache_cmd::cache_run) .schema("raw-cache/1") .exits(&[0, 1, 2, 4, 5, 6]),
+    Entry::new("raw masscal", "mzlab-cli raw masscal FILE [--set NAME=VALUE,...] [--sample ID] [--out PATH]   lock mass m/z error", crate::raw_cmd::masscal::run) .schema("massacc/1") .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw log", "mzlab-cli raw log FILE --series ID [--out PATH]   one log series of a .raw", crate::raw_cmd::log::run) .schema("raw-log/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at a mass and time", crate::raw_xic_cmd::xic_run)
+    Entry::new("raw xic", "mzlab-cli raw xic FILE... --mz LIST --rt A,B [--da D] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--dry-run] [--out PATH]   peak or trace at mass, time", crate::raw_xic_cmd::xic_run)
         .schema("raw-xic/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw scan", "mzlab-cli raw scan FILE... --rt A,B [--side MIN] [--gap MIN] [--bin nominal|0.1] [--mz-range LO,HI] [--top N] [--channel ID] [--ms-level N] [--polarity +|-] [--mz-offset OFFSET] [--set NAME=VALUE,...] [--sample ID] [--limit N] [--full DIR] [--dry-run] [--out PATH]   window spectrum minus background", crate::raw_scan_cmd::scan_run)
         .schema("raw-scan/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("raw ms2", "mzlab-cli raw ms2 list|spectrum|xic|find|checks FILE [--precursor P] [--product LIST] [--loss LIST] [--formula LIST] [--rt A,B] [--tol DA] [--ppm P] [--ce E] [--top N] [--bin nominal|0.1] [--da D] [--set NAME=VALUE,...] [--polarity +|-] [--sample ID] [--limit N] [--dry-run] [--out PATH]   MS2 by precursor", crate::raw_cmd::ms2::ms2_run) .schema("raw-ms2/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw where", "mzlab-cli raw where FILE... --mz X [--ppm N] [--tol DA] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   where is this m/z", crate::raw_cmd::ms2::whr::where_run) .schema("raw-where/1") .exits(&[0, 1, 2, 4, 5, 6]), Entry::new("raw mdf", "mzlab-cli raw mdf FILE... --md LO-HI [--mz LO,HI] [--ms-level N] [--polarity +|-] [--sample ID] [--dry-run] [--out PATH]   mass-defect-filtered trace", crate::raw_cmd::ms2::mdf::mdf_run) .schema("raw-mdf/1") .exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names split into variables", |a| crate::samples_cmd::run(pre("vars", a))),
+    Entry::new("sample vars", "mzlab-cli sample vars NAME...   file names as variables", |a| crate::samples_cmd::run(pre("vars", a))),
     Entry::new("sample group", "mzlab-cli sample group NAME...   file names' group name", |a| crate::samples_cmd::run(pre("group", a))),
     Entry::new("sample table", "mzlab-cli sample table FILE... [--role R=W,..] [--text] [--out PATH]   sample table of file names", |a| crate::samples_cmd::run(pre("table", a))),
-    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash suggested by name words", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields read from file names, with span and rule", |a| crate::samples_cmd::run(pre("preview", a))),
-    Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   sample name, role, group from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
-    Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample-file pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
+    Entry::new("sample roles", "mzlab-cli sample roles (NAME... | --names FILE|-) [--candidates]   blank, QC or wash from name words", |a| crate::samples_cmd::run(pre("roles", a))), Entry::new("sample preview", "mzlab-cli sample preview (NAME... | --names FILE|-)   fields from file names, span and rule", |a| crate::samples_cmd::run(pre("preview", a))),
+    Entry::new("sample import", "mzlab-cli sample import META.csv FILE|DIR... [--dry-run]   name, role, group from CSV", |a| crate::samples_cmd::run(pre("import", a))).schema("sample-import/1").exits(&[0, 1, 2, 3, 4, 6]),
+    Entry::new("sample pair", "mzlab-cli sample pair SAMPLES.json [FILE...] [--table T.mzfeat] [--role R=W,..]   sample pairs, roles proposed", |a| crate::samples_cmd::run(pre("pair", a))).schema("sample-pair/1").exits(&[0, 1, 2, 3, 4]),
     Entry::new("sample list", "mzlab-cli sample list FILE...   what a file holds per sample", |a| crate::samples_cmd::run(pre("list", a))).schema("sample-list/1").exits(&[0, 1, 2, 4, 8]),
     Entry::new("sample select", "mzlab-cli sample select FILE [--sample LIST]   which samples LIST picks", |a| crate::samples_cmd::run(pre("select", a))).schema("sample-select/1").exits(&[0, 2, 4, 5]),
     Entry::new("sample design propose", "mzlab-cli sample design propose [FILE...] [--samples S.json] [--out PATH]   propose a design from names", |a| crate::design_cmd::run(pre("propose", a)))
@@ -98,8 +74,8 @@ pub(crate) static TABLE: &[Entry] = &[
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum compare", "mzlab-cli spectrum compare FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--a-mz-offset OFF] [--b-mz-offset OFF] [--set tol=DA]   MS2 cosine at nominal mass", crate::spectrum_cmd::compare).schema("spectrum-compare/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum residual", "mzlab-cli spectrum residual FILE [FILE_B] (--a-rt MIN|A,B | --a-scan NO) (--b-rt MIN|A,B | --b-scan NO) [--a-precursor MZ] [--b-precursor MZ] [--set NAME=VALUE]   MS2 minus a scaled reference", crate::spectrum_cmd::residual).schema("residual/1").exits(&[0, 1, 2, 4, 5, 6]),
-    Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   library packages to download for these files", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
-    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries, by compound", crate::spectrum_cmd::match_run)
+    Entry::new("lib default", "mzlab-cli lib default [FILE...] --catalog PATH|URL   library packages for these files", crate::lib_default_cmd::run).schema("lib-default/1").exits(&[0, 2, 3, 4, 6]),
+    Entry::new("spectrum match", "mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10,tol_unit=ppm,frag_da=0.01,top=15,analogs=false]   MS2 against libraries", crate::spectrum_cmd::match_run)
         .schema("libmatch/1")
         .exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("spectrum export", "mzlab-cli spectrum export FILE [--format mgf|msp|massbank|sirius]   export", crate::spectrum_cmd::export),
@@ -110,3 +86,31 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("spectrum dda-window", "mzlab-cli spectrum dda-window FILE --from MIN --to MIN   MS2 of a window by precursor", crate::plain::dda_window_cmd::run),
     Entry::new("spectrum link", "mzlab-cli spectrum link DECISIONS --row N --file F --precursor MZ [--unlink]   MS2 link by hand", crate::plain::ms2_link_cmd::run).schema("ms2links/1").exits(&[0, 2, 4, 6]),
 ];
+
+// The commands that run nowhere in the wasm build are at the end of the file, so that the length of a function is not counted across the table above.
+#[cfg(not(target_family = "wasm"))]
+fn validate(a: Vec<String>) -> Outcome {
+    crate::validate::run(a.into_iter())
+}
+// In the wasm build the command exists in the help but runs nowhere.
+#[cfg(target_family = "wasm")]
+fn validate(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file validate")
+}
+
+#[cfg(not(target_family = "wasm"))]
+use crate::pack_cmd::pack_run;
+#[cfg(not(target_family = "wasm"))]
+use crate::pack_read_cmd::{unpack_run, verify_run};
+#[cfg(target_family = "wasm")]
+fn pack_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file pack")
+}
+#[cfg(target_family = "wasm")]
+fn unpack_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file unpack")
+}
+#[cfg(target_family = "wasm")]
+fn verify_run(_: Vec<String>) -> Outcome {
+    Outcome::fail("unknown command file check-pack")
+}

@@ -28,7 +28,7 @@ See also: [`file inventory`](#file-inventory), [`file info`](#file-info), `sampl
 
 ## `file info`
 
-Container, samples, items, channels.
+Container, samples, channels.
 
 ```
 mzlab-cli file info FILE... [--sample LIST] [--out PATH]
@@ -98,7 +98,7 @@ See also: [`file list`](#file-list), `sample list`.
 
 ## `file verify`
 
-Does an output equal its sources.
+Output equals its sources?.
 
 ```
 mzlab-cli file verify OUT.wiff --against SRC.wiff...
@@ -161,6 +161,28 @@ Output: JSON, schema `file_method/1`.
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 5 (selector not found), 6 (output write or external source failure).
 
 See also: [`file items`](#file-items), [`file info`](#file-info), `sample list`.
+
+## `file sequence`
+
+Thermo sequence rows.
+
+```
+mzlab-cli file sequence FILE.sld [--json] [--out PATH]
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `FILE.sld` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `sequence/1`.
+
+Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
+See also: [`file info`](#file-info), [`file method`](#file-method), [`file list`](#file-list).
 
 ## `file channels`
 
@@ -306,7 +328,7 @@ mzlab-cli file convert INPUT... --out FOLDER [--name file|sample] [...]
 | `--zlib` | string | zlib level, 0-9 |
 | `--numpress` | bool | MS-Numpress coding |
 | `--peaks` | string | the peaks written: file (those of the file, default; a profile file keeps its points and the run warns), profile (the points of the profile) or mzlab (centroids of mzLab) |
-| `--spectrum` | string | peaks file, see the command |
+| `--spectrum` | string | peaks file |
 | `--dad-delay` | string | moves the UV (DAD/PDA) traces onto the MS clock, MS time = UV time + D: auto (the `dad delay` estimate; 0 and a warning when no UV peak matches the TIC) or signed minutes. Off by default (times as acquired, same bytes). Logged on stderr, as `dad_delay` {min, source, peaks, corr, warnings} in the --report and in the run of the mzML (userParam `mzLab dad delay`) |
 | `--workers` | string | files at once |
 | `--report` | path | features-report/1 |
@@ -322,19 +344,22 @@ See also: `sample list`, `sample select`, [`file validate`](#file-validate), `co
 
 ## `file figure`
 
-Export a vector figure.
+Export a frozen figure.
 
 ```
-mzlab-cli file figure SCENE.json --format pdf|svg --out PATH [--json]
+mzlab-cli file figure INPUT --format pdf|svg|tiff [--width W --height H --dpi N] --out PATH [--json]
 ```
 
 | Argument | Kind | Required |
 |---|---|---|
-| `SCENE.json` | path | yes |
+| `INPUT` | path | yes |
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--format` | pdf\|svg | see usage line |
+| `--format` | pdf\|svg\|tiff | see usage line |
+| `--width` | string | TIFF width in pixels |
+| `--height` | string | TIFF height in pixels |
+| `--dpi` | string | TIFF dots per inch |
 | `--out` | path | output file |
 
 Output: Text, schema `figure-export/1`.

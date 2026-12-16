@@ -78,6 +78,7 @@ const JSON_DEFAULT: &[&str] = &[
     "ion formula",
     "ms2 annotate",
     "file method",
+    "file sequence",
     "method check",
     "table polpair",
     "table diff",

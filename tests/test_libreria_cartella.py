@@ -125,3 +125,11 @@ const d = mk({
 const s = await C.scan(d, null); return { v: s.voci.map(v => [v.nome, v.stato]), proto: ({}).x === undefined };""")
     assert r["proto"] and [v[0] for v in r["v"]] == ["a.msp", "b.mgf", "c.mzlib", "z.msp"]
     assert all(v[1] != "pronta" for v in r["v"]), r
+
+
+def test_the_import_refuses_a_sidecar_over_the_reader_cap_before_writing():
+    """The worker needs a browser to run: check the cap is exported (16 MiB) and the refusal comes before the first write of the import."""
+    assert run("return C.MAX_SIDE") == 16 << 20
+    src = (JS.parent / "libreria-worker.js").read_text(encoding="utf-8")
+    at = src.index("side.length > CARTELLA.MAX_SIDE")
+    assert src.index('key + ".mzlib.tmp", blob') > at

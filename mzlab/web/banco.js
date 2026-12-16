@@ -21,9 +21,7 @@ const BANCO = (() => {
 :is(#hri-body,.hri-body) .row label{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%}:is(#hri-body,.hri-body) .row input[type=text],:is(#hri-body,.hri-body) .row input:not([type]){min-width:0;padding:2px 6px}:is(#hri-body,.hri-body) select{padding:2px 4px;max-width:100%;min-width:0}:is(#hri-body,.hri-body) button{padding:2px 8px}:is(#hri-body,.hri-body) .muted.sm{font-size:calc(11px*var(--tz,1));line-height:1.35}
 :is(#hri-body,.hri-body) table{border-collapse:collapse;width:100%}:is(#hri-body,.hri-body) td,:is(#hri-body,.hri-body) th{padding:1px 6px 1px 0;text-align:left;vertical-align:top;white-space:nowrap}:is(#hri-body,.hri-body) td.num,:is(#hri-body,.hri-body) th.num{text-align:right}
 :is(#hri-body,.hri-body) td.v{white-space:normal;word-break:break-all}:is(#hri-body,.hri-body) h2{margin:8px 0 2px;font-size:calc(12px*var(--tz,1))}:is(#hri-body,.hri-body) .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
-:is(#hri-list,.hri-list){position:relative;overflow:auto;height:100%}:is(#hri-list,.hri-list) .hd{position:sticky;top:0;background:var(--panel);z-index:1;display:grid;grid-template-columns:44px 58px 74px 74px 78px 78px;font-weight:600;border-bottom:1px solid var(--line)}
-:is(#hri-list,.hri-list) .hd span{cursor:pointer;padding:2px 2px;text-align:right}:is(#hri-list,.hri-list) .r{display:grid;grid-template-columns:44px 58px 74px 74px 78px 78px;height:20px;line-height:20px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}:is(#hri-list,.hri-list) .r span{text-align:right;padding-right:2px}.sb-n{font-weight:400;color:var(--muted)}
-:is(#hri-list,.hri-list) .r:hover{background:var(--sel)}:is(#hri-list,.hri-list) .r.cur{background:var(--sel);font-weight:600}
+.sb-n{font-weight:400;color:var(--muted)}
 .hrw #flst{max-height:34vh;overflow:auto}
 .bsp{position:fixed;z-index:10005;width:min(420px,94vw);max-height:70vh;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:calc(12px*var(--tz,1))}
 .bsp .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bsp select{min-height:24px;max-width:100%}
@@ -391,37 +389,16 @@ const BANCO = (() => {
     const t = await J(`api/scanlist?k=${f.k}&level=${cLevel(p)}${p.filt ? "&filt=" + encodeURIComponent(p.filt) : ""}`).catch(e => ({ error: e.message }));
     if (tok !== ist.tok) return;
     if (t.error) return void (b.innerHTML = `<span class="fail">${esc(t.error)}</span>`);
-    const cols = [["no", "N"], ["rt", "RT"], ["prec", I18N.t("bn.l.prec")], ["tic", "TIC"], ["bpmz", I18N.t("bn.l.bp")], ["bpint", I18N.t("bn.l.int")]], H = 20;
-    let idx = t.sid.map((_, i) => i), sk = null, sd = 1;
-    // the count sits in the header of the side panel (readable by screen readers as «976 scans»); the click is explained by the title of the table
+    await loadScript("m:banco-scans.js");
+    if (tok !== ist.tok) return;
     const ttl = p.stand ? null : Q("#sb-title");
     if (ttl) {
       ttl.querySelectorAll(".sb-n,.sr-only").forEach(x => x.remove());
       ttl.insertAdjacentHTML("beforeend", `<span class="sb-n" aria-hidden="true"> · ${t.n}</span><span class="sr-only"> ${esc(I18N.t("bn.l.count", { n: t.n }))}</span>`);
     }
-    b.innerHTML = `<div class="hri-list"${p.stand ? "" : ' id="hri-list"'} title="${esc(I18N.t("bn.l.click"))}" aria-description="${esc(I18N.t("bn.l.click"))}"><div class="hd">${cols.map(c => `<span data-c="${c[0]}">${c[1]}</span>`).join("")}</div><div class="rows" style="height:${t.n * H}px;position:relative"></div></div>`;
-    const L = b.querySelector(".hri-list"), R = L.querySelector(".rows"), cur = cRt(p);
-    // fixed decimals per column, so the digits line up
-    const fx = { no: v => v, rt: v => (+v).toFixed(3), prec: v => (v == null ? "" : (+v).toFixed(3)), tic: v => (+v).toExponential(2), bpmz: v => (+v).toFixed(4), bpint: v => (+v).toExponential(2) };
-    // the rows are rebuilt only when the visible interval (a, z) changes (or the order does): a click that starts during a scroll is not lost under a fresh row
-    let pa = -1, pz = -1;
-    const paint = (/** @type {boolean} */ force = false) => {
-      const a = Math.max(0, Math.floor((L.scrollTop - H) / H)), z = Math.min(idx.length, a + Math.ceil(L.clientHeight / H) + 3);
-      if (!force && a === pa && z === pz) return;
-      pa = a; pz = z;
-      R.innerHTML = idx.slice(a, z).map((i, j) => `<div class="r${cur != null && Math.abs(t.rt[i] - cur) < 1e-4 ? " cur" : ""}" data-i="${i}" style="position:absolute;top:${(a + j) * H}px;left:0;right:0">${cols.map(c => `<span>${esc(fx[c[0]](t[c[0]][i]))}</span>`).join("")}</div>`).join("");
-    };
-    R.onclick = e => { const r = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest(".r")); if (!r) return; const i = +(r.dataset.i || 0); goScan(p, t.sid[i], t.rt[i], f.k); R.querySelectorAll(".r").forEach(x => x.classList.toggle("cur", x === r)); };
-    L.onscroll = () => paint();
-    L.querySelectorAll(".hd span").forEach(h => { h.onclick = () => { const c = h.dataset.c; sd = sk === c ? -sd : 1; sk = c; idx.sort((x, y) => sd * ((t[c][x] ?? -Infinity) - (t[c][y] ?? -Infinity)) || x - y); L.scrollTop = 0; paint(true); }; });
-    paint();
-    if (cur != null) { const i0 = t.rt.findIndex(v => v >= cur - 1e-4); if (i0 >= 0) { L.scrollTop = Math.max(0, i0 * H - 40); paint(); } }
-    // the name/precursor warning of the file (file_method/1, docs/agenti/method.md) above the list; it never blocks the list
+    const list = /** @type {any} */ (window).BENCH_SCANS.render(b, t, cRt(p), p.stand, i => goScan(p, t.sid[i], t.rt[i], f.k));
     const warn = await loadScript("m:metodo-file.js").then(() => /** @type {any} */ (window).METODO_FILE.nameWarning(f), () => "");
-    if (!warn || tok !== ist.tok || !L.isConnected) return;
-    b.insertAdjacentHTML("afterbegin", warn);
-    const w = /** @type {HTMLElement} */ (b.firstElementChild);
-    L.style.height = `calc(100% - ${w.offsetHeight + 6}px)`; paint(true);
+    if (warn && tok === ist.tok && list.isConnected) b.insertAdjacentHTML("afterbegin", warn);
   }
   async function tFil(b, p, tok) {
     const f = cFile(p); if (!f) return void (b.innerHTML = `<div class="muted">${I18N.t("bn.pickCell")}</div>`);
