@@ -1,4 +1,5 @@
 """Offline coverage and searchable PDF experiment. No production imports or user input."""
+import hashlib
 import io
 import json
 import subprocess
@@ -34,7 +35,7 @@ def sample(data, text):
         return doc.tobytes(no_new_id=True, deflate=True)
 
 
-def measure(path):
+def build(path):
     from fontTools import subset
     from fontTools.ttLib import TTFont
 
@@ -55,16 +56,50 @@ def measure(path):
         selection.subset(font)
         buf = io.BytesIO()
         font.save(buf)
-    blob = sample(buf.getvalue(), text)
+    return {
+        "font": path.name, "notice": notice.name, "fsType": flags,
+        "missing": gaps, "woff2": path.stat().st_size, "sfnt": raw.tell(),
+    }, text, buf.getvalue(), sample(buf.getvalue(), text)
+
+
+def check_bounds(box, width, height):
+    x0, y0, x1, y1 = box
+    if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+        raise ValueError("Text bounds outside the page or empty")
+
+
+def inspect_text(blob, text):
+    import pymupdf
+
+    with pymupdf.open(stream=blob, filetype="pdf") as doc:
+        page = doc[0]
+        marks = page.get_bboxlog()
+        if len(doc) != 1 or len(marks) != 1 or marks[0][0] != "fill-text":
+            raise ValueError("Expected one painted line on a single page")
+        chars = [c for span in page.get_texttrace() for c in span["chars"]]
+        if len(chars) != len(text) or any(c[1] <= 0 for c in chars):
+            raise ValueError("Incomplete glyph coverage in embedded subset")
+        box = marks[0][1]
+        check_bounds(box, page.rect.width, page.rect.height)
+        return {"page_pt": [page.rect.width, page.rect.height], "ink_pt": box}
+
+
+def measure(path):
+    # Reopen the original font for each pass. Reusing a subset would mask drift.
+    row, text, subset, blob = build(path)
+    _, _, second_subset, second_pdf = build(path)
+    if subset != second_subset or blob != second_pdf:
+        raise ValueError(f"Non-deterministic subset or PDF for {path.name}")
     extracted = subprocess.check_output(
         ["pdftotext", "-enc", "UTF-8", "-raw", "-", "-"], input=blob, timeout=10
     ).decode("utf-8").rstrip("\n\r\f")
     if extracted != text:
         raise ValueError(f"Unicode round trip failed for {path.name}: {extracted!r}")
     return {
-        "font": path.name, "notice": notice.name, "fsType": flags,
-        "missing": gaps, "extracted": extracted, "woff2": path.stat().st_size,
-        "sfnt": raw.tell(), "subset": buf.tell(), "pdf": len(blob),
+        **row, **inspect_text(blob, text), "extracted": extracted,
+        "subset": len(subset), "pdf": len(blob),
+        "subset_sha256": hashlib.sha256(subset).hexdigest(),
+        "pdf_sha256": hashlib.sha256(blob).hexdigest(),
     }
 
 
