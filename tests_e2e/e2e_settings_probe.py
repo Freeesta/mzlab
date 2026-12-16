@@ -29,30 +29,30 @@ try:
         for label, src, tab in CASES:
             def opened(again=False):
                 if again and pg.evaluate("typeof ST !== 'undefined' && ST.files.some(f => f.name === '%s.mzML')" % src):      # the session kept the file: no second upload
-                    loaded(pg); open_first(pg); pg.evaluate(f"setTab('{tab}',true)"); pg.wait_for_timeout(800); return
-                pg.set_input_files("#pick", [blob(src)]); pg.wait_for_timeout(1000); pg.click("text=Load data"); ready(pg); pg.evaluate(f"setTab('{tab}',true)"); pg.wait_for_timeout(800)
+                    loaded(pg); open_first(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg); return
+                pg.set_input_files("#pick", [blob(src)]); wait_for_js(pg, "document.querySelector('#flst .fl')"); pg.click("text=Load data"); ready(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg)
             opened()
             tabs = pg.evaluate("[...new Set(BARRA.commands.filter(c => { try { return BARRA.visible(c); } catch (e) { return false; } }).map(c => c.item || c.id))]")
             surfaces = [("panel", None)] + [("tab " + t, "tab:" + t) for t in tabs] + [("settings", "#np-set")]
             changed = {}
             for sname, opener in surfaces:
                 pg.evaluate(CLOSE)
-                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); pg.wait_for_timeout(300)
+                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg)
                 elif opener:
                     pg.click(opener); pg.wait_for_selector("#uipset")
-                pg.evaluate(SCAN, True); pg.wait_for_timeout(300)
+                pg.evaluate(SCAN, True); loaded(pg)
                 after = pg.evaluate(SCAN, False)
                 for k, v in after.items(): changed[f"{label}:{sname}:{k}"] = v
-                if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000); pg.wait_for_timeout(3000); opened(True)
+                if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#uipset')")
+            pg.reload(); pg.wait_for_selector("#np-set", timeout=120000); loaded(pg); opened(True)
             now = {}
             for sname, opener in surfaces:
                 pg.evaluate(CLOSE)
-                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); pg.wait_for_timeout(300)
+                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg)
                 elif opener:
                     pg.click(opener); pg.wait_for_selector("#uipset")
                 for k, v in pg.evaluate(SCAN, False).items(): now[f"{label}:{sname}:{k}"] = v
-                if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+                if opener and not opener.startswith("tab:"): pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#uipset')")
             for k, v in changed.items():
                 if k in now and now[k] != v and not any(w in k.split(":", 2)[2] for w in WORK_STATE): bad.append(f"{k}: set {v!r}, back to {now[k]!r}")
             report[label] = {"changed": len(changed), "reset": [b for b in bad if b.startswith(label)]}
