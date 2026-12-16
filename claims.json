@@ -152,18 +152,6 @@
     ],
     "seen": 1797416708
   },
-  "MS2-MENU-CI": {
-    "branch": "codex/ms2-menu-ci",
-    "checkout": "84d846991c7a4b869e4cdfaf7fe18999",
-    "created": 1797393424,
-    "expires": 1797442217,
-    "lease": 28800,
-    "owner": "Codex",
-    "paths": [
-      "tests_e2e/e2e_spettro_confronto.py"
-    ],
-    "seen": 1797413417
-  },
   "RAW-PEAK-MEMORY": {
     "branch": "claude/raw-peak-memory",
     "checkout": "b7ae2e1489244e1c9ddd2a6462882cf6",
