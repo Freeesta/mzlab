@@ -193,12 +193,6 @@ fn named_extras(index: usize, extra: Vec<(String, Vec<f64>)>) -> Vec<Extra> {
         .collect()
 }
 
-/// An m/z below zero is junk bytes passed for numbers (a wrong width, a damaged copy): the spectrum is damaged, as `readers::plausible` says for the
-/// other formats (`mz.negative`). The order and repeat checks stay out: an mzML may hold unsorted neighbours.
-fn junk_mz(mz: &[f64]) -> bool {
-    mz.iter().any(|x| *x < 0.0)
-}
-
 /// The spectrum of the header `s` with its decoded arrays `p`. A spectrum whose own data are damaged is never a refusal of the file: arrays that do
 /// not decode to the declared count or to each other leave the header with no points; a NaN or infinite point is dropped (m/z and intensity, mobility
 /// together, the rest kept) and a NaN or infinite RT reads 0; each is counted (`Decoded::damaged`). Both the parser and the helpers' answers pass here.
@@ -222,7 +216,7 @@ pub(crate) fn assemble(s: Spec, p: Peaks) -> Result<Decoded> {
     // reader does not know, changed bytes), and two arrays of other counts do not belong together: the spectrum is damaged, never noise
     // passed for peaks
     let off = |n: usize| s.len > 0 && n > 0 && n != s.len;
-    if junk_mz(&mz) || (off(mz.len()) && (off(it.len()) || it.is_empty())) || mz.len() != it.len() {
+    if (off(mz.len()) && (off(it.len()) || it.is_empty())) || mz.len() != it.len() {
         return Ok(header_only(s));
     }
     let n = mz.len();

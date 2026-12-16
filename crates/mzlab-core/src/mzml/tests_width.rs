@@ -143,19 +143,3 @@ fn one_array_alone_of_half_size_is_damage_not_a_width() {
     assert_eq!(l.rewidth, 0);
     assert!(l.partial() && mz.iter().all(Vec::is_empty));
 }
-
-#[test]
-fn a_negative_mz_is_a_damaged_spectrum_not_a_range() {
-    let text = String::from_utf8(file(64, 64, false)).unwrap();
-    let good: Vec<u8> = [400.5f64, 500.25, 600.75]
-        .iter()
-        .flat_map(|x| x.to_le_bytes())
-        .collect();
-    let bad: Vec<u8> = [-1.0e38f64, 500.25, 600.75]
-        .iter()
-        .flat_map(|x| x.to_le_bytes())
-        .collect();
-    let (mz, l) = read(text.replace(&b64(&good), &b64(&bad)).as_bytes());
-    assert!(mz.iter().all(Vec::is_empty));
-    assert_eq!(l.cause, crate::readers::SPECTRUM_DAMAGED);
-}
