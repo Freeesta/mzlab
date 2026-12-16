@@ -78,6 +78,7 @@
   },
   "LIB-HOW-BUILT": {
     "branch": "claude/lib-how-built",
+    "checkout": "11816e828c4f481d81cdc1d00582aad3",
     "created": 1797426255,
     "expires": 1797440655,
     "lease": 14400,
