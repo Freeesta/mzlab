@@ -10,5 +10,18 @@
       "mzlab/web/app-spectrum.css"
     ],
     "seen": 1797428888
+  },
+  "SPEC-LIST-NORM": {
+    "branch": "codex/spec-list-norm",
+    "created": 1797433597,
+    "expires": 1797462397,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/spectrum-list.js",
+      "tests_e2e/e2e_spectrum_list.py",
+      "tests_e2e/spectrum_list_filters.py"
+    ],
+    "seen": 1797433597
   }
 }
