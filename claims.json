@@ -22,6 +22,20 @@
     ],
     "seen": 1797440874
   },
+  "INT-EXCLUSION-STATE": {
+    "branch": "codex/int-exclusion-state",
+    "created": 1797441000,
+    "expires": 1797469800,
+    "lease": 28800,
+    "owner": "Codex",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/history.js",
+      "mzlab/web/picchi.js",
+      "tests_e2e/e2e_integra_exclusions.py"
+    ],
+    "seen": 1797441000
+  },
   "MS2-X-440": {
     "branch": "claude/ms2-close-440",
     "checkout": "70e1e4fe58f14eadb181a9fa77258c32",
