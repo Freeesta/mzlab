@@ -130,6 +130,7 @@
   },
   "UI-ACTION-GLYPHS": {
     "branch": "codex/action-glyphs",
+    "checkout": "5fab6fa2fb454b0b852f4295f077dc9c",
     "created": 1797392517,
     "expires": 1797421317,
     "lease": 28800,
