@@ -28,6 +28,18 @@
     ],
     "seen": 1797418589
   },
+  "CODERABBIT-MINORS-TEXT": {
+    "branch": "claude/minori-sito",
+    "created": 1797419224,
+    "expires": 1797433624,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/lang/en/errors-file.js"
+    ],
+    "seen": 1797419224
+  },
   "DDA-MARKERS-STATES": {
     "branch": "claude/dda-markers-states",
     "checkout": "4c0aeb9daaa84cc8a39ae33e6d650383",
