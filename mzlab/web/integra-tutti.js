@@ -39,13 +39,15 @@ function records(p, s, r, search) {
 }
 
 /** Integrates every peak of the visible traces of p (or of the one chosen in the panel). @param {Bag} p @param {number[]} [range] the selection [from, to]: the peaks whose apex lies in it, each integrated over its own full width (the engine's ends are never cut at the selection); else the stretch shown */
-export const run = (/** @type {Bag} */ p, /** @type {number[] | undefined} */ range = undefined) => (typeof HISTORY !== "undefined" && HISTORY ? HISTORY.group(() => runAll(p, range)) : runAll(p, range));   // the high-resolution traces and the low-resolution batch are one undo step
-async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ range) {
+export const run = (/** @type {Bag} */ p, /** @type {number[] | undefined} */ range = undefined, /** @type {"view" | "run" | "method"} */ scope = "view") => (typeof HISTORY !== "undefined" && HISTORY ? HISTORY.group(() => runAll(p, range, scope)) : runAll(p, range, scope));   // the high-resolution traces and the low-resolution batch are one undo step
+// scope: "view" = the stretch shown (or the selection), "run" = the whole run on the traces shown, "method" = the whole run on every trace of the panel, hidden ones too.
+async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ range, /** @type {"view" | "run" | "method"} */ scope = "view") {
   if (!guardInt(p)) return;
   const a = p._a; if (!a || !a.sr) return;
   if (!G.QUALITA) { nearMsg(T("int.autoOff")); return; }
-  const shown = p.intf && p.intf !== "all" ? a.sr.filter((/** @type {Bag} */ s) => s.key === p.intf) : a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s));
-  const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = range ? Math.max(a.x0, range[0]) : a.x0, x1 = range ? Math.min(a.x1, range[1]) : a.x1, ep = engineParams(PK);
+  const shown = scope === "method" ? a.sr.slice() : p.intf && p.intf !== "all" ? a.sr.filter((/** @type {Bag} */ s) => s.key === p.intf) : a.sr.filter((/** @type {Bag} */ s) => !isHid(p, s));
+  const whole = scope !== "view" && a.full ? a.full : null, lo = whole ? whole[0] : a.x0, hi = whole ? whole[1] : a.x1;
+  const lr = shown.filter((/** @type {Bag} */ s) => !hrTrace(s)), x0 = range ? Math.max(lo, range[0]) : lo, x1 = range ? Math.min(hi, range[1]) : hi, ep = engineParams(PK);
   if (!(x1 > x0)) { nearMsg(T("int.autoNone")); return; }
   const files = E.files, order = files.slice();
   for (const s of shown) if (hrTrace(s)) await autoAll(p, s);
@@ -66,9 +68,11 @@ async function runAll(/** @type {Bag} */ p, /** @type {number[] | undefined} */ 
   p.ints.push(...add);
   draw(p); uiSave();
   const n = (/** @type {number} */ v) => I18N.sciE(v), au = add.map(it => it.auto);
+  const tails = add.filter(it => iLo(it) < x0 - 1e-9 || iHi(it) > x1 + 1e-9);        // apex inside the stretch, a tail outside it: integrated in full, said in the notice
+  for (const it of tails) it.auto.tail = true;
   const clamped = au.reduce((c, q) => c + (q.clamp0 !== "none" ? 1 : 0) + (q.clamp1 !== "none" ? 1 : 0), 0), below = au.reduce((c, q) => c + q.below, 0);
   nearMsg(T("int.lrAll.done", { n: add.length, w: 2 * last.half + 1, a: last.half_auto ? T("int.lrAll.auto") : "", v: Math.round(last.valley * 100), sn: last.sn, noise: n(last.noise),
-    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "")
+    split: T(last.split === "valley" ? "pk.split.1" : "pk.split.0"), c: clamped, e: 2 * add.length, below: n(below) }) + (skip ? ". " + T("int.lrAll.skip", { n: skip }) : "") + (tails.length ? ". " + T("int.lrAll.tail", { n: tails.length }) : "")
     + forcedTail(add.filter(it => it.gate).map(it => T("int.gate.peak", { rt: it.gate.rt, why: it.gate.why }))));
 }
 

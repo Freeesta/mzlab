@@ -4,6 +4,7 @@ A − B is read from the two TIC; the colours are the variables of the differenc
 # covers: mzlab/web/mappa.js
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+from lib_add import click_add
 EX = ROOT / "mzlab" / "web" / "esempi"
 steps = []
 def step(name, fn):
@@ -22,7 +23,7 @@ try:
         pg.goto(f"http://127.0.0.1:{r.port}/")
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")]); ready(pg)
         pg.click("#opbtn"); ready(pg)
-        pg.click("#np-map"); ready(pg)
+        click_add(pg, "#np-map", "map"); ready(pg)
         pg.evaluate(f"(()=>{{const q={M};E.cur=E.files[1].k;q.k=E.files[1].k;q.corr='file';q.ref=E.files[0].k;ctl(q);draw(q)}})()"); ready(pg)
         wait_for_js(pg, f"!!({M} && {M}._a && {M}._a.ref && {M}.cv)")
         pg.evaluate(M + ".el.scrollIntoView({block:'start'})")

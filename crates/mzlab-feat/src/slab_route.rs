@@ -2,10 +2,11 @@
 //! free. One rule for the run (`slabs::align_inner`) and for what `flow` and the page report before it starts (`stima`).
 
 use mzlab_core::error::Result;
+use mzlab_core::idxread::ReadAt;
 
 use crate::recipe::{Mode, Recipe};
 use crate::slabs::{Stored, LEAN_ROW, WORK_ROW};
-use crate::store::{read_file_from, read_meta_mz, Slice, Want};
+use crate::store::{read_meta_mz_from, read_meta_rows_from, Slice, Want};
 
 /// Bytes of a cell of the aligned table (area, height, apex, width, state) and of a row (m/z, RT, member start).
 pub(crate) const CELL: usize = 21;
@@ -38,10 +39,37 @@ pub struct Stima {
     pub via: Via,
 }
 
+/// Runs `f` on a reader of file `k`: a part of it through `Stored::part` when the source has it, else its whole bytes.
+pub(crate) fn with_reader<T>(
+    src: &mut dyn Stored,
+    k: usize,
+    f: impl FnOnce(&mut dyn ReadAt, u64) -> Result<T>,
+) -> Result<T> {
+    if let Some((mut r, size)) = src.part(k)? {
+        return f(&mut *r, size);
+    }
+    let b = src.bytes(k)?;
+    f(&mut Slice(&b), b.len() as u64)
+}
+
+/// The meta and the m/z of file `k` (not shifted); `guard(rows)` runs before the column is allocated.
+pub(crate) fn meta_mz_of(
+    src: &mut dyn Stored,
+    k: usize,
+    guard: impl FnOnce(usize) -> Result<()>,
+) -> Result<(mzlab_core::json::Value, Vec<f64>)> {
+    with_reader(src, k, |r, size| read_meta_mz_from(r, size, guard))
+}
+
+/// The meta of file `k` and its number of rows, from the header only.
+pub fn meta_rows_of(src: &mut dyn Stored, k: usize) -> Result<(mzlab_core::json::Value, usize)> {
+    with_reader(src, k, |r, size| read_meta_rows_from(r, size))
+}
+
 /// Features in each file of a stored series, from their metadata only.
 pub fn rows_of(src: &mut dyn Stored) -> Result<Vec<usize>> {
     (0..src.count())
-        .map(|k| Ok(read_meta_mz(&src.bytes(k)?)?.1.len()))
+        .map(|k| Ok(meta_rows_of(src, k)?.1))
         .collect()
 }
 
@@ -55,12 +83,13 @@ pub fn dropped_lobes(src: &mut dyn Stored, r: &Recipe) -> Result<Option<Vec<usiz
         lean: true,
         mz: None,
     };
-    let count = |b: Vec<u8>| -> Result<usize> {
-        let (f, _) = read_file_from(&mut Slice(&b), b.len() as u64, lean)?;
-        Ok(crate::series::lobe_rows(&f))
-    };
     (0..src.count())
-        .map(|k| count(src.bytes(k)?))
+        .map(|k| {
+            with_reader(src, k, |r, size| {
+                let (f, _) = crate::store_read::read_file_dyn(r, size, lean)?;
+                Ok(crate::series::lobe_rows(&f))
+            })
+        })
         .collect::<Result<Vec<usize>>>()
         .map(Some)
 }

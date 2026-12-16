@@ -131,6 +131,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   MS2 peak formulas, losses
+       mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -309,6 +310,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   MS2 peak formulas, losses
+       mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table
@@ -487,6 +489,7 @@ usage: mzlab-cli features FILE... [--sample LIST] [--centroid auto|on|off] [--mz
        mzlab-cli ion fit SPEC.json|- [--set NAME=VALUE,...]   pattern vs spectrum
        mzlab-cli ion formula MZ [--json]   formulas of an m/z
        mzlab-cli ms2 annotate (FORMULA --spectrum FILE|- [--adduct A] | --request REQUEST.json) [--out PATH] [--json]   MS2 peak formulas, losses
+       mzlab-cli ms2 checks (MZ --ms1 FILE|- | --request F)   purity
        mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]   what a number may be
        mzlab-cli search TEXT [--table FILE] [--set NAME=VALUE...]   search box
        mzlab-cli ion elements [--json]   periodic table

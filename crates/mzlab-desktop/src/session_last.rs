@@ -48,6 +48,22 @@ impl Last {
         Last { paths }.save(dir)
     }
 
+    /// Like `keep`, but a run whose files are all gone from the disk does not replace an earlier session that still has files there: the start page would
+    /// hide its button and offer nothing to reopen. `exists` is the disk test.
+    pub fn keep_reopenable(
+        dir: &Path,
+        paths: Vec<PathBuf>,
+        exists: &dyn Fn(&Path) -> bool,
+    ) -> std::io::Result<()> {
+        if !paths.is_empty()
+            && !paths.iter().any(|p| exists(p))
+            && Last::load(dir).paths.iter().any(|p| exists(p))
+        {
+            return Ok(());
+        }
+        Last::keep(dir, paths)
+    }
+
     /// The count of files still on the disk and the names of the missing ones, for the button.
     pub fn view(&self, exists: &dyn Fn(&Path) -> bool) -> View {
         let (here, gone): (Vec<_>, Vec<_>) = self.paths.iter().partition(|p| exists(p));
@@ -136,6 +152,7 @@ impl crate::engine::State {
             return;
         };
         // from the entries as registered: `list` prunes the files already gone, which would drop them from the «missing» notice
-        let _ = Last::keep(&dir, paths_of(st.entries_kept(), &own));
+        let paths = paths_of(st.entries_kept(), &own);
+        let _ = Last::keep_reopenable(&dir, paths, &|p| p.exists());
     }
 }

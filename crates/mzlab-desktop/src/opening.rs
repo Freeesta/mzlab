@@ -195,6 +195,15 @@ impl Pending {
     pub fn take(&self) -> Vec<PathBuf> {
         std::mem::take(&mut *self.0.lock().unwrap_or_else(|e| e.into_inner()))
     }
+
+    /// How many files wait for the page (the start check reports it).
+    pub fn len(&self) -> usize {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
 }
 
 /// How the user answered the notice for good: «Yes» (did the setting of the system) or «Don't ask again».
