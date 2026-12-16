@@ -69,6 +69,18 @@
     ],
     "seen": 1797393424
   },
+  "RAW-OPEN-AUDIT": {
+    "branch": "claude/raw-seek-readahead",
+    "created": 1797401622,
+    "expires": 1797430422,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawreader/stream.rs",
+      "crates/mzlab-core/src/rawreader_stream_tests.rs"
+    ],
+    "seen": 1797401622
+  },
   "UI-LANDING-PLAY": {
     "branch": "codex/landing-play",
     "checkout": "ba6ccf70e3904f08a354e3988e02f8c7",
