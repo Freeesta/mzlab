@@ -41,6 +41,7 @@
   },
   "INT-EDIT-TAIL": {
     "branch": "claude/int-edit",
+    "checkout": "e6e887d5566140238541b03cf43e6143",
     "created": 1797457228,
     "expires": 1797486028,
     "lease": 28800,
