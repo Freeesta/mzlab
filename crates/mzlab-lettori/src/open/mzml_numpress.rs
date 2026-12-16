@@ -76,6 +76,9 @@ pub struct NumpressReader {
     sha1: Option<Option<String>>,
     /// The extra of the spectrum `scansione` read last (the writer asks for it right after).
     last: RefCell<Option<(usize, SpectrumExtra)>>,
+    /// Where arrays that are not in the XML come from (mzMLb), put into each spectrum and chromatogram before it is read.
+    external: Option<Box<dyn np_rewrite::Externals>>,
+    format: &'static str,
 }
 
 impl NumpressReader {
@@ -87,7 +90,15 @@ impl NumpressReader {
 
     /// The bytes of spectrum `k`, with the terms of its param groups in place.
     fn byte(&mut self, k: usize) -> Result<Vec<u8>> {
-        Ok(np_rewrite::expand(self.raw(k)?, &self.groups))
+        let xml = np_rewrite::expand(self.raw(k)?, &self.groups);
+        self.filled(xml)
+    }
+
+    fn filled(&mut self, xml: Vec<u8>) -> Result<Vec<u8>> {
+        match self.external.as_mut() {
+            Some(e) => e.fill(xml),
+            None => Ok(xml),
+        }
     }
 
     fn raw(&mut self, k: usize) -> Result<Vec<u8>> {
@@ -171,6 +182,7 @@ impl NumpressReader {
             vec![0u8; usize::try_from(t.end - t.start).map_err(|_| Error::memory_budget())?];
         self.data.read_at(t.start, &mut piece)?;
         let piece = np_rewrite::expand(piece, &self.groups);
+        let piece = self.filled(piece)?;
         let simple = np_rewrite::rewrite(&piece, &self.limits)?.into_owned();
         let length = simple.len() as u64;
         let local = Chrom {
@@ -338,7 +350,7 @@ fn ha_numpress(text: &str) -> bool {
 
 impl Reader for NumpressReader {
     fn format(&self) -> Format {
-        Format::Altro("mzml-numpress")
+        Format::Altro(self.format)
     }
 
     fn not_carried(&self) -> &'static [(&'static str, &'static str)] {
@@ -420,7 +432,18 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
         .unwrap_or("x.mzML")
         .to_string();
     let dim = m.dim;
-    let mut data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    let data: Box<dyn ReadAt> = std::mem::replace(&mut m.data, Box::new(Vec::<u8>::new()));
+    open_data(name, data, dim, limits, None)
+}
+
+/// The reader over the XML `data` of `dim` bytes; `external` supplies the arrays the XML does not hold (mzMLb).
+pub(crate) fn open_data(
+    name: String,
+    mut data: Box<dyn ReadAt>,
+    dim: u64,
+    limits: &Limits,
+    external: Option<(Box<dyn np_rewrite::Externals>, &'static str)>,
+) -> Result<Box<dyn Reader>> {
     let table = scantable::read(&mut data, dim)?;
     limits.ok_entries(table.rows.len() as u64)?;
     let mut index = Vec::with_capacity(table.rows.len());
@@ -476,6 +499,8 @@ pub(super) fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> 
         traces: None,
         sha1: None,
         last: RefCell::new(None),
+        format: external.as_ref().map_or("mzml-numpress", |e| e.1),
+        external: external.map(|e| e.0),
     }))
 }
 

@@ -8,10 +8,12 @@ use mzlab_core::readers::{self, Fiducia, FileSet, Limits, Reader, ReaderEntry};
 pub mod andi;
 #[cfg(any(feature = "bruker", feature = "tutte"))]
 pub mod bruker;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+pub mod hdf5;
 pub use mzlab_core::readers_finite as finite;
 pub mod json;
 pub mod not_carried;
-#[cfg(any(feature = "aperti", feature = "tutte"))]
+#[cfg(any(feature = "aperti", feature = "hdf5", feature = "tutte"))]
 pub mod open;
 pub mod pair;
 #[cfg(any(feature = "shimadzu", feature = "tutte"))]
@@ -19,7 +21,7 @@ pub mod shimadzu;
 pub mod srm;
 #[cfg(any(feature = "waters", feature = "tutte"))]
 pub mod waters;
-#[cfg(any(feature = "aperti", feature = "zstd", feature = "tutte"))]
+#[cfg(any(feature = "aperti", feature = "hdf5", feature = "zstd", feature = "tutte"))]
 pub mod zstd_hook;
 
 // The readers of each family, one `static` per `ReaderEntry` of the registry; a family without readers yet is born with its own package.
@@ -40,6 +42,8 @@ static ENTRY_MZML_ENC: ReaderEntry = open::mzml_enc::ENTRY;
 static ENTRY_MZXML_GZ: ReaderEntry = open::mzml_gz::ENTRY_MZXML;
 #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
 static ENTRY_MZML_WRAPPED: ReaderEntry = open::mzml_wrapped::ENTRY;
+#[cfg(any(feature = "hdf5", feature = "tutte"))]
+static ENTRY_MZMLB: ReaderEntry = hdf5::mzmlb::ENTRY;
 #[cfg(any(feature = "andi", feature = "tutte"))]
 static ENTRY_ANDI: ReaderEntry = andi::ms::ENTRY;
 #[cfg(any(feature = "agilent", feature = "tutte"))]
@@ -73,6 +77,8 @@ pub fn famiglia() -> &'static str {
         "aperti"
     } else if cfg!(feature = "andi") {
         "andi"
+    } else if cfg!(feature = "hdf5") {
+        "hdf5"
     } else if cfg!(feature = "waters") {
         "waters"
     } else if cfg!(feature = "shimadzu") {
@@ -103,6 +109,8 @@ pub fn registry() -> Vec<&'static ReaderEntry> {
         Some(&ENTRY_MZXML_GZ),
         #[cfg(all(feature = "wrapped", not(target_arch = "wasm32")))]
         Some(&ENTRY_MZML_WRAPPED),
+        #[cfg(any(feature = "hdf5", feature = "tutte"))]
+        Some(&ENTRY_MZMLB),
         #[cfg(any(feature = "andi", feature = "tutte"))]
         Some(&ENTRY_ANDI),
         #[cfg(any(feature = "agilent", feature = "tutte"))]

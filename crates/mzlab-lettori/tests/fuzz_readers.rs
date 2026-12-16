@@ -29,6 +29,7 @@ fn entries() -> Vec<Entry> {
     vec![
         ("aperti", ingressi_lettori::lettori_aperti),
         ("andi", ingressi_lettori::lettori_andi),
+        ("hdf5", ingressi_lettori::lettori_hdf5),
         ("thermo", ingressi_lettori::lettori_thermo),
         ("agilent", ingressi_lettori::lettori_agilent),
         ("sciex", ingressi_lettori::lettori_sciex),
@@ -52,6 +53,10 @@ fn every_target_returns_on_arbitrary_bytes() {
         let mut head = b"<mzML><spectrum>".to_vec();
         head.extend(random(512, 99));
         f(&head);
+        // the signature of an HDF5 file followed by noise: the superblock parser and what it points to
+        let mut h5 = b"\x89HDF\r\n\x1a\n".to_vec();
+        h5.extend(random(512, 7));
+        f(&h5);
         eprintln!("fuzz entry {name}: ok");
     }
 }
