@@ -12,6 +12,12 @@ fn triple(x: u32, out: &mut String) {
     }
 }
 
+/// A formula starts with an element, or with the count of a repeated component («2H2O»); anything else is not a formula layer.
+fn starts_like_formula(f: &str) -> bool {
+    let rest = f.trim_start_matches(|c: char| c.is_ascii_digit());
+    rest.starts_with(|c: char| c.is_ascii_uppercase())
+}
+
 /// The skeleton block of the key of `inchi` (`InChI=1S/...` or `InChI=1/...`); `None` when the text is not an InChI.
 /// Only the formula, `/c`, `/h` and `/q` layers go into the first block: charge by protons, stereo and isotopes belong to the second.
 pub fn skeleton_from_inchi(inchi: &str) -> Option<String> {
@@ -23,7 +29,7 @@ pub fn skeleton_from_inchi(inchi: &str) -> Option<String> {
     }
     let formula = parts
         .next()
-        .filter(|f| f.starts_with(|c: char| c.is_ascii_uppercase()))?;
+        .filter(|f| starts_like_formula(f))?;
     let mut main = String::from(formula);
     for p in parts {
         if !p.starts_with(['c', 'h', 'q']) {

@@ -159,9 +159,17 @@ def clean_value(v: str | None) -> str:
     return "" if s.upper().replace("INCHI=", "") in ("", "N/A", "NA", "NULL", "NONE", "UNKNOWN", "0") else s
 
 
+KEY_FIELDS = ("INCHIKEY", "INCHI_KEY", "INCHIKEYSMILES")     # the spellings the Rust reader accepts for a key
+SMILES_FIELDS = ("SMILES", "ISOMERICSMILES")
+
+
+def smiles_of(f: dict) -> str:
+    return next((v for name in SMILES_FIELDS if (v := clean_value(f.get(name)))), "")
+
+
 def key_of(f: dict) -> str:
     """The InChIKey a record gives itself; a record with only an InChI gets its key from the Rust reader (`mzlab_lib::inchikey`)."""
-    return clean_value(f.get("INCHIKEY") or f.get("INCHI_KEY"))
+    return next((k for name in KEY_FIELDS if (k := clean_value(f.get(name)))), "")
 
 
 def write(out, rec: list[str], licence: str) -> None:
@@ -188,7 +196,7 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
             counts[p] = counts.get(p, 0) + 1
             counts["with_key"] = counts.get("with_key", 0) + bool(key_of(f))
             counts["with_inchi"] = counts.get("with_inchi", 0) + bool(clean_value(f.get("INCHI")))
-            counts["with_smiles"] = counts.get("with_smiles", 0) + bool(clean_value(f.get("SMILES")))
+            counts["with_smiles"] = counts.get("with_smiles", 0) + bool(smiles_of(f))
             seen = counts.setdefault("fields", {})
             for name in f:
                 seen[name] = seen.get(name, 0) + 1
@@ -244,6 +252,8 @@ def prepare(cache: Path, sources: dict | None = None) -> dict:
     if prov_path.is_file() and sources is None:
         prov = json.loads(prov_path.read_text(encoding="utf-8"))
         if prov.get("pin") == pin() and (cache / "complete").is_file():
+            for kind, info in prov.get("fields", {}).items():       # the summary of the run that built the cache
+                print(f"{kind} (cached): {info.get('kept', 0)} records kept; with an InChIKey {info.get('with_key', 0)}, an InChI {info.get('with_inchi', 0)}, a SMILES {info.get('with_smiles', 0)}; fields: {', '.join(info.get('fields', {}))}")
             return prov
     (cache / "complete").unlink(missing_ok=True)
     prov = {"pin": pin(), "packages": {}}
@@ -306,8 +316,11 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
     return out, info
 
 
+CACHE_SCHEMA = "fields-v2"                         # bump when the saved summary changes: an older cache lacks the field statistics
+
+
 def pin() -> str:
-    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE]).encode()).hexdigest()[:20]
+    return hashlib.sha256(" ".join([MSNLIB_RECORD, MSNLIB_KEEP_TYPE, *GNPS_LIBRARIES, *GNPS_QUALITY, DECODING, LICENCE_RULE, CACHE_SCHEMA]).encode()).hexdigest()[:20]
 
 
 PACKAGES = (
