@@ -64,7 +64,7 @@ pub(crate) enum Item {
         /// With `--peaks mzlab`: the centroids flagged (merged, saturated).
         flagged: Option<(usize, usize)>,
         /// A partial read as the record of the run has it, once the scans were read (declared, read, cause, scans with a damaged header).
-        lost: Option<(usize, usize, String, usize)>,
+        lost: Option<Lost>,
         /// The spectrum-type decision (always, for a file written by this version); boxed so that `Done` stays within the size gap of `Failed`.
         spectrum_type: Option<Box<str>>,
         /// The detector delay applied (`dad_delay` JSON), only when `--dad-delay` was given.
@@ -106,10 +106,7 @@ pub(crate) fn spectrum_type_of(run: &mzlab_core::flow::Run, label: &str) -> Opti
 
 /// The partial read (declared, read, cause) of the input `label`, from the note of its file in the record of the run: counted once the scans were read,
 /// so it holds the scans left out because their data do not decode, which the `conversion/1` of the header, written before them, cannot.
-pub(crate) fn lost_of(
-    run: &mzlab_core::flow::Run,
-    label: &str,
-) -> Option<(usize, usize, String, usize)> {
+pub(crate) fn lost_of(run: &mzlab_core::flow::Run, label: &str) -> Option<Lost> {
     let note = run
         .activities
         .iter()
@@ -119,6 +116,9 @@ pub(crate) fn lost_of(
     let cause = note.1.get("cause").and_then(|v| v.str())?.to_string();
     Some((n("declared")?, n("read")?, cause, n("headers").unwrap_or(0)))
 }
+
+/// A partial read as the record of the run has it: scans declared, read, the cause key, scans with a damaged header.
+pub(crate) type Lost = (usize, usize, String, usize);
 
 /// The read step through the head of an mzML.
 const CHUNK: u64 = 1 << 20;

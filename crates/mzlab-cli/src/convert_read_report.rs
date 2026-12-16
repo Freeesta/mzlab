@@ -2,11 +2,11 @@
 
 use mzlab_core::json::Out;
 
-use crate::convert_report::{partial_of, Item};
+use crate::convert_report::{partial_of, Item, Lost};
 
 /// The `read-report/1` of a written file: the counts of its `conversion/1` when the read was partial, else every one of its `spectra`; the notes of its head.
 pub(crate) fn read_report(
-    (conv, lost): (Option<&str>, Option<&(usize, usize, String, usize)>),
+    (conv, lost): (Option<&str>, Option<&Lost>),
     notes: &[(String, String)],
     spectra: usize,
 ) -> String {
