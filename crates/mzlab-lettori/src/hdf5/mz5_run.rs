@@ -150,11 +150,9 @@ impl Tables {
         }
         x.push_str(&attr(spectra, "spectrumRef", r.get("refSpectrum")));
         x.push('>');
-        for (tag, k) in [("isolationWindow", "isolationWindow")] {
-            let p = self.p(r.get(k));
-            if !p.is_empty() {
-                let _ = write!(x, "<{tag}>{p}</{tag}>");
-            }
+        let window = self.p(r.get("isolationWindow"));
+        if !window.is_empty() {
+            let _ = write!(x, "<isolationWindow>{window}</isolationWindow>");
         }
         let ions = r.get("selectedIonList").map_or(&[][..], |l| l.list());
         if !ions.is_empty() {
