@@ -89,6 +89,7 @@
   },
   "LIB-EI-MATCH": {
     "branch": "claude/lib-ei-match",
+    "checkout": "5c931240537b4a9388fa8882f86d4c16",
     "created": 1797382847,
     "expires": 1797411647,
     "lease": 28800,
