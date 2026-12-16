@@ -163,21 +163,5 @@
       "tests_e2e/e2e_profilo.py"
     ],
     "seen": 1797402386
-  },
-  "XIC-MAP-LABEL-EDGE": {
-    "branch": "claude/xic-map-label-edge",
-    "checkout": "512e1a3dedfa4b8793edafe774c79c2b",
-    "created": 1797405395,
-    "expires": 1797416195,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/mappa.js",
-      "tests_e2e/e2e_gesti_tocco.py",
-      "tests_e2e/e2e_mappa_cursore_fino.py",
-      "tests_e2e/e2e_mappa_mirino.py",
-      "tests_e2e/e2e_mappa_mirino_diff.py"
-    ],
-    "seen": 1797405395
   }
 }
