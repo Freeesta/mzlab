@@ -119,6 +119,8 @@ try:
         def open3d():
             opn(); typ("3d", "3D map"); pg.keyboard.press("Enter")
             wait_for_js(pg, "!!document.querySelector('dialog.m3d[open], #bigdlg[open]')")
+            pg.keyboard.press("Escape")                  # a modal dialog blocks the palette of the next steps
+            wait_for_js(pg, "!document.querySelector('dialog.m3d[open], #bigdlg[open]')")
         step("«3d» opens the 3D viewer of the first scan file", open3d)
         def export_rows():
             opn(); typ("export table csv", "points table of the map as CSV"); pg.keyboard.press("Enter")
