@@ -13,27 +13,6 @@
     ],
     "seen": 1797505139
   },
-  "DRAW-BOND-CUTS": {
-    "branch": "claude/draw-bond-cuts",
-    "checkout": "a8dff9907fbe4780887b8898ab117847",
-    "created": 1797505463,
-    "expires": 1797519863,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/chem/cut_tests.rs",
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-riepilogo.js",
-      "mzlab/web/disegno-taglio.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_taglio.py"
-    ],
-    "seen": 1797505463
-  },
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
