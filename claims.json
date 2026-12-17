@@ -1,4 +1,16 @@
 {
+  "LIB-GC-COUNTS": {
+    "branch": "claude/lib-gc-counts",
+    "created": 1797476932,
+    "expires": 1797491332,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-pick.js",
+      "tests_e2e/e2e_libreria_scarica.py"
+    ],
+    "seen": 1797476932
+  },
   "LIB-MIRROR-STRIP": {
     "branch": "claude/what-is-it-mirror",
     "checkout": "7e52191455db4fc9ad8999357b6c9889",
