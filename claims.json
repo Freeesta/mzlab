@@ -96,6 +96,7 @@
   },
   "TOP-BARS-FIXED": {
     "branch": "claude/top-bars-fixed",
+    "checkout": "557e48241bc74470b9dbd1590b9078bb",
     "created": 1797509396,
     "expires": 1797523796,
     "lease": 14400,
