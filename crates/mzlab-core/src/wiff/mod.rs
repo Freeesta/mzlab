@@ -11,15 +11,15 @@ pub use container::{container, container_at, container_partial, container_within
 mod growing;
 pub use growing::{check_stable, completeness, unlisted_sections, Completeness, RECENT_S};
 pub mod dad;
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub mod dad_align;
 #[cfg(feature = "mappa-dad")]
 pub mod dad_map;
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub mod dad_ops;
 #[cfg(feature = "mappa-dad")]
 pub mod dad_peaks;
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub mod dad_purity;
 #[cfg(feature = "mappa-dad")]
 pub mod dad_uv;

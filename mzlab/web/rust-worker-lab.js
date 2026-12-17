@@ -5,6 +5,7 @@
 import { gradient_make } from "./wasm/mzlab_wasm.js";
 import { createMetodoOps } from "./rust-metodo.js";
 import { loadModulo } from "./carica-modulo.js";
+import { dadPurity, dadSubtract, dadUv } from "./rust-dad.js";
 
 export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, jerr }) {
   let sig = null, n = 0;
@@ -53,9 +54,13 @@ export function createLabOps({ engine, ARCH, fileOf, lrOpen, slotOf, readerFor, 
       case "lr_pda_map": { const o = await open(m); return { info: e.item_pda_map(o.slot, o.f.size, o.rd) }; }
       case "lr_pda_wavelength": { const o = await open(m); return { info: e.item_pda_wavelength(o.slot, o.f.size, o.rd, m.nm0, m.nm1) }; }
       case "lr_pda_spectrum": { const o = await open(m); return { info: e.item_pda_spectrum(o.slot, o.f.size, o.rd, m.rt0, m.rt1) }; }
-      case "lr_pda_sub": { const o = await open(m), r = await open({ name: m.ref }); return { info: e.item_pda_sub(o.slot, o.f.size, o.rd, r.slot, r.f.size, r.rd, m.view, m.a, m.b, m.scale, m.shift, !!m.auto) }; }
-      case "lr_pda_uv": { const o = await open(m), b = m.blank ? await open({ name: m.blank }) : null; return { info: e.item_pda_uv(o.slot, m.name, o.f.size, o.rd, !!b, b ? b.slot : 0, b ? b.f.size : 0, b ? b.rd : o.rd, m.query, m.delay == null ? NaN : m.delay) }; }
-      case "lr_pda_purity": { const o = await open(m); return { info: e.item_pda_purity(o.slot, o.f.size, o.rd, m.rt0, m.rt1, m.nm0, m.nm1, m.set || "") }; }
+      case "lr_pda_sub": { const o = await open(m), r = await open({ name: m.ref }); return { info: await dadSubtract(e.item_pda_matrix(o.slot, o.f.size, o.rd), e.item_pda_matrix(r.slot, r.f.size, r.rd), m) }; }
+      case "lr_pda_uv": {
+        const o = await open(m), b = m.blank ? await open({ name: m.blank }) : null, delay = m.delay == null ? NaN : m.delay;
+        const ans = Number.isFinite(delay) ? "" : e.item_pda_delay(o.slot, m.name, o.f.size, o.rd);
+        return { info: await dadUv(e.item_pda_matrix(o.slot, o.f.size, o.rd), b ? e.item_pda_matrix(b.slot, b.f.size, b.rd) : new Uint8Array(0), m.query, delay, ans) };
+      }
+      case "lr_pda_purity": { const o = await open(m); return { info: await dadPurity(e.item_pda_matrix(o.slot, o.f.size, o.rd), m) }; }
       case "lr_pda_propose": { const o = await open(m); return { info: e.item_pda_propose(o.slot, o.f.size, o.rd, m.rt0, m.rt1) }; }
       case "lr_delay": { const o = await open(m); return { info: e.item_delay(o.slot, m.name, o.f.size, o.rd) }; }
     }

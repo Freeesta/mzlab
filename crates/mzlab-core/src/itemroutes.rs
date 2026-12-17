@@ -221,7 +221,7 @@ pub fn pda_dad<M: ReadAt>(m: &mut Mzml<M>) -> Result<std::sync::Arc<crate::wiff:
 }
 
 /// The arguments of `/api/pdasub` as every seam (site, app, CLI) gets them: `view` is `map`, `spectrum` (`a`, `b` = rt0, rt1) or `trace` (`a`, `b` = nm0, nm1); `scale` is `none`, `max`, `tic`, `fit` or a factor; `shift` in minutes, or estimated from the two runs when `auto` is set (on the time window of a `spectrum` view; `wiff::dad_align`).
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub fn pda_sub_args(view: &str, a: f64, b: f64, scale: &str, shift: f64, auto: bool) -> Result<(crate::wiff::dad_ops::SubOpts, PdaView)> {
     let scale = crate::wiff::dad_ops::Scale::parse(scale).ok_or_else(|| Error::new("err.pda.scale").with("scale", scale))?;
     let view = match view {
@@ -239,7 +239,7 @@ pub fn pda_sub_args(view: &str, a: f64, b: f64, scale: &str, shift: f64, auto: b
 }
 
 /// What a subtracted DAD map is asked for: the map, the UV spectrum in a window of time, or the trace in a band of wavelengths.
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PdaView {
     Map,
@@ -249,14 +249,14 @@ pub enum PdaView {
 
 /// `/api/pdasub`: file A minus the DAD matrix `b` of another file (`wiff::dad_ops::dad_subtract`), as the same JSON the plain routes give plus `"sub"`, the report of
 /// what was aligned, interpolated, dropped and scaled. The matrix of A comes from the engine; `b` from [`pda_dad`] of the other file.
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub fn pda_subtract<M: ReadAt>(a: &mut Mzml<M>, b: &crate::wiff::dad::DadData, o: &crate::wiff::dad_ops::SubOpts, view: PdaView) -> Result<String> {
     let da = pda_dad(a)?;
     pda_subtract_data(&da, b, o, view)
 }
 
 /// [`pda_subtract`] on two matrices already in hand (the CLI, the tests).
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub fn pda_subtract_data(a: &crate::wiff::dad::DadData, b: &crate::wiff::dad::DadData, o: &crate::wiff::dad_ops::SubOpts, view: PdaView) -> Result<String> {
     let (d, rep) = crate::wiff::dad_ops::dad_subtract(a, b, o)?;
     let body = match view {
@@ -311,14 +311,14 @@ pub fn pda_propose<M: ReadAt>(m: &mut Mzml<M>, rt0: f64, rt1: f64) -> Result<Str
 
 /// `/api/uvpurity` (`dad-purity/1`, `wiff::dad_purity`): the UV spectra across the peak `rt0`..`rt1` against its apex spectrum, over `nm0`..`nm1` (the
 /// whole range when not finite), with the `--set` parameters as JSON `set`; `err.pda.none` when the file has no optical matrix.
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub fn pda_purity<M: ReadAt>(m: &mut Mzml<M>, rt0: f64, rt1: f64, nm0: f64, nm1: f64, set: &str) -> Result<String> {
     let a = crate::wiff::dad_purity::Ask { rt0, rt1, nm0, nm1, set: set.to_string() };
     crate::wiff::dad_purity::purity_json(&*pda_dad(m)?, &a)
 }
 
 /// The UV-Vis slot of a feature (`feature-uv/1`, `uvfeat`) for the DAD of `a`, against the DAD `blank` of the chosen blank or T0 run when there is one.
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub fn pda_uv<M: ReadAt>(a: &mut Mzml<M>, blank: Option<&crate::wiff::dad::DadData>, query: &str, delay_min: f64, source: &str) -> Result<String> {
     crate::uvfeat::uv_feature_json(&*pda_dad(a)?, blank, query, delay_min, source)
 }

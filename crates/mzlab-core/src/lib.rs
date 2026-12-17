@@ -94,7 +94,7 @@ pub mod nuclides;
 pub mod itemroutes;
 #[cfg(feature = "mappa-dad")]
 pub mod pdapeaks;
-#[cfg(feature = "mappa-dad")]
+#[cfg(feature = "dad-analisi")]
 pub mod uvfeat;
 pub mod acquisition;
 pub mod infusion;
