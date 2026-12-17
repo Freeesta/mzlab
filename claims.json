@@ -50,6 +50,21 @@
     ],
     "seen": 1797520405
   },
+  "5785-text": {
+    "branch": "claude/private-docs-text",
+    "created": 1797520762,
+    "expires": 1797535162,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/mzdraw-plan.md",
+      "docs/agenti/study-security.md",
+      "docs/studies/ROSINA.md",
+      "docs/studies/TABUI_MS2_LR.md",
+      "docs/studies/rosina/SHEET_BRUKER.md"
+    ],
+    "seen": 1797520762
+  },
   "DASH-FREE-TRACES": {
     "branch": "claude/dash-guides",
     "checkout": "bc2cc02a4eb348d4a7c5329964a25e79",
