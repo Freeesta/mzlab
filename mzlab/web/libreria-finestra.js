@@ -385,15 +385,15 @@ async function whatIs(/** @type {any} */ p, /** @type {Query} [q0] */ q0) {
   const q = q0 || LIB().queryOf(p);
   if (q && !q0 && !p.avg?.length) q.sid = p.sid ?? p._a?.data?.[0]?.d?.scan?.sid;
   if (!q || !q.peaks.length) return info(t("lib.pickMs2"));
-  if (await noLibrary()) return;
+  if (await noLibrary(() => whatIs(p, q0))) return;
   showQuery(q, q0 ? { k: p.k } : { p });
 }
 /** Without any loaded library the search windows have nothing to show: «Libraries» opens instead, with a toast that says why. */
-async function noLibrary() {
+async function noLibrary(/** @type {() => unknown} [again] */ again) {
   const L = LIB(); let n = 1;
   try { n = ((await L.call("list")).libs || []).length; } catch (_) { n = 1; }
   if (n) return false;
-  toast(t("lib.loadFirstToast")); L.open(); return true;
+  toast(t("lib.loadFirstToast")); if (again) L.pending = again; L.open(); return true;
 }
 
 // «Identify all the MS2»: the MS2 of each scan are read in blocks of 60 (api/scanbin); the worker answers with the best library entry of each; the scans of
@@ -428,7 +428,7 @@ async function readQueries(/** @type {() => number} */ slot, /** @type {number} 
 }
 async function identifyAll(/** @type {number} */ k) {
   const L = LIB(), f = E.files[k]; if (!f) return;
-  if (await noLibrary()) return;
+  if (await noLibrary(() => identifyAll(k))) return;
   const file = f.file && W_.DDA?.ms2Item(f), k2 = file?.k;
   if (k2 == null || file.gone || f.gone || E.files[k] !== f || E.files[k2] !== file) return info(t("lib.noMs2"));
   const slot = () => { if (!file || file.gone || E.files[k2] !== file || E.files[k] !== f || f.gone) throw new Error(t("lib.noMs2")); return k2; };
