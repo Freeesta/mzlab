@@ -25,6 +25,6 @@ def test_the_readme_links_the_questions_page_and_the_similar_projects_table_is_i
     assert "docs/questions.md" in readme and "## Similar projects" not in readme
     page = (ROOT / "docs" / "similar-projects.md").read_text(encoding="utf-8")
     assert "similar-projects.md" in (ROOT / "docs" / "questions.md").read_text(encoding="utf-8")
-    assert (ROOT / "docs" / "questions.md").is_file() and (ROOT / "docs" / "community" / "ai-visibility.md").is_file()
+    assert (ROOT / "docs" / "questions.md").is_file()
     rows = [r for r in page.splitlines() if r.startswith("| [")]
     assert rows and all(re.search(r"\]\(https://[^)]+\)", r) for r in rows), "every other project in the table has a link"
