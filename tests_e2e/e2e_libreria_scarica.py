@@ -106,6 +106,12 @@ try:
             assert "CC0" in tip and "Attribuzione di prova 1" in tip, tip
             assert any(u.endswith("catalogo.json") for u in reqs) and not any(u.endswith(".bin") for u in reqs), reqs
         step("the list shows the name; version, licence, size and attribution are in the row tooltip", show)
+        def for_this_file():
+            # no file open: both polarities; the button names the size and starts nothing by itself
+            pg.wait_for_selector("#lib-ff #lib-ff-go", timeout=20000)
+            t = pg.inner_text("#lib-ff"); assert "For this file" in t and "No file open" in t and "MB" in t, t
+            assert not any(u.endswith(".bin") for u in reqs), reqs
+        step("«For this file» offers the compatible packages with their size and downloads nothing on open", for_this_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
             plan["prova-pos/002.bin"] = lambda n: "abort" if n == 1 else "ok"

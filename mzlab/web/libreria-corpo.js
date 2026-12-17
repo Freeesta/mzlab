@@ -72,6 +72,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     #libdlg #lib-avail-list td.num{white-space:nowrap}
     #libdlg #lib-avail-list td:last-child{text-align:right}
     #libdlg #lib-avail-list button{min-height:36px;color:var(--accent)}
+    #libdlg .lib-ff{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:8px 0;padding:8px 0;border-bottom:1px solid var(--line)}#libdlg .lib-ff .go{margin-inline-start:auto;min-height:36px}
+    @media(pointer:coarse){#libdlg .lib-ff .go{min-height:44px}}
     #libdlg .lib-folder{margin-top:14px;color:var(--muted);font-size:calc(13px*var(--tz,1))}
     @media(pointer:coarse){#libdlg #lib-avail-list button{min-height:44px}}
     #libdlg :is(#lib-cont,#lib-reg){min-width:0;margin:0;padding:0;border:0;overflow:auto}
@@ -175,7 +177,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       <input type="file" id="lib-file" accept=".msp,.mgf,.json,.jsonl,.ndjson,.txt,.mzlib" multiple hidden><input type="file" id="lib-dirin" webkitdirectory multiple hidden></div>
     <div id="lib-st"></div>
     <details class="lib-more" id="lib-find"><summary>${I18N.t("lib.find.title")}</summary><div id="lib-find-box"></div></details>
-    <div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
+    <div id="lib-ff"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
     </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
@@ -309,6 +311,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       else if (active.has(id)) b.textContent = I18N.t("lib.avail.active");
       b.onclick = () => downloadTicked([id || ""]);
     });
+    import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
       try { await T().invoke("lib_set_external", { on: xb.checked }); A.cfg = await T().invoke("lib_get_config"); } catch (_) { xb.checked = !xb.checked; return; }
