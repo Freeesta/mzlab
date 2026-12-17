@@ -85,14 +85,16 @@ try:
             pg.evaluate(f"(()=>{{const p={SPEC};p.anns.push({{x:{m},text:'prova'}});window.__st=[];draw(p)}})()"); frames(pg, 2)
             assert pg.evaluate(f"{SPEC}._a.lbls.filter(l=>l.ann).length") == 1
             col = pg.evaluate(f"E.files[{SPEC}.k].color").lower()
-            dashed = pg.evaluate("window.__st.filter(s=>s[1]==='3,3').map(s=>s[0])"); print(dashed, col)
-            assert dashed and all(d.lower() != col for d in dashed), (dashed, col)
+            # the leader is thin, solid and grey (--muted), never the colour of the trace (drawAnn)
+            muted = pg.evaluate("(()=>{const c=document.createElement('canvas').getContext('2d');c.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();return c.strokeStyle})()").lower()
+            dashed = pg.evaluate("window.__st.filter(s=>s[1]==='').map(s=>s[0])"); print(dashed[:3], col, muted)
+            assert muted != col and muted in [d.lower() for d in dashed], (dashed[:6], col, muted)
             pg.evaluate(f"(()=>{{const p={SPEC};p.zoom=[{m}+30,{m}+60];draw(p)}})()"); frames(pg, 2)
             assert pg.evaluate(f"{SPEC}._a.lbls.filter(l=>l.ann).length") == 0, "annotation out of the zoom must not be drawn"
             pg.evaluate(f"(()=>{{const p={SPEC};p.zoom=null;draw(p)}})()"); frames(pg, 2)
             assert pg.evaluate(f"{SPEC}._a.lbls.filter(l=>l.ann).length") == 1
             pg.evaluate(f"{SPEC}.anns=[]"); 
-        step("1.6: grey dashed line, hidden out of the zoom, back in view", annot)
+        step("1.6: grey leader line, hidden out of the zoom, back in view", annot)
         def rt2():
             c = pg.evaluate(f"(()=>{{const p={CH},q=p.cv.getBoundingClientRect();p.el.scrollIntoView({{block:'center'}});return {{x:q.left+p._a.X(14.3),y:q.top+q.height/2}}}})()")
             pg.mouse.click(c["x"], c["y"]); frames(pg, 3); pg.keyboard.press("ArrowRight"); LIVE = "[...document.querySelectorAll('.pnl.spec .rtl')].map(e => e.textContent).filter(t => !t.startsWith('held at'))[0]"      # the pinned spectra read «held at RT», the order of the panels is not fixed

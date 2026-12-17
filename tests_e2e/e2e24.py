@@ -74,6 +74,8 @@ try:
         def charge():
             acid = logp_of("CC(=O)O"); ac = logp_of("CC(=O)[O-]")
             assert acid and ac and acid[0][1] == ac[0][1] != "–", (acid, ac)
+            pg.evaluate("(b => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); })(document.querySelector('#prop-card .rq-tg'))")   # the card is a collapsed section of the sidebar
+            pg.wait_for_selector("#prop-neut", state="visible", timeout=10000)
             assert pg.is_visible("#prop-neut") and pg.is_checked("#prop-neut"), "checkbox missing or not on"
             assert "neutral form" in pg.inner_text("#prop-body"), pg.inner_text("#prop-body")
             assert ac[0][0].replace(" ", "") in ("C2H4O2",) or "C" in ac[0][0], ac

@@ -38,7 +38,7 @@ try:
         def start():
             assert "Drop files here" in pg.inner_text("#drop")
             assert "Try example files" in pg.inner_text("#demobtn")
-            assert not pg.get_attribute("#drop", "title")
+            assert pg.get_attribute("#drop", "title") == "Choose files from this computer", pg.get_attribute("#drop", "title")   # the picker key hint (e2e_scorciatoie), in English
             assert not pg.get_attribute("#drop", "aria-describedby")
             assert not pg.locator("#reader-formats").count()
             assert not italian_on_screen(pg), italian_on_screen(pg)
