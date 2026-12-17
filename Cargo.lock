@@ -2553,6 +2553,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mzlab-dad-wasm"
+version = "1.2.0"
+dependencies = [
+ "js-sys",
+ "mzlab-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mzlab-desktop"
 version = "1.2.0"
 dependencies = [

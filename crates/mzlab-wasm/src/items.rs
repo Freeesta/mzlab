@@ -131,54 +131,26 @@ impl Engine {
         mzlab_core::itemroutes::pda_spectrum(&mut m, rt0, rt1).map_err(|e| error_json(&e))
     }
 
-    /// `/api/pdasub`: the DAD of the file at `slot` minus the DAD of the file at `ref_slot` (the map, a UV spectrum or a trace, with the report `sub`).
-    #[allow(clippy::too_many_arguments)]
-    pub fn item_pda_sub(&mut self, slot: u32, size: f64, read: Function, ref_slot: u32, ref_size: f64, ref_read: Function, view: &str, a: f64, b: f64, scale: &str, shift: f64, auto: bool) -> Result<String, JsValue> {
-        let (o, v) = mzlab_core::itemroutes::pda_sub_args(view, a, b, scale, shift, auto).map_err(|e| error_json(&e))?;
-        let db = {
-            let mut mb = self.mzml_of(ref_slot, ref_size, ref_read)?;
-            mzlab_core::itemroutes::pda_dad(&mut mb).map_err(|e| error_json(&e))?
-        };
+    /// The optical matrix of the file at `slot` as one block of bytes (`transport::encode_dad`): the lazy `dad` module (purity, blank subtraction, the UV-Vis slot) reads it.
+    pub fn item_pda_matrix(&mut self, slot: u32, size: f64, read: Function) -> Result<Vec<u8>, JsValue> {
         let mut m = self.mzml_of(slot, size, read)?;
-        mzlab_core::itemroutes::pda_subtract(&mut m, &db, &o, v).map_err(|e| error_json(&e))
+        let d = mzlab_core::itemroutes::pda_dad(&mut m).map_err(|e| error_json(&e))?;
+        Ok(mzlab_core::transport::encode_dad(&d))
     }
 
-    /// The UV-Vis slot of a feature (`feature-uv/1`): the DAD of the file `item` at `slot`, against the DAD of the blank at `blank_slot` when `has_blank` is set; `query` is the
-    /// table's answer (`table_uv_query`), `delay` in minutes (`user`) or, when it is not finite, the engine's estimate (`auto`, or `none` when no UV peak matches the TIC).
-    #[allow(clippy::too_many_arguments)]
-    pub fn item_pda_uv(&mut self, slot: u32, item: &str, size: f64, read: Function, has_blank: bool, blank_slot: u32, blank_size: f64, blank_read: Function, query: &str, delay: f64) -> Result<String, JsValue> {
-        let db = if has_blank {
-            let mut mb = self.mzml_of(blank_slot, blank_size, blank_read)?;
-            Some(mzlab_core::itemroutes::pda_dad(&mut mb).map_err(|e| error_json(&e))?)
-        } else {
-            None
-        };
-        let (delay, source) = if delay.is_finite() {
-            (delay, "user")
-        } else {
-            let r = self.idx.get_mut(&slot).ok_or_else(no_index)?;
-            let end = r.idx.scans.last().map_or(0, |s| s.end);
-            let mut m = self.nat.mzml(slot, read.clone(), size)?;
-            let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
-            let answer = r.delay_item(&mut m, &chroms, item).map_err(|e| error_json(&e))?;
-            let (d, src, _, _) = mzlab_core::uvfeat::delay_from_answer(&answer);
-            (d, src)
-        };
-        let mut m = self.mzml_of(slot, size, read)?;
-        mzlab_core::itemroutes::pda_uv(&mut m, db.as_deref(), query, delay, source).map_err(|e| error_json(&e))
+    /// `/api/delay` of the item `item` of the file at `slot` (the estimate the UV-Vis slot uses when the page gives no delay).
+    pub fn item_pda_delay(&mut self, slot: u32, item: &str, size: f64, read: Function) -> Result<String, JsValue> {
+        let r = self.idx.get_mut(&slot).ok_or_else(no_index)?;
+        let end = r.idx.scans.last().map_or(0, |s| s.end);
+        let mut m = self.nat.mzml(slot, read, size)?;
+        let chroms = m.chromatograms(end).map_err(|e| error_json(&e))?;
+        r.delay_item(&mut m, &chroms, item).map_err(|e| error_json(&e))
     }
 
     /// `/api/uvpropose`: the XWC band proposed from the DAD (at the strongest TWC peak, or in `rt0`..`rt1`).
     pub fn item_pda_propose(&mut self, slot: u32, size: f64, read: Function, rt0: f64, rt1: f64) -> Result<String, JsValue> {
         let mut m = self.mzml_of(slot, size, read)?;
         mzlab_core::itemroutes::pda_propose(&mut m, rt0, rt1).map_err(|e| error_json(&e))
-    }
-
-    /// `/api/uvpurity`: the UV peak purity of `rt0`..`rt1` over `nm0`..`nm1` (`dad-purity/1`), the `--set` parameters as JSON `set`.
-    #[allow(clippy::too_many_arguments)]
-    pub fn item_pda_purity(&mut self, slot: u32, size: f64, read: Function, rt0: f64, rt1: f64, nm0: f64, nm1: f64, set: &str) -> Result<String, JsValue> {
-        let mut m = self.mzml_of(slot, size, read)?;
-        mzlab_core::itemroutes::pda_purity(&mut m, rt0, rt1, nm0, nm1, set).map_err(|e| error_json(&e))
     }
 
     /// `api/chrom` of the MRM file at `slot`: the chromatogram of the mzML with that kind (`tic`, `bpc`, `srm`).

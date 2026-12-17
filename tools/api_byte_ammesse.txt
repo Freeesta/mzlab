@@ -46,3 +46,5 @@ mzlab-lettori-wasm/early_tic.rs::early_warm_scan
 mzlab-isofit-wasm/lib.rs::iso_fit_bytes
 # the zstd decoder module returns the unpacked array of one mzML spectrum (bounded by the cap given), once per array
 mzlab-lettori-wasm/zstd_decoder.rs::zstd_decode
+# the optical matrix of one run (a few hundred KB at most), read once per UV analysis and handed to the lazy `dad` module
+mzlab-wasm/items.rs::item_pda_matrix
