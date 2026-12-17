@@ -46,6 +46,7 @@ try:
                 if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg)
                 elif opener:
                     pg.click(opener); pg.wait_for_selector("#uipset")
+                if opener == "tab:lists": wait_for_js(pg, "document.querySelectorAll('#lst-src-checks input').length >= 2", timeout=30000)   # the list switches appear when the lists have loaded; they stay in the side panel on every tab, so the probe must change them here, not on the next tab
                 pg.evaluate(SCAN, True); loaded(pg)
                 after = pg.evaluate(SCAN, False)
                 for k, v in after.items(): changed[f"{label}:{sname}:{k}"] = v
