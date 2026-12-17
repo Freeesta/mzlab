@@ -10,7 +10,7 @@ Legend and index: `SHEETS.md`. Reader: module `bruker` (`crates/mzlab-lettori/sr
 - Share: Bruker 7% of the MetaboLights MS studies, 3% of Workbench, 8% of PRIDE (5.5% timsTOF).
 
 ## What is missing
-1. V1 with `timsdata` (free Bruker SDK; libraries only for Linux and Windows: not available on Mac arm64, `opentimspy` gives only TOF and scan indices; it runs on Windows (Parallels) through the local chat, `ROSINA.md` decision 1; if it does not work there either, "oracle absent" for m/z and 1/K0 and the ProteoWizard fixtures with mobility remain as V2) for 1/K0 and for the compression 2 spectra (PXD037766, PXD058337 in ELENCO-1).
+1. V1 with `timsdata` (free Bruker SDK; libraries only for Linux and Windows: not available on Mac arm64, `opentimspy` gives only TOF and scan indices; it runs on Windows through the local chat, `ROSINA.md` decision 1; if it does not work there either, "oracle absent" for m/z and 1/K0 and the ProteoWizard fixtures with mobility remain as V2) for 1/K0 and for the compression 2 spectra (PXD037766, PXD058337 in ELENCO-1).
 2. 1/K0: two routes. (a) Reference tables: for every corpus file `timsdata` gives 1/K0 per scan; if a closed-form model (polynomial on the `TimsCalibration` parameters) reproduces them to 1e-5, it gets written. (b) If it fails, 1/K0 only in the desktop app with `timsdata` as a library (the maintainer's decision: weight and license).
 3. TSF: V1 with `timsdata` (same library) or msconvert.
 4. Table metadata beyond `GlobalMetadata`/`Properties` (segments, errors, complete `Precursors` in `metodo/1`) to be listed.

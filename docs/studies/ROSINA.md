@@ -76,8 +76,8 @@ Principles: (1) the vendor's own library is the oracle, not only msconvert; ever
 | Oracle | Gives | Runs on |
 |---|---|---|
 | ThermoRawFileParser (RawFileReader) | Thermo reference mzML and JSON metadata (`-m 0`) | Mac (.NET), native |
-| msconvert (ProteoWizard, vendor DLLs) | reference mzML (64 bit, zlib, no peak picking) and one with `peakPicking vendor` | Windows (Parallels on the Mac), by the maintainer; not Mac arm64 (Wine aborts) |
-| `timsdata` (Bruker SDK) | 1/K0 per scan, m/z per frame | Windows (Parallels); on the Mac `opentimspy` gives only TOF and scan indices |
+| msconvert (ProteoWizard, vendor DLLs) | reference mzML (64 bit, zlib, no peak picking) and one with `peakPicking vendor` | Windows, by the maintainer; not Mac arm64 (Wine aborts) |
+| `timsdata` (Bruker SDK) | 1/K0 per scan, m/z per frame | Windows; on the Mac `opentimspy` gives only TOF and scan indices |
 | MassLynx Raw SDK (Waters) | m/z with and without lock mass, drift time, function headers | Windows; read the licence first |
 | Vendor software (Analyst, Xcalibur, MassHunter, MassLynx, LabSolutions, DataAnalysis) | metadata "as the user sees it" copied by hand (e.g. Analyst of the lab 3200: `.wiff`/`.dam` with the method printout) | instrument PCs |
 | OpenMS `FileInfo -v`, `xmllint --schema mzML1.1.0_idx.xsd`; pyteomics, pymzml, OpenMS, mzmine 4 | syntactic and semantic validation of mzLab mzML; round trip with third-party readers | Mac and CI |

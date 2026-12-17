@@ -1,6 +1,6 @@
 # mzDraw: feature priorities, risks, owner decisions, ready prompts
 
-Report only. Ranks the mzDraw and `mol draw` features by value for a chemist and cost, lists the risks and the decisions Federico must take, and gives ready prompts for separate implementation chats. Inputs: `mzdraw.md` (scope, architecture, slices), `agent-draw.md` (`mol draw`, D1-D4), `mzdraw-competitors.md`, `mzdraw-formats.md`.
+Report only. Ranks the mzDraw and `mol draw` features by value for a chemist and cost, lists the risks and the decisions the owner must take, and gives ready prompts for separate implementation chats. Inputs: `mzdraw.md` (scope, architecture, slices), `agent-draw.md` (`mol draw`, D1-D4), `mzdraw-competitors.md`, `mzdraw-formats.md`.
 Cost: S = one small PR (about half a day of an agent), M = 2-3, L = 4 or more. Value: what a chemist gains, from 1 (nice) to 5 (cannot work without it).
 
 ## 1. Priorities
@@ -46,7 +46,7 @@ P0 = the editor is not usable without it; P1 = needed to replace Ketcher on a la
 - **Clipboard limits.** Custom web formats work only in Chromium; Safari and Firefox get molfile text and PNG only*. Accepted; stated in the UI help.
 - **Single maintainer.** Docs, tests and the CLI catalog are the protection: an agent can pick any slice from the docs alone.
 
-## 3. Five decisions for Federico (with the recommendation)
+## 3. Five decisions for the owner (with the recommendation)
 1. **When mzDraw replaces Ketcher on the Drawing page** (not on `qqq`). Recommendation: only after P0 + P1 pass the conformity harness and a side-by-side test week on your own drawings; until then mzDraw stays on its hidden page, Ketcher stays everywhere it is.
 2. **The identification level in the annotation: the `levels.md` strings (`2a`, `2b`, `3a`, ...) or bare 1-5.** Recommendation: the strings, as mzLab already uses them; `mzdraw.md` says "1-5" and should follow this.
 3. **Third-party golden files in the repo.** Recommendation: yes, a capped set (≤ 2 MB, ≤ 300 files) from Ketcher (Apache-2.0) and RDKit (BSD-3) with a `SOURCE.md` each, plus synthetic files for everything else; never CDK, Open Babel, OpenSMILES, BIOVIA examples or PubChem bulk files.
