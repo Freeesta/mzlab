@@ -103,7 +103,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb carbamazepina.xyz --gfn 2 --vfukui --chrg 0
+          program call               : xtb carbamazepina.xyz --gfn 2 --vfukui --chrg 0
           coordinate file            : carbamazepina.xyz
           omp threads                :                     8
 

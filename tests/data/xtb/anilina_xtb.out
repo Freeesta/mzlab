@@ -102,7 +102,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb anilina.xyz --gfn 2 --alpb water --vfukui --chrg 0
+          program call               : xtb anilina.xyz --gfn 2 --alpb water --vfukui --chrg 0
           coordinate file            : anilina.xyz
           omp threads                :                     8
 

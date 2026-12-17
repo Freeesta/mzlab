@@ -1,4 +1,4 @@
-"""Verification of zero false positives for parent decoys (Federico 16/10, T15).
+"""Verification of zero false positives for parent decoys (16 Oct, T15).
 
 Tests the curated decoy library (tests/data/decoy/decoy_parent.csv and trasformazioni_decoy.csv):
 1. Verifies library structure: 30 decoy parents, all marked present_in_demo = 'no',

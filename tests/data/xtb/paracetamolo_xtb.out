@@ -103,7 +103,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb paracetamolo.xyz --gfn 2 --alpb water --vfukui --chrg 0
+          program call               : xtb paracetamolo.xyz --gfn 2 --alpb water --vfukui --chrg 0
           coordinate file            : paracetamolo.xyz
           omp threads                :                     8
 

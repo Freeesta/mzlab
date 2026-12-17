@@ -104,7 +104,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb imidacloprid.xyz --gfn 2 --alpb water --vfukui --chrg 0
+          program call               : xtb imidacloprid.xyz --gfn 2 --alpb water --vfukui --chrg 0
           coordinate file            : imidacloprid.xyz
           omp threads                :                     8
 

@@ -1,6 +1,6 @@
 //! Why is a file an infusion (or not)? `cargo run --release -p mzlab-core --example infusion_diagnosis -- FILE.mzML [FILE2.mzML ...]`
 //! Prints scans per level, the RT range, every distinct MSn key with its scans and RT range, the TIC variation and the verdict of `infusione`.
-//! For Federico's files: paste the output into the chat; nothing leaves the computer.
+//! For the owner's files: paste the output into the chat; nothing leaves the computer.
 use std::collections::BTreeMap;
 use std::fs::File;
 

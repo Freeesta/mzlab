@@ -1,4 +1,4 @@
-"""Test guards for Federico's fixed rules in mzLab:
+"""Test guards for the owner's fixed rules in mzLab:
 1. Everything in Rust (Tutto in Rust): computational logic lives in Rust (crates/),
    Python is strictly for tests/tools/parity reference, JavaScript is strictly for UI.
    No unauthorized Python scripts in the mzlab/ tree or web distribution.

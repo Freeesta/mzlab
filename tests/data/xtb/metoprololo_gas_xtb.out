@@ -103,7 +103,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb metoprololo.xyz --gfn 2 --vfukui --chrg 0
+          program call               : xtb metoprololo.xyz --gfn 2 --vfukui --chrg 0
           coordinate file            : metoprololo.xyz
           omp threads                :                     8
 
