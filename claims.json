@@ -1,34 +1,4 @@
 {
-  "DRAW-SUMMARY-FIX": {
-    "branch": "claude/draw-summary-fix",
-    "checkout": "0287848c49f94f0eb457b651d2f63f37",
-    "created": 1797465371,
-    "expires": 1797479771,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/app-data-toolbar.css",
-      "mzlab/web/disegno-barra.js",
-      "mzlab/web/disegno-cerca.js",
-      "mzlab/web/disegno-riepilogo.js",
-      "mzlab/web/disegno-riquadri.js",
-      "mzlab/web/disegno-schema.js",
-      "mzlab/web/disegno-sottostruttura.js",
-      "mzlab/web/disegno-taglio.js",
-      "mzlab/web/draw.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/draw.json",
-      "mzlab/web/lang/en/draw.js",
-      "tests_e2e/e2e_disegno_barra.py",
-      "tests_e2e/e2e_disegno_riquadri.py",
-      "tests_e2e/e2e_disegno_schema.py",
-      "tests_e2e/e2e_draw_sections.py",
-      "tests_e2e/e2e_lingua_disegno.py",
-      "tests_e2e/e2e_strumenti_ketcher.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797465371
-  },
   "LIB-DEFAULT-BUTTON": {
     "branch": "claude/lib-default-button",
     "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
