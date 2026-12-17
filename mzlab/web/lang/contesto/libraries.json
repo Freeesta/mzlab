@@ -8,6 +8,7 @@
   "lib.folder.fs": "Line of the Libraries window when the user has chosen a folder on the computer; {name} = folder name.",
   "lib.folder.error": "Error next to the libraries folder; {name} = technical name of the browser error.",
   "lib.st.newer": "Next to the «Update available» status; {v} = newest version of the package.",
+  "lib.pick.go": "Button of the For this file line: downloads the library packages that fit the open files; {mb} = total size in megabytes",
   "lib.avail.progress": "Progress of the download of a library package; {name} = package name, {piece}/{pieces} = current and total piece, {mb}/{total} = megabytes downloaded and total (already formatted).",
   "lib.avail.index": "Progress line while a downloaded library package builds its search index; {name} = package name.",
   "lib.avail.done": "Outcome of a library download; {n} = packages downloaded and verified.",
