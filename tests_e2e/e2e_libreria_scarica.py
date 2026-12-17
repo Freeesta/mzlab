@@ -112,6 +112,13 @@ try:
             t = pg.inner_text("#lib-ff"); assert "For this file" in t and "No file open" in t and "MB" in t, t
             assert not any(u.endswith(".bin") for u in reqs), reqs
         step("«For this file» offers the compatible packages with their size and downloads nothing on open", for_this_file)
+        def gc_file():
+            # an open file whose scan filters say «EI …» is GC-MS: no LC package is offered, the line says why
+            pg.evaluate("window.__F = window.fetch; window.fetch = (u, o) => (String(u).includes('api/filters?k=99') ? Promise.resolve(new Response(JSON.stringify({ filters: [{ key: 'EI Scan' }] }))) : window.__F(u, o)); E.files.push({ k: 99, file: 'gc.raw', polarity: 'positive', label: 'gc' }); LIB.open(); 0")
+            pg.wait_for_function("document.querySelector('#lib-ff')?.innerText.includes('GC-EI')", timeout=20000)
+            assert pg.locator("#lib-ff #lib-ff-go").count() == 0
+            pg.evaluate("window.fetch = window.__F; E.files.pop(); 0")
+        step("a GC-EI file gets no LC download button and the line says why", gc_file)
         def interrupted():
             plan["prova-pos/001.bin"] = lambda n: "corrupt" if n == 1 else "ok"
             plan["prova-pos/002.bin"] = lambda n: "abort" if n == 1 else "ok"
