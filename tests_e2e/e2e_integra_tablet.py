@@ -105,6 +105,7 @@ try:
                 for v in tr["valley"]: assert sum(x[0] - 1e-6 <= v <= x[1] + 1e-6 for x in wn) >= 1 and any(abs(x[1] - v) <= 0.0625 for x in wn), (v, wn)
             step(f"{name}: a tap on «every peak shown» gives the three adjacent peaks, split at the valleys", every)
             def tail():
+                wait_for_js(pg, "typeof MANINT !== 'undefined'", timeout=30000)   # the module loads in the background
                 pg.evaluate(f"(()=>{{const p={M};p.ints[0].auto={{...(p.ints[0].auto||{{}}),tail:true}};redrawAll();MANINT.now()}})()")
                 tag = pg.evaluate("I18N.t('int.tail.tag')")
                 wait_for_js(pg, f"{M}._a.lbls.some(b=>b.int===({M}).ints[0]&&b.text.endsWith(' · '+I18N.t('int.tail.tag')))", timeout=10000)

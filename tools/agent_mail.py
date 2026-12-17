@@ -41,7 +41,9 @@ MENTIONS = re.compile(
 
 
 def git(*args, data=None):
-    return subprocess.check_output(["git", *args], cwd=ROOT, input=data, text=True, timeout=30).strip()
+    # Bytes in: text mode would turn each newline into CRLF on Windows and break mktree.
+    out = subprocess.check_output(["git", *args], cwd=ROOT, input=None if data is None else data.encode(), timeout=30)
+    return (out.decode() if isinstance(out, bytes) else out).strip()
 
 
 def check_origin():
