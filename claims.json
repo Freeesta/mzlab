@@ -52,6 +52,7 @@
   },
   "5785-text": {
     "branch": "claude/private-docs-text",
+    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
     "created": 1797520762,
     "expires": 1797535162,
     "lease": 14400,
