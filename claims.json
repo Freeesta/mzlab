@@ -1,19 +1,4 @@
 {
-  "5785-competitors": {
-    "branch": "claude/private-competitors",
-    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
-    "created": 1797521289,
-    "expires": 1797535689,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/community/ai-visibility.md",
-      "docs/similar-projects.md",
-      "docs/studies/COMPETITORS_2026_12.md",
-      "tests/test_ai_findable.py"
-    ],
-    "seen": 1797521289
-  },
   "5785-paths": {
     "branch": "claude/private-paths",
     "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
