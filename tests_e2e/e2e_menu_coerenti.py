@@ -145,7 +145,7 @@ try:
             if(sc==='panel'){ if(!panel&&sawPoint)sep=prevHr; panel=true } else if(sc==='point'){ sawPoint=true; if(panel)bad.push(id) }
             if(a&&a.shortcut&&!k.classList.contains('mrow')){const kb=k.dataset.key;if(!kb)keyless.push(id);else if(kb!==AZIONI.keyText(a.shortcut))badKey.push(id)}
             prevHr=false }
-          return {top:rows.length,bad,sep,panel,keyless,badKey,labels:rows.map(k=>k.getAttribute('aria-label')||k.textContent),more:!!m.querySelector('[data-azione="menu.more"]')}})()"""
+          return {top:rows.filter(k=>!k.querySelector('[data-azione^="disp."]')).length,bad,sep,panel,keyless,badKey,labels:rows.map(k=>k.getAttribute('aria-label')||k.textContent),more:!!m.querySelector('[data-azione="menu.more"]')}})()"""
         def shape(P, x=None, y=None):
             w = pg.evaluate(f"(()=>{{const r={P}.cv.getBoundingClientRect();return [r.width,r.height]}})()")
             right_at(P, w[0] * 0.5 if x is None else x, w[1] * 0.5 if y is None else y); r_ = pg.evaluate(SHAPE)

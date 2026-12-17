@@ -46,14 +46,15 @@ window.PANELMENU = (() => {
   const clean = A.clean;
   A.clean = (/** @type {any[]} */ items) => {
     let out = clean(items);
-    const rows = out.filter(it => it !== "-").length;
+    const keeps = (/** @type {any} */ it) => it !== "-" && !!it.fila && parts(it)[0].id.startsWith("disp.");      // Move up / Move down: one compact icon row with no other keyboard place; it stays on the top level and does not count
+    const rows = out.filter(it => it !== "-" && !keeps(it)).length;
     // only a menu built from the registry (its entries carry a `scope`) is capped: the menu of the drawing has its own rows
     if (rows <= MAX_ROWS || !out.some(it => it !== "-" && parts(it)[0].scope)) return out;
     // first what the files cannot do (grey with its reason: useless now, so it leaves the top level before a usable entry), then plain entries from the end;
     // an entry that already has a submenu, another grey row or the readout row stays
     const move = new Set(), need = rows - (MAX_ROWS - 1);
     for (const it of out) if (move.size < need && it !== "-" && !it.sub && it.dim && it.tip && it.fn) move.add(it);
-    for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila)) move.add(it); }
+    for (let i = out.length - 1; i >= 0 && move.size < need; i--) { const it = out[i]; if (it !== "-" && !it.sub && !it.dim && (it.fn || it.fila) && !keeps(it)) move.add(it); }
     if (move.size < 2) return out;
     const sub = /** @type {any[]} */ ([]), rest = /** @type {any[]} */ ([]), name = T("ctx.more");
     for (const it of out) if (move.has(it)) sub.push(it); else rest.push(it);
