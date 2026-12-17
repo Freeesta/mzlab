@@ -45,7 +45,7 @@ const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { con
 function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6) {
   const dec = m.r.prec > 0 && m.q.hr ? 4 : 2, hr = !!m.q.hr;
   const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([]);
-  m.q.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (m.q.it[i] > 0.08) boxes.push({ x: m.X(v), y: m.mid - m.q.it[i] * m.half - 4, w: v.toFixed(dec).length * 6.5 }); });
+  m.q.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (m.lblq.has(i)) boxes.push({ x: m.X(v), y: m.mid - m.q.it[i] * m.half - 4, w: v.toFixed(dec).length * 6.5 }); });
   return lossesOf(m).map(({ i, loss }) => {
     const x = m.X(m.q.mz[i]), w = width(labelOf(loss, hr)); let y = m.mid - m.q.it[i] * m.half - 17;
     while (y > 12 && boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < 12)) y -= 12;
@@ -89,7 +89,7 @@ function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ line
   const bars = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir, /** @type {Set<number>} */ shifted) => mz.forEach((x, i) => {
     const px = f(m.X(x)), len = it[i] * m.half, c = col(set, i, shifted.has(i));
     out.push(`<line x1="${px}" y1="${f(top + m.mid)}" x2="${px}" y2="${f(top + m.mid - dir * len)}" stroke="${c}" stroke-width="${set.has(i) ? 2 : 1.3}"/>`);
-    if (it[i] > 0.08) out.push(`<text x="${px}" y="${f(top + m.mid - dir * len - (dir > 0 ? 4 : -13))}" font-size="11" text-anchor="middle" fill="${c}">${x.toFixed(dec)}</text>`);
+    if ((dir > 0 ? m.lblq : m.lbll).has(i)) out.push(`<text x="${px}" y="${f(top + m.mid - dir * len - (dir > 0 ? 4 : -13))}" font-size="11" text-anchor="middle" fill="${c}">${x.toFixed(dec)}</text>`);
   });
   const lsh = new Set(pairs.filter(p => p[2]).map(p => p[1]));
   bars(m.q.mz, m.q.it, qm, 1, sh); bars(m.r.mz, m.r.it, lm, -1, lsh);
