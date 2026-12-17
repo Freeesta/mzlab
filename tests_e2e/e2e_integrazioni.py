@@ -43,7 +43,8 @@ try:
             pg.mouse.move(c["x"], y); pg.mouse.down()
             t = xy(14.0); pg.mouse.move(t["x"], y, steps=8); pg.mouse.up(); frames(pg, 3)
             a = pg.evaluate(f"{XP}.ints[2].a"); print("C.a after drag", a)
-            assert abs(a - 15.2) < 1e-6, a
+            nb = pg.evaluate(f"{XP}.ints.filter((_, k) => k !== 2).map(i => i.b)")
+            assert abs(a - 15.2) < 0.02 and any(abs(a - x) < 1e-9 for x in nb), (a, nb)      # the edge of the neighbour, which sits on a sample (addInt snaps to the samples the engine integrates from)
         step("dragging a border stops at the neighbouring peak", drag)
         def sel_del():
             c = xy(14.3, 30); pg.mouse.click(c["x"], c["yb"] - 6); wait_for_js(pg, f"{XP}.isel!=null")
