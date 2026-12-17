@@ -1,5 +1,5 @@
 /* Example files menu: the three groups (LC low resolution, LC high resolution, GC), one line per example; the description is the tooltip (esempi-tip.js). */
-#sb-panel-file #demochoice .demo-grp{display:flex;flex-direction:column;gap:2px;min-width:0}#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:6px}
+#sb-panel-file #demochoice .demo-grp{display:flex;flex-direction:column;gap:2px;min-width:0}#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:9px}@media (min-height:820px){#sb-panel-file #demochoice .demo-grp+.demo-grp{margin-top:14px}}
 #sb-panel-file #demochoice .demo-gt{padding:4px 6px 1px;font-size:calc(11px * var(--tz,1));font-weight:600;color:var(--muted)}
 #sb-panel-file #demochoice .demo-row{position:relative;display:flex;align-items:stretch;gap:2px;min-width:0}
 #sb-panel-file #demochoice .demo-row>[data-demo]{flex:1 1 auto;min-width:0;display:flex;align-items:center;flex-wrap:nowrap;gap:5px;white-space:nowrap;overflow:hidden;min-height:calc(28px * var(--tz,1));padding:2px 6px;text-align:left}
