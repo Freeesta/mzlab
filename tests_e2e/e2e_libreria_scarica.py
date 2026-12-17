@@ -123,7 +123,7 @@ try:
             assert "prova-pos.mzlib" not in names and pg.evaluate("T.states()") == []
         step("a corrupt piece is fetched again; an interruption keeps the verified pieces and installs nothing", interrupted)
         def resumed():
-            pg.evaluate("window.__again = 0; LIB.pending = () => { window.__again++; }")      # a search that found no library waits for the download
+            pg.evaluate("window.__again = 0; LIB.pending = () => { window.__again++; }; 0")      # ends with a value that is not a function: Playwright would call a function result      # a search that found no library waits for the download
             pg.click("#libdlg [data-one='prova-pos']")
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
