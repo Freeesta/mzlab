@@ -4,7 +4,7 @@
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
 import { candidateFields, copyCss } from "./libreria-copia.js";
 import { reviewButton } from "./libreria-review.js";
-import { wireStrip } from "./libreria-fascia.js";
+import { wireStrip, lossCands } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -256,7 +256,7 @@ function showDetail(/** @type {View} */ V) {
   wireStrip(cv, $("#lw-strip"), $(".lw-pin"), (up, i) => {
     const g = cv._mg, pr = (g?.r.pairs || []).find((/** @type {number[]} */ p) => p[up ? 0 : 1] === i);
     return pr ? t("lw.hover.pair", { mz: (up ? g.r : g.q).mz[pr[up ? 1 : 0]].toFixed(4), d: sgn((up ? g.r : g.q).mz[pr[up ? 1 : 0]] - (up ? g.q : g.r).mz[i]) }) : null;
-  });
+  }, lossCands);
   if (an && !deltaKnown(r.delta)) deltaFormula(r.delta).then(x => { const c = box.querySelector("[data-dmd]"); if (c && tok === st.tok) c.textContent = x || t("lib.an.noFormula"); });
   // behind «Details»: the rare fields, the shared neutral losses, the attribution and the peak pairs
   /** @type {number[]} */ const nls = [];
