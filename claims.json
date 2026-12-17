@@ -34,21 +34,6 @@
     ],
     "seen": 1797505463
   },
-  "FUKUI-3D": {
-    "branch": "claude/fukui-3d",
-    "checkout": "f4641c64303240c5be045647adff48da",
-    "created": 1797505379,
-    "expires": 1797526979,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/fukui.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d_tests.rs"
-    ],
-    "seen": 1797505379
-  },
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
