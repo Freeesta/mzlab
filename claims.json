@@ -1,16 +1,4 @@
 {
-  "LIB-POLARITY-PROMPT": {
-    "branch": "claude/lib-polarity-prompt",
-    "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
-    "created": 1797472658,
-    "expires": 1797487058,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_libreria_scarica.py"
-    ],
-    "seen": 1797472658
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
