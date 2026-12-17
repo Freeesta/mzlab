@@ -15,6 +15,7 @@
   },
   "DRAW-BOND-CUTS": {
     "branch": "claude/draw-bond-cuts",
+    "checkout": "a8dff9907fbe4780887b8898ab117847",
     "created": 1797505463,
     "expires": 1797519863,
     "lease": 14400,
