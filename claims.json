@@ -12,23 +12,6 @@
     ],
     "seen": 1797476932
   },
-  "LIB-MIRROR-STRIP": {
-    "branch": "claude/what-is-it-mirror",
-    "checkout": "7e52191455db4fc9ad8999357b6c9889",
-    "created": 1797476084,
-    "expires": 1797490484,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-fascia.js",
-      "mzlab/web/libreria-finestra.js",
-      "tests_e2e/e2e_ricerca_ms2.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797476084
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
