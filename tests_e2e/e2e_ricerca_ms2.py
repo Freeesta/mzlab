@@ -168,6 +168,13 @@ try:
             pg.keyboard.press("ArrowRight"); pg.keyboard.press("Escape")
             wait_for_js(pg, "document.querySelector('.lw-pin').hidden && !document.querySelector('#lw-strip').innerText.includes('pinned')")
         step("stable strip under the mirror: hover, click pins, arrows step, Escape clears", strip)
+        def other_row():
+            pg.click("#lw-tab-id"); rows = pg.locator("#libwhat tr.row[data-k=id]:not([hidden])"); n = rows.count(); absent = 0
+            for i in range(n):
+                rows.nth(i).click(); wait_for_js(pg, "!!document.querySelector('#lw-cv')")
+                absent += pg.locator(".lw-other").count() == 0
+            assert absent <= 1, (absent, n)   # only the best match carries the level without the note
+        step("a selected row that is not the best match says the level belongs to the best match", other_row)
         def keyboard():
             pg.click("#lw-tab-id"); pg.locator("#libwhat tr.row[data-k=id]:not([hidden])").first.focus(); pg.keyboard.press("ArrowDown")
             wait_for_js(pg, "document.activeElement.matches('tr.row.sel') && document.activeElement !== document.querySelector('#libwhat tr.row[data-k=id]:not([hidden])')")
