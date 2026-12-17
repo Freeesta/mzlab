@@ -40,11 +40,23 @@ export function reviewButton(host, view, r) {
       const id = Array.from(digest, x => x.toString(16).padStart(2, "0")).join("");
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
         shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
-      editReview({ id, ...ref, ...evidence });
+      editReview({ id, ...ref, ...evidence, ...rankOf(st, r) });
     } catch {
       view.msg(t("lw.review.error"));
     } finally { trigger.disabled = false; }
   };
+}
+
+// Where the candidate stands in the list and whether others score the same: the saved
+// decision must show that the ranking left room for doubt. Unknown stays null.
+/** @param {any} st @param {any} r */
+function rankOf(st, r) {
+  const list = st.sel.k === "an" ? st.an?.results : st.res?.results;
+  const score = st.sel.k === "an" ? "mcos" : "ent";
+  const i = Array.isArray(list) ? list.indexOf(r) : -1;
+  if (i < 0 || typeof r[score] !== "number") return { rank: null, candidates: null, tiedWith: null, scoreName: null };
+  const tied = list.filter((/** @type {any} */ x) => x !== r && typeof x[score] === "number" && x[score].toFixed(3) === r[score].toFixed(3)).length;
+  return { rank: i + 1, candidates: list.length, tiedWith: tied, scoreName: score };
 }
 
 /** @param {Record<string, any>} record */
