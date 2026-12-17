@@ -1,6 +1,7 @@
 {
   "LIB-GC-COUNTS": {
     "branch": "claude/lib-gc-counts",
+    "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
     "created": 1797476932,
     "expires": 1797491332,
     "lease": 14400,
