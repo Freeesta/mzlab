@@ -50,7 +50,7 @@ try:
             # help.js closes the box on any scroll: a late scroll of the page (focus, layout) right after opening shuts it again. Open it again when that happens.
             for _ in range(4):
                 pg.focus(trigger); wait_still(pg, trigger); pg.keyboard.press("Enter")
-                try: pg.wait_for_selector("#helppop", state="visible", timeout=1500); pg.wait_for_timeout(400)
+                try: pg.wait_for_selector("#helppop", state="visible", timeout=1500); wait_still(pg, "#helppop")
                 except Exception: continue
                 if pg.locator("#helppop").is_visible(): break
             assert pg.locator("#helppop").is_visible()
