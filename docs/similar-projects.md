@@ -1,6 +1,6 @@
 # Similar projects
 
-Facts from each project's own page, paper or package index, read on 11 Dec 2026 (details and sources: [`docs/studies/COMPETITORS_2026_12.md`](studies/COMPETITORS_2026_12.md)). Pages change; check the link.
+Facts from each project's own page, paper or package index, read on 11 Dec 2026 (each name links to its own page). Pages change; check the link.
 
 | Project | What it is | Runs in | Vendor files |
 |---|---|---|---|
