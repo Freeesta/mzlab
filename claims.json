@@ -34,6 +34,17 @@
     ],
     "seen": 1797505463
   },
+  "EXAMPLES-GROUP-GAP": {
+    "branch": "claude/example-groups-space",
+    "created": 1797509893,
+    "expires": 1797524293,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-examples.css"
+    ],
+    "seen": 1797509893
+  },
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
