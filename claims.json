@@ -157,6 +157,18 @@
     ],
     "seen": 1797491388
   },
+  "NIGHT-WIN2-5056": {
+    "branch": "claude/night-win2-5056",
+    "created": 1797521847,
+    "expires": 1797536247,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_tutorial_mrm.py",
+      "tests_e2e/e2e_converti.py"
+    ],
+    "seen": 1797521847
+  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
