@@ -9,5 +9,12 @@ if [ "${MZLAB_WASM_CDYLIB:-}" = 1 ] && [ "${1:-}" = build ]; then shift; set -- 
 # Two codegen units for the ENGINE .wasm only (`-p mzlab-wasm`; the shared `release` profile keeps one unit for the native builds): the engine is 2.9 % smaller (gzip 1.2 %)
 # with the same index/table bytes and speed within noise (docs/agenti/wasm-potential.md §11, WASM-CGU-2-ADOPT). The libraries module grew 1.3 % with two units
 # (677,599 -> 686,538 B, CI), so the other modules stay at one unit until each is measured. The caps follow the CI size lines.
-case " $* " in *" -p mzlab-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;; esac
+# The same for the modules that shrink by more than 1 % (bytes and gzip) with two units, measured one by one with tools/banco_cgu.py (docs/agenti/wasm-potential.md section 12,
+# WASM-CGU-2-PER-MODULE). The others (hr, table, finder-lr, attributio-all, librerie, chem, most readers, ...) grow or gain too little and stay at one unit. A module of the readers
+# or of mzlab-feat-wasm is told apart by its features: agilent, sciex and thermo of the readers, untargeted, flow_formula and flow_stat of the finder.
+case " $* " in
+  *" -p mzlab-wasm "*|*" -p mzlab-filemethod-wasm "*|*" -p mzlab-specdeconv-wasm "*|*" -p mzlab-methodview-wasm "*|*" -p mzlab-msngrafo-wasm "*|*" -p mzlab-ion-wasm "*|*" -p mzlab-calc-wasm "*|*" -p mzlab-search-wasm "*|*" -p mzlab-rotte-wasm "*|*" -p mzlab-dad-wasm "*|*" -p mzlab-rawxic-wasm "*|*" -p mzlab-ms2annot-wasm "*|*" -p mzlab-samplepair-wasm "*|*" -p mzlab-pack-wasm "*|*" -p mzlab-rawms2-wasm "*|*" -p mzlab-sequence-wasm "*|*" -p mzlab-rawprofile-wasm "*|*" -p mzlab-rawcomp-wasm "*|*" -p mzlab-isofit-wasm "*|*" -p mzlab-rawiso-wasm "*|*" -p mzlab-rolewords-wasm "*|*" -p mzlab-specpeak-wasm "*|*" -p mzlab-rawscan-wasm "*|*" -p mzlab-ionfacts-wasm "*|*" -p mzlab-textread-wasm "*|*" -p mzlab-msnregole-wasm "*|*" -p mzlab-manions-wasm "*|*" -p mzlab-ticfondo-wasm "*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-lettori-wasm "*"--features agilent"*|*" -p mzlab-lettori-wasm "*"--features sciex"*|*" -p mzlab-lettori-wasm "*"--features thermo"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+  *" -p mzlab-feat-wasm "*"--features untargeted"*|*" -p mzlab-feat-wasm "*"--features flow_formula"*|*" -p mzlab-feat-wasm "*"--features flow_stat"*) export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2 ;;
+esac
 RUSTC_BOOTSTRAP=1 exec cargo --config 'target.wasm32-unknown-unknown.rustflags=["-Zlocation-detail=none"]' "$@"
