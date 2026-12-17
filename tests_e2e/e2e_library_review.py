@@ -15,6 +15,7 @@ def exercise(pg):
     pg.evaluate("window.I18N = {add(_, m){this.labels=m}, t(k){return this.labels[k]}}")
     pg.add_script_tag(content=(WEB / "lang/en/library-review.js").read_text())
     pg.add_script_tag(type="module", content=(WEB / "libreria-review.js").read_text() + "\nwindow.bindReview = reviewButton;")
+    pg.evaluate("window.LIVELLI = {thresholds: () => ({entropy: 0.75})}")
     pg.wait_for_function("!!window.bindReview")
     pg.evaluate("""() => {
       const view = {q:{peaks:[[100,2]], f:{file:"test.mzML"}, sid:7, rt:1.5, pol:1},
@@ -40,7 +41,7 @@ def exercise(pg):
         if fmt == "JSON":
             data = json.loads(text)
             assert data["scan"] == 7 and data["accession"] == "A" and data["version"] is None
-            assert data["shared"] == 3 and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["note"] == "=1+2\tline\nnext"
+            assert data["shared"] == 3 and data["thresholds"] == {"entropy": 0.75} and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["note"] == "=1+2\tline\nnext"
         else:
             assert len(text.splitlines()) == 2 and "'=1+2 line next" in text
     pg.locator("dialog textarea").fill("Revised")
