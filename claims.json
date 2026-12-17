@@ -16,6 +16,7 @@
   },
   "MIRROR-LABELS": {
     "branch": "claude/mirror-axis-labels",
+    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
     "created": 1797491300,
     "expires": 1797505700,
     "lease": 14400,
