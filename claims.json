@@ -57,6 +57,18 @@
     ],
     "seen": 1797491388
   },
+  "NIGHT-RED-15DEC": {
+    "branch": "claude/night-5056-menu-move",
+    "created": 1797496322,
+    "expires": 1797510722,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/panel-menu.js",
+      "tests_e2e/e2e_menu_coerenti.py"
+    ],
+    "seen": 1797496322
+  },
   "REVIEW-RANK": {
     "branch": "claude/design-mirror-export",
     "checkout": "6968fc99eebf4e93b0b2e609304082cf",
