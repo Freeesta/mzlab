@@ -1,6 +1,7 @@
 {
   "DASH-FREE-TRACES": {
     "branch": "claude/dash-guides",
+    "checkout": "bc2cc02a4eb348d4a7c5329964a25e79",
     "created": 1797505139,
     "expires": 1797519539,
     "lease": 14400,
