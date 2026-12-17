@@ -256,6 +256,8 @@ I18N.add("en", {
   "lw.hover.none": "unpaired",
   "lw.vd.other": "The level above is for the best match {name}, not for the row you selected.",
   "lw.strip.pf": "precursor − fragment Δm/z {d}",
+  "lw.strip.cands": "possible formulas for the difference (±3 mDa, one charge, mass alone does not identify it): {list}",
+  "lw.strip.nocands": "no formula within 3 mDa for the difference",
   "lw.strip.pinned": "pinned",
   "lw.strip.empty": "Point at a peak, or click it to pin. Arrow keys step, Escape clears.",
   "lw.strip.aria": "Mirror plot. Arrow keys step through peaks, up and down switch half.",

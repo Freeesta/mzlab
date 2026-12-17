@@ -3,6 +3,22 @@
 // It only reads the geometry LIB.mirror leaves in `cv._mg`; it never changes a search, a score or an identification.
 const t = (/** @type {string} */ k, /** @type {any} */ a) => I18N.t(k, a);
 
+const sub = (/** @type {string} */ f) => f.replace(/\d+/g, n => [...n].map(c => "₀₁₂₃₄₅₆₇₈₉"[+c]).join(""));
+/** Up to three formulas for a precursor-minus-fragment difference (within 3 mDa, the simplest first), each with its error in mDa; null when the engine finds none. Candidates, never an identity. */
+const candCache = /** @type {Map<number, Promise<string | null>>} */ (new Map());
+export const lossCands = (/** @type {number} */ d) => {
+  const k = Math.round(d * 1e4);
+  if (!candCache.has(k)) candCache.set(k, (async () => {
+    try {
+      const j = await J(`api/composition?mz=${d - 0.000548579909}&ion=${encodeURIComponent("M+.")}&tol=3&unit=mda&max=30&elements=${encodeURIComponent("C:0-12,H:0-24,N:0-4,O:0-6,S:0-2")}`);
+      const atoms = (/** @type {string} */ f) => [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].reduce((n, m) => n + (+m[2] || 1), 0);
+      const top = j.results.slice().sort((/** @type {any} */ a, /** @type {any} */ b) => atoms(a.formula) - atoms(b.formula)).slice(0, 3);
+      return top.length ? top.map((/** @type {any} */ r) => `${sub(r.formula)} (${r.delta_mda >= 0 ? "+" : "−"}${Math.abs(r.delta_mda).toFixed(1)} mDa)`).join(" · ") : null;
+    } catch (_) { return null; }
+  })());
+  return /** @type {Promise<string | null>} */ (candCache.get(k));
+};
+
 /** Text of the readout for peak `i` of the upper (experimental) or lower (library) half. Pure, for tests. */
 export function stripText(/** @type {boolean} */ up, /** @type {number} */ mz, /** @type {number} */ it, /** @type {number | null} */ prec, /** @type {string | null} */ pair) {
   const head = t(up ? "lw.hover.exp" : "lw.hover.lib", { mz: mz.toFixed(4), it: Math.round(it * 100) });
@@ -13,7 +29,7 @@ export function stripText(/** @type {boolean} */ up, /** @type {number} */ mz, /
 
 /** Wires the strip `box` and the pin marker `pin` to the mirror `cv`; `pairOf(up, i)` returns the existing pair text or null. */
 export function wireStrip(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLElement} */ box, /** @type {HTMLElement} */ pin,
-    /** @type {(up: boolean, i: number) => string | null} */ pairOf) {
+    /** @type {(up: boolean, i: number) => string | null} */ pairOf, /** @type {((d: number) => Promise<string | null>) | undefined} */ lossOf) {
   /** @type {{ up: boolean, i: number } | null} */ let pinned = null;
   const geo = () => /** @type {any} */ (cv)._mg;
   const show = (/** @type {{ up: boolean, i: number } | null} */ p, /** @type {boolean} */ fixed) => {
@@ -21,6 +37,8 @@ export function wireStrip(/** @type {HTMLCanvasElement} */ cv, /** @type {HTMLEl
     if (!p || !g) { box.textContent = t("lw.strip.empty"); pin.hidden = true; return; }
     const s = p.up ? g.q : g.r, prec = (p.up ? g.q.prec : g.r.prec) ?? null;
     box.textContent = (fixed ? t("lw.strip.pinned") + " · " : "") + stripText(p.up, s.mz[p.i], s.it[p.i], prec, pairOf(p.up, p.i));
+    const d = prec != null ? prec - s.mz[p.i] : 0, tok = box.dataset.k = String(p.up) + p.i + fixed;
+    if (lossOf && d > 0.5) lossOf(d).then(x => { if (box.dataset.k === tok) box.textContent += " · " + (x ? t("lw.strip.cands", { list: x }) : t("lw.strip.nocands")); });
     pin.hidden = !fixed;
     if (fixed) pin.style.left = Math.round(g.X(s.mz[p.i])) + "px";
   };
