@@ -1,19 +1,4 @@
 {
-  "5785": {
-    "branch": "claude/project-thread-weexn0",
-    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
-    "created": 1797519911,
-    "expires": 1797534311,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/studies/CROSS_FIELD_IDEAS_2026_12.md",
-      "docs/studies/PUBLICATION_ROADMAP.md",
-      "docs/studies/USAGE_STATS_STUDY.md",
-      "docs/users/validation.md"
-    ],
-    "seen": 1797519911
-  },
   "5785-competitors": {
     "branch": "claude/private-competitors",
     "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
@@ -50,22 +35,6 @@
     ],
     "seen": 1797520405
   },
-  "5785-text": {
-    "branch": "claude/private-docs-text",
-    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
-    "created": 1797520762,
-    "expires": 1797535162,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/mzdraw-plan.md",
-      "docs/agenti/study-security.md",
-      "docs/studies/ROSINA.md",
-      "docs/studies/TABUI_MS2_LR.md",
-      "docs/studies/rosina/SHEET_BRUKER.md"
-    ],
-    "seen": 1797520762
-  },
   "5791": {
     "branch": "claude/public-private-rules",
     "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
@@ -82,95 +51,5 @@
       "tools/public_private_base.txt"
     ],
     "seen": 1797521791
-  },
-  "DASH-FREE-TRACES": {
-    "branch": "claude/dash-guides",
-    "checkout": "bc2cc02a4eb348d4a7c5329964a25e79",
-    "created": 1797505139,
-    "expires": 1797519539,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/canali.css",
-      "mzlab/web/fondo-poly.js",
-      "mzlab/web/mappa.js"
-    ],
-    "seen": 1797505139
-  },
-  "ISO-ENGINE": {
-    "branch": "claude/isolation-engine",
-    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
-    "created": 1797494615,
-    "expires": 1797509015,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/rawms2_checks.rs",
-      "crates/mzlab-core/src/rawms2_checks_tests.rs",
-      "docs/agenti/raw-ms2.md",
-      "docs/schemi/raw-ms2-1.json"
-    ],
-    "seen": 1797494615
-  },
-  "ISO-WORDING": {
-    "branch": "claude/isolation-window",
-    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
-    "created": 1797493730,
-    "expires": 1797508130,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/en/bn.js",
-      "tests_e2e/e2e_ident_controlli.py"
-    ],
-    "seen": 1797493730
-  },
-  "LIB-MSN-PANEL": {
-    "branch": "claude/lib-assign-cli",
-    "checkout": "6968fc99eebf4e93b0b2e609304082cf",
-    "created": 1797504350,
-    "expires": 1797518750,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/library-review.json",
-      "mzlab/web/lang/en/library-review.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-msn.js",
-      "tests_e2e/e2e_libreria_msn.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797504350
-  },
-  "MIRROR-LABELS": {
-    "branch": "claude/mirror-axis-labels",
-    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
-    "created": 1797491388,
-    "expires": 1797505788,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/ident-specchio.js",
-      "mzlab/web/libreria-ms1.js",
-      "mzlab/web/libreria.js"
-    ],
-    "seen": 1797491388
-  },
-  "WASM-CGU-2-PER-MODULE": {
-    "branch": "claude/wasm-cgu2-per-module",
-    "checkout": "2582ddcf2ca544f683c00d214aea8825",
-    "created": 1797468348,
-    "expires": 1797482748,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/wasm-caps-log.md",
-      "docs/agenti/wasm-potential.md",
-      "tools/banco_cgu.py",
-      "tools/cargo_wasm.sh",
-      "tools/moduli"
-    ],
-    "seen": 1797468348
   }
 }
