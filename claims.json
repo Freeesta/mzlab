@@ -1,4 +1,18 @@
 {
+  "ISO-ENGINE": {
+    "branch": "claude/isolation-engine",
+    "created": 1797494615,
+    "expires": 1797509015,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawms2_checks.rs",
+      "crates/mzlab-core/src/rawms2_checks_tests.rs",
+      "docs/agenti/raw-ms2.md",
+      "docs/schemi/raw-ms2-1.json"
+    ],
+    "seen": 1797494615
+  },
   "ISO-WORDING": {
     "branch": "claude/isolation-window",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
