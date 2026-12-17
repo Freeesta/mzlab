@@ -5,6 +5,8 @@
 ## Rule
 Public means: code, tests, the user manual, the README and LEGAL, and the agent rules that CI or an agent needs to build, test or change the code. Everything else is private.
 
+The roadmap and the studies live in `mzlab-dati` (`ROADMAP.md`).
+
 ## Goes in the public repo (yes)
 - Code, tests, test data with invented values, schemas, tools.
 - `docs/manual/`, `docs/users/`, README, LEGAL, CHANGELOG, SECURITY.
