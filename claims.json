@@ -36,6 +36,7 @@
   },
   "EXAMPLES-GROUP-GAP": {
     "branch": "claude/example-groups-space",
+    "checkout": "557e48241bc74470b9dbd1590b9078bb",
     "created": 1797509893,
     "expires": 1797524293,
     "lease": 14400,
