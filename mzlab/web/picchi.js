@@ -116,7 +116,7 @@ function setNoiseZone(/** @type {Bag} */ p, /** @type {Bag} */ it, /** @type {nu
 }
 function delInts(/** @type {Bag} */ p, /** @type {Bag[]} */ list) { pushIh(p); p.ints = p.ints.filter((/** @type {Bag} */ i) => !list.includes(i)); if (list.some((/** @type {Bag} */ i) => i.id === p.isel)) p.isel = null; draw(p); uiSave(); }
 function addInt(/** @type {Bag} */ p, /** @type {Bag} */ s, /** @type {number} */ a, /** @type {number} */ b, mirror = true, zero = false) {
-  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const [lo, hi] = snapWindow(s.x, Math.min(a, b), Math.max(a, b));      // placed on samples, as the engine integrates
   if (p.ints.some((/** @type {Bag} */ i) => i.key === s.key && Math.abs(i.a - lo) < 1e-6 && Math.abs(i.b - hi) < 1e-6)) return false;     // same peak clicked twice
   if (intClash(p, s.key, lo, hi)) { nearMsg(I18N.t("int.clash")); return false; }      // several windows per trace (MRM/SIM too), never overlapping
   pushIh(p);
