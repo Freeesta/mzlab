@@ -1,21 +1,4 @@
 {
-  "LIB-POLARITY-PROMPT": {
-    "branch": "claude/lib-polarity-prompt",
-    "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
-    "created": 1797469713,
-    "expires": 1797484113,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-pick.js",
-      "mzlab/web/libreria.js",
-      "tests/settings_kept.json"
-    ],
-    "seen": 1797469713
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
