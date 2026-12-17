@@ -429,6 +429,10 @@
           "n_chimeric": {
             "type": "integer"
           },
+          "window_assumed": {
+            "type": "boolean",
+            "description": "checks: true when a scan gave no isolation window and +-0.5 m/z was assumed"
+          },
           "ms1_rt": {
             "type": ["number", "null"]
           },

@@ -5,7 +5,7 @@ use crate::idxread::Index;
 use crate::isoscore::fine_pattern;
 use crate::json::{parse, Value};
 use crate::mzml::Spectrum;
-use crate::mzmlwrite::{Header, MzmlWriter};
+use crate::mzmlwrite::{Header, MzmlWriter, SpectrumExtra};
 use crate::routes::{Query, Routes};
 
 const ION: &str = "C10H15N2O";
@@ -20,6 +20,11 @@ fn counts(f: &str) -> Counts {
 
 /// (precursor, file) with `chimeric` adding an ion of the same height 0.4 Da above the precursor.
 fn file(chimeric: bool) -> (f64, Vec<u8>) {
+    file_iso(chimeric, None)
+}
+
+/// The same file with the isolation half-width (m/z) written in the MS2 scan.
+fn file_iso(chimeric: bool, iso_half: Option<f64>) -> (f64, Vec<u8>) {
     let pat = fine_pattern(&counts(ION), 1, 0.001).unwrap();
     let prec = pat[0].mz;
     let mut mz: Vec<f64> = pat.iter().map(|p| p.mz).collect();
@@ -44,17 +49,23 @@ fn file(chimeric: bool) -> (f64, Vec<u8>) {
     .into_iter()
     .enumerate()
     {
-        w.spectrum(&Spectrum {
-            index: k,
-            id: format!("scan={}", k + 1),
-            level,
-            rt,
-            polarity: 1,
-            precursor,
-            mz,
-            intensity: y,
-            ..Default::default()
-        })
+        w.spectrum_with(
+            &Spectrum {
+                index: k,
+                id: format!("scan={}", k + 1),
+                level,
+                rt,
+                polarity: 1,
+                precursor,
+                mz,
+                intensity: y,
+                ..Default::default()
+            },
+            &SpectrumExtra {
+                iso_half: if level == 2 { iso_half } else { None },
+                ..Default::default()
+            },
+        )
         .unwrap();
     }
     w.close_spectra().unwrap();
@@ -70,7 +81,11 @@ fn file(chimeric: bool) -> (f64, Vec<u8>) {
 }
 
 fn route(chimeric: bool, extra: &str) -> Value {
-    let (prec, idx) = file(chimeric);
+    route_iso(chimeric, None, extra)
+}
+
+fn route_iso(chimeric: bool, iso_half: Option<f64>, extra: &str) -> Value {
+    let (prec, idx) = file_iso(chimeric, iso_half);
     let n = idx.len() as u64;
     let mut r = Routes::new(Index::open(idx, n).unwrap());
     let q = format!("precursor={prec}&{extra}");
@@ -101,6 +116,19 @@ fn a_pure_precursor_has_purity_one_and_the_right_formula_scores_above_a_wrong_on
         v.get("summary").unwrap().get("verdict").unwrap().str(),
         Some("pure")
     );
+}
+
+#[test]
+fn a_wide_window_that_takes_in_the_isotopes_of_the_target_stays_pure() {
+    // a window of +-1.5 holds M+1 and M+2 of the target: they are the target itself, not a co-isolated ion
+    let v = route_iso(false, Some(1.5), "ppm=5");
+    let r = row(&v);
+    let p = r.get("purity").unwrap().f64().unwrap();
+    assert!(p > 0.999, "{p}");
+    assert_eq!(r.get("window_assumed").unwrap().bool(), Some(false));
+    // a real co-isolated ion in the same window still counts against it
+    let c = route_iso(true, Some(1.5), "ppm=5");
+    assert!(row(&c).get("purity").unwrap().f64().unwrap() < 0.6);
 }
 
 #[test]

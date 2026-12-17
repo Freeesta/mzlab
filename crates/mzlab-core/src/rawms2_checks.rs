@@ -144,7 +144,7 @@ impl<R: ReadAt> Routes<R> {
             None => Vec::new(),
         };
         let of = |pos: usize| peaks.iter().find(|p| p.0 == pos).map(|p| &p.1);
-        let pur = purities(&picks, &peaks, prec, half);
+        let pur = purities(&picks, &peaks, prec, half, z.unsigned_abs().max(1));
         // the isotope fit on the MS1 scan of the first scan of the list
         let iso_pos = picks.first().map(|p| p.ms1);
         let obs: Vec<(f64, f64)> = iso_pos
@@ -273,8 +273,14 @@ impl<R: ReadAt> Routes<R> {
     }
 }
 
-/// Purity of each scan: the intensity within `half` of the precursor over all of its isolation window, in the MS1 scan read for it.
-fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64) -> Vec<f64> {
+/// How many isotope peaks above the precursor count as the target itself (spacing: `elements::C13_STEP / z`).
+const ISO_PEAKS: u32 = 3;
+/// Half-width (Da) around each isotope peak: wide enough for its fine structure (13C, 2H, 15N, 34S, 18O differ by a few mDa to 10 mDa).
+const ISO_TOL: f64 = 0.012;
+
+/// Purity of each scan: the intensity on the precursor and on its own isotope peaks (up to `ISO_PEAKS` above it, spaced by `C13_STEP / z`) over all of its
+/// isolation window, in the MS1 scan read for it. A wide window that takes in the target's own isotopes is not read as co-isolation.
+fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64, z: u32) -> Vec<f64> {
     let mut pur = Vec::new();
     for p in picks {
         let Some(v) = peaks.iter().find(|x| x.0 == p.ms1).map(|x| &x.1) else {
@@ -284,10 +290,11 @@ fn purities(picks: &[Pick], peaks: &[Ms1Peaks], prec: f64, half: f64) -> Vec<f64
             .iter()
             .filter(|(m, _)| *m >= p.window.0 && *m <= p.window.1)
             .fold((0.0, 0.0), |a, (m, i)| {
-                (
-                    a.0 + if (m - prec).abs() <= half { *i } else { 0.0 },
-                    a.1 + i,
-                )
+                let target = (0..=ISO_PEAKS).any(|k| {
+                    (m - prec - f64::from(k) * crate::elements::C13_STEP / f64::from(z)).abs()
+                        <= if k == 0 { half } else { ISO_TOL }
+                });
+                (a.0 + if target { *i } else { 0.0 }, a.1 + i)
             });
         if total > 0.0 {
             pur.push(own / total);
@@ -392,6 +399,8 @@ fn answer(prec: f64, tol: &TolUsed, f: &Facts) -> ScanOut {
         .opt(min.map(|v| round(v, 4)))
         .raw(",\"n_chimeric\":")
         .int(n_chim as i64)
+        .raw(",\"window_assumed\":")
+        .raw(if f.assumed { "true" } else { "false" })
         .raw(",\"ms1_rt\":")
         .opt(f.ms1_rt)
         .raw(",\"isotope_status\":")
