@@ -33,7 +33,7 @@ try:
                     g0 = pg.evaluate(GEOM, s); y0 = pg.evaluate("scrollY")
                     box = pg.evaluate("s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + 40, b.top + b.height / 2] }", s)
                     pg.mouse.move(box[0], box[1])
-                    for _ in range(3): pg.mouse.wheel(0, 60); pg.wait_for_timeout(80)
+                    for _ in range(3): pg.mouse.wheel(0, 60); frames(pg, 2)
                     frames(pg, 3)
                     g1 = pg.evaluate(GEOM, s)
                     assert g1["st"] == 0, ("bar scrolled inside", s, w, g1)
