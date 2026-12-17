@@ -56,6 +56,7 @@
   },
   "NIGHT-RED-15DEC": {
     "branch": "claude/night-5056-snap-int",
+    "checkout": "9f0e2a1e9ca246f4acc75f245022fe5a",
     "created": 1797497340,
     "expires": 1797511740,
     "lease": 14400,
