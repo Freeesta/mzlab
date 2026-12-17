@@ -26,22 +26,6 @@ Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firef
 
 With unit resolution an m/z is a candidate, not an identification.
 
-## Similar projects
-
-Facts from each project's own page, paper or package index, read on 11 Dec 2026 (details and sources: [`docs/studies/COMPETITORS_2026_12.md`](docs/studies/COMPETITORS_2026_12.md)). Pages change; check the link.
-
-| Project | What it is | Runs in | Vendor files |
-|---|---|---|---|
-| [GNPS2 LCMS Dashboard](https://dashboard.gnps2.org/) | Viewer for public datasets (UCSD) | A server; the browser shows the results | Converted on the server when a dataset is ingested |
-| [mzView](https://www.mzview.org/) | Viewer with ion mobility and MALDI imaging (Mount Sinai) | The browser, offline after the first visit | Bruker timsTOF `.d`; also mzML and imzML |
-| [OpenMassSpec](https://github.com/Sigilweaver/OpenMassSpec) | Reader libraries in Rust and Python, no viewer | A library | Thermo, Bruker TDF, Waters, Agilent; SCIEX and Shimadzu listed as in development |
-| [MIL-Q](https://github.com/pedronobrez/mil-q) | Quantitation review and batch processing (one developer) | Desktop (PyQt6), macOS first | `.wiff` through SCIEX's Clearcore2 library; other vendors through msconvert |
-| [LCMSpector](https://pmc.ncbi.nlm.nih.gov/articles/PMC12725707/) | Targeted XIC with calibration curves (ETH Zurich, Oxford) | Desktop | mzML only |
-| [rtmsEcho](https://cran.r-project.org/web/packages/rtmsEcho/index.html) | R package for SCIEX Echo MS data | R | SCIEX Echo MS `.wiff` only |
-| [MASSter](https://pypi.org/project/masster-light/) | Feature detection and alignment, no GUI (Zamboni lab) | Python | Through .NET builds |
-| [MSbrowser](https://tkimhofer.github.io/msbrowser/) | xcms parameter tuning, TIC and XIC | Local R, viewed in a browser | mzML, mzXML, netCDF |
-| mzLab | This project | Browser, desktop app and command line | See [`docs/reader-coverage.md`](docs/reader-coverage.md) |
-
 ## Development
 
 Everything needed by whoever modifies the program (rules, architecture, tests, decisions taken) is in [`AGENTS.md`](AGENTS.md) (core) and in [`docs/agenti/`](docs/agenti/) (one file per area). Using the static site or running the tests needs no compilation (classic JavaScript and ES modules, Python for the test suite). The Rust engine (`crates/`) is compiled to WebAssembly for the web and to a native binary for the desktop version and the parity tests. `python3 tools/verifica.py` runs all the checks (JS syntax, pytest, browser tests with Playwright); the site is built with `python3 tools/build_site.py` and is published automatically on every push to `main`.

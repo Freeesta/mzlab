@@ -24,7 +24,7 @@ Yes. The calculation runs inside the browser, the page sends your files to no se
 
 ## Which other programs do something similar?
 
-A table with a link to each project: [Similar projects](../README.md#similar-projects).
+A table with a link to each project: [Similar projects](similar-projects.md).
 
 ## How do I cite mzLab?
 
