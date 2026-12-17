@@ -8,6 +8,8 @@ I18N.add("en", {
   "lib.tab.cont": "Contaminants",
   "lib.tab.reg": "Regulatory",
   "lib.pick.title": "For this file",
+  "lib.pick.missing": "{pol} MS2 scans are open and no {pol} library is installed.",
+  "lib.pick.open": "Libraries",
   "lib.pick.go": "Download · {mb} MB",
   "lib.pick.ready": "Downloaded",
   "lib.pick.reason.pos": "Positive-mode MS2 scans",
