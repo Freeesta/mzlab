@@ -42,18 +42,6 @@
     ],
     "seen": 1797491388
   },
-  "NIGHT-RED-15DEC": {
-    "branch": "claude/night-5056-e2e-3",
-    "checkout": "9f0e2a1e9ca246f4acc75f245022fe5a",
-    "created": 1797493967,
-    "expires": 1797508367,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_spettro_header.py"
-    ],
-    "seen": 1797493967
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
