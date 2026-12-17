@@ -34,18 +34,6 @@
     ],
     "seen": 1797505463
   },
-  "E2E-SPETTRO-HR-CAP": {
-    "branch": "claude/e2e-spettro-hr-moves",
-    "checkout": "d6156fc99113499fad80e2e82b5bfd21",
-    "created": 1797507286,
-    "expires": 1797521686,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_spettro_hr.py"
-    ],
-    "seen": 1797507286
-  },
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
