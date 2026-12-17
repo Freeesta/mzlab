@@ -29,7 +29,8 @@ export function reviewButton(host, view, r) {
       library: r.lib ?? null, accession: r.accession ?? null, version: r.version ?? null,
       name: r.name ?? null, formula: r.formula ?? null, adduct: r.type ?? null,
       inchiKey: r.ik ?? null, smiles: r.smiles ?? null, referenceMz: r.prec ?? null,
-      tolerancePpm: st.sel.k === "an" ? null : st.v, fragmentDa: st.frag
+      tolerancePpm: st.sel.k === "an" ? null : st.v, fragmentDa: st.frag,
+      thresholds: /** @type {any} */ (window).LIVELLI?.thresholds?.() ?? null   // the confidence cut-offs in force, as shown in the settings
     };
     trigger.disabled = true;
     try {
