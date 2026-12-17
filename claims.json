@@ -30,6 +30,7 @@
   },
   "MIRROR-BIG": {
     "branch": "claude/mirror-big",
+    "checkout": "6968fc99eebf4e93b0b2e609304082cf",
     "created": 1797497283,
     "expires": 1797511683,
     "lease": 14400,
