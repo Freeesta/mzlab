@@ -66,6 +66,22 @@
     ],
     "seen": 1797520762
   },
+  "5791": {
+    "branch": "claude/public-private-rules",
+    "created": 1797521791,
+    "expires": 1797536191,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "docs/agenti/INDICE.md",
+      "docs/agenti/index/public-private.md",
+      "docs/agenti/public-private.md",
+      "tests/test_public_private.py",
+      "tools/public_private_base.txt"
+    ],
+    "seen": 1797521791
+  },
   "DASH-FREE-TRACES": {
     "branch": "claude/dash-guides",
     "checkout": "bc2cc02a4eb348d4a7c5329964a25e79",
