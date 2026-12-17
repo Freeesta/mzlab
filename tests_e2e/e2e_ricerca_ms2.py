@@ -156,6 +156,18 @@ try:
             pg.mouse.move(x["x"], x["y"]); wait_for_js(pg, "!document.querySelector('.lw-tip').hidden")
             tip = pg.inner_text(".lw-tip"); assert "m/z" in tip and "paired" in tip, tip
         step("hover on a peak of the mirror: m/z, intensity and its partner with Δ", hovering)
+        def strip():
+            pg.mouse.move(5, 5); pg.click("#lw-tab-id"); pg.locator("#libwhat tr.row[data-k=id]").first.click()
+            wait_for_js(pg, "document.querySelector('#lw-cv')?._mg")
+            x = pg.evaluate("""(() => { const c = document.querySelector('#lw-cv'), g = c._mg, b = c.getBoundingClientRect();
+              return {x: b.left + g.X(g.q.mz[0]), y: b.top + g.mid - 10}; })()""")
+            pg.mouse.move(x["x"], x["y"]); wait_for_js(pg, "document.querySelector('#lw-strip').innerText.includes('exp. m/z')")
+            assert "pinned" not in pg.inner_text("#lw-strip")
+            pg.mouse.click(x["x"], x["y"]); pg.mouse.move(5, 5)
+            assert "pinned" in pg.inner_text("#lw-strip") and pg.locator(".lw-pin:not([hidden])").count() == 1   # a pin survives the pointer leaving
+            pg.keyboard.press("ArrowRight"); pg.keyboard.press("Escape")
+            wait_for_js(pg, "document.querySelector('.lw-pin').hidden && !document.querySelector('#lw-strip').innerText.includes('pinned')")
+        step("stable strip under the mirror: hover, click pins, arrows step, Escape clears", strip)
         def keyboard():
             pg.click("#lw-tab-id"); pg.locator("#libwhat tr.row[data-k=id]:not([hidden])").first.focus(); pg.keyboard.press("ArrowDown")
             wait_for_js(pg, "document.activeElement.matches('tr.row.sel') && document.activeElement !== document.querySelector('#libwhat tr.row[data-k=id]:not([hidden])')")
