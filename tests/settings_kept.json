@@ -34,6 +34,7 @@
   "labels": "setting",
   "launches": "run",
   "layout.recent": "setting",
+  "lib.defaults": "setting",
   "lib.folder": "setting",
   "lib.thresholds": "setting",
   "light": "setting",

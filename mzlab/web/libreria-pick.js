@@ -6,7 +6,7 @@
 export async function countsOf() {
   const c = { files: 0, pos: 0, neg: 0, unknown: 0, gc_ei: false };
   const G = /** @type {any} */ (window);
-  for (const f of (G.E && G.E.files) || []) {
+  for (const f of (typeof E !== "undefined" && E.files) || []) {   // E is a top-level const of stato.js, not a property of window
     if (!f || f.gone || !f.file) continue;
     c.files++;
     let n = 0;
@@ -16,21 +16,45 @@ export async function countsOf() {
   return c;
 }
 
+/** The pick for the open files and the packages still to download. */
+async function planOf(/** @type {any} */ avail, /** @type {(cmd: string, p?: any) => Promise<any>} */ call) {
+  const counts = await countsOf();
+  const r = JSON.parse((await call("pick", { catalog: JSON.stringify(avail.cat), counts: JSON.stringify(counts) })).text);
+  const state = new Map(avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
+  const todo = (r.packages || []).filter((/** @type {any} */ p) => state.get(p.id) !== "installed");
+  return { r, counts, todo, bytes: todo.reduce((/** @type {number} */ a, /** @type {any} */ p) => a + (p.size_bytes || 0), 0) };
+}
+const KEY = () => NOMI.KEY("lib.defaults");
+const told = new Set();
+
+/** A file opened after the one-click download: one notice if its polarity has no package yet. Nothing downloads; «Libraries» opens the window. */
+export async function nudge(/** @type {(cmd: string, p?: any) => Promise<any>} */ call, /** @type {() => unknown} */ open) {
+  try {
+    if (!localStorage.getItem(KEY())) return;
+    const avail = { ...(await call("catalog", { cached: true })) };
+    const { counts, todo } = await planOf(avail, call);
+    const side = counts.pos > 0 && todo.some((/** @type {any} */ p) => p.polarity === 1) ? "ESI+" : counts.neg > 0 && todo.some((/** @type {any} */ p) => p.polarity === -1) ? "ESI\u2212" : "";
+    if (!side || told.has(side)) return;
+    told.add(side);
+    let box = document.getElementById("toast-container");
+    if (!box) { box = document.createElement("div"); box.id = "toast-container"; box.className = "toast-container"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }      // the one of toast() in explore.js
+    const el = document.createElement("div");
+    el.className = "toast-msg show"; el.setAttribute("role", "status");
+    const b = document.createElement("button"); b.type = "button"; b.textContent = I18N.t("lib.pick.open"); b.onclick = () => { el.remove(); open(); };
+    el.append(I18N.t("lib.pick.missing", { pol: side }) + " ", b); box.appendChild(el);
+    /** @type {any} */ (window).avvisoAuto(el, { ms: 20000 });
+  } catch (e) { console.info("libreria-pick", e); }      // no catalogue yet: nothing to say
+}
+
 /**
  * @param {HTMLElement} box
  * @param {{ avail: any, call: (cmd: string, p?: any) => Promise<any>, download: (ids: string[]) => unknown, mb: (n: number) => string, busy: () => boolean }} o
  */
 export async function mount(box, o) {
   const t = (/** @type {string} */ k, /** @type {any} */ p = {}) => I18N.t(k, p);
-  let r;
-  try {
-    const counts = await countsOf();
-    r = JSON.parse((await o.call("pick", { catalog: JSON.stringify(o.avail.cat), counts: JSON.stringify(counts) })).text);
-    r.counts = counts;
-  } catch (_) { box.innerHTML = ""; return; }           // the full list below still works
-  const state = new Map(o.avail.avail.map((/** @type {any} */ a) => [a.id, a.stato]));
-  const todo = (r.packages || []).filter((/** @type {any} */ p) => state.get(p.id) !== "installed");
-  const bytes = todo.reduce((/** @type {number} */ a, /** @type {any} */ p) => a + (p.size_bytes || 0), 0);
+  let r, todo, bytes;
+  try { ({ r, todo, bytes } = await planOf(o.avail, o.call)); }
+  catch (_) { box.innerHTML = ""; return; }           // the full list below still works
   const pol = r.polarity === "pos" ? "ESI+" : r.polarity === "neg" ? "ESI\u2212" : r.polarity === "both" ? "ESI+ / ESI\u2212" : "";
   // the keys, listed in full so that tools/controlla_i18n.py sees them
   const REASONS = /** @type {Record<string, string>} */ ({ positive_only: "lib.pick.reason.pos", negative_only: "lib.pick.reason.neg", mixed: "lib.pick.reason.mixed", no_file: "lib.pick.reason.noFile", no_ms2: "lib.pick.reason.noMs2", gc_ei: "lib.pick.reason.gcEi" });
@@ -45,5 +69,5 @@ export async function mount(box, o) {
   else if (label) row.append(mk("span", "sm st-ok", label));
   box.replaceChildren(row);
   const b = /** @type {HTMLButtonElement | null} */ (box.querySelector("#lib-ff-go"));
-  if (b) b.onclick = () => { b.disabled = true; o.download(todo.map((/** @type {any} */ p) => p.id)); };
+  if (b) b.onclick = () => { b.disabled = true; try { localStorage.setItem(KEY(), "1"); } catch (_) { /* no storage */ } o.download(todo.map((/** @type {any} */ p) => p.id)); };
 }

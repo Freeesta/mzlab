@@ -115,6 +115,12 @@ const LIB = (() => {
   // the action of the spectrum menu (registry actions/1): «What is it?» (high resolution) or «Search the libraries» of an MS2 spectrum
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.lib", group: "lib", order: 1, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2,
     name: (/** @type {Bag} */ c) => I18N.t(isHr(c.p) ? "ctx.libWhat" : "ctx.libSearch"), run: (/** @type {Bag} */ c) => isHr(c.p) ? whatIs(c.p) : searchFrom(c.p) });
+  // a file opened after the one-click download whose polarity has no package yet: one notice (libreria-pick.js), only for users who used the button
+  if (typeof addEventListener === "function") addEventListener("mzlab-index", (/** @type {any} */ e) => {
+    if (!(e.detail && e.detail.frac >= 1)) return;
+    try { if (!localStorage.getItem(NOMI.KEY("lib.defaults"))) return; } catch (_) { return; }
+    setTimeout(() => fwd("nudge")().catch(() => {}), 1500);
+  });
   if (typeof loadScript === "function") loadScript("libreria-ms1.js").catch((/** @type {unknown} */ e) => console.info("libreria-ms1", e));          // the entry of the Full Scan menu (its own file: size limit)
   // two MS2 spectra of unit-resolution data against each other (`spectrum compare`): the card of spettro-confronto.js, loaded on first use
   if (typeof AZIONI !== "undefined") AZIONI.register({ id: "spec.compare", group: "lib", order: 2, views: ["spec"], visible: (/** @type {Bag} */ c) => c.p.level === 2 && !isHr(c.p),

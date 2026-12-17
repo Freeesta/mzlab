@@ -453,5 +453,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     d.showModal(); window.addEventListener("resize", draw, { once: true });
     if (st.prec) run(); else msg(I18N.t("lib.typePrec"));
   }
-  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss };
+  // the notice for a file whose polarity has no package yet (libreria-pick.js)
+  const nudge = () => import("./libreria-pick.js").then(m => m.nudge(call, open));
+  return { open, addFiles, call, searchFrom, scansOf, engine, ensureCss, nudge };
 };
