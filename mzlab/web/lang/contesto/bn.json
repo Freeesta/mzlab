@@ -21,7 +21,7 @@
   "bn.idn.libsN": "Shown under a compound found in several libraries; {n} = number of libraries.",
   "bn.idn.grpTip": "Tooltip of the ×N badge of a grouped candidate; {n} = spectra of the same compound.",
   "bn.idn.tolTip": "Tooltip of the tolerance chip next to the spectrum line; {f} = fragment tolerance in Da.",
-  "bn.idn.purity": "Chip next to the spectrum line; {p} = purity of the precursor in its isolation window, percent.",
+  "bn.idn.purity": "Chip next to the spectrum line; {p} = share of the ion current in the isolation window that lies on the precursor, percent (not a purity certificate).",
   "bn.idn.purityTip": "Tooltip of the purity chip; {n} = number of MS2 scans read.",
   "bn.idn.iso": "Small badge on a candidate; {s} = isotope fit score, 0 to 1.",
   "bn.idn.isoTip": "Tooltip of the isotope badge; {f} = neutral formula and adduct of the candidate, {n} = expected isotope peaks not found.",
