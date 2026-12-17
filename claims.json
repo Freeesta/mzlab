@@ -1,4 +1,18 @@
 {
+  "5783": {
+    "branch": "claude/similar-projects-page",
+    "created": 1797519260,
+    "expires": 1797533660,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "README.md",
+      "docs/questions.md",
+      "docs/similar-projects.md",
+      "tests/test_ai_findable.py"
+    ],
+    "seen": 1797519260
+  },
   "DASH-FREE-TRACES": {
     "branch": "claude/dash-guides",
     "checkout": "bc2cc02a4eb348d4a7c5329964a25e79",
