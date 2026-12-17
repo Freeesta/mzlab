@@ -28,7 +28,7 @@ def run(files, expect):
             pg.keyboard.press("Escape")
             pg.evaluate(OPEN)
             pg.wait_for_selector("#libwhat[open] #lw-detail")
-            pg.evaluate("import('./libreria-msn.js').then(() => new Promise(r => setTimeout(r, 0)))")   # the block is mounted once this module has loaded
+            pg.evaluate("import('./static/libreria-msn.js').then(() => new Promise(r => setTimeout(r, 0)))")   # the block is mounted once this module has loaded
             has = pg.locator("#lw-msn").count()
             assert (has == 1) == expect, has
             if expect:
