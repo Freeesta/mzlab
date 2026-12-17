@@ -191,6 +191,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.innerHTML = dlgHtml();
       bindTabs(d);
       d.querySelector("#lib-x").onclick = () => d.close();
+      d.addEventListener("close", () => { if (!busy) /** @type {Bag} */ (window).LIB.pending = null; });      // closed without a download: the waiting search is dropped
       const input = d.querySelector("#lib-file"), dirin = d.querySelector("#lib-dirin"), drop = d.querySelector("#lib-drop");
       d.querySelector("#lib-pick").onclick = () => input.click();
       d.querySelector("#lib-pickdir").onclick = () => dirin.click();
@@ -356,6 +357,8 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (e) { /* the list stays as it was */ }
     if (pending.size) { const next = [...pending]; pending.clear(); const known = (/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id) || isExt(id); const run = next.filter(known); if (run.length) downloadTicked(run); }
     await refresh();
+    // the search that found no library waits here: once something is installed it runs again on the same spectrum
+    const L = /** @type {Bag} */ (window).LIB, again = L.pending; if (done && again) { L.pending = null; d.close(); again(); }
   }
   /** Imports library files. The Libraries window shows the progress while it is open; otherwise (a drop on the page) the errors go to the notices. Returns the imported and failed names. */
   async function addFiles(/** @type {File[]} */ files) {
@@ -399,7 +402,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     if (profOf(q.f).hr) return whatIs(p);
     // no library loaded: «Libraries» opens straight away instead of an empty window
     let nLib = 1; try { nLib = ((await call("list")).libs || []).length; } catch (_) { nLib = 1; }
-    if (!nLib) { say("lib.loadFirstToast"); return open(); }
+    if (!nLib) { say("lib.loadFirstToast"); /** @type {Bag} */ (window).LIB.pending = () => searchFrom(p); return open(); }
     let d = /** @type {any} */ (document.getElementById("libres"));
     if (!d) { d = document.createElement("dialog"); d.id = "libres"; document.body.appendChild(d); }
     const prof = profOf(q.f), st = /** @type {any} */ ({ prec: q.prec != null ? +q.prec.toFixed(4) : null, v: prof.v, unit: prof.unit, frag: 0.5, res: null, sel: 0 });
