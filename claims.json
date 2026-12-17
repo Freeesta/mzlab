@@ -42,19 +42,6 @@
     ],
     "seen": 1797491388
   },
-  "REVIEW-THR": {
-    "branch": "claude/mirror-settings",
-    "checkout": "6968fc99eebf4e93b0b2e609304082cf",
-    "created": 1797497749,
-    "expires": 1797512149,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/libreria-review.js",
-      "tests_e2e/e2e_library_review.py"
-    ],
-    "seen": 1797497749
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
