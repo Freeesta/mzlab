@@ -73,18 +73,6 @@
     ],
     "seen": 1797491388
   },
-  "NIGHT-E2E-5056": {
-    "branch": "claude/night-e2e-5056",
-    "checkout": "57430eceac8e4d56a0490b988f7771bb",
-    "created": 1797512775,
-    "expires": 1797527175,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_ricerca_calcolo.py"
-    ],
-    "seen": 1797512775
-  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
