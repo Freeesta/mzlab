@@ -15,6 +15,7 @@
   },
   "FUKUI-3D": {
     "branch": "claude/fukui-3d",
+    "checkout": "f4641c64303240c5be045647adff48da",
     "created": 1797505379,
     "expires": 1797526979,
     "lease": 21600,
