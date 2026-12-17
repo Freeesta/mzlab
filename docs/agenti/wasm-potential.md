@@ -147,3 +147,11 @@ Bench crate (`sol_core`, the jobs of §9; ratio = 1 unit / variant, above 1 is f
   - Real engine after the `.wiff` move: 2,218,084 -> 2,153,391 B (-2.9 %), gzip 955,408 -> 944,387 (-1.2 %), local, same binaryen. CI line with two units: 2,151,926 B.
   - Node, same 80 MB synthetic HR mzML, median of 5, three alternating rounds: `prepare_upload` 453-601 ms at one unit, 475-504 ms at two; `build_mzidx` 1253-1379 vs 1267-1325 ms; identical stats text.
   - Caps follow the CI size lines.
+
+## 12. Codegen units per module (WASM-CGU-2-PER-MODULE, #5704, 17 Dec 2026)
+- `python3 tools/banco_cgu.py` builds every module of `tools/moduli/` with one and with two units (own target directory each, wasm-bindgen, wasm-opt with the module's set) and writes bytes and gzip. 72 modules; the engine was done in §11.
+- Rule: two units when the module shrinks by more than 1 % and its gzip does not grow. 33 modules pass; the 5 best are filemethod -9.0 %, specdeconv -8.3 %, methodview -7.3 %, msngrafo -7.1 %, ion -6.5 %. The other 39 grow or gain too little (hr +0.1 %, finder-lr +1.3 %, msnfigura +1.7 %, flowkin +1.7 %, attributio-all +0.9 %, librerie +1.0 %) and stay at one unit. `lettori-wiffwrite` and `raw` shrink 1.2 % in bytes but their gzip grows: they stay at one unit too.
+- `tools/cargo_wasm.sh` lists the chosen modules; the readers and the finder modules are told apart by their features.
+- Speed: not measured module by module. The jobs are the same `mzlab-core` code that §11 timed with two units on the engine (no job slower than the noise); the bench of one module needs its own browser rounds, left to the next pass if a module shows a slow job in CI.
+- Local sizes. Caps follow the CI lines; no cap is changed here. Full table: the PR body.
+
