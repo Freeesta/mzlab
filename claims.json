@@ -28,6 +28,17 @@
     ],
     "seen": 1797493730
   },
+  "MIRROR-BIG": {
+    "branch": "claude/mirror-big",
+    "created": 1797497283,
+    "expires": 1797511683,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/libreria-finestra.js"
+    ],
+    "seen": 1797497283
+  },
   "MIRROR-LABELS": {
     "branch": "claude/mirror-axis-labels",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
