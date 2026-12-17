@@ -1,19 +1,4 @@
 {
-  "DRAW-TOUCH-BAR": {
-    "branch": "claude/draw-touch-bar",
-    "checkout": "0287848c49f94f0eb457b651d2f63f37",
-    "created": 1797466469,
-    "expires": 1797477269,
-    "lease": 10800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/draw.js",
-      "tests_e2e/e2e_draw_sections.py",
-      "tests_e2e/e2e_draw_summary.py",
-      "tools/verifica.py"
-    ],
-    "seen": 1797466469
-  },
   "LIB-DEFAULT-BUTTON": {
     "branch": "claude/lib-default-button",
     "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
