@@ -1,6 +1,6 @@
 /* shared panel bar (pbar.js): one row under the header, the tools of the selected panel; the tool groups of every panel header are hidden (expand and close stay) */
 /* Above every panel: front() in pannelli.js raises a panel's z-index by one per click (up to 5000 before it renumbers) and the bar must never slide under it. Below the header (6000). */
-#pbar{position:sticky;top:calc(var(--hh,40px) + var(--tbh,0px));z-index:5500;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;white-space:nowrap}
+#pbar{position:sticky;top:calc(var(--hh,40px) + var(--tbh,0px));z-index:5500;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:40px;margin:0 0 var(--sp-3);padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow-x:auto;overflow-y:hidden;white-space:nowrap}
 #pbar[hidden]{display:none}
 /* The file label arrives after the first TIC. Keep the readout and tools in place. */
 #pbar .pbchip{flex:none;width:min(20ch,22%);overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink)}#pbar .pbhint{color:var(--muted)}
@@ -63,4 +63,5 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 @media (max-width:600px){.updchip .lb{display:none}.updchip{padding:4px 8px}}
 .hp-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}.hp-row a,.hp-row button{display:inline-flex;align-items:center;min-height:24px}
 /* the tools row of Data (back, file, undo, + panels, Method) stays in view under the header while the panels scroll; #pbar sticks under it (pbar.js sets --tbh). Above the panels (front() counts up from 10), below the header (6000) and the expanded panel (9000). */
+#tools{overflow-y:hidden}   /* a bar that scrolls sideways must not scroll up and down: with the pointer over it the wheel moved its content and cut it, instead of the page */
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
