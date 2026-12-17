@@ -34,22 +34,5 @@
       "tools/valida/cancello_untargeted.py"
     ],
     "seen": 1797520405
-  },
-  "5791": {
-    "branch": "claude/public-private-rules",
-    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
-    "created": 1797521791,
-    "expires": 1797536191,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "AGENTS.md",
-      "docs/agenti/INDICE.md",
-      "docs/agenti/index/public-private.md",
-      "docs/agenti/public-private.md",
-      "tests/test_public_private.py",
-      "tools/public_private_base.txt"
-    ],
-    "seen": 1797521791
   }
 }
