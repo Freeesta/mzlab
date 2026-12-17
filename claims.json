@@ -1,6 +1,7 @@
 {
   "ISO-WORDING": {
     "branch": "claude/isolation-window",
+    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
     "created": 1797493730,
     "expires": 1797508130,
     "lease": 14400,
