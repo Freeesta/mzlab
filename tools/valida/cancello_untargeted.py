@@ -1,5 +1,5 @@
 """Gate of the engine `untargeted` (mzmine-like, `crates/mzlab-feat/src/untargeted/pipeline.rs`): the example `untargeted` is run on the mzML of a series, its table is compared with the
-final table of mzmine 3.9.0 (the same series) and the section `untargeted` of `TP_Mine/data/cancello.json` is written. The data of the laboratory are never in the repository: Federico runs
+final table of mzmine 3.9.0 (the same series) and the section `untargeted` of `TP_Mine/data/cancello.json` is written. The data of the laboratory are never in the repository: the owner runs
 
     python3 tools/valida/cancello_untargeted.py --mzml-dir <folder of the mzML> --mzmine <final CSV of mzmine> [--min-height 1e5] [--json TP_Mine/data/cancello.json]
 

@@ -103,7 +103,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb nitrobenzene.xyz --gfn 2 --vfukui --chrg 0
+          program call               : xtb nitrobenzene.xyz --gfn 2 --vfukui --chrg 0
           coordinate file            : nitrobenzene.xyz
           omp threads                :                     8
 

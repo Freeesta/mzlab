@@ -104,7 +104,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb sulfametossazolo.xyz --gfn 2 --vfukui --chrg 0
+          program call               : xtb sulfametossazolo.xyz --gfn 2 --vfukui --chrg 0
           coordinate file            : sulfametossazolo.xyz
           omp threads                :                     8
 

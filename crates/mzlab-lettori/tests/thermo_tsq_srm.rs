@@ -1,7 +1,7 @@
 #![cfg(feature = "thermo")]
 //! The Thermo TSQ MRM run PXD043691 `201208_15.raw` (v66 file, one event per scan with Q1, collision energy and seven product ranges) read
 //! against two external oracles: the spectra of ThermoRawFileParser (`trfp/201208_15.mzML`) and the 14 SRM chromatograms of msconvert.
-//! Needs the real file and the oracles under `/Volumes/Fred/rosina` (`MZLAB_ROSINA_DATI` overrides it);
+//! Needs the real file and the oracles under the folder named by `MZLAB_ROSINA_DATI`;
 //! a part whose file is missing is skipped. Nothing here is a synthetic file.
 #![allow(clippy::indexing_slicing)]
 
@@ -21,7 +21,6 @@ fn data(rel: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
         .into_iter()
         .collect();
-    roots.push(PathBuf::from("/Volumes/Fred/rosina"));
     roots.into_iter().map(|r| r.join(rel)).find(|p| p.is_file())
 }
 

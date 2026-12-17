@@ -102,7 +102,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb fenolo.xyz --gfn 2 --vfukui --chrg 0
+          program call               : xtb fenolo.xyz --gfn 2 --vfukui --chrg 0
           coordinate file            : fenolo.xyz
           omp threads                :                     8
 

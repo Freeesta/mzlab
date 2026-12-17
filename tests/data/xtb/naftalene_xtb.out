@@ -101,7 +101,7 @@
           |                Calculation Setup                |
            -------------------------------------------------
 
-          program call               : /Users/federicocristaudo/Desktop/gemini_cc/conda_env/bin/xtb naftalene.xyz --gfn 2 --alpb water --vfukui --chrg 0
+          program call               : xtb naftalene.xyz --gfn 2 --alpb water --vfukui --chrg 0
           coordinate file            : naftalene.xyz
           omp threads                :                     8
 
