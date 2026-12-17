@@ -33,6 +33,10 @@ def test_the_commands_of_the_tutorial_run_on_the_example_files(tmp_path):
     shutil.copy(cu.cli_bin(), bindir / ("mzlab-cli" + Path(cu.cli_bin()).suffix))
     env = {**os.environ, "PATH": f"{bindir}{os.pathsep}{os.environ['PATH']}"}
     for c in cmds:
+        m = re.fullmatch(r"echo '(.*)' > (\S+)", c)
+        if m:      # cmd.exe keeps the single quotes of `echo '...'`: write the file the line writes, the same on every system
+            (tmp_path / m.group(2)).write_text(m.group(1) + "\n", encoding="utf-8")
+            continue
         r = subprocess.run(c, shell=True, cwd=tmp_path, capture_output=True, text=True, env=env)
         assert r.returncode == 0, f"{c}\n{r.stderr}"
     rows = list(csv.DictReader((tmp_path / "areas.csv").open(encoding="utf-8")))
