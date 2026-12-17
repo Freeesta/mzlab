@@ -12,6 +12,20 @@
     ],
     "seen": 1797476932
   },
+  "LIB-MIRROR-SELECT": {
+    "branch": "claude/what-is-it-select",
+    "created": 1797478346,
+    "expires": 1797492746,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-finestra.js",
+      "tests_e2e/e2e_ricerca_ms2.py"
+    ],
+    "seen": 1797478346
+  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
