@@ -48,6 +48,7 @@ try:
             pg.focus(trigger)
             wait_still(pg, trigger)
             pg.keyboard.press("Enter")
+            pg.wait_for_selector("#helppop", state="visible", timeout=5000)      # the box opens on the next frame: wait for it, then assert
             assert pg.locator("#helppop").is_visible()
             assert pg.locator("#helppop ol li").count() == 5
             a = pg.locator("#helppop a")
