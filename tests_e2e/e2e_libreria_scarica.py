@@ -128,6 +128,7 @@ try:
             pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
             assert hits["prova-pos/000.bin"] == 1 and hits["prova-pos/001.bin"] == 2 and hits["prova-pos/002.bin"] == 2, hits   # only what was missing
             pg.wait_for_function("window.__again === 1", timeout=10000); assert pg.evaluate("LIB.pending") is None and not pg.evaluate("document.getElementById('libdlg').open")      # it ran once, on the new package
+            pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg[open] #lib-list", timeout=10000)      # the window closed for the rerun: the checks below read it, so open it again
             names = pg.evaluate("T.names()"); assert "prova-pos.mzlib" in names and not any(n.endswith((".piece", ".new")) for n in names), names
             s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "1"]], s
             assert pg.locator("#lib-avail-list [data-one]").count() == 0 and "prova-pos" in pg.inner_text("#lib-list")
