@@ -1,6 +1,7 @@
 {
   "LIB-DEFAULT-RERUN": {
     "branch": "claude/lib-default-rerun",
+    "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
     "created": 1797467388,
     "expires": 1797481788,
     "lease": 14400,
