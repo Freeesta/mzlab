@@ -1,6 +1,7 @@
 {
   "MIRROR-DELTA": {
     "branch": "claude/mirror-delta-strip",
+    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
     "created": 1797493244,
     "expires": 1797507644,
     "lease": 14400,
