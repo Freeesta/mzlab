@@ -94,6 +94,18 @@
     ],
     "seen": 1797491388
   },
+  "TOP-BARS-FIXED": {
+    "branch": "claude/top-bars-fixed",
+    "created": 1797509396,
+    "expires": 1797523796,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-pbar.css",
+      "tests_e2e/e2e_barre_ferme.py"
+    ],
+    "seen": 1797509396
+  },
   "WASM-CGU-2-PER-MODULE": {
     "branch": "claude/wasm-cgu2-per-module",
     "checkout": "2582ddcf2ca544f683c00d214aea8825",
