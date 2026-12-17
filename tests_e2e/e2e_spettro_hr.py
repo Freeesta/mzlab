@@ -54,7 +54,9 @@ try:
             assert "ormula" in first[1][0], first[:3]
             # the item reads «Options…» (disp.menu); the long wording lives in its aria-label (disp.menu.aria)
             # a panel action: past the 12 top-level rows it sits in the "More panel actions" submenu, which opens on hover
-            assert pg.evaluate("!!document.querySelector('#ctx [data-azione=\"menu.more\"]')") and len(items) <= 12, items
+            # the compact icon row (data-azione "disp.*") stays on the top level (#5765) and does not count toward the cap
+            icons = pg.evaluate("document.querySelectorAll('#ctx [role^=menuitem][data-azione^=\"disp.\"]').length")
+            assert pg.evaluate("!!document.querySelector('#ctx [data-azione=\"menu.more\"]')") and len(items) - icons <= 12, (items, icons)
             pg.hover("#ctx [data-azione=\"menu.more\"]")
             sub = pg.evaluate("[...document.querySelectorAll('#ctx [role^=menuitem]')].filter(e=>e.getBoundingClientRect().width>0).map(e=>[e.textContent.trim(),e.getAttribute('aria-label')])")
             assert any("display options" in (i[1] or "") for i in sub) and hrs >= 3, (sub, hrs)
