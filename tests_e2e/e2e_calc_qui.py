@@ -95,7 +95,9 @@ try:
             t = pg.evaluate("""async () => { const el = document.querySelector('#calcin'); const ts = [];
               for (const v of ['2','21','214','2143','214.1']) { el.value = v; const t0 = performance.now(); el.dispatchEvent(new Event('input', {bubbles:true})); await CALCQUI.render(CALCQUI.calc); ts.push(performance.now() - t0); }
               return ts }""")
-            assert max(t) <= 30, t
+            # the threshold stays 30 ms; a red now says how loaded the runner was (cores, the long tasks of the page) so a load red can be told from a slow search
+            ctx = pg.evaluate("({cores: navigator.hardwareConcurrency, lt: performance.getEntriesByType('longtask').length})") if max(t) > 30 else None
+            assert max(t) <= 30, (t, ctx)
         step("search time per keystroke <= 30 ms", timing)
         def open_calc():
             pg.evaluate("CALCQUI.open(214)"); wait_for_js(pg, "BARRA.curTab === 'addloss' && !!document.querySelector('#calcin').offsetParent")
