@@ -16,6 +16,7 @@
   },
   "5785-competitors": {
     "branch": "claude/private-competitors",
+    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
     "created": 1797521289,
     "expires": 1797535689,
     "lease": 14400,
