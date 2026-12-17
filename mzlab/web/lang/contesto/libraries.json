@@ -56,6 +56,7 @@
   "lw.hover.exp": "Label on hovering an experimental peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",
   "lw.hover.lib": "Label on hovering a library peak of the mirror plot; {mz} = m/z, {it} = relative intensity in %.",
   "lw.hover.pair": "Continuation of the peak label: the peak paired on the other side; {mz} = its m/z, {d} = signed difference, with the formula of the loss or gain when known (e.g. −14.0158 = −CH₂ from the table of usual losses; «≈» when the formula is only the simplest one within 3 mDa).",
+  "lw.strip.pf": "Readout under the mirror: precursor m/z minus the fragment m/z, a plain difference and not an assigned loss; {d} = the value in Da.",
   "lib.massOnly": "Note under the candidate table; {n} = number of library spectra that match the precursor mass but share no fragment peak with the query.",
   "lw.mol.aria": "Accessible label of the structure drawing; {name} = candidate name.",
   "lw.th.aria": "Accessible label of the button that enlarges the structure thumbnail of a row; {name} = candidate name.",

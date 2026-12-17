@@ -4,6 +4,7 @@
 // copy and Excel in the download button. A match is a candidate with evidence, never a verdict. Loaded on first use by libreria.js (LIB.whatIs, LIB.identifyAll).
 import { candidateFields, copyCss } from "./libreria-copia.js";
 import { reviewButton } from "./libreria-review.js";
+import { wireStrip } from "./libreria-fascia.js";
 import { smilesSvg } from "./mol-svg.js";
 const W_ = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a) => W_.I18N.t(k, a);
@@ -59,7 +60,7 @@ const CSS = `#libwhat{width:96vw;height:92vh;max-width:none;max-height:none;min-
 #libwhat th button:focus-visible,#libwhat tr.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}#libwhat tr.row{display:table-row;cursor:pointer}#libwhat tr.row:hover,#libwhat tr.row.sel{background:var(--sel)}
 #libwhat [data-grp]{font-size:calc(11px*var(--tz,1));padding:0 6px;margin-left:4px}#libwhat .lw-id{display:flex;gap:12px;align-items:flex-start}#libwhat .lw-mol{flex:none;width:240px;height:170px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:var(--panel)}
 #libwhat .lw-mol svg{width:100%;height:100%}#libwhat .lw-meta{min-width:0;font-size:calc(12px*var(--tz,1));display:flex;flex-direction:column;gap:2px}#libwhat .lw-meta h4{margin:0 0 2px;font-size:calc(15px*var(--tz,1));overflow-wrap:anywhere}
-#libwhat .lw-plot{position:relative}#libwhat canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px}#libwhat .lw-tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:calc(12px*var(--tz,1));white-space:nowrap;z-index:2}
+#libwhat .lw-plot{position:relative}#libwhat canvas{width:100%;height:300px;display:block;border:1px solid var(--line);border-radius:6px}#libwhat .lw-strip{min-height:1.4em;margin-top:4px}#libwhat canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#libwhat .lw-pin{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--accent);pointer-events:none}#libwhat .lw-tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-size:calc(12px*var(--tz,1));white-space:nowrap;z-index:2}
 #libwhat .lw-more table{width:auto}#libwhat .lw-more dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:4px 0}#libwhat .lw-more dt{color:var(--muted)}#libwhat .lw-more dd{margin:0;overflow-wrap:anywhere}
 #libwhat .lw-more summary{cursor:pointer}@media (max-width:900px){#libwhat .lw-main{grid-template-columns:minmax(0,1fr);overflow:auto}#libwhat .lw-tbl{max-height:45vh}}
 #libwhat .lw-th{display:block;width:56px;height:40px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--muted);cursor:zoom-in;overflow:hidden}#libwhat .lw-th svg{width:100%;height:100%;display:block}#libwhat td.st{padding:2px 4px}
@@ -244,7 +245,7 @@ function showDetail(/** @type {View} */ V) {
     : `<div>${t("lib.col.entropy")} ${r.ent.toFixed(3)} · ${t("lib.col.cosine")} ${r.cos.toFixed(3)} · ${t("lib.col.shared")} ${r.shared} · ${t("lw.col.dppm")} ${dp(r)}</div>`;
   box.innerHTML = h`<div class="lw-id"><div class="lw-mol" id="lw-mol" role="img" aria-label="${t("lw.mol.aria", { name: r.name || "" })}"><span class="sm muted">…</span></div>
     <div class="lw-meta"><h4>${r.name || ""}</h4>${raw(facts)}<div class="muted">${r.lib || ""}</div></div></div>
-    <div class="lw-plot"><canvas id="lw-cv"></canvas><div class="lw-tip" hidden></div></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
+    <div class="lw-plot"><canvas id="lw-cv" aria-label="${t("lw.strip.aria")}"></canvas><div class="lw-tip" hidden></div><div class="lw-pin" hidden></div></div><div class="lw-strip sm" id="lw-strip" role="status"></div><div class="sm muted">${raw(t("lib.what.legend"))}</div>
     <details class="lw-more" id="lw-more"${raw(st.more ? " open" : "")}><summary class="sm">${raw(t("lw.details"))}</summary><div class="sm" id="lw-more-in"></div></details>`;
   candidateFields($(".lw-meta"), r, () => V.d.open && selOf(st) === r);
   reviewButton($(".lw-meta"), V, r);
@@ -252,6 +253,10 @@ function showDetail(/** @type {View} */ V) {
   const cv = $("#lw-cv");
   L.mirror(cv, { ...q2, hr: true, prec: st.prec, frag: st.frag }, an ? { mz: r.la.mz, it: r.la.it, prec: r.prec, name: r.name, shared: r.matched, pairs: r.pairs } : r);
   hover(cv, $(".lw-tip"));
+  wireStrip(cv, $("#lw-strip"), $(".lw-pin"), (up, i) => {
+    const g = cv._mg, pr = (g?.r.pairs || []).find((/** @type {number[]} */ p) => p[up ? 0 : 1] === i);
+    return pr ? t("lw.hover.pair", { mz: (up ? g.r : g.q).mz[pr[up ? 1 : 0]].toFixed(4), d: sgn((up ? g.r : g.q).mz[pr[up ? 1 : 0]] - (up ? g.q : g.r).mz[i]) }) : null;
+  });
   if (an && !deltaKnown(r.delta)) deltaFormula(r.delta).then(x => { const c = box.querySelector("[data-dmd]"); if (c && tok === st.tok) c.textContent = x || t("lib.an.noFormula"); });
   // behind «Details»: the rare fields, the shared neutral losses, the attribution and the peak pairs
   /** @type {number[]} */ const nls = [];
