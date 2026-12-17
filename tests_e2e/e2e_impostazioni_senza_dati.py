@@ -16,9 +16,9 @@ try:
         step("no «Data and privacy» group", gone)
         def kept(pg=pg):
             ids = pg.evaluate("[...document.querySelectorAll('#uipset > [id]')].map(d => d.id)")
-            for k in ("uip-list", "uip-bug"): assert k in ids, (k, ids)
+            assert "uip-list" in ids, ids      # «Report a bug» moved to the Help window (help.js)
             assert pg.locator("#uipset details.imp-g").count() == 0, "no folding group when each holds only a few plain controls"
-        step("the flat groups (with «Report a bug») stay", kept)
+        step("the flat groups stay", kept)
 finally:
     r.close(); r.report()
 print("\nSTEPS"); [print(" ", s) for s in steps]
