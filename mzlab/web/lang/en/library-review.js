@@ -9,5 +9,7 @@ I18N.add("en", {
   "lw.review.close": "Close",
   "lw.review.local": "Saved on this device only.",
   "lw.review.error": "Local storage unavailable. Check your browser settings.",
+  "lw.msn.title": "MSn tree library",
+  "lw.msn.tip": "Search the local MSn tree library with this file's precursor tree.",
   "lw.review.changed": "Annotation changed. Reopen it before saving."
 });

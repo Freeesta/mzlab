@@ -341,6 +341,7 @@ function showQuery(q, ctx) {
     <div class="lw-main"><section class="lw-left" aria-label="${t("lw.tabs")}"><div role="tablist"><button type="button" role="tab" id="lw-tab-id" aria-controls="lw-list" data-tab="id"></button><button type="button" role="tab" id="lw-tab-an" aria-controls="lw-list" data-tab="an"></button></div>
       <div class="lw-tbl" id="lw-list" role="tabpanel" tabindex="-1"></div><div class="sm muted" id="lw-note"></div></section>
     <section class="lw-right" id="lw-detail" aria-live="polite"></section></div>`;
+  import("./libreria-msn.js").then(m => m.mountMsn(d, q.f)).catch(() => {});   // MS3+ file: the tree search of the MSn library, lazy
   const $ = (/** @type {string} */ s) => /** @type {any} */ (d.querySelector(s));
   const msg = (/** @type {string | undefined} */ x) => { $("#lw-msg").textContent = x || ""; };
   $("#lw-x").onclick = () => d.close(); $("#lw-libs").onclick = () => { d.close(); L.open(); };

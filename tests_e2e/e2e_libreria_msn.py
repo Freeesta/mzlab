@@ -1,0 +1,46 @@
+"""The library window offers the MSn tree search only for a file that has a precursor tree (synthetic MSn infusion), and not for an MS2-only file."""
+# covers: mzlab/web/libreria-msn.js, mzlab/web/libreria-finestra.js
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import *
+from lib_hr import synth, load
+sys.path.insert(0, str(ROOT))
+from TP_Mine.tests.msn_synth import write_msn, caffeine_nodes
+
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+
+MSP = "Name: Synthetic\nPrecursorMZ: 195.0877\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 2\n138.0662\t100\n110.0713\t40\n"
+OPEN = """(async () => { const f = E.files[E.cur];
+  await LIB.whatIs({}, {peaks: [[138.0662, 100], [110.0713, 40]], prec: 195.0877, pol: 1, f, rt: 1, title: "t"}); })()"""
+
+def run(files, expect):
+    r = Run(port=8979 if expect else 8980, wd="/tmp/wd_lib_msn" + str(int(expect)))
+    try:
+        with sync_playwright() as p:
+            pg = r.page(p)
+            load(pg, files, 6000, 1)
+            pg.evaluate("LIB.open()")
+            pg.wait_for_function("document.querySelector('#libdlg') && document.querySelector('#libdlg').open")
+            pg.set_input_files("#lib-file", {"name": "p.msp", "mimeType": "text/plain", "buffer": MSP.encode()})
+            wait_for_js(pg, "document.querySelectorAll('#lib-list tr').length === 2")
+            pg.keyboard.press("Escape")
+            pg.evaluate(OPEN)
+            pg.wait_for_selector("#libwhat[open] #lw-detail")
+            pg.wait_for_timeout(800)
+            has = pg.locator("#lw-msn").count()
+            assert (has == 1) == expect, has
+            if expect:
+                pg.locator("#lw-msn summary").click()
+                pg.wait_for_selector("#lw-msn #ig-find-go")
+    finally:
+        r.close()
+
+D = synth("libmsn")
+F = write_msn(D / "MSn_synth_t01.mzML", caffeine_nodes(), n_scans=12)
+step("an MSn infusion shows the tree search block, filled at the first opening", lambda: run([F], True))
+step("an MS2-only file shows no block", lambda: run([mz("B_MS2-t15")], False))
+bad = [s for s in steps if s[1] != "ok"]
+for s in steps: print(s)
+sys.exit(1 if bad else 0)
