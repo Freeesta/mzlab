@@ -1,5 +1,5 @@
 """«What can this number be?» under the floating Calculator (Drawing), the Adducts and the Neutral losses tabs of Adducts & losses (no data file needed):
-groups for 214 / 30 / 18 / 100+114 / 21.98, resolution detected from the number (no switch), polarity, no observed field, no layout jump, cross-links, keystroke time, no engine miss; the contaminant list only once an m/z is typed."""
+groups for 214 / 30 / 18 / 100+114 / 21.98, resolution detected from the number (no switch), polarity, no observed field, no layout jump, cross-links, keystroke time, no engine miss; the contaminant list is read in the idle time after load."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 steps = []
@@ -144,10 +144,10 @@ try:
             pg.reload(); wait_for_js(pg, "window.qqReady && !document.querySelector('#start').hidden")
             pg.evaluate("setView('draw')"); wait_for_js(pg, "!!document.querySelector('#np-calc2') && !!document.querySelector('#np-calc2').offsetParent")
             pg.click("#np-calc2"); wait_for_js(pg, "!document.querySelector('#calcdlg').hidden && typeof CALCQUI !== 'undefined' && CALCQUI.calc"); frames(pg, 25)
-            assert not asked, "the contaminant list (447 KB) was fetched before an m/z was typed: " + str(asked)
+            # the built-in lists are warmed in the idle time after load (liste.js scheduleLibraryLists): opening the calculator never waits for them
             type_("149.0233"); wait_for_js(pg, "/ftal|phthal/i.test(document.querySelector('#calcout').innerText)")
             assert asked and "lists" in str(groups()), (asked, groups())
-        step("the contaminant list is fetched once an m/z is typed, not at boot; 149.0233 finds the phthalate fragment", lists_on_demand)
+        step("the contaminant list is ready when an m/z is typed (idle warm-up); 149.0233 finds the phthalate fragment", lists_on_demand)
 finally:
     r.close()
 r.report()
