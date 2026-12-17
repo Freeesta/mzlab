@@ -40,7 +40,8 @@ export function reviewButton(host, view, r) {
       const id = Array.from(digest, x => x.toString(16).padStart(2, "0")).join("");
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
         shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
-      editReview({ id, ...ref, ...evidence, ...rankOf(st, r) });
+      const levels = { proposedLevel: st.lv?.proposed ?? null, decidedLevel: st.lv?.decided || st.decided || null };   // the winner's level and the analyst's own, never merged
+      editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels });
     } catch {
       view.msg(t("lw.review.error"));
     } finally { trigger.disabled = false; }

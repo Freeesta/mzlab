@@ -18,7 +18,7 @@ def exercise(pg):
     pg.wait_for_function("!!window.bindReview")
     pg.evaluate("""() => {
       const view = {q:{peaks:[[100,2]], f:{file:"test.mzML"}, sid:7, rt:1.5, pol:1},
-        st:{prec:202, v:5, frag:0.01, sel:{k:"id"}}, ctx:{}, d:{open:true}};
+        st:{lv:{proposed:"2"}, decided:"3", prec:202, v:5, frag:0.01, sel:{k:"id"}}, ctx:{}, d:{open:true}};
       const rs = ["A","B"].map(accession => ({accession, name:"Same name", lib:"Test", shared:3, ent:0.89, mz:[100], it:[1]}));
       view.st.res = {results: rs};
       for (const r of rs) bindReview(document.querySelector("main"), view, r);
@@ -40,7 +40,7 @@ def exercise(pg):
         if fmt == "JSON":
             data = json.loads(text)
             assert data["scan"] == 7 and data["accession"] == "A" and data["version"] is None
-            assert data["shared"] == 3 and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["note"] == "=1+2\tline\nnext"
+            assert data["shared"] == 3 and data["proposedLevel"] == "2" and data["decidedLevel"] == "3" and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["note"] == "=1+2\tline\nnext"
         else:
             assert len(text.splitlines()) == 2 and "'=1+2 line next" in text
     pg.locator("dialog textarea").fill("Revised")
