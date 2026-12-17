@@ -4,6 +4,22 @@
 // Full Scan (MS1) spectrum menu: «Search libraries…» on a peak that has an MS2 scan, straight into the result window of libreria-finestra.js (LIB.whatIs).
 // A separate file only to keep libreria.js under its size limit; loaded after it (carica.js).
 (() => {
+  /** Which m/z labels of the two halves of the mirror get drawn (sets of peak indexes). Priority: base peak, strong matched, other matched, the rest; a label is kept
+   * only if its measured text clears the kept ones, the plot edges and the header text, so weaker labels are hidden first. Called at every redraw (zoom, resize). */
+  window.mirrorLabels = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ e, /** @type {Bag} */ q, /** @type {Bag} */ r, /** @type {Bag} */ common) => {
+    const dec = r.prec > 0 && q.hr ? 4 : 2, hq = g.measureText(I18N.t("lib.plot.exp")).width + 12, hl = g.measureText(r.name || I18N.t("lib.plot.lib")).width + 12;
+    const side = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => {
+      const top = it.reduce((a, b) => (b > a ? b : a), 0), rank = (/** @type {number} */ i) => (it[i] === top ? 0 : set.has(i) && it[i] >= 0.3 ? 1 : set.has(i) ? 2 : 3), kept = /** @type {number[][]} */ ([]), shown = new Set();
+      mz.map((_, i) => i).filter(i => it[i] > 0.08).sort((a, b) => rank(a) - rank(b) || it[b] - it[a]).forEach(i => {
+        const w = g.measureText(mz[i].toFixed(dec)).width + 6, x = e.X(mz[i]), y = e.mid - dir * it[i] * e.half;
+        const hit = dir > 0 ? y - 16 < e.mt + 14 && x - w / 2 < e.ml + hq : y + 16 > e.H - e.mb - 18 && x - w / 2 < e.ml + hl;
+        if (hit || x - w / 2 < e.ml - 4 || x + w / 2 > e.W - e.mr + 4 || kept.some(k => x - w / 2 < k[1] && x + w / 2 > k[0])) return;
+        kept.push([x - w / 2, x + w / 2]); shown.add(i);
+      });
+      return shown;
+    };
+    return [side(q.mz, q.it, common.q, 1), side(r.mz, r.it, common.l, -1)];
+  };
 // MS1 spectrum: right click on a peak that was fragmented (a flag of the Full Scan) -> the library search of its MS2, one step. Several MS2 of the ion: the one closest in time
 // to the spectrum (the nearest precursor within the scan that triggered them); the tooltip says which. An MS2 of the same ion is looked up in the DDA scan list of the file.
 /** The MS2 (level 2 only) of the clicked peak, the closest in time to the spectrum; ties by precursor distance. @param {Bag} c */
