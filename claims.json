@@ -30,6 +30,7 @@
   },
   "LIB-MSN-PANEL": {
     "branch": "claude/lib-assign-cli",
+    "checkout": "6968fc99eebf4e93b0b2e609304082cf",
     "created": 1797504350,
     "expires": 1797518750,
     "lease": 14400,
