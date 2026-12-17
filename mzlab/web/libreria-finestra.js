@@ -182,8 +182,8 @@ function showVerdict(/** @type {View} */ V) {
   // a proof only: it never changes the level
   if (cvs != null) lv0.lines = lv0.lines.concat([t("lib.what.cosVis", { lo: st.lo, cos: cvs.toFixed(2) })]);
   st.lv = lv0; if (W_.RAPPORTO) W_.RAPPORTO.note(lv0, q);
-  const lv = LV().shown(lv0), b = lv0.best || lv0.nearest || lv0.analog, has = b && lv0.proposed !== "5" && lv0.proposed !== "0";
-  vd.innerHTML = h`<div class="vd lw-vd"><span class="lvb ${LV().cls(lv)}" title="${LV().sentence(lv)}">${LV().tag(lv)}</span> <span class="lw-hl">${raw(has ? t("lw.best", { name: h`<b>${b.name || ""}</b>` }) : t("lw.noBest"))}</span> <span class="muted">· ${LV().name(lv)}</span>
+  const lv = LV().shown(lv0), b = lv0.best || lv0.nearest || lv0.analog, has = b && lv0.proposed !== "5" && lv0.proposed !== "0", other = !!(has && r0 && b !== r0 && !(b._i != null && b._i === r0._i));   // the level belongs to the winner, not to another selected row
+  vd.innerHTML = h`<div class="vd lw-vd"><span class="lvb ${LV().cls(lv)}" title="${LV().sentence(lv)}">${LV().tag(lv)}</span> <span class="lw-hl">${raw(has ? t("lw.best", { name: h`<b>${b.name || ""}</b>` }) : t("lw.noBest"))}</span> <span class="muted">· ${LV().name(lv)}</span>${raw(other ? h` <span class="lw-other sm" role="note">${raw(t("lw.vd.other", { name: h`<b>${b.name || ""}</b>` }))}</span>` : "")}
     <details class="lw-why"${raw(st.why ? " open" : "")}><summary>${raw(t("lw.details"))}</summary><div class="sm"><b>${raw(t("lv.evidence"))}</b><ul>${lv0.lines.length ? lv0.lines.map((/** @type {string} */ x) => raw(h`<li>${x}</li>`)) : raw("<li>–</li>")}</ul><div>${lv0.decisive}</div>
     <div style="margin-top:4px">${raw(t("lv.proposed"))}: <b>${LV().tag(lv0.proposed)}</b> · <label>${raw(t("lv.decided"))} <select id="lv-dec"><option value="">${raw(t("lv.decided.none"))}</option>${LV().ORDER.map((/** @type {string} */ x) => raw(h`<option value="${x}"${raw(lv0.decided === x ? " selected" : "")}>${LV().tag(x)}</option>`))}</select></label> <span class="err" id="lv-msg" role="status"></span></div></div></details></div>`;
   $(".lw-why").ontoggle = () => { st.why = $(".lw-why").open; };

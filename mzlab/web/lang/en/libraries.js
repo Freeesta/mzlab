@@ -254,6 +254,7 @@ I18N.add("en", {
   "lw.hover.shift": "shifted",
   "lw.hover.nl": "same neutral loss",
   "lw.hover.none": "unpaired",
+  "lw.vd.other": "The level above is for the best match {name}, not for the row you selected.",
   "lw.strip.pf": "precursor − fragment Δm/z {d}",
   "lw.strip.pinned": "pinned",
   "lw.strip.empty": "Point at a peak, or click it to pin. Arrow keys step, Escape clears.",
