@@ -71,10 +71,10 @@ try:
             ink = lambda: pg.evaluate(f"{SPEC}.cv.toDataURL().length")
             a = ink()
             bar(pg, ".pnl.spec", "par"); pg.wait_for_timeout(300)
-            pg.select_option(".sp-pop select[data-s=sticks]", "1"); pg.wait_for_timeout(1200)
-            assert pg.evaluate(f"{SPEC}.sticks") is True
+            pg.select_option(".sp-pop select[data-s=sty]", "stick"); pg.wait_for_timeout(1200)
+            assert pg.evaluate(f"{SPEC}.sty") == "stick"
             b = ink(); print("ink line/sticks", a, b); assert a != b
-            pg.select_option(".sp-pop select[data-s=sticks]", "0"); pg.wait_for_timeout(800)
+            pg.select_option(".sp-pop select[data-s=sty]", "auto"); pg.wait_for_timeout(800)
             pg.keyboard.press("Escape")
         step("switch line / sticks in the parameters", switch)
         def labels_peaks():

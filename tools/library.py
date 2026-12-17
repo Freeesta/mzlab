@@ -58,7 +58,7 @@ def members(paths: list[Path]) -> list[tuple[Path, str]]:
     out = []
     for p in paths:
         if p.is_dir():
-            out += [(f, str(f.relative_to(p.parent))) for f in sorted(p.rglob("*")) if f.is_file()]
+            out += [(f, f.relative_to(p.parent).as_posix()) for f in sorted(p.rglob("*")) if f.is_file()]
         else:
             out.append((p, p.name))
     names = [n for _, n in out]
