@@ -34,10 +34,6 @@ const CSS = `:root{--tpb-bg:#fff;--tpb-line:#b8bcc4;--tpb-sel:var(--k-tint,#eced
 #tp-bar{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 2px;width:36px;margin-top:6px;align-self:flex-start;box-sizing:border-box;position:relative;z-index:5;background:var(--tpb-bg);border-radius:4px;box-shadow:0 2px 5px rgba(103,104,132,.15)}   /* the same box as Ketcher's own groups (padding, radius, shadow, 28 px buttons) so the columns line up */
 #tp-bar[hidden],#tp-bar .tpb-g[hidden]{display:none}
 #tp-bar .tpb-g{position:relative}
-#tp-bar [data-tp="bond-cuts"] span{display:none}
-[class*="App-module_top"] [data-tp="bond-cuts"]{width:auto!important;flex:none;display:flex;align-items:center;gap:4px;padding:4px 8px;min-height:32px;margin-left:8px;cursor:pointer;background:var(--tpb-sel);color:var(--k-acc,currentColor);border:0;border-radius:6px;white-space:nowrap;font-size:14px}
-[class*="App-module_top"] [data-tp="bond-cuts"] svg{width:18px;height:18px}
-[class*="App-module_top"] [data-tp="bond-cuts"]:is(:hover,:focus-visible,.tp-sel){box-shadow:inset 0 0 0 1px currentColor}
 #tp-bar button{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit}
 #tp-bar button:hover{background:var(--k-tint,#ecedf0);color:var(--k-acc,#4a4f5a)}
 #tp-bar button.tp-sel{background:var(--tpb-sel)}
@@ -61,23 +57,11 @@ function caret(/** @type {Document} */ d) {
 function toggle(/** @type {HTMLButtonElement} */ btn, /** @type {() => void} */ run) { btn.removeAttribute("aria-haspopup"); btn.removeAttribute("aria-expanded"); btn.onclick = run; }
 
 // Bond cleavage has its own button, distinct from Ketcher's clipboard scissors. mountCutLine binds the toggle.
-function placeCut(/** @type {Document} */ d, /** @type {HTMLElement} */ bar, /** @type {HTMLButtonElement} */ cut) {
-  const clean = d.querySelector('[class*="App-module_top"] [data-testid="Clean Up button"]');
-  const wide = d.defaultView?.matchMedia("(min-width: 700px)");
-  const place = () => {
-    if (clean && wide?.matches) clean.after(cut);
-    else bar.insertBefore(cut, bar.querySelector('[data-tp="more"]'));
-  };
-  place();
-  wide?.addEventListener("change", place);
-}
-
 function cutButton(/** @type {Document} */ d, /** @type {(key: string) => string} */ t, /** @type {() => void} */ closeAll) {
   const cut = d.createElement("button"); cut.type = "button"; cut.dataset.tp = "bond-cuts";
   cut.setAttribute("aria-label", t("draw.cut.heading")); cut.setAttribute("aria-pressed", "false");
   cut.title = t("draw.cut.heading") + " · " + t("draw.cut.line.title");
   cut.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/><path d="M6 12h3m6 0h3"/><path stroke-dasharray="3 3" d="M15 3L9 21"/></svg>';
-  const label = d.createElement("span"); label.textContent = t("draw.cut.heading"); cut.append(label);
   cut.onclick = () => closeAll();
   return cut;
 }
@@ -149,7 +133,7 @@ export function mountBar(d, t, own = {}, onMore = undefined) {
     });
     box.append(btn, menu); bar.appendChild(box); views.push(v);
   }
-  placeCut(d, bar, cutButton(d, t, closeAll));
+  bar.append(cutButton(d, t, closeAll));   // icon only, under the brackets button; its look follows aria-pressed (tp-sel), set by mountCutLine
   if (onMore) bar.append(moreButton(d, t, closeAll, onMore));
   d.addEventListener("pointerdown", e => { if (!bar.contains(/** @type {Node} */ (e.target))) closeAll(); });
 
