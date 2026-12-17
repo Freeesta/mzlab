@@ -78,12 +78,13 @@ try:
             def open_menu():
                 wait_for_js(pg, f"(()=>{{const p={P};p.cv.scrollIntoView({{block:'center'}});p.cv.focus();return document.activeElement===p.cv&&!!p._a&&!!p._a.X}})()")
                 pg.keyboard.press("Shift+F10"); wait_for_js(pg, "!document.querySelector('#ctx').hidden")
+                if not pg.evaluate("!!document.querySelector('#ctx [data-azione^=\\'disp.\\']')"):           # the menu is capped (panel-menu.js): the two moves wait in «More», reachable from the keyboard too
+                    pg.evaluate("document.querySelector('#ctx [data-azione=\"menu.more\"]').click()"); wait_for_js(pg, "!!document.querySelector('#ctx .ctxsub:not([hidden]) [data-azione^=\\'disp.\\']')", timeout=15000)
                 return pg.evaluate("[...document.querySelectorAll('#ctx [data-azione^=\\'disp.\\']')].map(d=>[d.dataset.azione,d.getAttribute('aria-disabled')==='true',d.textContent.replace(/\\u2713/g,'')])")
             pg.evaluate("ARRANGE.restore()"); wait_shape("1,1,1"); assert [len(x) for x in rows()] == [1, 1, 1], rows()
             it = open_menu(); ids = [i[0] for i in it]
-            assert ids == ["disp.su", "disp.giu"], ids           # the right-click menu keeps only Move up / Move down, side by side in one row
-            assert pg.evaluate("document.querySelectorAll('#ctx .mrow > [data-azione]').length") == 2
-            assert pg.evaluate("[...document.querySelectorAll('#ctx .mrow > [data-azione]')].every(d => d.getBoundingClientRect().width >= 24 && d.getBoundingClientRect().height >= 24)")
+            assert ids == ["disp.su", "disp.giu"], ids           # the menu keeps only Move up / Move down of the arrangement actions
+            assert pg.evaluate("[...document.querySelectorAll('#ctx [data-azione^=\\'disp.\\']')].every(d => d.getBoundingClientRect().width >= 24 && d.getBoundingClientRect().height >= 24)")
             pg.keyboard.press("Escape")
             # the rest of the arrangement is still in the registry (palette) and in the menu of the grip; grey when there is nothing to do
             run = lambda aid: pg.evaluate(f"(() => {{ const p = {P}; return AZIONI.ready(AZIONI.get('{aid}'), {{view: p.type, p}}); }})()")
@@ -100,7 +101,7 @@ try:
             pg.keyboard.press("Control+z"); wait_shape("2,1"); assert [len(x) for x in rows()] == [2, 1], rows()           # the reset can be undone
             # the grip menu also resets the layout
             grip_click(2); pg.click(".arrange-menu button >> nth=-1"); wait_shape("1,1,1")
-        step("right-click menu: Move up / Move down in one row; the other arrangement actions stay in the registry and the grip menu", disp_menu)
+        step("right-click menu: only Move up / Move down; the other arrangement actions stay in the registry and the grip menu", disp_menu)
         def divider():
             pg.evaluate("(() => { const s = stackOrder().slice(-3); const a = s[1], b = s[2]; ARRANGE.run(b, {k:'dx', t:a.id}, false); })()"); pg.wait_for_timeout(300)
             s = pg.query_selector(".arrange-sep"); assert s, "no divider"
