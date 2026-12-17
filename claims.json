@@ -19,5 +19,16 @@
       "tools/valida/cancello_untargeted.py"
     ],
     "seen": 1797520405
+  },
+  "5791-roadmap": {
+    "branch": "claude/roadmap-pointer",
+    "created": 1797524198,
+    "expires": 1797538598,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/public-private.md"
+    ],
+    "seen": 1797524198
   }
 }
