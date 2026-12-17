@@ -10,7 +10,7 @@ Until a row is "checked", confirm the numbers that go into a thesis or a paper w
 | Files read only in part (new versions, damaged bytes) | Altered copies of library files. A damaged scan is counted and never silent. | partly | [tolerance sweep](../reader-tolerance.md) |
 | mzML read from other projects | Public mzML files of other projects compared with pyteomics. | partly | [mzML corpus](../mzml-corpus.md) |
 | mzML written by mzLab | Files checked against the PSI schema with a validation script. The official Java validator is not run. | partly | [validation script](../../tools/mzml_out_validate.py) |
-| MRM integration and calibration | Tests on synthetic data with a known answer. No comparison with Skyline or instrument software yet. | not yet | [publication roadmap, stage 3](../studies/PUBLICATION_ROADMAP.md) |
+| MRM integration and calibration | Tests on synthetic data with a known answer. No comparison with Skyline or instrument software yet. | not yet | planned for the first paper |
 | Feature detection (non-targeted, high resolution) | Synthetic runs with a known truth. No comparison with MZmine or MS-DIAL on a public mixture yet. | partly | [feature validation](../agenti/mzfinder-validation.md) |
 | Library search (MS2) | Not compared with another search tool. | not yet | [libraries](../agenti/libraries.md) |
 | In silico fragmentation and isotopes | Not compared with another tool. | not yet | [in silico](../agenti/insilico.md) |
