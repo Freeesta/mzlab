@@ -9,5 +9,7 @@
   "lw.review.close": "Local annotation dialog for the selected spectral library candidate. Close",
   "lw.review.local": "Local annotation dialog for the selected spectral library candidate. Saved on this device only.",
   "lw.review.error": "Local annotation dialog for the selected spectral library candidate. Local storage unavailable. Check your browser settings.",
-  "lw.review.changed": "Local annotation dialog for the selected spectral library candidate. Annotation changed. Reopen it before saving."
+  "lw.review.changed": "Local annotation dialog for the selected spectral library candidate. Annotation changed. Reopen it before saving.",
+  "lw.msn.title": "Block of the library window for a file with MS3 or deeper scans; opens the search of the local MSn tree library. MSn tree library",
+  "lw.msn.tip": "Tooltip of that block. Search the local MSn tree library with this file's precursor tree."
 }
