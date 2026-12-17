@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Atom {
     pub id: u32,
     pub atomic_number: u8,

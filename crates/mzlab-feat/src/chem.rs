@@ -59,6 +59,8 @@ mod edit_xy;
 pub mod fragmenter;
 pub mod fragments;
 mod fukui;
+#[cfg(feature = "check")]
+mod fukui_3d;
 #[cfg(test)]
 mod fukui_reference;
 pub mod graph;
