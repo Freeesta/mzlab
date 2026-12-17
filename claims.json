@@ -1,6 +1,7 @@
 {
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
+    "checkout": "34ec80f98a5249abbd025c52be8e47cd",
     "created": 1797494615,
     "expires": 1797509015,
     "lease": 14400,
