@@ -39,9 +39,14 @@ function precisionControl(/** @type {()=>void} */ repaint) {
 function formula(/** @type {DrawStruct} */ d) {
   const box = el("ds-formula");
   box.replaceChildren();
+  // one nowrap span per element with its count (and isotope): a long formula wraps only between groups, never inside «O2», «N3»
+  let group = /** @type {HTMLElement | null} */ (null);
   for (const [value, tag] of formulaParts(d.formula)) {
-    if (!tag) box.append(value);
-    else { const part = document.createElement(tag); part.textContent = value; box.append(part); }
+    if (tag !== "sub" && (!group || group.dataset.done)) { if (group) box.append(document.createElement("wbr")); group = document.createElement("span"); group.className = "ds-grp"; box.append(group); }
+    const g = /** @type {HTMLElement} */ (group);
+    if (!tag) { g.append(value); }
+    else { const part = document.createElement(tag); part.textContent = value; g.append(part); }
+    if (!tag) g.dataset.done = "1";   // the symbol closes the group; a count (sub) still joins it
   }
   const charge = d.q ? (Math.abs(d.q) > 1 ? String(Math.abs(d.q)) : "") + (d.q > 0 ? "+" : "−") : "";
   if (charge || dots(d)) { const sup = document.createElement("sup"); sup.textContent = charge + dots(d); box.append(sup); }

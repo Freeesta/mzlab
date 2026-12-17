@@ -196,3 +196,55 @@ fn the_pieces_of_a_quaternary_ammonium_keep_its_formula() {
     assert!(j.contains("\"text\":\"C4H11N+\""), "{j}");
     assert!(!j.contains("\"pin\":true"), "{j}");
 }
+
+/// Two chain bonds cut together (the second cut line of the Draw tool) give three pieces; the middle CH2 keeps two unpaired electrons.
+#[test]
+fn two_cuts_at_once_give_three_pieces() {
+    let mf = molfile(
+        &[
+            ("C", 0.0, 0.0),
+            ("C", 1.0, 0.0),
+            ("O", 2.0, 0.0),
+            ("C", 3.0, 0.0),
+        ],
+        &[(1, 2, 1), (2, 3, 1), (3, 4, 1)],
+        &[],
+    );
+    let j = cut_json(&req(&mf, "[[0,1],[1,2]]", "homolytic", "[]")).unwrap();
+    assert!(j.contains("\"formula\":\"CH3\""), "{j}");
+    assert!(j.contains("\"formula\":\"CH2\""), "{j}");
+    assert!(j.contains("\"formula\":\"CH3O\""), "{j}");
+    assert!(j.contains("\"unpaired\":2"), "{j}");
+}
+
+/// A Kekule ring opened across two bonds: the C3H2F piece has three unpaired electrons (valence count: 3 C, 2 H, 1 F, one C=C), its formula and mass match the pieces' sum.
+#[test]
+fn a_ring_cut_across_two_bonds_keeps_the_valence_count() {
+    let h = 0.866;
+    let mf = molfile(
+        &[
+            ("C", 0.0, 1.0),
+            ("C", h, 0.5),
+            ("C", h, -0.5),
+            ("C", 0.0, -1.0),
+            ("C", -h, -0.5),
+            ("C", -h, 0.5),
+            ("F", 0.0, -2.0),
+        ],
+        &[
+            (1, 2, 2),
+            (2, 3, 1),
+            (3, 4, 2),
+            (4, 5, 1),
+            (5, 6, 2),
+            (6, 1, 1),
+            (4, 7, 1),
+        ],
+        &[],
+    );
+    // cut C2-C3 (single) and C5=C6 (double): the piece C3, C4(F), C5 keeps one and two unpaired electrons at its ends
+    let j = cut_json(&req(&mf, "[[1,2],[4,5]]", "homolytic", "[]")).unwrap();
+    assert!(j.contains("\"formula\":\"C3H2F\""), "{j}");
+    assert!(j.contains("\"unpaired\":3"), "{j}");
+    assert!(j.contains("\"formula\":\"C3H3\""), "{j}");
+}

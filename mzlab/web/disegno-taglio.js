@@ -102,28 +102,42 @@ export async function cutBonds(/** @type {any} */ K, /** @type {number[]} */ bid
 
 /**
  * The cut line: while the tool is on, a layer over the editor frame takes the pointer (mouse, finger or pen); a drag draws a dashed line and the
- * bonds it crosses are cut on release. Esc or the button turn it off.
+ * bonds it crosses are cut on release. A line released with Shift held (or while the «Add lines» toggle is on, for touch) only MARKS its bonds; the next
+ * line released without Shift cuts the marked bonds and its own together (a second cut with the first, as ChemDraw does with a key). Esc clears the
+ * marks, then leaves the tool; the button turns it off.
  * @param {{ frame: HTMLIFrameElement, button: HTMLButtonElement, K: () => any, cut: (bids: number[], at: { x: number, y: number }) => void, preview?: (n: number, gained: number) => void }} o
  */
 export function mountCutLine(o) {
   const host = /** @type {HTMLElement} */ (o.frame.parentElement), layer = document.createElement("div");
+  const addBtn = document.getElementById("cut-add"), noteBox = document.getElementById("cut-note");
+  /** the status line says how many bonds are marked (and clears only its own text) */
+  const marked = (/** @type {number} */ n) => {
+    if (!noteBox) return;
+    if (n) { noteBox.textContent = /** @type {any} */ (window).I18N.t("draw.cut.marked", { n }); noteBox.dataset.marked = "1"; }
+    else if (noteBox.dataset.marked) { noteBox.textContent = ""; delete noteBox.dataset.marked; }
+  };
   layer.id = "cut-layer"; layer.hidden = true; layer.setAttribute("aria-hidden", "true");
   layer.innerHTML = '<svg width="100%" height="100%"><g class="cut-hit"></g><line stroke-dasharray="6 4" stroke-width="2.5" stroke-linecap="round" visibility="hidden"/></svg>';
   host.appendChild(layer);
   const line = /** @type {SVGLineElement} */ (layer.querySelector("line")), hits = /** @type {SVGGElement} */ (layer.querySelector(".cut-hit"));
   // preview before anything changes: the bonds the line crosses so far are marked (a thick halo under the line) and counted; nothing is written until release
+  /** bonds marked by earlier lines (Ketcher ids), cut together with the next plain line */
+  const pending = new Set(/** @type {number[]} */ ([]));
   const preview = (/** @type {{ x: number, y: number } | null} */ p, /** @type {{ x: number, y: number }} */ q) => {
     hits.textContent = "";
-    if (!p) { o.preview?.(0, 0); return; }
-    const K = o.K(), R = K.editor.render, st = K.editor.struct(), o1 = R.page2obj({ clientX: 0, clientY: 0 }), o2 = R.page2obj({ clientX: 100, clientY: 100 });
+    const K = o.K(), R = K.editor.render, st = K.editor.struct();
+    for (const id of [...pending]) if (!st.bonds.has(id)) pending.delete(id);
+    if (!p && !pending.size) { o.preview?.(0, 0); return; }
+    const o1 = R.page2obj({ clientX: 0, clientY: 0 }), o2 = R.page2obj({ clientX: 100, clientY: 100 });
     const sx = 100 / (o2.x - o1.x), sy = 100 / (o2.y - o1.y), loc = (/** @type {{ x: number, y: number }} */ a) => ({ x: (a.x - o1.x) * sx, y: (a.y - o1.y) * sy });
-    const bids = bondsCrossed(st, R.page2obj({ clientX: p.x, clientY: p.y }), R.page2obj({ clientX: q.x, clientY: q.y }));
+    const here = p ? bondsCrossed(st, R.page2obj({ clientX: p.x, clientY: p.y }), R.page2obj({ clientX: q.x, clientY: q.y })) : [], bids = [...new Set([...pending, ...here])];
     for (const id of bids) {
       const b = st.bonds.get(id), a = loc(st.atoms.get(b.begin).pp), c = loc(st.atoms.get(b.end).pp), l = document.createElementNS("http://www.w3.org/2000/svg", "line");
       l.setAttribute("x1", String(a.x)); l.setAttribute("y1", String(a.y)); l.setAttribute("x2", String(c.x)); l.setAttribute("y2", String(c.y)); hits.appendChild(l);
     }
-    o.preview?.(bids.length, piecesGained(st, bids));
+    if (p) o.preview?.(bids.length, piecesGained(st, bids)); else marked(pending.size);
   };
+  const clearMarks = () => { pending.clear(); hits.textContent = ""; marked(0); };
   /** @type {{ x: number, y: number } | null} */ let from = null;
   const d = o.frame.contentDocument, tool = d?.querySelector('[data-tp="bond-cuts"]');
   const fit = () => {
@@ -138,7 +152,8 @@ export function mountCutLine(o) {
   };
   FRAME.ro(o.frame, fit);
   const set = (/** @type {boolean} */ on) => {
-    layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden"); hits.textContent = "";
+    layer.hidden = !on; o.button.setAttribute("aria-pressed", String(on)); from = null; line.setAttribute("visibility", "hidden"); clearMarks();
+    if (!on) addBtn?.setAttribute("aria-pressed", "false");
     tool?.setAttribute("aria-pressed", String(on)); tool?.classList.toggle("tp-sel", on);
     if (on) fit();
   };
@@ -153,11 +168,20 @@ export function mountCutLine(o) {
     if (!from) return;
     const p = local(e), K = o.K(), R = K.editor.render, a = R.page2obj({ clientX: from.x, clientY: from.y }), b = R.page2obj({ clientX: p.x, clientY: p.y });
     from = null; line.setAttribute("visibility", "hidden"); preview(null, p);
-    const bids = bondsCrossed(K.editor.struct(), a, b);
-    if (bids.length) o.cut(bids, { x: e.clientX, y: e.clientY });
+    const bids = bondsCrossed(K.editor.struct(), a, b), adding = e.shiftKey || addBtn?.getAttribute("aria-pressed") === "true";
+    if (adding) { bids.forEach(id => pending.add(id)); preview(null, p); return; }   // marked only: the next plain line cuts them all
+    const all = [...new Set([...pending, ...bids])]; clearMarks();
+    if (all.length) o.cut(all, { x: e.clientX, y: e.clientY });
+  });
+  // touch and keyboard-less use: the toggle keeps «add» on; turning it off cuts what is marked
+  addBtn?.addEventListener("click", () => {
+    const on = addBtn?.getAttribute("aria-pressed") !== "true";
+    addBtn?.setAttribute("aria-pressed", String(on));
+    if (on && layer.hidden) set(true);
+    if (!on && pending.size) { const all = [...pending], r = layer.getBoundingClientRect(); clearMarks(); o.cut(all, { x: r.left + r.width / 2, y: r.top + 40 }); }
   });
   layer.addEventListener("click", e => e.stopPropagation());   // the click after a drag would close the menu the cut may open (heterolytic)
-  const escape = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && !layer.hidden) set(false); };
+  const escape = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape" && !layer.hidden) { if (pending.size) clearMarks(); else set(false); } };
   document.addEventListener("keydown", escape); d?.addEventListener("keydown", escape, true);
   return { off: () => set(false), on: () => set(true) };
 }

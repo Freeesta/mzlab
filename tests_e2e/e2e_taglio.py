@@ -128,6 +128,45 @@ try:
             note = pg.inner_text("#cut-note"); assert "C6H5F" in note and "C2H5NO" in note and "•" not in note, note      # both pieces closed with H, no radical mark
             pg.check("input[name=cut-mode][value=homolytic]"); pg.keyboard.press("Escape")
         step("the +H shorthand lists its pieces as candidates closed with H, not as observed products", hcap)
+        def button_place():
+            load("CCO", 3)
+            info = pg.frame_locator("#kframe").locator("body").evaluate("""d => { const bar = document.querySelector('#tp-bar') || d.ownerDocument.querySelector('#tp-bar');
+              const b = bar.querySelector('[data-tp=bond-cuts]'), br = bar.querySelector('[data-tp=brackets]'), v = bar.querySelector('[data-tp=variable]');
+              const r = b.getBoundingClientRect(), rb = br.getBoundingClientRect();
+              return { text: b.textContent.trim(), below: r.top >= rb.bottom - 1, sameCol: Math.abs(r.left - rb.left) < 8, bg: getComputedStyle(b).backgroundColor, bgOff: getComputedStyle(v).backgroundColor, pressed: b.getAttribute('aria-pressed') } }""")
+            assert info["text"] == "" and info["below"] and info["sameCol"], info          # icon only, under the brackets button
+            assert info["pressed"] == "false" and info["bg"] == info["bgOff"], info        # resting look = an unselected button
+        step("the Bond cuts button is icon-only, sits under the brackets button and looks unselected until the tool is on", button_place)
+        def second_cut():
+            load("CC(=O)Nc1ccc(F)cc1", 11)
+            if pg.get_attribute("#cut-line", "aria-pressed") != "true": pg.click("#cut-line")
+            pg.keyboard.down("Shift"); slash(bond_pt("C", "N")); pg.keyboard.up("Shift")
+            wait_for_js(pg, "document.querySelectorAll('#cut-layer .cut-hit line').length === 1")       # marked, kept after release
+            assert pg.evaluate(f"{KJ}.editor.struct().bonds.size") == 11 and "1" in pg.inner_text("#cut-note")
+            pg.keyboard.press("Escape")                                                                  # Esc clears the marks first, the tool stays on
+            wait_for_js(pg, "document.querySelectorAll('#cut-layer .cut-hit line').length === 0")
+            assert pg.get_attribute("#cut-line", "aria-pressed") == "true"
+            pg.keyboard.down("Shift"); slash(bond_pt("C", "N")); pg.keyboard.up("Shift")
+            slash(bond_pt("C", "C"))                                                                     # a plain line cuts the marked bond and its own together
+            wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 9")
+            wait_for_js(pg, f"/CH3•/.test({LABELS}) && /C6H4F•/.test({LABELS})", timeout=10000)
+            pg.evaluate("TPDraw.undo()"); wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 11")      # one undo step for both bonds
+        step("a line drawn with Shift only marks its bonds; the next plain line cuts them together with its own (one undo)", second_cut)
+        def add_toggle():
+            load("CC(=O)Nc1ccc(F)cc1", 11)
+            pg.click("#cut-add"); assert pg.get_attribute("#cut-add", "aria-pressed") == "true"          # the touch alternative to Shift
+            slash(bond_pt("C", "N")); slash(bond_pt("C", "C"))
+            assert pg.evaluate(f"{KJ}.editor.struct().bonds.size") == 11
+            pg.click("#cut-add"); wait_for_js(pg, f"{KJ}.editor.struct().bonds.size === 9")
+            assert pg.get_attribute("#cut-add", "aria-pressed") == "false"
+            pg.evaluate("TPDraw.undo()"); pg.keyboard.press("Escape")
+        step("the Add lines toggle (touch) marks every line and cuts them all when turned off", add_toggle)
+        def formula_wrap():
+            load("CC(C)N(c1ccc(F)cc1)C(=O)COc1nnc(s1)C(F)(F)F", 24)
+            wait_for_js(pg, "document.querySelectorAll('#ds-formula .ds-grp').length > 5")
+            bad = pg.evaluate("[...document.querySelectorAll('#ds-formula .ds-grp')].filter(g => g.getClientRects().length > 1).map(g => g.textContent)")
+            assert not bad, bad                                                                          # a group (symbol + count) never breaks across lines
+        step("the formula of the Structure panel wraps only between element groups", formula_wrap)
 finally:
     r.close()
 r.report()
