@@ -1,6 +1,7 @@
 {
   "LIB-TEST-EVALUATE": {
     "branch": "claude/lib-test-evaluate",
+    "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
     "created": 1797475558,
     "expires": 1797489958,
     "lease": 14400,
