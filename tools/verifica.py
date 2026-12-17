@@ -53,6 +53,7 @@ NEEDS: dict[str, set[str]] = {
     "e2e_avvio_lento": {"sito"}, "e2e_righe_subito": {"sito"}, "e2e_flow_transitions": {"sito"}, "e2e_flow_neg_lr": {"wasm"}, "e2e_llm": {"wasm"}, "e2e_llm_consenso": {"wasm"}, "e2e_struct_ai": {"wasm"}, "e2e6": {"wasm"}, "e2e_decimali": {"wasm"}, "e2e_disegno_chimica": {"wasm"}, "e2e_menu_info": {"wasm"}, "e2e_menu_link": {"wasm"},  # flow_transitions builds the .wasm of mzFinder (lib.py build_feat); wasm: mzFinder built with cargo (over 600 s on a cold runner), the llm module
     # the drawing tests (Ketcher + the drawing engine .wasm): green in the nightly, which has the CI-built .wasm, red in `e2e-cambiati`, which builds the site alone
     "e2e_menu_copia": {"wasm"},  # formula and mass use the selection engine, just like the link menu
+    "e2e_draw_summary": {"wasm"},     # the summary of a molecule uses the drawing engine grafo
     "e2e_infusione_grafo": {"wasm"},  # the real cut table needs the msngrafo module
     "e2e_kmd": {"wasm"},              # the PFAS evidence (`pfas-go`) loads wasm-feat/formula, which the site of prepara_sito does not build (tests/test_ci_e2e_cambiati.py guards it)
     "e2e_disegno_schema": {"wasm"},  # reaction mass changes use the drawing engine's calculated labels

@@ -56,50 +56,6 @@ def exercise(page, touch):
     if page.viewport_size["width"] >= 1024:
         assert page.locator("#v-draw aside").bounding_box()["x"] < page.locator("#kframe").bounding_box()["x"]
         assert page.locator("#ex-smi").bounding_box()["width"] >= 130
-    if page.viewport_size["width"] == 1440:
-        molecule(page)
-
-
-def molecule(page):
-    page.fill("#ex-smi", "Aspirin")
-    page.press("#ex-smi", "Enter")
-    page.locator("#ds-ions").wait_for(state="visible", timeout=30000)
-    assert page.inner_text("#ds-name").lower() == "aspirin"
-    assert page.text_content("#ds-formula") == "C9H8O4"
-    assert page.inner_text("#ds-mass") == "180.0423 Da"
-    assert [page.inner_text("#ds-" + sign) for sign in ("pos", "neg")] == ["181.0495", "179.0350"]
-    page.select_option("#ds-precision", "0")
-    assert page.inner_text("#ds-mass") == "180 Da" and page.input_value("#lb-dec") == "0"
-    page.select_option("#ds-precision", "4")
-    page.click("#ds-copy")
-    page.locator("#ctx [data-row]").first.wait_for(state="visible")
-    assert "SMILES" in page.inner_text("#ctx")
-    page.keyboard.press("Escape")
-    page.click("#draw-fragments")
-    page.evaluate("""() => {
-        window.drawTest = document.querySelector('#kframe').contentWindow.ketcher;
-        const editor = drawTest.editor;
-        editor.selection({bonds: [[...editor.struct().bonds.keys()][0]]});
-    }""")
-    page.locator("#ds-products strong").first.wait_for(state="visible", timeout=15000)
-    assert page.locator("#ds-products strong").count() == 2
-    assert page.evaluate("drawTest.editor.struct().atoms.size") == 13
-    page.click("#ds-all")
-    page.get_by_text("Bond cleavages", exact=True).first.wait_for(state="visible")
-    page.keyboard.press("Escape")
-    page.click("#draw-structure")
-    page.click("#draw-fragments")
-    if not page.is_visible("#cut-line"):
-        page.click("#cut-card .rq-tg")
-    before = page.evaluate("drawTest.editor.struct().bonds.size")
-    page.click("#ds-apply", timeout=6000)
-    page.wait_for_function("n => drawTest.editor.struct().bonds.size === n - 1", arg=before, timeout=6000)
-    page.evaluate("TPDraw.undo()")
-    page.wait_for_function("n => drawTest.editor.struct().bonds.size === n", arg=before, timeout=6000)
-    page.click("#draw-structure")
-    page.evaluate("drawTest.setMolecule('CCO.CC')")
-    page.locator("#draw-summary").wait_for(state="hidden")
-
 
 
 with sync_playwright() as pw:
