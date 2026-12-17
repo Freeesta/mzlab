@@ -1,19 +1,4 @@
 {
-  "LIB-MIRROR-STRIP": {
-    "branch": "claude/what-is-it-mirror",
-    "checkout": "7e52191455db4fc9ad8999357b6c9889",
-    "created": 1797475997,
-    "expires": 1797490397,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-fascia.js",
-      "mzlab/web/libreria-finestra.js",
-      "tests_e2e/e2e_ricerca_ms2.py"
-    ],
-    "seen": 1797475997
-  },
   "LIB-TEST-EVALUATE": {
     "branch": "claude/lib-test-evaluate",
     "checkout": "07ee0fc25ccb4700bf492f44d4f41ce1",
