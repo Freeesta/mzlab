@@ -159,6 +159,7 @@
   },
   "NIGHT-WIN2-5056": {
     "branch": "claude/night-win2-5056",
+    "checkout": "57430eceac8e4d56a0490b988f7771bb",
     "created": 1797521847,
     "expires": 1797536247,
     "lease": 14400,
