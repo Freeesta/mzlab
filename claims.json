@@ -31,6 +31,7 @@
   },
   "5785-paths": {
     "branch": "claude/private-paths",
+    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
     "created": 1797520405,
     "expires": 1797534805,
     "lease": 14400,
