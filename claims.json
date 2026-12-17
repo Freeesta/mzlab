@@ -1,4 +1,17 @@
 {
+  "DASH-FREE-TRACES": {
+    "branch": "claude/dash-guides",
+    "created": 1797505139,
+    "expires": 1797519539,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/canali.css",
+      "mzlab/web/fondo-poly.js",
+      "mzlab/web/mappa.js"
+    ],
+    "seen": 1797505139
+  },
   "ISO-ENGINE": {
     "branch": "claude/isolation-engine",
     "checkout": "34ec80f98a5249abbd025c52be8e47cd",
