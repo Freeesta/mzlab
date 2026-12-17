@@ -13,6 +13,26 @@
     ],
     "seen": 1797505139
   },
+  "DRAW-BOND-CUTS": {
+    "branch": "claude/draw-bond-cuts",
+    "created": 1797505463,
+    "expires": 1797519863,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/cut_tests.rs",
+      "mzlab/web/app-data-toolbar.css",
+      "mzlab/web/disegno-barra.js",
+      "mzlab/web/disegno-riepilogo.js",
+      "mzlab/web/disegno-taglio.js",
+      "mzlab/web/draw.js",
+      "mzlab/web/index.html",
+      "mzlab/web/lang/contesto/draw.json",
+      "mzlab/web/lang/en/draw.js",
+      "tests_e2e/e2e_taglio.py"
+    ],
+    "seen": 1797505463
+  },
   "FUKUI-3D": {
     "branch": "claude/fukui-3d",
     "checkout": "f4641c64303240c5be045647adff48da",
