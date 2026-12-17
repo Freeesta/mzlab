@@ -42,11 +42,9 @@
 .leg .tg:has(.trsw){display:inline-flex;align-items:center;min-height:24px}
 /* the tallest trace under the mouse: its tooltip row carries a soft tint of the trace colour */
 .tip div.top{background:color-mix(in srgb,var(--tc) 16%,transparent);border-radius:3px;margin:0 -4px;padding:0 4px;font-weight:600}
-/* the checkbox of a picker row is the colour key of its trace: its border is that colour in every state (unticked, ticked, hover, focus, selected row), never black or grey; ticked it is also filled with it. A dashed trace gets a dashed border and, ticked, an inner dashed ring.
+/* the checkbox of a picker row is the colour key of its trace: its border is that colour in every state (unticked, ticked, hover, focus, selected row), never black or grey; ticked it is also filled with it.
    --tkb is the key colour, moved toward the text colour only when a pale one (yellow) would fall under 3:1 against the popup (SIMUI.ckLook); the tick and the ring are white, or near black on a light fill (data-lt) */
 .can-ck[data-tc]{--tkt:#fff;border:2px solid var(--tkb,var(--tk));box-sizing:border-box;forced-color-adjust:none}
 .can-ck[data-lt]{--tkt:#111}
-.can-ck[data-td]:not([data-td=""]){border-style:dashed}
 .can-row[aria-selected=true] .can-ck[data-tc]{background:var(--tk);border-color:var(--tkb,var(--tk))}
 .can-row[aria-selected=true] .can-ck[data-tc]::after{background:var(--tkt)}
-.can-row[aria-selected=true] .can-ck[data-td]:not([data-td=""])::before{content:"";position:absolute;inset:0;border:1px dashed var(--tkt);border-radius:1px}

@@ -47,11 +47,11 @@ const FONDOPOLY = (() => {
     q("off").onclick = () => setFondo(p, "");
     h0.querySelector(".ibk")?.remove(); h0.appendChild(chip);
   }
-  /** The fitted line over the raw trace (only with «show fit»): dashed, in the colour of the trace. @param {CanvasRenderingContext2D} g @param {any[]} sr @param {(t: number) => number} X @param {(v: number) => number} Y @param {(s: any, v: number) => number} U @param {number} x0 @param {number} x1 */
+  /** The fitted line over the raw trace (only with «show fit»): solid and thinner, in the colour of the trace. @param {CanvasRenderingContext2D} g @param {any[]} sr @param {(t: number) => number} X @param {(v: number) => number} Y @param {(s: any, v: number) => number} U @param {number} x0 @param {number} x1 */
   function drawFit(g, sr, X, Y, U, x0, x1) {
     for (const s of sr) {
       if (!s.fit) continue;
-      g.save(); g.strokeStyle = s.color; g.lineWidth = 1.6 * lwk(); g.setLineDash([6, 4]); g.beginPath(); let up = false;
+      g.save(); g.strokeStyle = s.color; g.lineWidth = 1.1 * lwk(); g.globalAlpha = 0.8; g.beginPath(); let up = false;
       const step = Math.max(1, Math.floor(s.x.length / 2000));   // one vertex per pixel column is enough for a smooth curve
       for (let i = 0; i < s.x.length; i += step) {
         if (s.x[i] < x0 || s.x[i] > x1) continue;
