@@ -22,6 +22,7 @@
   },
   "5791-roadmap": {
     "branch": "claude/roadmap-pointer",
+    "checkout": "e2730c8eb2e84e37af9995cabe2ef19f",
     "created": 1797524198,
     "expires": 1797538598,
     "lease": 14400,
