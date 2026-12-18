@@ -8,7 +8,7 @@ Check of 18 Dec 2026 on the public TripleTOF, X500 and ZenoTOF files of the data
 | TripleTOF 5600 (SWATH, IDA) | 2 | `err.file.wiffScanType` TOF MS | TOF scan types (8, 9) are not read yet |
 | TripleTOF 6600 (SWATH) | 1 | `err.file.wiffScanType` TOF MS | same |
 | ZenoTOF 7600 with its `.wiff.scan` (TOF-MS, SWATH; DDA and MRM-HR of the library) | 4 | `err.file.wiffNeeds2` | see finding 1 |
-| X500 QTOF, ZenoTOF DDA and EAD, QStar Pulsar (deposit has no `.wiff.scan`) | 4 | `err.file.wiffNoScan` | for X500 and ZenoTOF the spectra are in the `.wiff2`, which is not read (follow-up) |
+| X500 QTOF, ZenoTOF DDA and EAD, QStar Pulsar (deposit has no `.wiff.scan`) | 4 | `err.file.wiffNoScan` | for X500 and ZenoTOF the spectra are in the `.wiff2`, an encrypted container (`LEGAL.md`): not read by design, no protection is circumvented; the user exports mzML with the instrument software |
 
 No TOF file gave data, so none can be wrong. The refusal comes from one Rust reader; `tests/test_parziali_parita.py` compares the site engine and the app on a synthetic TOF-MS refusal. No parity run was made on a real TOF file, because there is nothing to compare.
 
@@ -25,4 +25,4 @@ No TOF file gave data, so none can be wrong. The refusal comes from one Rust rea
 - No public X500 run with a `.wiff.scan` was found; the X500 deposit has `.wiff` and `.wiff2` only.
 
 ## Follow-ups
-Filed as issues: read TOF MS and TOF MS/MS (`WIFF-TOF-READ`, findings 1 to 5), read the `.wiff2` of SCIEX OS (`WIFF2-READ`).
+Filed as an issue: read TOF MS and TOF MS/MS from the `.wiff.scan` (`WIFF-TOF-READ`, findings 1 to 5). The `.wiff2` is not a follow-up: its bytes look random (8.0 bits per byte) and `LEGAL.md` rules out reading encrypted formats. Rebuild only from the open format of the `.wiff`/`.wiff.scan` and from public files.
