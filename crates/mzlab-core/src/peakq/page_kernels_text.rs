@@ -4,6 +4,7 @@
 
 use crate::area_unit::{lr_auto_json_gated_in, AreaUnit};
 use crate::baseline::{peak_area_json, Baseline};
+use crate::blank_ratio::{blank_ratio_json, Named};
 use crate::intwin::move_end_json;
 use crate::ionstat::{FloorAsk, FloorParams};
 use crate::ionstat_ions::{floor_json_ions, measure_ions, IonsAsk};
@@ -24,6 +25,58 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, mode: u32, line: &[f64])
         _ => return String::new(),
     };
     peak_area_json(rt, y, a, b, base).unwrap_or_default()
+}
+
+/// The sample against procedural blanks (`blank_ratio::blank_ratio_json`, the bytes of `mzlab-cli peak area --blank`): the sample is `rt`/`y`, the blanks
+/// are laid end to end in `brt`/`by`, `lens` = the number of points of each, `names` = the names joined by the unit separator U+001F, the sample's first. `mode` and `line` as
+/// `peak_area` (zero or a line; the edges have no fixed line). Empty for another mode, a bad bound or a `lens` that does not add up.
+pub fn blank_ratio(
+    rt: &[f64],
+    y: &[f64],
+    a: f64,
+    b: f64,
+    mode: u32,
+    line: &[f64],
+    brt: &[f64],
+    by: &[f64],
+    lens: &[f64],
+    names: &str,
+) -> String {
+    let base = match (mode, line) {
+        (1, _) => Baseline::Zero,
+        (2, &[t0, y0, t1, y1]) => Baseline::Line { t0, y0, t1, y1 },
+        _ => return String::new(),
+    };
+    let names: Vec<&str> = names.split('\u{1f}').collect();
+    let ok = |v: &f64| v.is_finite() && *v >= 0.0 && v.fract() == 0.0;
+    let total: f64 = lens.iter().sum();
+    if names.len() != lens.len() + 1
+        || !lens.iter().all(ok)
+        || total != brt.len() as f64
+        || brt.len() != by.len()
+    {
+        return String::new();
+    }
+    let mut at = 0;
+    let blanks: Vec<Named> = lens
+        .iter()
+        .zip(&names[1..])
+        .map(|(n, name)| {
+            let (from, to) = (at, at + *n as usize);
+            at = to;
+            Named {
+                name,
+                rt: &brt[from..to],
+                y: &by[from..to],
+            }
+        })
+        .collect();
+    let sample = Named {
+        name: &names[0],
+        rt,
+        y,
+    };
+    blank_ratio_json(&sample, &blanks, a, b, base).unwrap_or_default()
 }
 
 /// The point one end of the window goes to (`intwin::move_end_json`): `cur` that end, `other` the other one, `at` the pointer (NaN: move `step`
