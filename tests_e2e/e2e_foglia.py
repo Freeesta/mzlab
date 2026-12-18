@@ -112,12 +112,13 @@ try:
             wait_for_js(pg, "!LEAFWIND.state().active", 5000)
             assert pg.evaluate("LEAFWIND.state().x === 0 && LEAFWIND.state().y === 0"), pg.evaluate("LEAFWIND.state()")
         step("a close stroke pushes the flower and it recenters, distant motion, jitter and drags do not", pass_over)
-        def carry():
+        def slow_touch():
             pg.emulate_media(reduced_motion="reduce")
             wait_for_js(pg, "!document.querySelector('#fl-hint svg.leaf').style.touchAction")
             pg.evaluate("LEAFWIND.replay('snow-18')")
             pg.emulate_media(reduced_motion="no-preference")
             wait_for_js(pg, "document.querySelector('#fl-hint svg.leaf').style.touchAction === 'none'")
+            wait_for_js(pg, "!LEAFWIND.state().active", 6000)
             pg.evaluate("""() => {
               const svg = document.querySelector('#fl-hint svg.leaf'), r = svg.getBoundingClientRect();
               const x = r.left + r.width/2, y = r.top + r.height/2;
@@ -129,17 +130,22 @@ try:
                 Object.defineProperty(ev,'timeStamp',{value:time+=16});
                 svg.dispatchEvent(ev);
               };
-              for (let i=0; i<=12; i++) _moveLeaf(i,-3*i);
+              window._maxLeaf = [0, 0];
+              for (let i=-5; i<=5; i++) _moveLeaf(3*i, -i);
             }""")
-            wait_for_js(pg, "LEAFWIND.state().regime === 'magnet' && !LEAFWIND.state().active", 2000)
-            assert abs(pg.evaluate("LEAFWIND.state().y") + 36) < 1
-            pg.evaluate("_moveLeaf(64,-36)")
+            # Slow primary touch, still held: the object is nudged along the stroke, never attached.
+            wait_for_js(pg, "LEAFWIND.state().x > 0 && LEAFWIND.state().y < 0 && LEAFWIND.state().regime === 'wind'", 2000)
             assert pg.evaluate("LEAFWIND.state().regime !== 'magnet' && _beforeLeaf === document.activeElement")
+            wait_for_js(pg, "!LEAFWIND.state().active", 5000)
+            assert pg.evaluate("LEAFWIND.state().x === 0 && LEAFWIND.state().y === 0"), pg.evaluate("LEAFWIND.state()")
+            # A held pointer that stays still does not pull it back or drag it.
+            pg.evaluate("_moveLeaf(15,-5); _moveLeaf(15,-5)")
+            assert pg.evaluate("!LEAFWIND.state().active")
             pg.emulate_media(reduced_motion="reduce")
             wait_for_js(pg, "!LEAFWIND.state().active && !document.querySelector('#fl-hint svg.leaf').style.touchAction")
             pg.evaluate("_moveLeaf(0,0); _moveLeaf(4,-4)")
             assert pg.evaluate("LEAFWIND.state().regime === 'idle'")
-        step("slow touch carries the icon, a flick releases it, reduced motion stops tracking", carry)
+        step("slow touch only nudges the icon, never attaches, and reduced motion stops tracking", slow_touch)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))

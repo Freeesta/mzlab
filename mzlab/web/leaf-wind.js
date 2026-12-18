@@ -106,7 +106,7 @@ const sim = {
   mounted: false,
   wasVisible: false,
   active: false,
-  regime: /** @type {"idle" | "fall" | "wind" | "magnet"} */ ("idle"),
+  regime: /** @type {"idle" | "fall" | "wind"} */ ("idle"),
   raf: 0,
   lastMs: 0,
   fallElapsed: 0,
@@ -354,11 +354,7 @@ function startLoop() {
     if (FRAME.calm() || !isVisible()) { settleNow(); return; }
     const dt = Math.min(Math.max(0.001, (ms - sim.lastMs) / 1000), 0.033);
     sim.lastMs = ms;
-    if (sim.regime === "magnet") {
-      const still = input?.step(dt);
-      renderLeaf();
-      if (still) { sim.active = false; sim.raf = 0; return; }
-    } else if (sim.regime === "fall") {
+    if (sim.regime === "fall") {
       stepFall(dt);
       renderLeaf();
       if (sim.fallElapsed >= sim.fallT + SETTLE_S) { settleNow(); return; }
