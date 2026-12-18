@@ -1,0 +1,89 @@
+"""Acquisition time column of the loading table (ORIGIN-UI): the cell shows the date the file states until a value is typed, the header sorts the rows (oldest first, then newest first,
+a file without a date last), the sort works with the keyboard, and the TSV carries the date. Synthetic mzML files with made-up start times; desktop 1280 and 1440, tablet both ways."""
+# covers: mzlab/web/columns-samples.js, mzlab/web/app-dialogs.css
+import sys, os, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+lib.AUTO_TIMES = False
+from lib import *
+import synth
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e: steps.append((name, "FAIL " + str(e).split("\n")[0][:300]))
+STAMPS = {"Alpha": "2026-03-03T10:00:00Z", "Bravo": "2026-03-01T09:00:00Z", "Charlie": None}
+tmp = Path(tempfile.mkdtemp(prefix="orig_col_"))
+paths = []
+for k, (n, stamp) in enumerate(STAMPS.items()):
+    p = tmp / f"{n}.mzML"; synth.write_full(p, 0, seed=k)
+    if stamp: p.write_text(p.read_text().replace(f'<run id="{n}"', f'<run id="{n}" startTimeStamp="{stamp}"', 1))
+    paths.append(str(p))
+order = lambda pg: pg.eval_on_selector_all("#flist tbody tr[data-nm]", "e => e.map(x => x.dataset.nm.replace('.mzML', ''))")
+r = Run(port=8830 + 160, wd="/tmp/wd_origine_colonna")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+        stage(pg, paths)
+        pg.wait_for_function("RUOLI.busy() === 0 && ST.files.length >= 3 && ST.files.every(f => f.prop)", timeout=30000)
+        lib.show_table(pg)
+        pg.wait_for_selector("#colsbtn", timeout=15000)
+        def add():
+            pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]")
+            pg.check("#colsdlg [data-cc=acq]"); pg.click("#colsclose")
+            pg.wait_for_function("() => document.querySelectorAll('#flist input[data-xk=acq].fromfile').length === 2", timeout=30000)
+            cell = lambda n: pg.input_value(f"#flist input[data-xk=acq][data-xf='{n}.mzML']")
+            assert "2026-03-03 10:00" in cell("Alpha") and "2026-03-01 09:00" in cell("Bravo"), (cell("Alpha"), cell("Bravo"))
+            assert cell("Charlie") == "", "a file with no date shows nothing"
+            assert order(pg) == ["Alpha", "Bravo", "Charlie"], order(pg)
+        step("the cell shows the date the file states, none for a file without", add)
+        def sort_up_down():
+            b = "#flist th button[data-colsort=acq]"
+            assert pg.get_attribute(b, "aria-description") == "Sortable"
+            assert pg.evaluate("document.querySelectorAll('#flist th[aria-sort]').length") == 0, "no arrow before the first sort"
+            pg.click(b)
+            assert order(pg) == ["Bravo", "Alpha", "Charlie"], order(pg)
+            assert pg.get_attribute("#flist th:has(button[data-colsort=acq])", "aria-sort") == "ascending"
+            assert pg.evaluate("document.activeElement.dataset.colsort") == "acq", "the focus stays on the header button"
+            assert "oldest first" in pg.inner_text("#colsort-status"), pg.inner_text("#colsort-status")
+            pg.click(b)
+            assert order(pg) == ["Alpha", "Bravo", "Charlie"], order(pg)
+            assert pg.get_attribute("#flist th:has(button[data-colsort=acq])", "aria-sort") == "descending"
+            assert "newest first" in pg.inner_text("#colsort-status")
+            assert pg.evaluate("E.files.map(f => f.file.replace('.mzML', '')).join()").startswith("Alpha,Bravo"), "the open files follow the order of the table"
+        step("the header sorts oldest first, then newest first, files without a date last", sort_up_down)
+        def typed():
+            c = "#flist input[data-xk=acq][data-xf='Charlie.mzML']"
+            pg.fill(c, "2026-02-01"); pg.dispatch_event(c, "change")
+            pg.click("#flist th button[data-colsort=acq]")
+            assert order(pg)[0] == "Charlie", order(pg)
+            assert pg.evaluate("NB.sampleEx['Charlie.mzML'].acq") == "2026-02-01"
+            assert pg.evaluate("NB.sampleEx['Alpha.mzML']?.acq ?? null") is None, "a date read from the file is not saved as typed text"
+        step("a typed value replaces the date of the file and sorts with it", typed)
+        def keyboard():
+            pg.focus("#flist th button[data-colsort=acq]")
+            before = order(pg); pg.keyboard.press("Enter")
+            assert order(pg) != before, "Enter on the header button sorts"
+            pg.keyboard.press("Space"); assert order(pg) == before, "Space turns it round"
+            assert pg.evaluate("document.activeElement.dataset.colsort") == "acq"
+        step("the sort works with the keyboard", keyboard)
+        def tsv():
+            tx = pg.evaluate("COLS.tsv(SAMPLES.toTsv(SAMPLES.rows(), 'min'))")
+            row = [l for l in tx.split("\n") if l.startswith("Alpha.mzML")][0]
+            assert "2026-03-03T10:00:00Z" in row, row
+        step("the TSV carries the date of the file", tsv)
+        for name, w, h in (("desktop 1280", 1280, 800), ("desktop 1440", 1440, 900), ("tablet landscape", 1024, 768), ("tablet portrait", 768, 1024)):
+            def view(w=w, h=h):
+                pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"() => innerWidth === {w}"); frames(pg, 2)
+                bb = pg.locator("#flist th button[data-colsort=acq]").bounding_box()
+                assert bb and bb["height"] >= 24 and bb["width"] >= 24, bb
+                assert pg.evaluate("(() => { const t = document.querySelector('#flist table'), w = t.closest('div'); return !w || getComputedStyle(w).overflowX !== 'visible' || t.scrollWidth <= w.clientWidth + 1; })()"), "the wide table scrolls inside its box"
+                assert pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"), "no page overflow"
+            step(f"header button is a real target, no page overflow ({name})", view)
+        assert not [e for e in r.errs if e[0] != "console.warning"], r.errs[:5]
+    r.close()
+except Exception as e:
+    steps.append(("run", "FAIL " + str(e)[:300]))
+    try: r.close()
+    except Exception: pass
+for n, s in steps: print(("  ok  " if s == "ok" else " FAIL ") + n + ("" if s == "ok" else "  → " + s))
+sys.exit(0 if all(s == "ok" for _, s in steps) else 1)

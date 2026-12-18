@@ -27,6 +27,8 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .ldtab col.c-x{width:120px}
 .samphead #colsbtn{margin-left:8px}
 .ldtab th.colplus{text-align:center}
+.ldtab th:has(>.colsort){white-space:normal}.colsort{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 2px;text-align:left;white-space:normal;border:0;background:none;color:inherit;font:inherit;line-height:1.25;cursor:pointer}.colsort:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.colsort svg{opacity:.4;flex:none}.ldtab th[aria-sort] .colsort svg{opacity:1}.ldtab th[aria-sort=descending] .colsort svg{transform:scaleY(-1)}
+.ldtab td input.fromfile{color:var(--muted)}.ldtab td input[data-xk=acq]{padding-inline:6px;font-variant-numeric:tabular-nums}
 .tg-head .tg-name{cursor:text;border-radius:3px}.tg-head .tg-name:focus-visible{outline:2px solid var(--accent)}.tg-head .tg-edit{font:inherit;padding:1px 4px}.tg-head .tg-err{color:var(--bad);margin-left:6px}
 .colsdlg{width:min(640px,94vw);max-width:none;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:16px}
 .colsdlg::backdrop{background:rgba(0,0,0,.4)}
