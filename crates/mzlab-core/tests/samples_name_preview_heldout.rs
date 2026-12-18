@@ -6,8 +6,6 @@ use mzlab_core::json::{parse, Value};
 use mzlab_core::samples::route_app;
 use std::collections::BTreeMap;
 
-/// A field read with a value the labels do not give, or read where the labels expect nothing: must stay at zero.
-const FALSE_MAX: u32 = 0;
 /// A field the labels expect and the reader does not give: a concentration on a sample that is not a standard (a design choice, 3) and the
 /// spaced form `Cal 5 ng/mL` (role and concentration, 2). Lower it when a form is read; never raise it.
 const ABSTAIN_MAX: u32 = 5;
@@ -79,6 +77,7 @@ fn the_reader_makes_no_false_assignment_and_the_abstentions_do_not_grow() {
         (ok, wrong, missed) = (ok + c_ok, wrong + c_wrong, missed + c_missed);
     }
     println!("TOTAL accepted {ok}  false {wrong}  abstained {missed}");
-    assert!(wrong <= FALSE_MAX, "false assignments: {wrong}");
+    // a field read with a value the labels do not give, or where they expect nothing, is never accepted
+    assert_eq!(wrong, 0, "false assignments");
     assert!(missed <= ABSTAIN_MAX, "abstentions: {missed}");
 }
