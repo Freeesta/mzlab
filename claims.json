@@ -1,35 +1,4 @@
 {
-  "LIB-ANALOG-MODE": {
-    "branch": "claude/lib-analog-mode",
-    "checkout": "8a7f7a4265e647babbcb7197ddff0434",
-    "created": 1797604944,
-    "expires": 1797619344,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-lib/src/flowmatch/delta.rs",
-      "crates/mzlab-lib/src/flowmatch/mod.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/src/matchres/adduct.rs",
-      "crates/mzlab-lib/src/matchres/analog.rs",
-      "crates/mzlab-lib/src/matchres/delta.rs",
-      "crates/mzlab-lib/src/matchres/json.rs",
-      "crates/mzlab-lib/tests/matchres_mode.rs",
-      "docs/agenti/for-agents.md",
-      "docs/agenti/spectral-match.md",
-      "docs/schemi/libmatch-1.json",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/lang/contesto/bn.json",
-      "mzlab/web/lang/en/bn.js",
-      "mzlab/web/libreria-match.js",
-      "tests_e2e/e2e_ident_analog.py",
-      "tests_e2e/e2e_ident_nohits.py"
-    ],
-    "seen": 1797604944
-  },
   "MULTI-PRESSURE": {
     "branch": "claude/p1-multidet",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
