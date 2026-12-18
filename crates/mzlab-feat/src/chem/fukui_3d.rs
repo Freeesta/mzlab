@@ -27,6 +27,12 @@ pub(super) enum Error {
     BondLength(u32),
     Overlap(u32),
     NonFinite,
+    /// More than one SDF record: the atom map would be ambiguous.
+    SeveralRecords,
+    /// Atom (1-based) whose hydrogen count or charge is not that of a neutral closed-shell form (wrong protonation, zwitterion).
+    Protonation(u32),
+    /// Atom (1-based) of a stereo centre or double bond that the coordinates do not fix (flat centre, twisted double bond).
+    StereoAmbiguous(u32),
 }
 
 #[cfg_attr(
@@ -34,6 +40,13 @@ pub(super) enum Error {
     expect(dead_code, reason = "Internal until the solver adapter is available")
 )]
 pub(super) fn prepare(molfile: &str) -> Result<Vec<Atom>, Error> {
+    let records = molfile
+        .split("$$$$")
+        .filter(|r| !r.trim().is_empty())
+        .count();
+    if records > 1 {
+        return Err(Error::SeveralRecords);
+    }
     let mol = Mol::from_molfile(molfile).map_err(|_| Error::Parse)?;
     if mol.piece_members().len() > 1 {
         return Err(Error::Mixture);
@@ -87,6 +100,7 @@ pub(super) fn prepare(molfile: &str) -> Result<Vec<Atom>, Error> {
             }
         }
     }
+    super::fukui_3d_chem::check(&mol, &xyz)?;
     Ok(out)
 }
 

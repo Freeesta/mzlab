@@ -158,7 +158,12 @@ impl Wiff {
     /// holds 0 and gives none), else the one of its experiment.
     pub(super) fn precursor_of(&self, r: &super::Record) -> Option<f64> {
         let e = self.experiments.get(r.experiment)?;
-        if self.dde.is_empty() || e.code != Some(super::modes::CODE_PRODUCT) {
+        if self.dde.is_empty()
+            || !matches!(
+                e.code,
+                Some(super::modes::CODE_PRODUCT | super::modes::CODE_TOF_MSMS)
+            )
+        {
             return e.precursor;
         }
         let dep = self.experiments.len().saturating_sub(1).max(1);
@@ -245,6 +250,15 @@ impl Wiff {
     /// The header of the mzML of `name` (the `.wiff`); `scan_sha1`: SHA-1 of the `.wiff.scan` when it could be read.
     pub(crate) fn header(&self, name: &str, scan_sha1: Option<String>, centroid: bool) -> Header {
         let (instrument, run_params) = self.instrument_terms();
+        // a TOF sample ends in a time-of-flight analyzer where a 3200 QTRAP has its linear ion trap
+        let last = match self
+            .experiments
+            .iter()
+            .any(|e| e.code.is_some_and(super::modes::is_tof))
+        {
+            true => ("analyzer", "MS:1000084", "time-of-flight"),
+            false => ("analyzer", "MS:1000078", "axial ejection linear ion trap"),
+        };
         Header {
             run: name.trim_end_matches(".wiff").to_string(),
             sources: vec![name.to_string(), format!("{name}.scan")],
@@ -256,7 +270,7 @@ impl Wiff {
                 ("source", "MS:1000073", "electrospray ionization"),
                 ("analyzer", "MS:1000081", "quadrupole"),
                 ("analyzer", "MS:1000081", "quadrupole"),
-                ("analyzer", "MS:1000078", "axial ejection linear ion trap"),
+                last,
                 ("detector", "MS:1000253", "electron multiplier"),
             ]
             .iter()

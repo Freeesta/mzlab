@@ -1,0 +1,21 @@
+# Package indexes: MCP registry, Homebrew, winget
+
+`tools/package_indexes.py` builds what package indexes need from a release, and `.github/workflows/packaging.yml` publishes it. Nothing is typed by hand: every checksum comes from `SHA256SUMS` of the release.
+
+## What a release carries
+- `release.yml` (job `bozza`) runs `tools/package_indexes.py mcpb` before `SHA256SUMS`: one `mzlab-mcp-<version>-<os>-<arch>.mcpb` per CLI binary. An MCP bundle is a zip with `manifest.json` (MCPB spec 0.3, server type `binary`), `server/mzlab-cli` and the icon. Claude Desktop installs it with a double click and asks once for the work folder (`mzlab-cli mcp --root FOLDER`).
+- `packaging.yml` runs after a release is published (called by `release.yml` when it publishes, or on `release: published` when the owner publishes by hand, or by hand with a tag). It writes `server.json`, `Formula/mzlab-cli.rb` and the winget manifests and keeps them as the artifact `packaging-<tag>`.
+
+## Switches (owner)
+| Index | Switch | Effect |
+|---|---|---|
+| MCP registry | repository variable `MCP_REGISTRY_PUBLISH` = `true` | `mcp-publisher` (pinned, Sigstore-verified) logs in with GitHub OIDC and publishes `io.github.mzCommons/mzlab` |
+| Homebrew | secret `HOMEBREW_TAP_TOKEN` (write access to `mzCommons/homebrew-tap`) | the formula is pushed to the tap: `brew install mzcommons/tap/mzlab-cli` |
+| winget | none | the manifests stay in the artifact; the first pull request to `microsoft/winget-pkgs` is opened by the owner |
+
+Without a switch the job only writes the files. A refusal of an index is a warning, never a failed release.
+
+## Traps
+- The registry checks only that the `.mcpb` address contains "mcp"; clients check `fileSha256`. Rename a bundle and the entry breaks.
+- `manifests --tag` reads `SHA256SUMS` from the published release; a draft has no public download address.
+- The winget installers are the NSIS `.exe` files (Tauri, per-user). The ARM64 entry uses `mzLab-<version>-Windows-ARM64.exe`.

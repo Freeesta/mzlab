@@ -43,20 +43,20 @@ try:
             assert len(seen) <= 1, f"the phrase changed within 4 s: {seen}"
             pg.wait_for_selector("#drop", timeout=120000)
             assert pg.evaluate("I18N.lang") == "en" and pg.evaluate("document.documentElement.lang") == "en"
-            titles = pg.evaluate("window.__titles"); assert titles and titles[-1] == "MS Analysis · mzLab" and len(titles) <= 2, titles
+            titles = pg.evaluate("window.__titles"); assert titles and titles[-1] == "Mass spectrometry · mzLab" and len(titles) <= 2, titles
             assert any(u.endswith("/lang/en.js") for u in reqs) and not any(u.endswith("/lang/it.js") for u in reqs), [u for u in reqs if "/lang/" in u]
             c.close()
         step("browser it-IT + stored it: English title and page from the first instant, one phrase for 4 s, only en.js", english_from_the_start)
         def stored_language_is_ignored():
             c = ctx("en-US", "it"); pg = c.new_page(); pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
             assert pg.evaluate("I18N.lang") == "en"; titles = pg.evaluate("window.__titles")
-            assert titles and titles[-1] == "MS Analysis · mzLab", titles      # the stored language is ignored: English
+            assert titles and titles[-1] == "Mass spectrometry · mzLab", titles      # the stored language is ignored: English
             c.close()
         step("a stored language (qqq.lang / mzlab.lang = it) is ignored without an error: English", stored_language_is_ignored)
         def header_first_paint():
             # while the texts wait (class i18n-wait) the buttons without text are already visible, in their place; the title never changes
             c = ctx("en-US", "en"); pg = c.new_page(); pg.goto(URL); pg.wait_for_selector("#drop", timeout=120000)
-            assert pg.evaluate("window.__titles") == ["MS Analysis \u00b7 mzLab"], pg.evaluate("window.__titles")
+            assert pg.evaluate("window.__titles") == ["Mass spectrometry \u00b7 mzLab"], pg.evaluate("window.__titles")
             pg.evaluate("document.documentElement.classList.add('i18n-wait')")
             vis = pg.evaluate("['#np-set','#fs-btn','.hq'].map(s => getComputedStyle(document.querySelector('header ' + s)).visibility)")
             assert vis == ["visible"] * 3, vis

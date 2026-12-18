@@ -95,6 +95,7 @@ pub(super) fn place(
             cycle: k / n_exp,
             experiment: k % n_exp,
             points: if ida { f64::NAN } else { e.points },
+            tof: None,
         });
     }
     let empty_first =

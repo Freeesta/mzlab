@@ -1,0 +1,54 @@
+"""tools/package_indexes.py: MCP bundles hold a runnable binary and a valid manifest; the registry entry, the Homebrew formula and the winget
+manifests take every checksum from SHA256SUMS and refuse a release that lacks a file."""
+import json
+import stat
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import package_indexes as pk  # noqa: E402
+
+V = "9.8.7"
+
+
+def fake_sums(names):
+    return "\n".join(f"{i:064x}  {n}" for i, n in enumerate(names, 1)) + "\n"
+
+
+def release_names():
+    return list(pk.CLI) + [pk.bundle_name(V, c) for c in pk.CLI] + [f"mzLab-{V}-Windows.exe", f"mzLab-{V}-Windows-ARM64.exe"]
+
+
+def test_each_cli_binary_gets_a_bundle_with_an_executable_server_and_its_platform(tmp_path):
+    for c in pk.CLI:
+        (tmp_path / c).write_bytes(b"\x7fELF fake")
+    made = pk.build_bundles(V, tmp_path)
+    assert len(made) == len(pk.CLI) and all("mcp" in p.name for p in made)
+    with zipfile.ZipFile(tmp_path / pk.bundle_name(V, "mzlab-cli-windows-x86_64.exe")) as z:
+        man = json.loads(z.read("manifest.json"))
+        assert man["server"]["entry_point"] == "server/mzlab-cli.exe" and man["compatibility"]["platforms"] == ["win32"]
+        assert man["server"]["mcp_config"]["args"] == ["mcp", "--root", "${user_config.root}"] and "icon.png" in z.namelist()
+    with zipfile.ZipFile(tmp_path / pk.bundle_name(V, "mzlab-cli-macos-aarch64")) as z:
+        assert stat.S_IMODE(z.getinfo("server/mzlab-cli").external_attr >> 16) == 0o755
+
+
+def test_manifests_take_their_checksums_from_sha256sums(tmp_path):
+    sums = pk.parse_sums(fake_sums(release_names()))
+    pk.write_manifests(V, sums, tmp_path)
+    server = json.loads((tmp_path / "server.json").read_text())
+    assert server["name"] == pk.MCP_NAME and server["version"] == V and len(server["description"]) <= 100
+    assert {p["fileSha256"] for p in server["packages"]} == {sums[pk.bundle_name(V, c)] for c in pk.CLI}
+    rb = (tmp_path / "Formula" / "mzlab-cli.rb").read_text()
+    assert sums["mzlab-cli-macos-aarch64"] in rb and sums["mzlab-cli-linux-x86_64"] in rb and f'version "{V}"' in rb
+    inst = (tmp_path / "winget" / "manifests" / "m" / "mzCommons" / "mzLab" / V / "mzCommons.mzLab.installer.yaml").read_text()
+    assert sums[f"mzLab-{V}-Windows-ARM64.exe"].upper() in inst and "InstallerType: nullsoft" in inst
+
+
+def test_a_missing_release_file_stops_the_manifests(tmp_path):
+    sums = pk.parse_sums(fake_sums(release_names()[:-1]))
+    with pytest.raises(SystemExit, match="Windows-ARM64"):
+        pk.write_manifests(V, sums, tmp_path)

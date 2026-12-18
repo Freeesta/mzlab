@@ -215,6 +215,7 @@ Links a sample $N$ in `.wiff` to its companion `.wiff2` / SCIEX OS acquisition r
 - **`TOFCalibrationData` ($32 + 24 + 20 \times N_{\text{scans}}$ B)**:
   - `+32` (`f64`): `initial_a` (global slope $a_0$), `+40` (`f64`): `initial_t0` (global offset $t_0$), `+48` (`u32`): `0`, `+52` (`u32`): `n_scans`.
   - `+56 + 20*i`: per-scan record (`+0` `f64` `cal_a`, `+8` `f64` `cal_t0`, `+16` `u32` `flags`).
+  - Record `i` is the scan of `Idx` row `i`. The records of rows that hold no scan are junk (zero, NaN, tiny numbers); keep them in place, so that the record of a scan is never its neighbour's.
   - **TOF Mass Calibration Law**:
     $$m/z = \bigl((\text{bin} \times \Delta t_{\text{TDC}} - t_0) \times a\bigr)^2, \qquad \Delta t_{\text{TDC}} = \text{TDCInfo}[+32] = \frac{1}{38.4}\text{ ns}$$
 - **`Itc` ($32 + 8 \times N_{\text{scans}}$ B)**: `+32 + 8*i` (`f64`) = `itc[i]` (Ion Transmission Control scaling factor for scan $i$).

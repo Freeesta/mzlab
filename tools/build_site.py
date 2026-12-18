@@ -30,9 +30,13 @@ APP_NAME = re.search(r'APP_NAME\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "web" / "app
 
 # Address of the published site (GitHub Pages): link previews (WhatsApp, Telegram, Slack...) need ABSOLUTE addresses for the page and the picture
 SITE_URL = "https://mzcommons.github.io/mzlab/"
-TAGLINE = "MS Analysis"        # tagline of the link previews
-TITLE_TAG = "MS Analysis"      # tagline of the static <title>; same as index.html and as the catalog key app.title in English
+TAGLINE = "Free mass spectrometry software"        # tagline of the link previews (og:title, twitter:title): what a search result or a shared link says the site is
+TITLE_TAG = "Mass spectrometry"      # tagline of the static <title>; same as index.html and as the catalog key app.title in English
 DESCRIPTION = "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer."      # same text as SUMMARY of tools/build_manual.py (tests/test_ai_findable.py)
+
+
+# Site ownership codes from the search consoles (public by design: they only prove who runs the site).
+SEARCH_VERIFY = [("google-site-verification", "j4QhzLh8xrfDuTJVqSAkw7reJSc01uQqCVX6PSPzjM8")]
 
 
 def preview_tags() -> str:
@@ -43,7 +47,7 @@ def preview_tags() -> str:
     meta = [("name", "description", DESCRIPTION), ("property", "og:type", "website"), ("property", "og:site_name", APP_NAME), ("property", "og:locale", "en_US"), ("property", "og:url", SITE_URL),
             ("property", "og:title", title), ("property", "og:description", DESCRIPTION), ("property", "og:image", img), ("property", "og:image:type", "image/png"),
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"), ("property", "og:image:alt", f"Logo and name of {APP_NAME}"),
-            ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", title), ("name", "twitter:description", DESCRIPTION), ("name", "twitter:image", img)]
+            ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", title), ("name", "twitter:description", DESCRIPTION), ("name", "twitter:image", img)] + [("name", n, v) for n, v in SEARCH_VERIFY]
     return "\n".join(f'<meta {k}="{n}" content="{a(v)}">' for k, n, v in meta) + f'\n<link rel="canonical" href="{SITE_URL}">'
 
 
@@ -331,6 +335,7 @@ def main() -> None:
     html = html.replace(pre, pre + '<link rel="preload" as="script" href="static/browser.js">', 1)
     # the name in the title is written here, not by appname.js: the apps that build link previews do not run JavaScript
     html = re.sub(r"<title>[^<]*\{APP\}[^<]*</title>", lambda m: f"<title>{TITLE_TAG} · {APP_NAME}</title>", html, count=1)
+    html = html.replace("{APP}", APP_NAME)      # the other placeholders (title attributes, the phone heading) too: crawlers read the page before appname.js runs
     html = html.replace("</head>", preview_tags() + "\n" + json_ld() + "\n</head>", 1)
     # installable app (PWA): manifest at the site root + theme colour; the local program does not use it
     html = html.replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="' + WEB_APP_NAME + '"></head>', 1)

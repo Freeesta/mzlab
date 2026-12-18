@@ -99,3 +99,75 @@ fn tdc_blocks_give_the_points_and_mz_of_msconvert() {
     }
     eprintln!("{compared} scans compared with msconvert");
 }
+
+/// The reader (`Wiff::open` and `run`) gives every spectrum of the same runs as msconvert: id, level, retention time, polarity, and the non-zero points.
+#[test]
+fn the_reader_gives_the_spectra_of_msconvert() {
+    use mzlab_core::wiff::Wiff;
+    let mut compared = 0usize;
+    for (dir, stem, label) in RUNS {
+        let Some((wiff_path, mzml_path)) = pair(dir, stem) else {
+            eprintln!("SKIP wiff_tof_reference {label}: no data repository (MZLAB_DATI)");
+            continue;
+        };
+        let name = wiff_path.file_name().unwrap().to_string_lossy().to_string();
+        let ole = container(std::fs::read(&wiff_path).unwrap(), &name).unwrap();
+        let mut scan_bytes = std::fs::read(wiff_path.with_extension("wiff.scan")).unwrap();
+        let w = Wiff::open(&ole, &name, Some(scan_bytes.len() as u64), 1).unwrap();
+        let got = w.run(&mut scan_bytes).unwrap();
+        let want = mzlab_core::mzml::read(std::io::BufReader::new(
+            std::fs::File::open(&mzml_path).unwrap(),
+        ))
+        .unwrap();
+        // msconvert leaves out the unfinished last cycle of the run (the vendor library counts whole cycles); the scans it holds are real, so they are kept
+        let last = |s: &mzlab_core::mzml::Spectrum| {
+            s.id.rsplit("cycle=")
+                .next()
+                .and_then(|v| v.split(' ').next()?.parse::<usize>().ok())
+        };
+        let top = got.spectra.iter().filter_map(last).max();
+        assert!(got.spectra.len() >= want.spectra.len(), "{label}: spectra");
+        let by_id: std::collections::HashMap<&str, &mzlab_core::mzml::Spectrum> =
+            got.spectra.iter().map(|s| (s.id.as_str(), s)).collect();
+        for e in &want.spectra {
+            let g = by_id
+                .get(e.id.as_str())
+                .unwrap_or_else(|| panic!("{label}: {} missing", e.id));
+            assert_eq!(
+                (g.level, g.polarity),
+                (e.level, e.polarity),
+                "{} level",
+                e.id
+            );
+            assert!((g.rt - e.rt).abs() < 1e-9, "{}: rt {} {}", e.id, g.rt, e.rt);
+            let exp: Vec<(f64, f64)> = (0..e.mz.len())
+                .map(|j| (e.mz[j], e.intensity_f64(j)))
+                .filter(|&(_, y)| y > 0.0)
+                .collect();
+            assert_eq!(g.mz.len(), exp.len(), "{}: points", e.id);
+            for (k, p) in exp.iter().enumerate() {
+                assert!(
+                    (g.mz[k] - p.0).abs() <= 1e-9 * p.0 && g.intensity_f64(k) == p.1,
+                    "{} point {k}",
+                    e.id
+                );
+            }
+            compared += 1;
+        }
+        let known: std::collections::HashSet<&str> =
+            want.spectra.iter().map(|s| s.id.as_str()).collect();
+        let extra = got
+            .spectra
+            .iter()
+            .filter(|g| !known.contains(g.id.as_str()));
+        assert!(
+            extra.clone().all(|g| last(g) == top),
+            "{label}: a scan msconvert has not is not of the last cycle"
+        );
+        eprintln!(
+            "{label}: {} scans of the unfinished last cycle only ours",
+            extra.count()
+        );
+    }
+    eprintln!("{compared} spectra compared with msconvert");
+}

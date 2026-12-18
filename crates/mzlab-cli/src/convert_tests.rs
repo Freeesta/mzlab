@@ -248,8 +248,8 @@ fn a_refused_wiff_is_told_with_the_text_of_the_site() {
     }
     for (name, text) in [
         (
-            "tof",
-            "Not supported yet: TOF MS scan (scan type code 8, experiment 1 of this .wiff)",
+            "er",
+            "Not supported yet: ER scan (scan type code 12, experiment 1 of this .wiff)",
         ),
         (
             "periods",

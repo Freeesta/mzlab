@@ -151,14 +151,49 @@ fn blank_kind(low: &str) -> Option<String> {
     }
 }
 
-/// `(2)` at the end of the name: the replicate written by the user.
-fn written_replicate(stem: &str) -> Option<u32> {
-    let s = stem.trim_end().strip_suffix(')')?;
-    let (_, n) = s.rsplit_once('(')?;
-    (!n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
-        .then(|| n.parse().ok())
-        .flatten()
-        .filter(|&n| n >= 1)
+/// The replicate the user wrote in the stem, with its span in characters of the stem and its number: `(2)` at the end, or the word `rep`, `repl` or
+/// `replicate` with a number as a whole token (`rep2`, `Rep_02`, `replicate-3`). A bare `R2` stays unread: it is too often a run, a reagent or a row.
+pub(super) fn written_replicate_at(stem: &[char]) -> Option<(usize, usize, u32)> {
+    let end = stem.iter().rposition(|c| !c.is_whitespace())?;
+    if stem[end] == ')'
+        && let Some(open) = stem[..end].iter().rposition(|c| *c == '(')
+    {
+        let d = &stem[open + 1..end];
+        let n: Option<u32> = d.iter().collect::<String>().parse().ok();
+        if let Some(n) = n.filter(|&n| n >= 1 && d.iter().all(char::is_ascii_digit)) {
+            return Some((open, end + 1, n));
+        }
+    }
+    let low: Vec<char> = stem.iter().map(char::to_ascii_lowercase).collect();
+    let mut found = None;
+    for i in 0..low.len() {
+        if i > 0 && !is_sep(low[i - 1]) {
+            continue;
+        }
+        let Some(w) = ["replicate", "repl", "rep"]
+            .into_iter()
+            .find(|w| low[i..].starts_with(&w.chars().collect::<Vec<_>>()))
+        else {
+            continue;
+        };
+        let mut j = i + w.len();
+        if j < low.len() && matches!(low[j], '_' | '-' | ' ') {
+            j += 1;
+        }
+        let k = low[j.min(low.len())..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count();
+        let after = j + k;
+        // one to three digits, then the end of the stem or a separator
+        if (1..=3).contains(&k) && (after == low.len() || is_sep(low[after]) || low[after] == '(') {
+            let n: u32 = low[j..after].iter().collect::<String>().parse().ok()?;
+            if n >= 1 {
+                found = Some((i, after, n));
+            }
+        }
+    }
+    found
 }
 
 /// The text before the time (`X_TiO2_t005min` → `X_TiO2`), in the case of the name.
@@ -353,14 +388,14 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         }
         spans.push(sp);
         prefixes.push(time.map(|t| prefix_of(&stem, &lowc, t.start)));
-        written.push(written_replicate(&stem));
+        written.push(written_replicate_at(&stem.chars().collect::<Vec<_>>()));
         out.push(c);
     }
     assign_series(&mut out, &prefixes);
     assign_matrix(&mut out);
     number_replicates(&mut out);
     for (c, w) in out.iter_mut().zip(&written) {
-        if let Some(n) = w {
+        if let Some((_, _, n)) = w {
             c.replicate = *n;
         }
     }
@@ -369,7 +404,7 @@ fn explained<F: Fn(&str) -> Option<Hit>>(
         .zip(spans)
         .zip(written)
         .map(|((c, sp), w)| {
-            let positions = sp.finish(&c, w.is_some());
+            let positions = sp.finish(&c, w.map(|(a, b, _)| (a, b)));
             Proposal {
                 sample: c,
                 positions,
