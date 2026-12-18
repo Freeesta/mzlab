@@ -105,3 +105,66 @@ pub(super) fn read_block(
         version: 2,
     }))
 }
+
+/// The SWATH windows of method `method`, `(lower, upper)` m/z in the order of the TOF MS/MS experiments (see `windows_of`).
+pub(super) fn swath_windows(ole: &Ole, method: u32) -> Vec<(f64, f64)> {
+    ole.read(&format!(
+        "MethodSubtree/Method{method}/DeviceMethod0/SWATHMethod"
+    ))
+    .map(|d| windows_of(&d))
+    .unwrap_or_default()
+}
+
+/// The `SWATHMethod` stream of a device method: a u16 count at +38 and, from +40, one 20-byte entry per window (lower f64, upper f64, an f32).
+/// A method with no windows (every DDA method) gives none; an entry that is not a window is left out.
+fn windows_of(d: &[u8]) -> Vec<(f64, f64)> {
+    let n = d
+        .get(38..40)
+        .and_then(|b| b.try_into().ok())
+        .map_or(0, |b| usize::from(u16::from_le_bytes(b)));
+    let f = |at: usize| {
+        d.get(at..at + 8)
+            .and_then(|b| b.try_into().ok())
+            .map(f64::from_le_bytes)
+    };
+    (0..n)
+        .filter_map(|k| {
+            let (lo, hi) = (f(40 + 20 * k)?, f(48 + 20 * k)?);
+            (lo.is_finite() && hi.is_finite() && 0.0 < lo && lo < hi).then_some((lo, hi))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::windows_of;
+
+    fn stream(windows: &[(f64, f64)]) -> Vec<u8> {
+        let mut d = vec![0u8; 36];
+        d.extend_from_slice(&1u16.to_le_bytes());
+        d.extend_from_slice(&u16::try_from(windows.len()).unwrap().to_le_bytes());
+        for (lo, hi) in windows {
+            d.extend_from_slice(&lo.to_le_bytes());
+            d.extend_from_slice(&hi.to_le_bytes());
+            d.extend_from_slice(&5f32.to_le_bytes());
+        }
+        d
+    }
+
+    #[test]
+    fn the_windows_of_a_swath_method_are_read_in_order() {
+        let w = [(300.0, 312.5), (311.5, 325.0)];
+        assert_eq!(windows_of(&stream(&w)), w);
+    }
+
+    #[test]
+    fn a_method_without_windows_or_with_a_cut_stream_gives_none_or_the_whole_ones() {
+        assert!(windows_of(&stream(&[])).is_empty());
+        assert!(windows_of(&[0u8; 20]).is_empty());
+        let mut d = stream(&[(300.0, 312.5), (311.5, 325.0)]);
+        d.truncate(40 + 20 + 10);
+        assert_eq!(windows_of(&d), [(300.0, 312.5)]);
+        assert!(windows_of(&stream(&[(400.0, 300.0), (0.0, 5.0)])).is_empty());
+    }
+}
