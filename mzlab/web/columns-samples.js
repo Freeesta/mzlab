@@ -216,6 +216,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     active().forEach((c, i) => { const col = /** @type {HTMLElement | undefined} */ (el.querySelectorAll("col.c-x")[i]); if (col && c.id === "acq") col.style.width = "216px"; });
     el.querySelectorAll("[data-colsort]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => sortBy(b.dataset.colsort)));
     readFiles();
+    if (window.CMATCH) CMATCH.paint();
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
       x.onchange = () => {
         const c = def(x.dataset.xk);
@@ -227,6 +228,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
         }
         x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile", "guess");      // a typed value is the user's own: no longer marked as read from the file or its name
         setValue(x.dataset.xf, x.dataset.xk, v);
+        (window.CMATCH ? Promise.resolve() : loadScript("m:columns-match.js")).then(() => window.CMATCH.offer(x.dataset.xk, x.dataset.xf, v));      // files with a name of the same shape are offered the value
       };
     });
   }
@@ -245,6 +247,6 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
-  const api = { st, save, values, redraw };
+  const api = { st, save, values, redraw, def };
   return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open, api };
 })();

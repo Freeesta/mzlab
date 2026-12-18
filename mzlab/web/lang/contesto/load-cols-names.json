@@ -1,4 +1,7 @@
 {
+  "load.cols.m.done": "Message after that button; {name} = the column, {n} = cells filled.",
+  "load.cols.m.fill": "Button of that line; {n} = number of files it fills.",
+  "load.cols.m.offer": "Quiet line over the sample table after a value is typed in a column; {value} = the value, {name} = the column, {n} = other files with a name of the same shape and an empty cell, {like} = the file the value was typed for.",
   "load.cols.n.added": "Message in the Columns dialog after «Add column» of the file-name offers; {name} = field, {n} = number of cells filled.",
   "load.cols.n.cov": "Coverage of a field read from the file names; {n} = files that matched, {total} = files in the table.",
   "load.cols.n.dismiss.of": "Accessible name of the «Not now» button of one offer in the Columns dialog; {name} = field.",

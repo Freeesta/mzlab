@@ -19,6 +19,9 @@ A suggestion for a file name, never a role written into the table. The table and
   Priority per field and per file: a value typed by hand, then the pattern, then the suggestions. A group the pattern read replaces the suggestion for that field in the files it matched.
   Other fields and unmatched files keep the suggestions. `time`, `time_unit`, `kind`, `polarity`, `concentration_unit` and `injection_order` are not offered as columns.
   A group that is not a known field becomes a column `n_<group>`. A pattern the engine refuses says so and leaves the suggestions as they were. Nothing is written before «Add column».
+- Apply to matching (#5937, #4763 slice 6): `columns-match.js` (`CMATCH`, lazy, `e2e_columns_match`). After a value is typed in a column cell, files whose name has the same shape (extension dropped, each run of digits one `#`)
+  and an empty cell in that column are offered the value in one line over the table: «Fill n» (empty cells only, marked like the cells read from names, one undo) or «Not now» (`NB.sampleCols.dis`, key `m:<column>:<shape>`).
+  It needs at least two such files. The shape only compares two names; no name parser is added.
 - Only the word makes an identifier (a bare number, a date, `S07`, `lotus2`, `runs` are never read); glued to the word the value starts with a digit; a well (`A01`) counts only after a `plate` or `well` word. The fold offers each as a column (batch and vial use the preset columns, the others a custom one).
 - The time column needs nothing new: the table shows the time of a file with evidence (#4761).
 - Held-out check (#5938, #4763): `tests/dati/name_preview_labels.json` holds invented naming conventions labelled by hand (one batch each, bare codes and dates that must read nothing included).
