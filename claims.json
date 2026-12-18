@@ -103,6 +103,7 @@
   },
   "RAW-ATTACHSTUB-OPFS": {
     "branch": "claude/project-thread-ta5990",
+    "checkout": "5be9bab695c5411e9253bd3450e9342e",
     "created": 1797615713,
     "expires": 1797644513,
     "lease": 28800,
