@@ -61,7 +61,9 @@ pub fn background(json: &[u8]) -> Result<Vec<RefIon>> {
             let text = |k: &str| it.get(k).and_then(Value::str).unwrap_or("");
             let (adduct, listed) = (text("adduct"), it.get("mz").and_then(Value::f64));
             let pol = it.get("pol").and_then(Value::f64).unwrap_or(0.0) as i8;
-            let single = it.get("z").and_then(Value::f64) == Some(1.0);
+            // an item of a series (PEG, PPG, Triton: «C2H4Ox10») writes the repeat unit, not the molecule with its end groups: its listed m/z is the right one
+            let single =
+                it.get("z").and_then(Value::f64) == Some(1.0) && it.get("series").is_none();
             let exact = single
                 .then(|| parse_formula(text("formula")).ok())
                 .flatten()
