@@ -15,19 +15,6 @@
     ],
     "seen": 1797580433
   },
-  "KINCLASS-TEST-TIMES": {
-    "branch": "claude/kinclass-test-times",
-    "checkout": "98a999c92479475f852cd548e6743bf0",
-    "created": 1797580403,
-    "expires": 1797594803,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_kinetic_class_schema.py",
-      "tests/test_kinetic_class_wasm.py"
-    ],
-    "seen": 1797580403
-  },
   "READ-REPORT-ONE": {
     "branch": "claude/p1-readers",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
