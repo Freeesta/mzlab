@@ -1,6 +1,7 @@
 {
   "DESIGN-RECORD-MIRROR": {
     "branch": "claude/design-record-mirror",
+    "checkout": "a1436a219bfc4c8aacc35f862fff4781",
     "created": 1797613527,
     "expires": 1797627927,
     "lease": 14400,
