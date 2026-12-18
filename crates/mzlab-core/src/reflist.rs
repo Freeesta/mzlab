@@ -124,6 +124,10 @@ pub fn route(body: &str) -> Result<String> {
         .and_then(Value::str)
         .ok_or_else(|| Error::new("err.reflist.request"))?;
     let name = req.get("name").and_then(Value::str).unwrap_or("");
+    // a target list to review: retention time, charge and row ids, checked before any m/z is derived (`review.rs`)
+    if matches!(req.get("review"), Some(Value::Bool(true))) {
+        return review::route(csv, name);
+    }
     let (mut items, mut errors) = (Vec::new(), Vec::new());
     let mut rows = csv
         .trim_start_matches('\u{feff}')
@@ -233,6 +237,7 @@ fn item<'a>(line: usize, get: impl Fn(usize) -> &'a str) -> std::result::Result<
 }
 
 pub mod lookup;
+mod review;
 
 #[cfg(test)]
 mod tests;

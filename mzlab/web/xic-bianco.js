@@ -137,4 +137,4 @@ function pop(p, b) {
   place(p); paint(p).then(() => { if (p._xblPop === el && !el.contains(document.activeElement)) el.querySelector('[data-f="all"]')?.focus({ preventScroll: true }); });
 }
 
-G.XICBIANCO = { pop, sort };
+G.XICBIANCO = { pop, sort, overlay, extractAll };   // overlay and extractAll also serve the target review (target-review.js)

@@ -28,13 +28,21 @@ def fetch(entry):
     dst = CACHE / entry["name"]
     if dst.exists() and hashlib.sha256(dst.read_bytes()).hexdigest() == entry["sha256"]:
         return dst
-    try:
-        with urllib.request.urlopen(entry["url"], timeout=60) as r:
-            data = r.read()
-    except OSError as e:
+    data, last = None, None
+    for url in [entry["url"], *entry.get("mirrors", [])]:   # the original host first, then the pinned Internet Archive copies
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                data = r.read()
+        except OSError as e:
+            last = (url, e)
+            continue
+        if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+            break
+        data = None
+    if data is None:
         if CI:
-            raise
-        pytest.skip(f"no network for {entry['url']}: {e}")
+            raise AssertionError(f"{entry['name']}: no source gave the pinned file (last: {last})")
+        pytest.skip(f"no network or changed file for {entry['url']}: {last}")
     assert hashlib.sha256(data).hexdigest() == entry["sha256"], f"{entry['name']}: the pinned file changed"
     CACHE.mkdir(parents=True, exist_ok=True)
     dst.write_bytes(data)
@@ -51,9 +59,12 @@ def xml_counts(path):
     levels, chroms = {}, 0
     for _, el in ET.iterparse(path):
         tag = el.tag.rsplit("}", 1)[-1]
-        if tag == "spectrum":
+        if tag == ("scan" if path.suffix == ".mzXML" else "spectrum"):   # mzXML scans (flat in the samples), else mzML and mzData spectra
             terms = {c.get("accession"): c.get("value") for c in el.iter() if c.tag.rsplit("}", 1)[-1] == "cvParam"}
-            lv = terms.get("MS:1000511") or el.get("msLevel") or "1"
+            if {"MS:1000804", "MS:1000805", "MS:1000806"} & terms.keys():   # an optical spectrum is not a scan
+                el.clear()
+                continue
+            lv = terms.get("MS:1000511") or el.get("msLevel") or next((c.get("msLevel") for c in el.iter() if c.get("msLevel")), None) or "1"
             levels[lv] = levels.get(lv, 0) + 1
             el.clear()
         elif tag == "chromatogram":
@@ -82,7 +93,12 @@ def test_the_cli_reads_each_sample_like_the_xml(files, name):
     entry = FILES[name]
     code, doc, err = info(files[name])
     # the drafts stored arrays big-endian: a sound file reads whole and silent, a file wrong in itself warns
-    assert ("warn.file.damaged" in err) == ("damaged" in entry or bool(entry.get("gap", {}).get("partial"))), err
+    assert ("warn.file.damaged" in err) == ("damaged" in entry or bool(entry.get("gap", {}).get("partial"))) or "excerpt" in entry, err
+    if "excerpt" in entry:   # whole sample read, header declares more spectra than the excerpt holds
+        assert code == 3 and "warn.file.truncated" in err, err
+        part = doc["files"][0]["samples"][0]["partial"]
+        assert (part["declared"], part["read"], part["cause"]) == (entry["excerpt"]["declared"], entry["excerpt"]["read"], "warn.file.truncated")
+        return
     if "gap" in entry:
         if entry["gap"].get("partial"):   # a gap that reads in part (exit 3, some spectra lost) and has no error key
             assert code == 3 and doc["files"][0]["samples"][0].get("partial"), f"{name} now reads whole: remove its gap ({entry['gap']['row']}) from the manifest"
@@ -128,7 +144,7 @@ fs.closeSync(fd);"""
 
 
 @WASM
-@pytest.mark.parametrize("name", sorted(n for n, e in FILES.items() if "gap" not in e))
+@pytest.mark.parametrize("name", sorted(n for n, e in FILES.items() if "gap" not in e and "excerpt" not in e))
 def test_the_site_indexes_each_sample_like_the_cli(files, engine, name):
     src = engine / "sample.mzML"   # one name on both sides: the .mzidx records it
     src.write_bytes(files[name].read_bytes())

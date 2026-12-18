@@ -112,3 +112,18 @@ fn builtin_is_a_mode_only_where_it_is_not_the_value_of_another_option() {
     assert!(!w(&["x.csv", "--name", "--builtin"]));
     assert!(!w(&["x.csv", "--out", "--builtin"]));
 }
+
+#[test]
+fn review_reads_the_unit_and_names_a_row_that_needs_one() {
+    let csv = "id,name,mz,rt (s)\nT1,A,100.1,90\nT2,B,200.2,x\n";
+    let o = run(&["db", "ref-list", &file(csv), "--set", "review=1"]);
+    assert_eq!(o.code, 1);
+    let t = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        t.contains("\"review\":true")
+            && t.contains("\"rt_min\":1.5")
+            && t.contains("\"id\":\"T2\""),
+        "{t}"
+    );
+    assert!(t.contains("err.reflist.rt\""), "{t}");
+}
