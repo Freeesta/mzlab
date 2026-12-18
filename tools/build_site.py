@@ -67,9 +67,10 @@ def json_ld() -> str:
 
 
 def write_sitemap(out: Path) -> None:
-    """sitemap.xml at the site root: the page and every documentation page (SUMMARY.md order), so search engines find the docs that the app does not link."""
+    """sitemap.xml at the site root: the page, the public pages (home, download, community) and every documentation page (SUMMARY.md order), so search engines find the docs that the app does not link."""
     import build_manual
-    urls = [SITE_URL] + [build_manual.canonical(p) for _, pages in build_manual.summary() for _, p in pages]
+    import build_public
+    urls = [SITE_URL] + build_public.urls() + [build_manual.canonical(p) for _, pages in build_manual.summary() for _, p in pages]
     rows = "".join(f"<url><loc>{u}</loc></url>" for u in dict.fromkeys(urls))
     (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>\n', encoding="utf-8")
 

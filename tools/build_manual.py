@@ -118,7 +118,7 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><a class="brand" href="{rel(page, 'index.html')}">mzLab <span>documentation</span></a>
-<span class="sp"></span><a class="open" href="{SITE}">Open mzLab</a><a href="{REPO}" rel="noopener">Source code</a></header>
+<span class="sp"></span><a href="{SITE}about/">Home</a><a href="{SITE}download/">Download</a><a href="{SITE}community/">Community</a><a class="open" href="{SITE}">Open mzLab</a><a href="{REPO}" rel="noopener">Source code</a></header>
 <div class="wrap">
 <nav class="side" aria-label="Documentation">{sidebar(page, sections)}</nav>
 <main id="main">

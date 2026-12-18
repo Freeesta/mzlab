@@ -1,0 +1,61 @@
+"""The public pages (tools/build_public.py): they build, carry the words the public site must have and none it must not, are in the sitemap and in the workflow."""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import build_manual  # noqa: E402
+import build_public  # noqa: E402
+
+NEVER = re.compile(r"\bunito\b|universit|thermorawfile|mzmine|ms-dial|\bxcms\b|openms|proteowizard|better than|faster than|\bflow\b", re.I)
+
+
+def test_sources_are_clean():
+    assert build_public.build(None) == []
+
+
+def test_build_writes_every_page_and_asset(tmp_path):
+    assert build_public.build(tmp_path) == []
+    for name in build_public.PAGES:
+        text = (tmp_path / name / "index.html").read_text(encoding="utf-8")
+        assert not re.search(r"<script(?![^>]*\bsrc=)", text) and "script-src 'self'" in text, name
+        assert not NEVER.search(re.sub(r"<[^>]+>", " ", text)), (name, NEVER.search(text))
+        for href in re.findall(r'(?:href|src)="(\.\./[^"#?]+)"', text):
+            if href.startswith("../static/"):
+                continue          # the program's own files (icon, logo, preview picture): the site build puts them there
+            assert (tmp_path / name / href).resolve().is_file() or (tmp_path / name / href).resolve().is_dir(), (name, href)
+    for f in ("public/public.css", "public/public.js", "public/img/data-overview.png"):
+        assert (tmp_path / f).is_file(), f
+
+
+def test_titles_and_descriptions():
+    for name, (_, title, desc) in build_public.PAGES.items():
+        assert "mass spectrometry" in title.lower(), name
+        assert 60 <= len(desc) <= 200, (name, len(desc))
+    assert build_public.PAGES["about"][2] == build_manual.SUMMARY, "the home page says what the site and the docs home say"
+    assert len({t for _, t, _ in build_public.PAGES.values()}) == len(build_public.PAGES)
+
+
+def test_the_download_page_lists_every_file_the_release_makes():
+    text = build_public.download()
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    for tail in ("Windows.exe", "Windows-ARM64.exe", "Mac.dmg", "Linux.AppImage", "Linux.deb"):
+        assert f"mzLab-VERSION-{tail}" in text and f'"${{p}}{tail}"' in release, tail
+    for cli in re.findall(r'mzlab-cli-(?:linux|macos|windows)-[a-z0-9_]+(?:\.exe)?', text):
+        assert cli in release, cli
+
+
+def test_the_pages_are_in_the_sitemap_and_the_workflow(tmp_path):
+    import build_site
+    build_site.write_sitemap(tmp_path)
+    xml = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    for url in build_public.urls():
+        assert f"<loc>{url}</loc>" in xml
+    assert "tools/build_public.py --out site" in (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+
+
+def test_the_docs_header_links_the_public_pages():
+    html = build_manual.page_html("index.md", "T", "", [], [], [("T", "index.md")])
+    for url in build_public.urls():
+        assert f'href="{url}"' in html

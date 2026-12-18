@@ -3,6 +3,7 @@
 > mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML files and the raw files of Thermo, SCIEX, Agilent, Waters, Shimadzu and Bruker instruments without any vendor software or library.
 
 Web app: https://mzcommons.github.io/mzlab/
+Website, download and community pages: https://mzcommons.github.io/mzlab/about/
 
 ## Documents
 
