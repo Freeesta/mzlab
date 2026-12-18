@@ -1,6 +1,7 @@
 {
   "4763": {
     "branch": "claude/sample-name-preview",
+    "checkout": "e2e66d82957c4aec8d411f77254e2abf",
     "created": 1797619258,
     "expires": 1797648058,
     "lease": 28800,
