@@ -41,6 +41,7 @@
   },
   "OPENING-WINTER": {
     "branch": "claude/leaf-winter-names",
+    "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
     "created": 1797593469,
     "expires": 1797607869,
     "lease": 14400,
