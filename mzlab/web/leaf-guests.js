@@ -5,6 +5,7 @@
 import { snow } from "./leaf-snow.js";
 import { leafOf } from "./leaf-leaves.js";
 import { flowerOf } from "./leaf-flowers.js";
+import { seedOf } from "./leaf-seeds.js";
 
 /** @param {number} month Zero-based local month, northern meteorological seasons. */
 export function season(month) { return Math.floor(((month + 1) % 12) / 3); }
@@ -21,36 +22,9 @@ function disc(x,y,r) {
   return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
 }
 
-/** @param {number} i */
-function seed(i) {
-  if (i<8) {
-    const n = 7+2*(i%4), reach = i<4 ? 1.28 : 1.86;
-    let veins = "M33 36Q39 28 36 21";
-    for (let k=0;k<n;k++) {
-      const p=rotate(reach*(2*k/(n-1)-1),36,21);
-      const h=14+(k%2)*3;
-      veins += "M36 21Q"+p(1,-7)+p(0,-h)+"M"+p(-2,-h+2)+"L"+p(0,-h)+"L"+p(2,-h+2);
-    }
-    return {blade:"M33 34Q38 37 29 44Q28 39 33 34Z", veins};
-  }
-  if (i<14) {
-    const w = 3+(i-8)*3;
-    return {blade:`M15 28Q23 ${23-w} 55 ${22-w}C70 ${21-w} 65 29 46 27Q25 24 20 34Q11 41 10 34Q9 30 15 28Z`,
-      veins:`M12 35Q22 21 55 ${25-w}M24 24Q39 21 53 24M17 33L21 28`};
-  }
-  const span = 15+(i-14)*3;
-  let blade="",veins="";
-  for (const s of [-1,1]) {
-    const p=rotate(s*span*.032,36,37);
-    blade+="M36 37Q"+p(-9,-12)+p(-4,-24)+"Q"+p(0,-34)+p(5,-23)+"Q"+p(8,-13)+p(0,0)+"Z";
-    veins+="M36 37Q"+p(2,-11)+p(0,-24);
-  }
-  return {blade,veins:veins+disc(36,37,3)};
-}
-
 /** @param {number} family @param {number} i */
 export function specimen(family,i) {
-  return [snow,flowerOf,seed,leafOf][family](i);
+  return [snow,flowerOf,seedOf,leafOf][family](i);
 }
 const decks = ["", "", "", ""];
 /** @param {number} family @param {number} previous */

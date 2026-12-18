@@ -43,7 +43,7 @@ try:
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
         def guests():
             kinds = pg.evaluate("LEAFWIND.guests")
-            assert len(set(kinds)) == 79
+            assert len(set(kinds)) == 80
             for kind in kinds:
                 pg.evaluate("k => LEAFWIND.replay(k)", kind)
                 state = pg.evaluate("LEAFWIND.state()")
@@ -172,9 +172,8 @@ try:
             assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Horse chestnut compound leaf · Aesculus hippocastanum"
             pg.evaluate("LEAFWIND.replay('flower-3')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
             assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Primrose flower · Primula vulgaris"
-            # a specimen that is not named yet carries no name
-            pg.evaluate("LEAFWIND.replay('seed-4')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
-            assert pg.evaluate("!document.querySelector('#fl-hint svg.leaf').dataset.tip")
+            pg.evaluate("LEAFWIND.replay('seed-9')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Sycamore double samara · Acer pseudoplatanus"
         step("a resting snow crystal shows its Magono-Lee class after 700 ms, a short pass or a replay does not", snow_name)
     r.close()
 except Exception as e:
