@@ -40,6 +40,7 @@
   },
   "NIGHT-E2E-STABLE": {
     "branch": "claude/project-thread-qxqe4k",
+    "checkout": "6cc000d900b64f40a2de0f9e2fb6bc74",
     "created": 1797585262,
     "expires": 1797599662,
     "lease": 14400,
