@@ -20,7 +20,7 @@ I18N.add("en", {
   "cmd.calc.tip": "Calculator: sums, differences and formulas",
   "cmd.lists.lab": "Contaminants",
   "cmd.lists.name": "Contaminants",
-  "cmd.lists.tip": "Known contaminants: look up an m/z, name or formula, choose the sources, keep your laboratory list",
+  "cmd.lists.tip": "Look up contaminants, choose their sources, keep your own lab list",
   "cmd.ptable.lab": "Periodic table",
   "cmd.ptable.name": "Periodic table",
   "cmd.ptable.tip": "Periodic table with exact masses and isotopic abundances",
