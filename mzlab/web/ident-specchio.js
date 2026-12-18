@@ -43,7 +43,7 @@ function ask(/** @type {number} */ loss) {
 const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { const f = hr ? FORMULAS.get(keyOf(loss)) : null; return `−${loss.toFixed(hr ? 4 : 1)}${f ? " " + f : ""}`; };
 
 /** Where the loss labels go: above the m/z of each matched peak, one row up for as long as the label would touch another label (the m/z of any peak or a loss label
- * already placed). The mirror leaves 36 px of room above the tallest peak when `loss` is set. Coordinates are those of the mirror; the SVG adds its caption offset. */
+ * already placed). The mirror leaves 50 px of room above the tallest peak when `loss` is set (the caption takes the first row at its left). Coordinates are those of the mirror; the SVG adds its caption offset. */
 export function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6, /** @type {{ x: number, y: number, w: number }[]} */ avoid = []) {
   const dec = m.r.prec > 0 && m.q.hr ? 4 : 2, hr = !!m.q.hr;
   const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([...avoid]);
@@ -71,7 +71,7 @@ export function retryFormulas() { FAILED.clear(); }
 export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => void} */ again) {
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!g) return;
   g.save(); g.font = typeof fpx === "function" ? fpx(11) : "11px system-ui";
-  const rows = labelsAt(m, s => g.measureText(s).width, [captionBox(m, g.measureText(t("lib.plot.exp")).width, m.mid - m.half + 4)]); if (!rows.length) { g.restore(); return; }
+  const rows = labelsAt(m, s => g.measureText(s).width, [captionBox(m, g.measureText(t("lib.plot.exp")).width, m.mid - m.half - 20)]); if (!rows.length) { g.restore(); return; }
   const hr = !!m.q.hr; cv.dataset.loss = JSON.stringify(rows.map(r => labelOf(r.loss, hr))); g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
   for (const r of rows) g.fillText(labelOf(r.loss, hr), r.x, r.y);
   g.restore();
@@ -104,11 +104,11 @@ export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} 
   const lsh = new Set(pairs.filter(p => p[2]).map(p => p[1]));
   bars(m.q.mz, m.q.it, qm, 1, sh); bars(m.r.mz, m.r.it, lm, -1, lsh);
   out.push(`<line x1="${f(ml)}" y1="${f(top + m.mid)}" x2="${f(w - mr)}" y2="${f(top + m.mid)}" stroke="#bbb"/>`);
-  if (withLoss) for (const r of labelsAt(m, undefined, [captionBox(m, t("lib.plot.exp").length * 6.6, 24)])) out.push(`<text x="${f(r.x)}" y="${f(top + r.y)}" font-size="11" text-anchor="middle" fill="#222" ${HALO}>${EH(labelOf(r.loss, !!m.q.hr))}</text>`);
+  if (withLoss) for (const r of labelsAt(m, undefined, [captionBox(m, t("lib.plot.exp").length * 6.6, m.mid - m.half - 20)])) out.push(`<text x="${f(r.x)}" y="${f(top + r.y)}" font-size="11" text-anchor="middle" fill="#222" ${HALO}>${EH(labelOf(r.loss, !!m.q.hr))}</text>`);
   const ax = top + hh - 28, step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (m.hi - m.lo) / v <= 9) || 500;
   out.push(`<line x1="${f(ml)}" y1="${f(ax)}" x2="${f(w - mr)}" y2="${f(ax)}" stroke="#777"/>`);
   for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(`<line x1="${f(m.X(v))}" y1="${f(ax)}" x2="${f(m.X(v))}" y2="${f(ax + 4)}" stroke="#777"/><text x="${f(m.X(v))}" y="${f(ax + 16)}" font-size="11" text-anchor="middle" fill="#555">${v}</text>`);
-  out.push(`<text x="${f(ml + 4)}" y="${top + 24}" font-size="12" fill="#222">${EH(t("lib.plot.exp"))}</text><text x="${f(ml + 4)}" y="${f(ax - 8)}" font-size="12" fill="#222">${EH(m.r.name || t("lib.plot.lib"))}</text>`);
+  out.push(`<text x="${f(ml + 4)}" y="${f(top + m.mid - m.half - 20)}" font-size="12" fill="#222">${EH(t("lib.plot.exp"))}</text><text x="${f(ml + 4)}" y="${f(top + m.mid + m.half + 27)}" font-size="12" fill="#222">${EH(m.r.name || t("lib.plot.lib"))}</text>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${base}" viewBox="0 0 ${w} ${base}" font-family="system-ui, sans-serif" role="img" aria-label="${EH(lines[0] || "")}">${out.join("")}</svg>`;
 }
 

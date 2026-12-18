@@ -5,15 +5,14 @@
 // A separate file only to keep libreria.js under its size limit; loaded after it (carica.js).
 (() => {
   /** Which m/z labels of the two halves of the mirror get drawn (sets of peak indexes). Priority: base peak, strong matched, other matched, the rest; a label is kept
-   * only if its measured text clears the kept ones, the plot edges and the header text, so weaker labels are hidden first. Called at every redraw (zoom, resize). */
+   * only if its measured text clears the kept ones and the plot edges, so weaker labels are hidden first. The captions and the axis have their own rows (libreria.js), so they never hide a label. Called at every redraw (zoom, resize). */
   window.mirrorLabels = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Bag} */ e, /** @type {Bag} */ q, /** @type {Bag} */ r, /** @type {Bag} */ common) => {
-    const dec = r.prec > 0 && q.hr ? 4 : 2, hq = g.measureText(I18N.t("lib.plot.exp")).width + 12, hl = g.measureText(r.name || I18N.t("lib.plot.lib")).width + 12;
+    const dec = r.prec > 0 && q.hr ? 4 : 2;
     const side = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir) => {
       const top = it.reduce((a, b) => (b > a ? b : a), 0), rank = (/** @type {number} */ i) => (it[i] === top ? 0 : set.has(i) && it[i] >= 0.3 ? 1 : set.has(i) ? 2 : 3), kept = /** @type {number[][]} */ ([]), shown = new Set();
       mz.map((_, i) => i).filter(i => it[i] > 0.08).sort((a, b) => rank(a) - rank(b) || it[b] - it[a]).forEach(i => {
-        const w = g.measureText(mz[i].toFixed(dec)).width + 6, x = e.X(mz[i]), y = e.mid - dir * it[i] * e.half;
-        const hit = dir > 0 ? y - 16 < e.mt + 14 && x - w / 2 < e.ml + hq : y + 16 > e.H - e.mb - 18 && x - w / 2 < e.ml + hl;
-        if (hit || x - w / 2 < e.ml - 4 || x + w / 2 > e.W - e.mr + 4 || kept.some(k => x - w / 2 < k[1] && x + w / 2 > k[0])) return;
+        const w = g.measureText(mz[i].toFixed(dec)).width + 6, x = e.X(mz[i]);
+        if (x - w / 2 < e.ml - 28 || x + w / 2 > e.W - e.mr + 4 || kept.some(k => x - w / 2 < k[1] && x + w / 2 > k[0])) return;
         kept.push([x - w / 2, x + w / 2]); shown.add(i);
       });
       return shown;
