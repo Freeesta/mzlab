@@ -1,7 +1,4 @@
 I18N.add("en", {
-  "lib.cont.enabled": "{n} enabled",
-  "lib.cont.enableAll": "Enable all",
-  "lib.cont.disableAll": "Disable all",
   "lib.cont.sources": "Published reference tables",
   "normative.dl.err.catalog": "The regulatory-list catalogue is not valid ({detail}): try again later.",
   "normative.dl.err.http": "The regulatory lists could not be downloaded (HTTP {status}).",

@@ -16,10 +16,9 @@ Nearby areas: `data-tools.md` (panel, matching, exclusions), `pesticides.md` (pe
   - `links`: published tables of background ions with no licence (UW Proteomics Resource, UCL, Sigma-Aldrich). They are only linked, never copied.
   - No third-party table is reproduced; each entry is a chemical identity. Add a list only with a licence that allows it (CC0, CC BY, CC BY-SA with the source named), or compile it from formulas.
 - Both lists carry `"calibration": false`. `mzlab_feat::massacc::refs::background` gives no reference ions for them, so the mass-accuracy check keeps Keller's ions and its results do not change. Their ions are matched in the panel like the others: a match is a candidate, never an identification.
-- «Contaminant lists» section of the Libraries window (`libreria-contaminanti.js`, mounted by `libreria-corpo.js`):
-  - one row per built-in list (the pesticide list too);
-  - the checkbox is the panel's switch (`mzlab.lists.active`, `LISTE.toggleListActive`);
-  - source, licence and version are in the tooltip; the link-only tables sit under the rows.
+- «Contaminants» tab of the Libraries window (`libreria-contaminanti.js`, mounted by `libreria-corpo.js`):
+  - no per-list switch: the built-in lists are the source filters of the one Contaminants window (`liste.js`), and the tab has a button that opens it;
+  - the link-only tables sit under the button;
   - Test: `tests_e2e/e2e_libreria_contaminanti.py`.
 - CLI: `mzlab-cli db ref-list --builtin [--list ID] [--out PATH]` (`reflist-builtin/1`, `crates/mzlab-cli/src/ref_list_builtin.rs`). It reads the same `contaminanti.json` the site and the app serve. Tests: `ref_list_tests.rs`, `tests/test_contaminanti.py`.
 

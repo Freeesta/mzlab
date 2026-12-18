@@ -392,33 +392,13 @@ const LISTE = (() => {
     if (typeof toast === "function") toast(I18N.t("lst.added"));
   }
 
-  // Dialog for laboratory contaminants
-  function openLab() {
-    const draw = () => {
-      const rows = labRows();
-      if (typeof big === "function") {
-        big(I18N.t("lst.lab.name"), `<div class="muted sm" style="margin-bottom:6px">${I18N.t("lst.lab.intro")}</div>
-          <div class="bar"><button id="lab-xl" type="button">${I18N.t("lst.lab.export")}</button><button id="lab-im" type="button">${I18N.t("lst.lab.import")}</button><button id="lab-add" type="button" class="go">${I18N.t("lst.lab.add")}</button><input type="file" id="lab-f" accept=".csv,.txt" hidden></div>
-          <table class="lct"><tr><th class="num"><i>m/z</i></th><th>${I18N.t("lst.col.name")}</th><th>${I18N.t("lst.col.formula")}</th><th>${I18N.t("lst.col.polarity")}</th><th>${I18N.t("lst.col.note")}</th><th></th></tr>
-          ${rows.map((r, i) => `<tr><td><input data-i="${i}" data-c="mz" data-num=">0" value="${r.mz}" style="width:84px"></td><td><input data-i="${i}" data-c="name" value="${EH(r.name)}"></td><td><input data-i="${i}" data-c="formula" value="${EH(r.formula)}" style="width:110px"></td>
-            <td><select data-i="${i}" data-c="polarity"><option value="0"${!r.polarity ? " selected" : ""}>${I18N.t("lst.pol.both")}</option><option value="1"${r.polarity === 1 ? " selected" : ""}>${I18N.t("lst.pol.pos")}</option><option value="-1"${r.polarity === -1 ? " selected" : ""}>${I18N.t("lst.pol.neg")}</option></select></td>
-            <td><input data-i="${i}" data-c="note" value="${EH(r.note)}"></td><td><button data-del="${i}" type="button" title="${I18N.t("lst.lab.removeRow")}">×</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">${I18N.t("lst.lab.empty")}</td></tr>`}</table>`, () => {
-          document.querySelectorAll("#bigbody [data-c]").forEach(inp => inp.onchange = () => {
-            const r = labRows(), x = r[+inp.dataset.i]; if (!x) return;
-            const c = inp.dataset.c; x[c] = c === "mz" ? numIt(inp.value) || x.mz : c === "polarity" ? +inp.value : inp.value; saveRows(r);
-          });
-          document.querySelectorAll("#bigbody [data-del]").forEach(b => b.onclick = () => { const r = labRows(); r.splice(+b.dataset.del, 1); saveRows(r); draw(); });
-          const bAdd = document.querySelector("#lab-add"); if (bAdd) bAdd.onclick = () => { addLab(100.0, { name: I18N.t("lst.lab.newName") }); draw(); };
-          const bXl = document.querySelector("#lab-xl"); if (bXl) bXl.onclick = () => { if (typeof dl === "function") dl("contaminanti_laboratorio.csv", csvOut(labRows()), "text/csv", { table: "lab-contaminants" }); };
-          const bIm = document.querySelector("#lab-im"); const fIm = document.querySelector("#lab-f");
-          if (bIm && fIm) {
-            bIm.onclick = () => fIm.click();
-            fIm.onchange = async (/** @type {Bag} */ e) => { const f = e.target.files[0]; if (!f) return; let n, all, nErr = 0; try { const j = await readCsv(await FILESICURI.readText(f)); nErr = j.errors.length; all = j.items.map((/** @type {Bag} */ r) => ({ mz: r.mz, name: r.name, formula: r.formula, polarity: r.pol, note: r.note })); n = all.slice(0, LAB_MAX); } catch (x_) { const x = /** @type {Lanciato} */ (x_); if (typeof toast === "function") toast(I18N.t(x.key || "workflow.err.invalidFormat", x.params)); return; } saveRows([...labRows(), ...n]); draw(); if (nErr && typeof toast === "function") toast(I18N.t("lst.user.skipped", { n: nErr })); else if (typeof toast === "function") toast(all.length > LAB_MAX ? I18N.t("lst.lab.importedCut", { max: LAB_MAX, m: all.length, rest: all.length - LAB_MAX }) : I18N.t("lst.lab.imported", { n: n.length })); };
-          }
-        });
-      }
-    };
-    draw();
+  // The laboratory list is the «My lab» section of the Contaminants window (liste-lab.js): what that module needs from the stored rows
+  const labApi = { rows: labRows, save: saveRows, add: addLab, csv: csvOut, readCsv: (/** @type {string} */ text) => readCsv(text), max: LAB_MAX };
+  const openLab = () => open({ lab: true });
+  function wireLab(/** @type {HTMLElement} */ container, /** @type {boolean} */ show) {
+    const elLab = /** @type {HTMLDetailsElement} */ (container.querySelector("#lst-lab"));
+    elLab.addEventListener("toggle", () => { if (elLab.open) import("./liste-lab.js").then(m => m.mount(/** @type {HTMLElement} */ (container.querySelector("#lst-lab-box")), labApi)).catch(() => {}); });      // drawn again at every opening: the rows may have changed
+    if (show) elLab.open = true;
   }
 
   // Adds a user list from CSV text. Rows with an error are never imported silently: without `partial` a CSV with errors adds nothing and answers its errors.
@@ -517,6 +497,7 @@ const LISTE = (() => {
           <input type="file" id="lst-add-file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden aria-label="${I18N.t("lst.add.btn")}">
           <div id="lst-add-err" role="alert" style="flex:1 1 100%" hidden></div>
         </div>
+        <details id="lst-lab" style="font-size:calc(12px*var(--tz,1))"><summary>${I18N.t("lst.lab.sum")}</summary><div id="lst-lab-box" style="padding:4px 0"></div></details>
         <details id="lst-about" style="font-size:calc(12px*var(--tz,1))"><summary>${I18N.t("lst.info.h")}</summary><div id="lst-lists"></div></details>
         <div id="lst-excl" class="sm" style="padding:4px 8px;border:1px dashed var(--line,#cbd5e1);border-radius:6px" hidden></div>
         <span id="lst-count" class="sm muted" role="status" aria-live="polite"></span>
@@ -712,7 +693,7 @@ const LISTE = (() => {
 
     const redrawAll_ = () => { renderSourceChecks(); render(); };
     const elAdd = /** @type {HTMLElement} */ (container.querySelector("#lst-add")), elFile = /** @type {HTMLInputElement} */ (container.querySelector("#lst-add-file"));
-    /** @type {HTMLElement} */ (container.querySelector("#lst-add-btn")).onclick = () => elFile.click();
+    /** @type {HTMLElement} */ (container.querySelector("#lst-add-btn")).onclick = () => elFile.click(); wireLab(container, !!opt.lab);
     // a target list to go through from the keyboard (target-review.js); the CSV is read in Rust like every list, and nothing is added to the lists
     const elRev = /** @type {HTMLInputElement} */ (container.querySelector("#lst-review-file"));
     /** @type {HTMLElement} */ (container.querySelector("#lst-review-btn")).onclick = () => elRev.click();
@@ -850,6 +831,7 @@ const LISTE = (() => {
     isOn,
     setOn,
     openLab,
+    lab: labApi,
     askAdd,
     addLab,
     labRows,

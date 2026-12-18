@@ -250,6 +250,7 @@ I18N.add("en", {
   "lst.tgt.upload.tip": "Load a custom target list from a CSV file",
   "lst.tgt.row.tip": "Click to view XIC and spectrum of this target",
   "lst.lab.name": "Laboratory contaminants",
+  "lst.lab.sum": "My lab",
   "lst.user.of": "the user's",
   "lst.lab.cls": "laboratory",
   "lst.lab.observed": "observed ion",

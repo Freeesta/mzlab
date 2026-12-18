@@ -60,7 +60,7 @@ try:
                     if cmd in ("libraries", "chemistry"):
                         pg.keyboard.press("Enter")
                         items = pg.locator("#stmenu [role^=menuitem]")
-                        expected = ["libs", "lists", "labcont"] if cmd == "libraries" else ["addloss", "ptable"]
+                        expected = ["libs", "lists"] if cmd == "libraries" else ["addloss", "ptable"]
                         assert items.evaluate_all("bs => bs.map(b => b.dataset.cmd)") == expected, (w, cmd)
                         pg.keyboard.press("Home")
                         pg.keyboard.press("ArrowDown")
