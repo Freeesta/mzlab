@@ -1,6 +1,7 @@
 {
   "REACTIVITY-SIZE": {
     "branch": "claude/reactivity-size",
+    "checkout": "2234e009e2e64973aaa7ef350c883533",
     "created": 1797624690,
     "expires": 1797639090,
     "lease": 14400,
