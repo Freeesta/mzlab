@@ -1,19 +1,4 @@
 {
-  "5719": {
-    "branch": "claude/svg-copy",
-    "checkout": "2c6682d41bf243d599e0e1b7cc9afc7f",
-    "created": 1797579935,
-    "expires": 1797608735,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/figure-preview.js",
-      "mzlab/web/lang/contesto/figure-preview.json",
-      "mzlab/web/lang/en/figure-preview.js",
-      "tests_e2e/e2e_figure_chrom.py"
-    ],
-    "seen": 1797579935
-  },
   "READ-REPORT-ONE": {
     "branch": "claude/p1-readers",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
