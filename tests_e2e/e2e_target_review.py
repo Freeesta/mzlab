@@ -34,7 +34,7 @@ try:
             assert pg.locator("dialog[open] details[data-bad] li").count() == 2, "the two wrong rows are listed"
             txt = pg.evaluate("document.querySelector('dialog[open] details[data-bad]').textContent"); assert "T3" in txt and "T5" in txt and "Line 4" in txt, txt
         step("rows are checked before m/z is derived and wrong rows are listed with their id", checked)
-        pg.evaluate("window.__xic = []; window.xicDirect = (mz) => { window.__xic.push(mz); return null; }")
+        pg.evaluate("window.__xicOrig = window.xicDirect; window.__xic = []; window.xicDirect = (mz) => { window.__xic.push(mz); return null; }")
         def keys():
             pg.focus(rows + ":first-child"); pg.keyboard.press("ArrowDown"); pg.keyboard.press("a")
             assert cells(pg)[1][6] == "Accepted", cells(pg)
@@ -48,7 +48,7 @@ try:
             pg.evaluate("window.__xic.length = 0")
             for _ in range(3): pg.keyboard.press("ArrowUp")
             for _ in range(3): pg.keyboard.press("ArrowDown")
-            pg.wait_for_timeout(700)
+            wait_for_js(pg, "!document.querySelector('dialog[open] [data-ctx]').textContent.startsWith('Loading')")
             got = pg.evaluate("window.__xic"); assert len(got) == 1 and abs(got[0] - 181.04954) < 1e-3, got       # one XIC, the one of the last row
         step("fast navigation draws only the row it stops on", stale)
         def saved():
@@ -72,11 +72,53 @@ try:
             pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
             pg.set_input_files("#lst-review-file", str(src)); pg.wait_for_selector(rows, timeout=20000)
             for w, h in ((1280, 800), (1440, 900), (1024, 768), (768, 1024)):     # desktop, tablet landscape and portrait
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(150)
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg)
                 box = pg.evaluate("(() => { const d = document.querySelector('dialog[open]:has(tbody)'), b = d.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom, d.scrollWidth - d.clientWidth]; })()")
                 assert box[0] >= 0 and box[2] <= w and box[3] <= h and box[4] <= 0, (w, h, box)
                 pg.screenshot(path="/tmp/review-%d.png" % w)
         step("the window fits desktop and tablet sizes without sideways scroll", fits)
+        def blank_follows():
+            import numpy as np
+            sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
+            D = wd / "files"; D.mkdir(exist_ok=True)
+            for i, n in enumerate(["Sample", "Blank-A", "Blank-B"]): ds.full_scan(D / (n + ".mzML"), [0, 60, 90][i], np.random.default_rng(80 + i))
+            pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close()); window.xicDirect = window.__xicOrig")
+            pg.set_viewport_size({"width": 1280, "height": 900})
+            pg.set_input_files("#pick", [str(D / (n + ".mzML")) for n in ("Sample", "Blank-A", "Blank-B")])
+            pg.wait_for_function("E.files.length >= 3 && E.pending.length === 0", timeout=180000)
+            pg.evaluate("E.files.forEach(f => { if (f.label.startsWith('Blank')) f.role = 'blank'; f.vis = true; }); syncBrowse()")
+            (wd / "one.csv").write_text("id,name,mz,rt_min\nX1,One,364.4,14.3\nX2,Two,365.4,14.3\n")
+            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.set_input_files("#lst-review-file", str(wd / "one.csv")); pg.wait_for_selector(rows, timeout=20000)
+            pg.wait_for_function("E.panels.some(p => p.type === 'xic' && p.traces.length === 1)", timeout=30000)
+            BL = "(() => { const p = E.panels.find(q => q.type === 'xic'); return p ? JSON.stringify(E.files.filter(f => f.role === 'blank' && !(p.hid || {})['x|' + f.k + '|' + p.traces[0].mz]).map(f => f.label)) : ''; })()"
+            wait_for_js(pg, BL + " === '[\"Blank-A\"]'")
+            pg.focus(rows + ":first-child"); pg.keyboard.press("b")
+            wait_for_js(pg, BL + " === '[\"Blank-B\"]'")
+            pg.keyboard.press("b")
+            wait_for_js(pg, BL + " === '[]'")
+            pg.keyboard.press("ArrowDown")
+            wait_for_js(pg, "(() => { const x = E.panels.filter(p => p.type === 'xic'); return x.length === 1 && x[0].traces[0].mz > 365; })()")
+        step("the blank overlay and the XIC follow the arrow keys, B changes the blank", blank_follows)
+        def ms2_follows():
+            import numpy as np
+            sys.path.insert(0, str(ROOT / "tools")); import dati_sintetici as ds
+            ds.ms2(wd / "files" / "Prod-ms2.mzML", np.random.default_rng(90))
+            pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+            pg.set_input_files("#pick", [str(wd / "files" / "Prod-ms2.mzML")])
+            pg.wait_for_function("E.files.some(f => f.label.startsWith('Prod-ms2')) && E.pending.length === 0", timeout=180000)
+            pg.evaluate("E.files.forEach(f => { f.vis = true; }); syncBrowse()")
+            (wd / "m.csv").write_text("id,name,mz,rt_min\nM1,Prod,229.1,7.07\n")
+            pg.evaluate("LISTE.openTargetScreening({})"); pg.wait_for_selector("#lst-review-btn", timeout=15000)
+            pg.set_input_files("#lst-review-file", str(wd / "m.csv")); pg.wait_for_selector(rows, timeout=20000)
+            pg.wait_for_function("(() => { const p = E.panels.find(q => q.type === 'spec' && q.level === 2); const d = p && p._a && p._a.data && p._a.data[0] && p._a.data[0].d; return !!(d && d.mz && d.mz.length); })()", timeout=60000)
+            assert "MS2:" in pg.inner_text("dialog[open] [data-ctx]"), pg.inner_text("dialog[open] [data-ctx]")
+            pg.focus(rows + ":first-child"); pg.keyboard.press("a")
+            with pg.expect_download() as dl: pg.click("dialog[open] [data-export]")
+            out = wd / "ms2-export.csv"; dl.value.save_as(str(out)); t = out.read_text()
+            row = [l for l in t.splitlines() if l.startswith("M1,")][0]
+            assert "Prod-ms2" in row and ",accepted," in row, row
+        step("the MS2 of the row is drawn and the export names its file", ms2_follows)
 finally:
     r.close()
 for s in steps: print("  ", s)

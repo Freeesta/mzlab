@@ -24,7 +24,7 @@
   "tr.dec.accepted": "The analyst's decision on a target in the review table: accepted.",
   "tr.dec.uncertain": "The analyst's decision on a target in the review table: uncertain.",
   "tr.dec.rejected": "The analyst's decision on a target in the review table: rejected.",
-  "tr.keys": "Help line under the target review table listing the keyboard shortcuts.",
+  "tr.keys": "Help line under the target review table listing the keyboard shortcuts. B and L are the blank and library mirror shortcuts.",
   "tr.undo": "Button in the target review window: undo the last decision.",
   "tr.export": "Button in the target review window: download the table with decisions as a CSV that can be loaded again.",
   "tr.close": "Button in the target review window: close it.",
@@ -46,5 +46,11 @@
   "err.reflist.polarityAdduct": "Error for a CSV row of a target list: polarity contradicts the adduct or the charge.",
   "err.reflist.idTwice": "Error for a CSV row of a target list: repeated row id.",
   "err.reflist.decision": "Error for a CSV row of a target list: unknown decision.",
-  "err.reflist.scan": "Error for a CSV row of a target list: scan is not a whole number."
+  "err.reflist.scan": "Error for a CSV row of a target list: scan is not a whole number.",
+  "tr.noBlank": "Note in the target review window when no blank sample is open.",
+  "tr.blank": "Note in the target review window: the blank file overlaid on the XIC; {name} = file label.",
+  "tr.blankOff": "Note in the target review window when the blank overlay is switched off with the B key.",
+  "tr.noRt": "Note in the target review window when the row has no retention time, so no MS2 is looked for.",
+  "tr.noMs2": "Note and announcement in the target review window when the file holds no MS2 near the row's m/z and RT.",
+  "tr.ms2": "Note in the target review window: number of peaks of the MS2 spectrum found for the row."
 }

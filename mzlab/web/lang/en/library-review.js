@@ -24,7 +24,7 @@ I18N.add("en", {
   "tr.dec.accepted": "Accepted",
   "tr.dec.uncertain": "Uncertain",
   "tr.dec.rejected": "Rejected",
-  "tr.keys": "Up and Down arrows move. A accepts, U marks uncertain, R rejects; the same key again takes the call back, Backspace clears it, Ctrl+Z undoes. A decision is not an identification level. Saved on this device only.",
+  "tr.keys": "Up and Down arrows move, B changes the blank, L opens the library mirror of the MS2. A accepts, U marks uncertain, R rejects; the same key again takes the call back, Backspace clears it, Ctrl+Z undoes. A decision is not an identification level. Saved on this device only.",
   "tr.undo": "Undo",
   "tr.export": "Export CSV",
   "tr.close": "Close",
@@ -46,5 +46,11 @@ I18N.add("en", {
   "err.reflist.polarityAdduct": "The polarity and the adduct or charge disagree: {value}.",
   "err.reflist.idTwice": "The id “{value}” is used by an earlier row.",
   "err.reflist.decision": "“{value}” is not a decision: use accepted, uncertain or rejected.",
-  "err.reflist.scan": "“{value}” is not a scan number."
+  "err.reflist.scan": "“{value}” is not a scan number.",
+  "tr.noBlank": "No blank file is open.",
+  "tr.blank": "blank: {name}",
+  "tr.blankOff": "no blank overlaid",
+  "tr.noRt": "No RT: no MS2 picked.",
+  "tr.noMs2": "No MS2 for this ion at this RT.",
+  "tr.ms2": "MS2: {n} peaks"
 });

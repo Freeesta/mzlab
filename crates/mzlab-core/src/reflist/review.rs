@@ -4,7 +4,7 @@
 
 use super::{column, error, item, polarity, separator, split, HEAD};
 use crate::composition::adduct_atoms;
-use crate::elements::{adducts, ion_mz, mass, parse_formula};
+use crate::elements::{ion_mz, mass, parse_formula};
 use crate::error::Result;
 use crate::json::Value;
 use crate::jsonb::{int, num, opt, text, write, Obj};
@@ -150,75 +150,17 @@ fn row(
     let (pol_t, adduct) = (get(3), get(4));
     // the retention time: a number and a unit that the file states
     let rt_min = match rt {
-        Some((i, header_unit)) if !at(Some(i)).is_empty() => {
-            let t = at(Some(i));
-            let v = match t.replace(',', ".").parse::<f64>() {
-                Ok(v) if v.is_finite() && v >= 0.0 => v,
-                _ => return Err(bad("err.reflist.rt", "rt", t)),
-            };
-            let cell = clean(at(extra.0));
-            let unit = match (header_unit, cell.as_str()) {
-                (Some(u), "") => u,
-                (_, w) if !w.is_empty() => {
-                    unit_of(w).ok_or_else(|| bad("err.reflist.rtUnit", "rt_unit", at(extra.0)))?
-                }
-                _ => return Err(bad("err.reflist.rtUnit", "rt_unit", "")),
-            };
-            let m = if unit == "s" { v / 60.0 } else { v };
-            if m > RT_MAX_MIN {
-                return Err(bad("err.reflist.rtRange", "rt", t));
-            }
-            Some(m)
-        }
+        Some((i, header_unit)) if !at(Some(i)).is_empty() => Some(
+            rt_minutes(at(Some(i)), header_unit, at(extra.0)).map_err(|(k, f, v)| bad(k, f, &v))?,
+        ),
         _ => None,
     };
     let decision = at(marks.decision).to_lowercase();
-    if !matches!(
-        decision.as_str(),
-        "" | "accepted" | "uncertain" | "rejected"
-    ) {
-        return Err(bad("err.reflist.decision", "decision", at(marks.decision)));
-    }
     let scan = at(marks.scan);
-    if !scan.is_empty() && scan.parse::<u64>().is_err() {
-        return Err(bad("err.reflist.scan", "scan", scan));
-    }
-    // the charge, and what it must agree with
-    let charge = match at(extra.1) {
-        "" => None,
-        t => match t.replace('+', "").parse::<i64>() {
-            Ok(z) if z != 0 && z.abs() <= CHARGE_MAX => Some(z),
-            _ => return Err(bad("err.reflist.charge", "charge", t)),
-        },
-    };
-    let from_adduct = adduct_atoms(adduct).map(|(_, z)| i64::from(z));
-    let tell = |p: i64| match p {
-        1.. => "+",
-        _ => "-",
-    };
-    if let (Some(z), Some(za)) = (charge, from_adduct)
-        && z != za
-    {
-        return Err(bad(
-            "err.reflist.chargeAdduct",
-            "charge",
-            &format!("{z} {adduct}"),
-        ));
-    }
+    check_marks(&decision, at(marks.decision), scan).map_err(|(k, f, v)| bad(k, f, &v))?;
+    let charge = parse_charge(at(extra.1)).map_err(|(k, f, v)| bad(k, f, &v))?;
     let said = polarity(pol_t).unwrap_or(0);
-    let implied = from_adduct.or(charge.map(i64::signum)).unwrap_or(0);
-    if said != 0 && implied != 0 && said.signum() != implied.signum() {
-        let w = format!(
-            "{} {}",
-            tell(said),
-            if adduct.is_empty() {
-                tell(implied)
-            } else {
-                adduct
-            }
-        );
-        return Err(bad("err.reflist.polarityAdduct", "polarity", &w));
-    }
+    check_polarity(charge, adduct, said).map_err(|(k, f, v)| bad(k, f, &v))?;
     // a charge over one with no m/z and no adduct: the proton adds or leaves `|z|` times
     let multi = charge.filter(|z| z.abs() > 1 && get(0).is_empty() && adduct.is_empty());
     // a name the export prefixed with an apostrophe (a spreadsheet would run `=...` as a formula) is read back as it was
@@ -235,13 +177,7 @@ fn row(
         (Ok(v), None) => v,
         (Err(e), _) => return Err(with_id(&e, id)),
         (Ok(v), Some(z)) => {
-            let formula = get(2);
-            let neutral = mass(
-                &parse_formula(formula)
-                    .map_err(|_| bad("err.reflist.formula", "formula", formula))?,
-            );
-            let h = ion_mz(neutral, "[M+H]+").unwrap_or(neutral) - neutral;
-            let mz = (neutral + z as f64 * h) / z.abs() as f64;
+            let mz = multiply_charged(get(2), z).map_err(|(k, f, v)| bad(k, f, &v))?;
             replace(
                 &v,
                 &[
@@ -257,11 +193,6 @@ fn row(
     } else {
         v.get("pol").and_then(Value::f64).unwrap_or(0.0) as i64
     };
-    let unknown = !adduct.is_empty() && !adducts().iter().any(|(a, _)| *a == adduct);
-    debug_assert!(
-        !unknown,
-        "the base row refused an adduct that is not in the table"
-    );
     let fields = [
         ("id", text(id)),
         ("rt_min", opt(rt_min)),
@@ -275,6 +206,94 @@ fn row(
         ),
     ];
     Ok(replace(&v, &fields))
+}
+
+/// The decision is one of three words (or empty) and the scan a whole number: nothing else travels with a row.
+fn check_marks(decision: &str, shown: &str, scan: &str) -> std::result::Result<(), Fail> {
+    if !matches!(decision, "" | "accepted" | "uncertain" | "rejected") {
+        return Err(("err.reflist.decision", "decision", shown.into()));
+    }
+    if !scan.is_empty() && scan.parse::<u64>().is_err() {
+        return Err(("err.reflist.scan", "scan", scan.into()));
+    }
+    Ok(())
+}
+
+/// The charge column: empty, or a whole number from ±1 to ±`CHARGE_MAX`.
+fn parse_charge(t: &str) -> std::result::Result<Option<i64>, Fail> {
+    if t.is_empty() {
+        return Ok(None);
+    }
+    match t.replace('+', "").parse::<i64>() {
+        Ok(z) if z != 0 && z.abs() <= CHARGE_MAX => Ok(Some(z)),
+        _ => Err(("err.reflist.charge", "charge", t.into())),
+    }
+}
+
+/// A refused field: the error key, the field and the text that was read.
+type Fail = (&'static str, &'static str, String);
+
+/// The retention time in minutes: a number of at least 0 with a unit the header or the `rt_unit` cell states (never guessed), not above `RT_MAX_MIN`.
+fn rt_minutes(
+    t: &str,
+    header_unit: Option<&'static str>,
+    cell: &str,
+) -> std::result::Result<f64, Fail> {
+    let v = match t.replace(',', ".").parse::<f64>() {
+        Ok(v) if v.is_finite() && v >= 0.0 => v,
+        _ => return Err(("err.reflist.rt", "rt", t.into())),
+    };
+    let word = clean(cell);
+    let unit = match (header_unit, word.as_str()) {
+        (Some(u), "") => u,
+        (_, w) if !w.is_empty() => {
+            unit_of(w).ok_or(("err.reflist.rtUnit", "rt_unit", cell.to_string()))?
+        }
+        _ => return Err(("err.reflist.rtUnit", "rt_unit", String::new())),
+    };
+    let m = if unit == "s" { v / 60.0 } else { v };
+    if m > RT_MAX_MIN {
+        return Err(("err.reflist.rtRange", "rt", t.into()));
+    }
+    Ok(m)
+}
+
+/// The charge, the adduct and the polarity must tell one story.
+fn check_polarity(charge: Option<i64>, adduct: &str, said: i64) -> std::result::Result<(), Fail> {
+    let from_adduct = adduct_atoms(adduct).map(|(_, z)| i64::from(z));
+    if let (Some(z), Some(za)) = (charge, from_adduct)
+        && z != za
+    {
+        return Err((
+            "err.reflist.chargeAdduct",
+            "charge",
+            format!("{z} {adduct}"),
+        ));
+    }
+    let implied = from_adduct.or(charge.map(i64::signum)).unwrap_or(0);
+    if said != 0 && implied != 0 && said.signum() != implied.signum() {
+        let sign = |p: i64| if p > 0 { "+" } else { "-" };
+        let what = if adduct.is_empty() {
+            sign(implied)
+        } else {
+            adduct
+        };
+        return Err((
+            "err.reflist.polarityAdduct",
+            "polarity",
+            format!("{} {what}", sign(said)),
+        ));
+    }
+    Ok(())
+}
+
+/// m/z of a molecule that takes or loses `|z|` protons.
+fn multiply_charged(formula: &str, z: i64) -> std::result::Result<f64, Fail> {
+    let f = parse_formula(formula)
+        .map_err(|_| ("err.reflist.formula", "formula", formula.to_string()))?;
+    let neutral = mass(&f);
+    let h = ion_mz(neutral, "[M+H]+").unwrap_or(neutral) - neutral;
+    Ok((neutral + z as f64 * h) / z.abs() as f64)
 }
 
 fn with_id(e: &Value, id: &str) -> Value {
