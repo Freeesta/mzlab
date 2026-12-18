@@ -1,24 +1,4 @@
 {
-  "REACTIVITY-WORKER": {
-    "branch": "claude/fukui-fixed-entry",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797626943,
-    "expires": 1797641343,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-chem-wasm/src/lib.rs",
-      "crates/mzlab-chem/src/fixed.rs",
-      "crates/mzlab-chem/src/lib.rs",
-      "crates/mzlab-chem/tests/data/fukui_fixed_water.json",
-      "crates/mzlab-chem/tests/fixed.rs",
-      "crates/mzlab-desktop/src/feat_graph.rs",
-      "crates/mzlab-desktop/tests/fukui_fixed.rs",
-      "docs/agenti/reactivity.md",
-      "tests_e2e/e2e_chem_tempo.py"
-    ],
-    "seen": 1797626943
-  },
   "cont-ms2-tag": {
     "branch": "claude/cont-ms2-tag",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
