@@ -58,6 +58,7 @@
   },
   "LC-MS-REVIEW-4": {
     "branch": "claude/target-list-review",
+    "checkout": "7bb3b156a9f44146abdfd5cf2b187f22",
     "created": 1797589637,
     "expires": 1797618437,
     "lease": 28800,
