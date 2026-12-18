@@ -191,6 +191,18 @@ fn chem_code(key: &str) -> Option<u8> {
         "error.hilite.query",
         "err.mol.draw.tooBig",
         "err.parent.formula",
+        "error.chem.scc",
+        "error.fukui.mixture",
+        "error.fukui.notThreeD",
+        "error.fukui.implicitHydrogen",
+        "error.fukui.notNeutral",
+        "error.fukui.element",
+        "error.fukui.bondLength",
+        "error.fukui.overlap",
+        "error.fukui.nonFinite",
+        "error.fukui.severalRecords",
+        "error.fukui.protonation",
+        "error.fukui.stereo",
     ];
     const CHEM_INPUT_KEYS: &[&str] = &[
         "error.label.request",
@@ -215,6 +227,8 @@ fn chem_code(key: &str) -> Option<u8> {
         "err.mol.draw.db",
         "err.mol.draw.molfile",
         "err.mol.draw.request",
+        "error.fukui.request",
+        "error.fukui.parse",
     ];
     if CHEM_DATA_KEYS.contains(&key) {
         Some(DATA)

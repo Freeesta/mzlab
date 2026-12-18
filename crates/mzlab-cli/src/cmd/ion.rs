@@ -26,6 +26,7 @@ pub(crate) static TABLE: &[Entry] = &[
     Entry::new("mol anal", "mzlab-cli mol anal REQUEST.json|-   mass, mass %, isotopes", crate::mol_label_cmd::run_anal).schema("analysis/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol check", "mzlab-cli mol check REQUEST.json|-   drawing faults", crate::plain::mol_check_cmd::run).schema("check/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol cip", "mzlab-cli mol cip REQUEST.json|-   R/S and E/Z of a drawing", crate::plain::mol_cip_cmd::run).schema("cip/1").exits(&[0, 2, 4, 6]),
+    Entry::new("mol fukui", "mzlab-cli mol fukui REQUEST.json|-   Fukui indices of a 3D molfile", crate::plain::mol_fukui_cmd::run).schema("fukui-fixed/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol measure", "mzlab-cli mol measure REQUEST.json|-   logP, TPSA, H-bonds, rotors", crate::plain::mol_measure_cmd::run).schema("descriptors/1").exits(&[0, 1, 2, 4, 6]),
     Entry::new("mol parent", "mzlab-cli mol parent SPEC [--set NAME=VALUE...]   parent card", crate::plain::mol_parent_cmd::run).schema("parent/1").exits(&[0, 1, 2, 4, 5, 6]),
     Entry::new("mol parent-ms2", "mzlab-cli mol parent-ms2 FILE [--scan N] [--card CARD]   card MS2 scan check", crate::plain::mol_parent_ms2_cmd::run).schema("parentms2/1").exits(&[0, 1, 2, 4, 5, 6]),

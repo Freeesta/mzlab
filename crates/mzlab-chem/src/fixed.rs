@@ -26,7 +26,7 @@ pub fn fukui_fixed_json(el: &[u8], xyz: &[[f64; 3]], water: bool) -> Result<Stri
     }
     let f = Fukui::from_charges(&n.q, &a.q, &c.q);
     let mut o = Out::default();
-    o.raw("{\"format\":\"fukui-fixed\",\"version\":1,\"engine\":")
+    o.raw("{\"schema\":\"fukui-fixed/1\",\"engine\":")
         .str(ENGINE)
         .raw(",\"method\":\"GFN2-xTB\",\"solvent\":")
         .str(if water { "water" } else { "none" })

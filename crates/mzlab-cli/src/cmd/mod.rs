@@ -109,6 +109,7 @@ const JSON_DEFAULT: &[&str] = &[
     "mol anal",
     "mol check",
     "mol cip",
+    "mol fukui",
     "mol measure",
     "mol open",
     "mol hilite",

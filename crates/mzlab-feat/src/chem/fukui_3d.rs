@@ -35,10 +35,30 @@ pub(super) enum Error {
     StereoAmbiguous(u32),
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Internal until the solver adapter is available")
-)]
+/// The gate for callers outside the crate: atomic numbers and coordinates (angstrom) of a record that passed every check, or the refusal as an
+/// error key (`error.fukui.*`, the 1-based atom in `atom` where one atom is to blame). The solver gets the geometry as it is.
+pub fn gate(molfile: &str) -> Result<(Vec<u8>, Vec<[f64; 3]>), mzlab_core::error::Error> {
+    use mzlab_core::error::Error as E;
+    let atoms = prepare(molfile).map_err(|e| match e {
+        Error::Parse => E::new("error.fukui.parse"),
+        Error::Mixture => E::new("error.fukui.mixture"),
+        Error::NotThreeD => E::new("error.fukui.notThreeD"),
+        Error::ImplicitHydrogen(a) => E::new("error.fukui.implicitHydrogen").with("atom", a),
+        Error::NotNeutralClosedShell => E::new("error.fukui.notNeutral"),
+        Error::UnsupportedElement(a) => E::new("error.fukui.element").with("atom", a),
+        Error::BondLength(a) => E::new("error.fukui.bondLength").with("atom", a),
+        Error::Overlap(a) => E::new("error.fukui.overlap").with("atom", a),
+        Error::NonFinite => E::new("error.fukui.nonFinite"),
+        Error::SeveralRecords => E::new("error.fukui.severalRecords"),
+        Error::Protonation(a) => E::new("error.fukui.protonation").with("atom", a),
+        Error::StereoAmbiguous(a) => E::new("error.fukui.stereo").with("atom", a),
+    })?;
+    Ok((
+        atoms.iter().map(|a| a.atomic_number).collect(),
+        atoms.iter().map(|a| a.xyz_angstrom).collect(),
+    ))
+}
+
 pub(super) fn prepare(molfile: &str) -> Result<Vec<Atom>, Error> {
     let records = molfile
         .split("$$$$")
