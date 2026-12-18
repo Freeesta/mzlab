@@ -43,6 +43,7 @@ impl MatchResult {
             o.push('}');
         }
         o.push(']');
+        skipped_json(&mut o, &self.skipped);
         field(&mut o, "compounds");
         o.push('[');
         for (i, c) in self.compounds.iter().enumerate() {
@@ -84,6 +85,23 @@ impl MatchResult {
         o.push_str("}}");
         o
     }
+}
+
+/// `"skipped":{"libraries":[…],"entries":n}`: what a damaged file made the search leave out.
+fn skipped_json(o: &mut String, sk: &Skipped) {
+    field(o, "skipped");
+    o.push('{');
+    field(o, "libraries");
+    o.push('[');
+    for (i, k) in sk.libraries.iter().enumerate() {
+        if i > 0 {
+            o.push(',');
+        }
+        let _ = write!(o, "{k}");
+    }
+    o.push(']');
+    int(o, "entries", sk.entries);
+    o.push('}');
 }
 
 fn num(o: &mut String, v: f64) {

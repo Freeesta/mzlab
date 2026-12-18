@@ -32,7 +32,8 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
     let top = p.top_compounds.max(1);
     let opts = SteinOpts::default();
     let mut found = Vec::new();
-    for c in scan(set, q, p, top * 3, &opts)? {
+    let (cands, skipped) = scan(set, q, p, top * 3, &opts)?;
+    for c in cands {
         let lib = set
             .lib(c.lib as usize)
             .ok_or_else(|| crate::error::Error::corrupt("library"))?;
@@ -56,20 +57,22 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
         mask: p.mask,
         top_compounds: top,
         libraries: lib_refs(set, &mp),
+        skipped,
         compounds,
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
     })
 }
 
-/// The `per` best entries by score over the EI entries (precursor 0) of the libraries of the mask, with the retention-index window applied.
+/// The `per` best entries by score over the EI entries (precursor 0) of the libraries of the mask, with the retention-index window applied. A damaged
+/// library or entry (`Error::is_corrupt`) is dropped and counted in the `Skipped` returned; when nothing at all could be read the first error is returned.
 fn scan<S: Source>(
     set: &LibSet<S>,
     q: &Query,
     p: &EiParams,
     per: usize,
     opts: &SteinOpts,
-) -> Result<Vec<Cand>> {
+) -> Result<(Vec<Cand>, Skipped)> {
     let mut keep: Vec<Cand> = Vec::new();
     let order = |a: &Cand, b: &Cand| {
         b.score
@@ -78,11 +81,32 @@ fn scan<S: Source>(
             .then(a.index.cmp(&b.index))
     };
     let mut s = Spec::default();
+    let (mut skipped, mut read, mut first) = (Skipped::default(), 0usize, None);
     for k in (0..set.len()).filter(|k| p.mask & (1 << k) != 0) {
         let Some(lib) = set.lib(k) else { continue };
-        for r in lib.ei_ranges(p.pol)? {
+        let ranges = match lib.ei_ranges(p.pol) {
+            Err(e) if e.is_corrupt() => {
+                skipped.libraries.push(k as u16);
+                first.get_or_insert(e);
+                continue;
+            }
+            r => r?,
+        };
+        for r in ranges {
             for i in r {
-                let l_ri = lib.rec(i)?.ri_val();
+                let entry = lib.rec(i).and_then(|rec| {
+                    lib.peaks_into(i, &mut s.mz, &mut s.it)
+                        .map(|_| rec.ri_val())
+                });
+                let l_ri = match entry {
+                    Err(e) if e.is_corrupt() => {
+                        skipped.entries += 1;
+                        first.get_or_insert(e);
+                        continue;
+                    }
+                    r => r?,
+                };
+                read += 1;
                 if p.ri_window > 0.0
                     && p.ri
                         .zip(l_ri)
@@ -90,7 +114,6 @@ fn scan<S: Source>(
                 {
                     continue;
                 }
-                lib.peaks_into(i, &mut s.mz, &mut s.it)?;
                 let sc = stein_cosine(&q.spec, &s, p.frag, opts, p.ri, l_ri);
                 if sc.score > 0.0 {
                     keep.push(Cand {
@@ -106,9 +129,12 @@ fn scan<S: Source>(
             }
         }
     }
+    if let Some(e) = first.filter(|_| read == 0) {
+        return Err(e);
+    }
     keep.sortc_by(order);
     keep.truncate(per);
-    Ok(keep)
+    Ok((keep, skipped))
 }
 
 /// The `SpectrumMatch` of one kept entry: the Stein score and its pairs, plus entropy and cosine for the table.
