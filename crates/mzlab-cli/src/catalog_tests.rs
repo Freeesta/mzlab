@@ -147,15 +147,14 @@ fn every_named_schema_is_listed_and_the_folder_is_embedded() {
 
 #[test]
 fn flag_objects_never_carry_null_or_false_members() {
-    let doc = json(&out(&["commands", "--json"]));
+    // the compact listing keeps few flag objects (shared: `flag_help`, `flag_type`, `flag_unit`): the full one of `peak` adds some
+    let docs = [
+        json(&out(&["commands", "--json"])),
+        json(&out(&["commands", "--json", "peak"])),
+    ];
     let mut flags: Vec<&serde_json::Value> =
-        doc["global_flags"].as_array().unwrap().iter().collect();
-    for c in doc["commands"].as_array().unwrap() {
-        flags.extend(members(c, "flags"));
-    }
-    // the compact listing keeps few flag objects (the shared ones are in `flag_help`, `flag_type`, `flag_unit`): the full one of `peak` has more
-    let peak = json(&out(&["commands", "--json", "peak"]));
-    for c in peak["commands"].as_array().unwrap() {
+        docs[0]["global_flags"].as_array().unwrap().iter().collect();
+    for c in docs.iter().flat_map(|d| d["commands"].as_array().unwrap()) {
         flags.extend(members(c, "flags"));
     }
     assert!(flags.len() > 20);
