@@ -20,8 +20,8 @@ STAND_IN = """(none) => { window.__pv = { calls: [], none }; const f = window.fe
 D = synth("profilecentroid"); F = hr_variants(D / "HR_DDA-Exploris-t30.mzML", D)[0]
 r = Run(port=8996, wd="/tmp/wd_profilecentroid")
 def has_profile(pg): return pg.evaluate(f"!!({SPEC})._a.data[0].d.pmz")
-def choose(pg, v):
-    pg.evaluate(f"() => {{ const it = DISP.items.spec.find(i => i.id === 'pv'); COMMANDS.run('spec.display', {SPEC}, () => it.set({SPEC}, '{v}')); }}"); ready(pg); pg.wait_for_timeout(500)
+def choose(pg, v, until=None):
+    pg.evaluate(f"() => {{ const it = DISP.items.spec.find(i => i.id === 'pv'); COMMANDS.run('spec.display', {SPEC}, () => it.set({SPEC}, '{v}')); }}"); ready(pg); wait_for_js(pg, until) if until else frames(pg, 3)
 try:
     with sync_playwright() as p:
         pg = r.page(p); pg.set_viewport_size({"width": 1280, "height": 900})
@@ -33,7 +33,7 @@ try:
             assert pg.evaluate(f"({SPEC}).pv == null")
         step("the default is the centroids and nothing is asked", lambda: (centroids_first(), None)[1])
         def profile():
-            choose(pg, "profile"); assert has_profile(pg), "the profile reaches the spectrum"
+            choose(pg, "profile", f"() => !!({SPEC})._a.data[0].d.pmz"); assert has_profile(pg), "the profile reaches the spectrum"
             calls = pg.evaluate("__pv.calls"); assert len(calls) == 1 and "sid=" in calls[0] and "profile=1" in calls[0], calls
             n = pg.evaluate(f"({SPEC})._a.data[0].d.pmz.length"), pg.evaluate(f"({SPEC})._a.data[0].d.mz.length"); assert n[0] == 5 * n[1], n
         step("profile: the points of the engine are the line", profile)
@@ -45,26 +45,26 @@ try:
             choose(pg, "centroid"); assert not has_profile(pg) and pg.evaluate(f"({SPEC}).pv") == None
         step("back to the centroids", back)
         def ui():
-            pg.evaluate(f"DISP.open({SPEC})"); pg.wait_for_timeout(500)
+            pg.evaluate(f"DISP.open({SPEC})"); wait_for_js(pg, "() => !!document.querySelector('#dfiles select')")
             sel = pg.locator("#dfiles select", has=pg.locator("option", has_text="Profile and centroids")); assert sel.count() == 1, "the option is in the Display panel"
-            sel.select_option("both"); ready(pg); pg.wait_for_timeout(500)
+            sel.select_option("both"); ready(pg); wait_for_js(pg, f"() => {SPEC}._a.data[0].d.pmz")
             assert pg.evaluate(f"({SPEC}).pv") == "both" and has_profile(pg)
             pg.keyboard.press("Tab")
         step("the Display panel offers the option and drives it", ui)
         def undo():
-            pg.evaluate("COMMANDS.undo && COMMANDS.undo()"); ready(pg); pg.wait_for_timeout(400)
+            pg.evaluate("COMMANDS.undo && COMMANDS.undo()"); ready(pg); frames(pg, 3)
             assert pg.evaluate(f"({SPEC}).pv") in (None, "profile", "both")
         step("the choice is one undoable step", undo)
         def without_profile():
-            pg.evaluate("() => { PROFVIEW.forget(); __pv.none = true; __pv.calls.length = 0; }"); choose(pg, "centroid"); choose(pg, "profile")
+            pg.evaluate("() => { PROFVIEW.forget(); __pv.none = true; __pv.calls.length = 0; }"); choose(pg, "centroid"); choose(pg, "profile", f"() => ({SPEC})._pvNone === true")
             assert not has_profile(pg) and pg.evaluate(f"({SPEC})._pvNone") is True
-            pg.evaluate(f"DISP.open({SPEC})"); pg.wait_for_timeout(400)
+            pg.evaluate(f"DISP.open({SPEC})"); wait_for_js(pg, "() => /no profile/.test(document.querySelector('#dfiles').innerText)")
             assert "no profile" in pg.inner_text("#dfiles"), pg.inner_text("#dfiles")[:300]
         step("a scan without profile stays centroid and says why", without_profile)
         def fits():
             pg.evaluate(f"() => {{ __pv.none = false; }}"); choose(pg, "both")
             for w, h in ((1280, 800), (1440, 900), (1180, 820), (820, 1180)):
-                pg.set_viewport_size({"width": w, "height": h}); pg.wait_for_timeout(500)
+                pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
                 assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"horizontal overflow at {w}"
                 pg.evaluate_handle(f"({SPEC}).cv").as_element().screenshot(path=os.path.join(HERE, "shots", f"profile_centroid_{w}.png")) if os.path.isdir(os.path.join(HERE, "shots")) else None
         step("no overflow at 1280, 1440 and on the tablet in both orientations", fits)
