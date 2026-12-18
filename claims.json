@@ -86,6 +86,18 @@
     ],
     "seen": 1797594033
   },
+  "PORTABLE-DOCS": {
+    "branch": "claude/portable-docs",
+    "created": 1797599936,
+    "expires": 1797628736,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/users/README.md",
+      "docs/users/usb.md"
+    ],
+    "seen": 1797599936
+  },
   "PROFILE-CENTROID-ENGINE": {
     "branch": "claude/profile-centroid",
     "checkout": "7578cc9b79b848acb6188f5b985325d4",
