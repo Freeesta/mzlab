@@ -1,4 +1,22 @@
 {
+  "4763": {
+    "branch": "claude/name-apply-matching",
+    "created": 1797632190,
+    "expires": 1797660990,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/role-lexicon.md",
+      "mzlab/web/app-dialogs.css",
+      "mzlab/web/columns-match.js",
+      "mzlab/web/columns-samples.js",
+      "mzlab/web/lang/contesto/load-cols-names.json",
+      "mzlab/web/lang/en/load-cols-names.js",
+      "tests_e2e/e2e_columns_match.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797632190
+  },
   "CONT-ONE-MENU": {
     "branch": "claude/cont-one-menu",
     "checkout": "d33316654e3f452ca6d5f2e8161b15c8",
