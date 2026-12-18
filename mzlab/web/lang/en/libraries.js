@@ -239,6 +239,7 @@ I18N.add("en", {
   "lw.tab.cand": "Candidates ({n})",
   "lw.tab.an": "Analogs ({n})",
   "lw.opt": "Options",
+  "lw.opt.scoring": "Ranking: spectral entropy for identity, modified cosine for analogs. Ranking never sets the saved decision.",
   "lw.dl": "Copy or download the table",
   "lw.best": "Best candidate: {name}",
   "lw.noBest": "No library candidate passes the gates",
