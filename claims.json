@@ -1,4 +1,28 @@
 {
+  "5716": {
+    "branch": "claude/diagnostic-scans-5716",
+    "created": 1797588272,
+    "expires": 1797617072,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/rawms2.rs",
+      "crates/mzlab-core/src/rawms2_find.rs",
+      "crates/mzlab-core/src/rawms2_find_tests.rs",
+      "crates/mzlab-core/src/search_box/frag.rs",
+      "docs/agenti/raw-ms2.md",
+      "mzlab/web/grafici.js",
+      "mzlab/web/lang/contesto/palette.json",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/ricerca-frammento-marche.js",
+      "mzlab/web/ricerca-frammento.js",
+      "mzlab/web/ricerca.js",
+      "tests_e2e/e2e_ricerca_frammento.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797588272
+  },
   "LANDING-FORMAT-ROW": {
     "branch": "claude/landing-format-row",
     "checkout": "7cba978ae45f470088427d07b139c7df",
