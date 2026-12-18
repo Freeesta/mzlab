@@ -166,7 +166,7 @@ function ibCarry(p, sr) {
   for (const s of sr.filter(q => q.k === c.to)) {
     const ion = s.ion || s.name;
     if (p.ints.some(i => i.key === s.key)) continue;
-    for (const src of p.ints.filter(i => i.k === c.from && !i.org && i.ion === ion)) add.push([s, src]);
+    for (const src of p.ints.filter(i => i.k === c.from && !i.org && i.ion === ion)) add.push([s, p._cmp && p._cmp.ref === src ? { ...src, ...p._cmp.prior } : src]);   // an open edit carries its committed window, not the draft
   }
   if (!add.length) return false;
   pushIh(p);
