@@ -45,6 +45,7 @@ usage: mzlab-cli peak table (FILE... | --traces PATH...) --windows PATH [--sums]
                   outside the window moves it, no peak leaves it: column origin = manual|applied|shifted|no_peak|too_far; last columns shape,
                   shape_points: peak vs source correlation 0..1, apexes aligned, empty under 5 points); names: a name for one sample alone,
                   by its place I; \"max_shift\": MIN on a window is its own --max-shift
+                  \"noise\": [a, b] names the noise stretch of a window; \"noise_scope\": \"file\" keeps it on the window's own sample (a sample that follows the window does not measure it)
   --max-shift MIN  a followed window never moves more than MIN minutes (0 = rigid: windows never move): when the apex found in another sample is farther
               from the source's apex, the window stays where it was, its origin is too_far, and shift_min holds the shift that was refused; MIN is in
               retention time units (min); without it a window follows its apex wherever it is

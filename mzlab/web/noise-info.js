@@ -18,7 +18,7 @@ const nzSet = (p, it, f) => { const m = NZFACTS.get(p) || NZFACTS.set(p, new Map
 const nzKeep = (p, ids) => { const m = NZFACTS.get(p); let gone = false; if (m) for (const id of [...m.keys()]) if (!ids.has(id)) { m.delete(id); gone = true; } return gone; };
 const nzUnit = (p) => (p.kind === "pda" ? "mAU" : p.type !== "chrom" ? "cps" : "");   // the axis unit of the trace; none named for an analog trace
 const nzScope = (it) => (it.nz ? it.nz.scope : "trace");   // a record without its own pick has the legacy trace region
-const nzZone = (p, it) => (it.nz && it.nz.z) || (p.noise && p.noise[it.ion]) || it.noise || null;
+const nzZone = (p, it) => (it.nz && it.nz.z) || (typeof noiseZone === "function" ? noiseZone(p, it) : (p.noise && p.noise[it.ion]) || it.noise) || null;   // picchi.js noiseZone: a follower of a file-scoped region has none
 /** The words the engine's `noise_flag` uses, as texts. */
 const nzFlagText = (w) => ({ few_scans: nzT("noise.w.few", { min: 5 }), constant: nzT("noise.w.flat"), nonfinite: nzT("noise.w.nonfinite"), spike: nzT("noise.w.spike"), gaps: nzT("noise.w.gaps") }[w] || w);
 
@@ -57,5 +57,5 @@ window.NOISEINFO = { line: nzLine, paint: nzPaint, pick: nzPick, toTrace: nzToTr
 
 // the entry of the context menu of a chromatogram: shown on a window that has a region of its own
 if (typeof AZIONI !== "undefined") AZIONI.register({ id: "chrom.noise", group: "tools", order: 2, views: ["chrom", "xic", "mrm"],
-  rows: (c) => { const at = c.p.ints ? c.p.ints.filter(i => c.x >= Math.min(i.a, i.b) && c.x <= Math.max(i.a, i.b)) : [], it = at.find(i => i.id === c.p.isel && i.nz) || at.find(i => i.nz);   // the selected window first, else the first with its own region
+  rows: (c) => { const at = c.p.ints ? c.p.ints.filter(i => c.x >= Math.min(i.a, i.b) && c.x <= Math.max(i.a, i.b)) : [], sel = at.find(i => i.id === c.p.isel), it = sel ? (sel.nz ? sel : null) : at.find(i => i.nz);   // the selected window under the cursor decides (no entry when it has no region of its own); with none selected there, the first with a region
     return it && it.nz ? [{ name: nzT("int.menu.noiseTrace"), icon: null, run: () => nzToTrace(c.p, it) }] : []; } });

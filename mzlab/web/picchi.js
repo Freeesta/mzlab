@@ -106,7 +106,7 @@ function exclusionWindow(/** @type {Bag} */ w, /** @type {Bag} */ first) {
     w.id === first.id && w.key === first.key && w.ion === first.ion && Number.isFinite(w.a) && Number.isFinite(w.b) && w.a < w.b;
 }
 // noise stretch [t0, t1] (min) of the trace of an integration: one per trace of the panel (the same for every file), else the one stored on the integration itself
-const noiseZone = (/** @type {Bag} */ p, /** @type {Bag} */ it) => (p.noise && p.noise[it.ion]) || it.noise || null;
+const noiseZone = (/** @type {Bag} */ p, /** @type {Bag} */ it) => { const src = it.fol && (p.ints || []).find((/** @type {Bag} */ i) => i.id === it.srcId); return src && src.nz && src.nz.scope === "file" ? null : (p.noise && p.noise[it.ion]) || it.noise || null; };   // a follower of a file-scoped region measures none (the engine drops it): none is drawn
 // the student marks the noise once: it goes to every file of that trace and to the other transition panels of an MRM tab; S/N is switched on
 function setNoiseZone(/** @type {Bag} */ p, /** @type {Bag} */ it, /** @type {number[]} */ z) {
   const set = (/** @type {Bag} */ q, /** @type {string[]} */ ions) => { q.noise = { ...(q.noise || {}) }; ions.forEach(i => { q.noise[i] = z; }); };
