@@ -45,21 +45,6 @@
     ],
     "seen": 1797628248
   },
-  "RAW-SYNTH-ONE": {
-    "branch": "claude/project-thread-at6325",
-    "checkout": "b790d444d28d45c4b8acc8b511e6b453",
-    "created": 1797627880,
-    "expires": 1797642280,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/examples/thermo_synthetic/packets.rs",
-      "crates/mzlab-lettori/tests/thermo_synthetic_variants.rs",
-      "crates/mzlab-rawsynth/src/lib.rs",
-      "crates/mzlab-rawsynth/src/packet.rs"
-    ],
-    "seen": 1797627880
-  },
   "cont-ms2-tag": {
     "branch": "claude/cont-ms2-tag",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
