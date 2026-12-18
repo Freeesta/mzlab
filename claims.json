@@ -13,5 +13,20 @@
       "tests_e2e/e2e_figure_chrom.py"
     ],
     "seen": 1797581627
+  },
+  "READ-REPORT-PCT": {
+    "branch": "claude/p1-readers-pct",
+    "created": 1797581836,
+    "expires": 1797596236,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lettori-modulo.js",
+      "mzlab/web/lettori-worker.js",
+      "mzlab/web/lista-file.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1797581836
   }
 }
