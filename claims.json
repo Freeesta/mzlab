@@ -33,6 +33,18 @@
     ],
     "seen": 1797616527
   },
+  "NIGHT-RED-18DEC-EVE": {
+    "branch": "claude/night-rossi-18-dic-sera",
+    "created": 1797617340,
+    "expires": 1797631740,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_iso_form.py",
+      "tests_e2e/e2e_ms2_annotations.py"
+    ],
+    "seen": 1797617340
+  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
