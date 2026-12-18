@@ -24,10 +24,11 @@ The tooltip reads «common name · binomial», e.g. «Rowan compound leaf · Sor
 
 The six old hand-drawn leaves (ginkgo, beech, oak, maple, birch, olive) are no longer in the rotation.
 
-Reference check of each binomial against POWO or a flora has not been done offline here: it is still to do before the names are final.
-
 ## Spring: 20 flowers of 20 species (`leaf-flowers.js`)
-Ids `flower-0` to `flower-19`, table `FLOWERS`. Top views (daisy, dandelion, wood anemone, primrose, violet, lesser celandine, daffodil, wild cherry, cuckooflower, marsh marigold, forsythia, columbine) and side views (crocus, snowdrop, tulip, bluebell, grape hyacinth, lily of the valley, magnolia, white dead-nettle). Names in `lang/en/leaf-names.js`, keys `leaf.flower.<slug>`. The same reference caveat as the leaves applies: binomials not yet checked online.
+Ids `flower-0` to `flower-19`, table `FLOWERS`. Top views (daisy, dandelion, wood anemone, primrose, violet, lesser celandine, daffodil, wild cherry, cuckooflower, marsh marigold, forsythia, columbine) and side views (crocus, snowdrop, tulip, bluebell, grape hyacinth, lily of the valley, magnolia, white dead-nettle). Names in `lang/en/leaf-names.js`, keys `leaf.flower.<slug>`. The same reference caveat as the leaves applies: binomials checked, see Name check.
 
-## Not done yet
-Summer fruits and seeds still use generic forms without a name (one change per season). A fruit is not a seed (a samara is a fruit): the label must name the part drawn.
+## Summer: 20 wind-dispersed fruits and seeds (`leaf-seeds.js`)
+Ids `seed-0` to `seed-19`, table `SEEDS`: binomial, part drawn, common-name key. The label names the part honestly: a samara, an achene or a nutlet is a fruit, not a seed. Floaters (seed-0 to seed-7: dandelion, goat's-beard, creeping thistle, rosebay willowherb, white willow, common milkweed, broadleaf cattail, traveller's-joy) drift; winged forms (seed-8 to seed-19: birch, sycamore, field maple, ash, wych elm, hornbeam, lime, Scots pine, Norway spruce, tree of heaven, tulip tree, catalpa) spin like the former samara. Keys `leaf.seed.<slug>`. The old hand-drawn samara left the rotation.
+
+## Name check
+Every binomial (60) was matched against the GBIF backbone (species/match, 18 Dec 2026: exact and accepted; Salix alba returned no match twice, so it was confirmed on Wikipedia instead) and the drawn form compared with the flora description. GBIF lists the fireweed as Chamaenerion angustifolium (Epilobium angustifolium is the older name): we use the accepted one. Hybrids are written with ×.

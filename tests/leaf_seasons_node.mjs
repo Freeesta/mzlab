@@ -3,7 +3,7 @@ import {season, specimen, drawIndex} from "../mzlab/web/leaf-guests.js";
 
 assert.deepEqual(Array.from({length:12}, (_,m) => season(m)), [0,0,1,1,1,2,2,2,3,3,3,0]);
 const art = new Set();
-for (const [family,count] of [20,20,19,20].entries()) {
+for (const [family,count] of [20,20,20,20].entries()) {
   for (let i=0;i<count;i++) {
     const {blade,veins} = specimen(family,i);
     assert.ok(blade && veins && !/NaN|undefined|Infinity/.test(blade+veins));
@@ -21,7 +21,7 @@ for (const [family,count] of [20,20,19,20].entries()) {
     assert.equal(seen.size,20);
   }
 }
-assert.equal(art.size,79);
+assert.equal(art.size,80);
 
 // Snow crystals: twenty distinct Magono-Lee classes, each with a name, and every one drawn differently.
 import {SNOW} from "../mzlab/web/leaf-snow.js";
@@ -30,7 +30,7 @@ assert.equal(new Set(SNOW).size, 20);
 assert.ok(SNOW.every(c => /^(N|C|CP|P|S|R|I|G)\d[a-z]?$/.test(c)));
 globalThis.window = {I18N: {t: k => "name of " + k}};
 for (const [i, c] of SNOW.entries()) assert.equal(nameOf("snow-" + i), "name of leaf.snow." + c + " · " + c);
-assert.equal(nameOf("seed-1"), "");   // summer forms are not named yet
+assert.equal(nameOf("seed-99"), "");   // an id outside the table has no name
 assert.equal(new Set(SNOW.map((_, i) => JSON.stringify(specimen(0, i)))).size, 20);
 
 // Autumn leaves: twenty distinct species, none repeated, each with a scientific name and a common-name key.
@@ -46,3 +46,10 @@ assert.equal(new Set(FLOWERS.map(l => l[0])).size, 20);
 assert.ok(FLOWERS.every(l => /^[A-Z][a-z]+ (× )?[a-z-]+$/.test(l[0]) && l[2]));
 assert.equal(new Set(FLOWERS.map((_, i) => JSON.stringify(flowerOf(i)))).size, 20);
 for (const [i, l] of FLOWERS.entries()) assert.equal(nameOf("flower-" + i), "name of leaf.flower." + l[2] + " · " + l[0]);
+
+// Summer fruits and seeds: twenty distinct species, each with a scientific name and a common-name key.
+import {SEEDS} from "../mzlab/web/leaf-seeds.js";
+assert.equal(new Set(SEEDS.map(s => s[0])).size, 20);
+assert.ok(SEEDS.every(s => /^[A-Z][a-z]+ [a-z-]+$/.test(s[0])));
+for (const [i, s] of SEEDS.entries()) assert.equal(nameOf("seed-" + i), "name of leaf.seed." + s[2] + " · " + s[0]);
+assert.equal(new Set(SEEDS.map((_, i) => JSON.stringify(specimen(2, i)))).size, 20);
