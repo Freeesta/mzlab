@@ -146,6 +146,12 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
   if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
 }
 
+/** The mode switch and the next-step buttons of an empty answer: each click starts one search (`run`), or draws the tab again when there is no answer to search anew. */
+function wireModes(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @type {() => void} */ draw, /** @type {(user: boolean, extra?: { tolx?: number, adduct?: string }) => void} */ run) {
+  b.querySelectorAll("[data-mode]").forEach(m => { const e = /** @type {HTMLElement} */ (m); e.onclick = () => { const v = e.dataset.mode === "analog" ? "analog" : "exact"; if (v === MODE.v) return; MODE.v = v; if (S.res && q) run(false); else draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector(`[data-mode="${v}"]`)); if (nb) nb.focus(); }; });
+  b.querySelectorAll("button[data-step]").forEach(t => { const e = /** @type {HTMLElement} */ (t); e.onclick = () => { const k = e.dataset.step; if (k === "analog") { MODE.v = "analog"; run(true); } else if (k === "tol") run(true, { tolx: 2 }); else run(true, { adduct: String(e.dataset.adduct) }); }; });
+}
+
 /** The buttons under the mirror: the switch redraws it, «Enlarge» opens the «What is it?» window of the same spectrum. */
 function mirrorTools(/** @type {HTMLElement} */ b, /** @type {any} */ sp, /** @type {any} */ q, /** @type {any} */ prof, /** @type {any} */ LIBS) {
   wireTools(b, { sp, lossOn: () => S.loss, setLoss: on => { S.loss = on; }, redraw: () => drawMirror(b, q, prof, LIBS), enlarge: () => LIBS.whatIs(sp),
@@ -190,9 +196,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
       <div id="idn-res" aria-busy="${S.busy}">${raw(tableOf(S.res, prof.unit))}</div></div>`;
     b.querySelectorAll("input[data-id]").forEach(c => { const i = /** @type {HTMLInputElement} */ (c); i.onchange = () => { S.ticks.set(String(i.dataset.id), i.checked); draw(); }; }); const ch = /** @type {HTMLInputElement} */ (b.querySelector("#idn-chrom")); ch.onchange = () => { S.chrom = ch.value.trim(); S.res || S.busy ? run(false) : draw(); };
     const ig = b.querySelector("#idn-ign"); if (ig) ig.addEventListener("click", () => { S.open = !S.open; draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector("#idn-ign")); if (nb) nb.focus(); });
-    const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); });
-    b.querySelectorAll("[data-mode]").forEach(m => { const e = /** @type {HTMLElement} */ (m); e.onclick = () => { const v = e.dataset.mode === "analog" ? "analog" : "exact"; if (v === MODE.v) return; MODE.v = v; if (S.res && q) run(false); else draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector(`[data-mode="${v}"]`)); if (nb) nb.focus(); }; });
-    b.querySelectorAll("button[data-step]").forEach(t => { const e = /** @type {HTMLElement} */ (t); e.onclick = () => { const k = e.dataset.step; if (k === "analog") { MODE.v = "analog"; run(true); } else if (k === "tol") run(true, { tolx: 2 }); else run(true, { adduct: String(e.dataset.adduct) }); }; });
+    const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); }); wireModes(b, q, draw, run);
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
     const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
     const setPop = (/** @type {boolean} */ o) => { S.pop = o; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
