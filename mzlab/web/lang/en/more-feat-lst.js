@@ -42,6 +42,8 @@ I18N.add("en", {
   "files.ions.negative": "Negative ions",
   "files.ions.mixed": "Polarity switching between positive and negative ions",
   "files.row.remove": "Remove {name}",
+  "files.row.partial": "Read in part",
+  "files.row.partial.tip": "Read in part: {n} scans of this file could not be read. The rest is shown.",
   "files.ctx.removeAll": "Remove all files",
   "files.ctx.removeGroup": "Remove group from session…",
   "files.ugrp.name": "Group {n}",
