@@ -135,5 +135,5 @@ button.ppair{min-width:24px;height:24px;border-radius:6px;background:transparent
 #wdata:has(>#wtable:not([hidden])) #drop u{color:var(--accent);text-underline-offset:3px}
 @media(pointer:coarse){#wdata:has(>#wtable:not([hidden])) #start #dropwrap #drop[role=button]{min-height:44px}}
 /* Fixed format row under the drop text; the loaded table gets the space instead. */
-#drop .drop-fmt{flex:0 0 100%;text-align:center;color:var(--muted);font-size:calc(13px * var(--tz,1));line-height:1.4}
+#drop .drop-fmt{flex:none;text-align:center;color:var(--muted);font-size:calc(13px * var(--tz,1));line-height:1.4}
 #wdata:has(>#wtable:not([hidden])) #drop .drop-fmt{display:none}
