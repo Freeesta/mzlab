@@ -291,12 +291,23 @@
     }
     const rev = st.rev;
     sec.innerHTML = `<div class="row"><h3 tabindex="-1" id="bn-h">Bench 2b · ${esc(rev.pol)} ${esc(rev.id)} · m/z ${num(rev.mz)} · RT ${num(rev.rt, 2)} <span class="mut">(${ctx.index + 1} of ${n})</span></h3>
-      <button type="button" data-bn="prev" aria-label="Previous feature" title="Previous feature">←</button><button type="button" data-bn="next" aria-label="Next feature" title="Next feature">→</button><button type="button" data-bn="close" aria-label="Close Bench 2b" title="Close Bench 2b">Close</button></div>`
-      + body(rev);
+      <button type="button" data-bn="prev" aria-label="Previous feature" title="Previous feature">←</button><button type="button" data-bn="next" aria-label="Next feature" title="Next feature">→</button><button type="button" data-bn="libs" aria-label="Libraries" title="Search the libraries with the MS2 of this feature and save the assignment in the campaign" aria-expanded="false">Libraries</button><button type="button" data-bn="close" aria-label="Close Bench 2b" title="Close Bench 2b">Close</button></div>`
+      + body(rev) + `<div id="bn-libs" hidden></div>`;
     sec.removeAttribute("aria-busy");
-    for (const b of sec.querySelectorAll("[data-bn]")) b.addEventListener("click", () => { const k = /** @type {HTMLElement} */ (b).dataset.bn; if (k === "close") close(); else show(ctx.index + (k === "next" ? 1 : -1)); });
+    for (const b of sec.querySelectorAll("[data-bn]")) b.addEventListener("click", () => { const k = /** @type {HTMLElement} */ (b).dataset.bn; if (k === "close") close(); else if (k === "libs") libs(sec, /** @type {HTMLElement} */ (b)); else show(ctx.index + (k === "next" ? 1 : -1)); });
     wire(sec); attachData(sec, rev);
     /** @type {HTMLElement} */ (sec.querySelector("#bn-h")).focus();
+  }
+
+  /** the «Libraries» tab under the Bench for the open feature: its MS2 is the query and «Assign» saves into this campaign (ident-pannello.js, ident-campagna.js) @param {HTMLElement} sec @param {HTMLElement} btn */
+  async function libs(sec, btn) {
+    const ctx = /** @type {Ctx} */ (st.ctx), box = /** @type {HTMLElement} */ (sec.querySelector("#bn-libs")), rev = st.rev;
+    if (!box.hidden) { box.hidden = true; box.textContent = ""; btn.setAttribute("aria-expanded", "false"); return; }
+    box.hidden = false; btn.setAttribute("aria-expanded", "true"); box.textContent = "Loading the libraries…";
+    try {
+      await W.loadScript("m:ident-pannello.js");
+      await W.IDP.renderFeature(box, rev, { pool: ctx.pool, files: ctx.files, root: ctx.root, dir: ctx.dir, pol: rev.pol, id: rev.id, onSaved: ctx.onSaved }, () => !box.isConnected || box.hidden || st.rev !== rev);
+    } catch (e) { box.textContent = "Libraries: " + ((/** @type {any} */ (e)) && (/** @type {any} */ (e)).message || e); }
   }
 
   function close() {
