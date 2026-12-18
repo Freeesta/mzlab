@@ -1,4 +1,17 @@
 {
+  "DESIGN-RECORD-DRAW": {
+    "branch": "claude/design-record-draw",
+    "created": 1797615626,
+    "expires": 1797644426,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/disegno-riepilogo.js",
+      "mzlab/web/disegno-verifica.js",
+      "tests_e2e/e2e_draw_summary.py"
+    ],
+    "seen": 1797615626
+  },
   "DESIGN-RECORD-MIRROR": {
     "branch": "claude/design-record-mirror",
     "checkout": "a1436a219bfc4c8aacc35f862fff4781",
