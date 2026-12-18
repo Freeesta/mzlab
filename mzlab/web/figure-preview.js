@@ -134,7 +134,8 @@ export async function renderFigure(snap, { scale = 1, transparent = false, ...in
   const width = snap.width * scale, height = (snap.height + top) * scale;
   if (width * height > areaLimit) throw new RangeError(t("limit"));
   if (vector) {
-    const scene = svgScene(vector.source, {scale, top, lines, pad, step, font, paper:snap.paper, transparent});
+    const keyLines = keys ? keys.flatMap((key, i) => legend[i].map(text => ({text, color:key.color}))) : [];
+    const scene = svgScene(vector.source, {scale, top, lines, pad, step, font, paper:snap.paper, transparent, keys:keyLines});
     if (vector.pdf && scene.primitives.some(p => p.Label && /[^ -~]/.test(p.Label.text))) throw new PdfTextError();
     const dpi = vector.pdf ? Math.round(96 * snap.ratio) : 0;
     const {blob, pdf} = await vector.encoder.render(scene, dpi);
