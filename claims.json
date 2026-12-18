@@ -62,6 +62,7 @@
   },
   "UI-DESIGN-AUDIT": {
     "branch": "claude/scaninfo-entities",
+    "checkout": "439284c5240f49eea06fc9dd9277c9dd",
     "created": 1797616998,
     "expires": 1797645798,
     "lease": 28800,
