@@ -120,7 +120,8 @@ pub(super) fn swath_windows(ole: &Ole, method: u32) -> Vec<(f64, f64)> {
 fn windows_of(d: &[u8]) -> Vec<(f64, f64)> {
     let n = d
         .get(38..40)
-        .map_or(0, |b| usize::from(u16::from_le_bytes([b[0], b[1]])));
+        .and_then(|b| b.try_into().ok())
+        .map_or(0, |b| usize::from(u16::from_le_bytes(b)));
     let f = |at: usize| {
         d.get(at..at + 8)
             .and_then(|b| b.try_into().ok())
@@ -136,12 +137,13 @@ fn windows_of(d: &[u8]) -> Vec<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
     use super::windows_of;
 
     fn stream(windows: &[(f64, f64)]) -> Vec<u8> {
         let mut d = vec![0u8; 36];
         d.extend_from_slice(&1u16.to_le_bytes());
-        d.extend_from_slice(&(windows.len() as u16).to_le_bytes());
+        d.extend_from_slice(&u16::try_from(windows.len()).unwrap().to_le_bytes());
         for (lo, hi) in windows {
             d.extend_from_slice(&lo.to_le_bytes());
             d.extend_from_slice(&hi.to_le_bytes());
