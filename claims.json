@@ -1,16 +1,1 @@
-{
-  "REACTIVITY-SIZE": {
-    "branch": "claude/reactivity-size",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797624690,
-    "expires": 1797639090,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-chem/tests/xtb_671_fixed.rs",
-      "docs/agenti/index/reactivity-size.md",
-      "docs/agenti/reactivity-size.md"
-    ],
-    "seen": 1797624690
-  }
-}
+{}
