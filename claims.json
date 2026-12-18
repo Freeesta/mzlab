@@ -1,6 +1,7 @@
 {
   "LIB-PACK-CHECK": {
     "branch": "claude/lib-pack-check",
+    "checkout": "a4dde68250cf416aa33c3ab63923ffc7",
     "created": 1797602544,
     "expires": 1797616944,
     "lease": 14400,
