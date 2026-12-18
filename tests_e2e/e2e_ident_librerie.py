@@ -61,7 +61,7 @@ try:
             pg.evaluate("document.querySelector('#idn-go').click()"); pg.wait_for_function("document.querySelector('#idn-msg').innerText.includes('Turn on at least one library')", timeout=10000)
         step("search: entropy and cosine of the libraries that are on, the mirror of the best, the list folds; with every switch off «Search» says why", search)
         def mirror_tools():
-            assert pg.locator("#idn-mt button").count() == 4 and pg.locator("#idn-loss").get_attribute("role") == "switch"
+            assert pg.locator("#idn-mt button").count() == 5 and pg.locator("#idn-loss").get_attribute("role") == "switch"
             assert not pg.evaluate("document.querySelector('#idn-mir').dataset.loss"), "no loss labels until the switch is on"
             pg.click("#idn-loss"); pg.wait_for_function("document.querySelector('#idn-mir').dataset.loss", timeout=5000)
             labels = pg.evaluate("JSON.parse(document.querySelector('#idn-mir').dataset.loss)")
@@ -74,12 +74,15 @@ try:
                 if kind == "svg": txt = data.decode(); assert "Precursor m/z 300.1000" in txt and "Entry Pos" in txt and "−220.1" in txt and "Entropy" in txt, txt[:600]
                 else: assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 3000, len(data)
             pg.evaluate("(() => { window.clipboardCopy = async o => { window.__cp = await o['text/plain']; }; })()")
+            pg.click("#idn-svgc"); pg.wait_for_function("window.__cp", timeout=5000)
+            svg = pg.evaluate("window.__cp"); assert svg.startswith("<svg") and "Precursor m/z 300.1000" in svg and "−220.1" in svg, svg[:300]
+            pg.evaluate("window.__cp = null")
             pg.click("#idn-row"); pg.wait_for_function("window.__cp", timeout=5000)
             rows = pg.evaluate("window.__cp").strip().split("\n"); cells = rows[-1].split("\t"); heads = rows[-2].split("\t")
             assert heads[0] == "Name" and "Entropy" in heads and cells[0] == "Entry Pos" and cells[heads.index("Library")] == "pos" and cells[heads.index("Shared peaks")] == "4/4", (heads, cells)
             pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
             pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
-        step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy row, enlarge", mirror_tools)
+        step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy SVG, copy row, enlarge", mirror_tools)
         def folder():
             import tempfile; d = tempfile.mkdtemp(); open(d + "/c.msp", "w").write(msp("Entry C", "Positive")); open(d + "/nota.txt", "w").write("x"); open(d + "/vuota.msp", "w").write("")
             pg.set_input_files("#idn-din", d)
