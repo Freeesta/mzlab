@@ -1,4 +1,22 @@
 {
+  "4763": {
+    "branch": "claude/name-labelled-ids",
+    "created": 1797625732,
+    "expires": 1797654532,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/labelled_ids.rs",
+      "crates/mzlab-core/src/samples/mod.rs",
+      "crates/mzlab-core/src/samples/name_preview.rs",
+      "crates/mzlab-core/tests/samples_name_preview.rs",
+      "docs/agenti/role-lexicon.md",
+      "mzlab/web/columns-names.js",
+      "mzlab/web/lang/en/load-cols-names.js",
+      "tests_e2e/e2e_columns_names.py"
+    ],
+    "seen": 1797625732
+  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
