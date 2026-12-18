@@ -57,22 +57,6 @@
     ],
     "seen": 1797613961
   },
-  "lib-install-from-file": {
-    "branch": "claude/lib-install-from-file",
-    "checkout": "740346b46eaf4a1585d209533864b5b8",
-    "created": 1797620560,
-    "expires": 1797634960,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/lang/contesto/libraries.json",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-zip.js",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797620560
-  },
   "lib-sources-audit-3": {
     "branch": "claude/lib-sources-audit-3",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
