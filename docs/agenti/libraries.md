@@ -61,3 +61,19 @@
 - Imports hold the Web Lock `mzlab-lib-import` shared, the sweep holds it exclusive and only if free (retried for 6 s), so another tab's import is never swept; a file a live handle holds is left.
 - `writeSmall` writes `<name>.new`, closes in `finally`, treats a short write as storage full and swaps it in; a storage-full import answers `error.quota`. Native: the app writes `name.part` and renames it when complete (hidden from the list); the CLI writes no `.mzlib`. Test: steps "interrupted" and "storage full" of `e2e_libreria_wasm`.
 - Candidates (`min_shared`, default 1): an identity spectrum with no shared peak only matches the precursor mass and is left out of `libmatch/1` (request key `min_shared`, 0 or 1; `spectrum match --set min_shared=0` keeps it). Library lines that are not UTF-8 are read as Windows-1252 (`parse/text.rs`, `decode_line` in `tools/librerie_extra.py`): old GNPS exports keep «²»; a «?» already in the source stays.
+
+## LIB-PACK-CHECK: real sizes of the site packages (18 Dec 2026, #4800)
+Measured on the published catalogue `static/librerie/catalogo.json` of the site (format `libraries/2`, MassBank 2026.03, first Pages build with MSnLib and GNPS, PR 4683) and its pieces, downloaded and checked on a Mac (M1 Pro, 16 GB): every piece and every slim file matches its catalogue SHA-256 and size. Completing the index (`mzlab-lib` example `complete`, native release, one run) gives the catalogue `full` size and SHA-256 for all three packages.
+
+| package | spectra | peaks | slim (download) | pieces of 4 MiB | full (after the index) | complete: time, peak RSS | download (site, from this Mac) |
+|---|---|---|---|---|---|---|---|
+| `mzlab-pos` | 97 031 | 2.10 M | 22.45 MB (231 B/spectrum) | 6 | 64.54 MB (665 B/spectrum) | 0.7 s, 54 MB | 2.1 s |
+| `mzlab-neg` | 53 310 | 0.65 M | 10.39 MB (195 B/spectrum) | 3 | 23.44 MB (440 B/spectrum) | 0.2 s, 19 MB | 1.1 s |
+| `mzlab-ei` (optional) | 11 983 | 0.50 M | 3.00 MB (250 B/spectrum) | 1 | 8.01 MB (669 B/spectrum) | 0.1 s, 14 MB | 0.3 s |
+
+- The three slim packages add up to 35.8 MB on the site; the three complete files to 96.0 MB on the user's disk. The index more than doubles a file (x2.9 ESI+): that is why the download is the slim one.
+- Contributors of the ESI+ package: MassBank 35 273, MSnLib 47 565, GNPS 14 151, lab standards 42 (ESI-: 14 703, 36 513, 2 077, 17). MSnLib is the largest part of both; 29 060 and 10 276 near-repeats were left out.
+- Sources, for the build only (never shipped): the MSnLib record holds 73 files, 17.6 GB, of which the MS2 `.mgf` files are 1.19 GB (the 1.2 GB the cache comment of `librerie_extra.py` mentions). GNPS: the sources are `external`, the length of `GNPS-LIBRARY.mgf` was not answered by the host, `ALL_GNPS_NO_PROPOGATED.mgf` is 2.23 GB in the catalogue.
+- Not measured: browser memory and OPFS use of the complete step (the native peak above is the lower bound; the WASM memory does not shrink, see `measurements-speed-raw.md`), and the total size of the Pages artifact.
+
+Most prudent choice for the limits: keep the design (slim download, index built after it) and keep each slim package under 50 MB and each complete file under 100 MB, the per-file limit of a GitHub repository. ESI+ is at 45% and 65% of those two figures. Do not raise the GNPS cap of 30 peaks or add a source to `mzlab-pos` without measuring the browser first; if ESI+ grows past the margin, split it by source instead of raising a limit. No change to `PIECE` (4 MiB) or the catalogue.
