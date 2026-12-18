@@ -16,6 +16,7 @@
   },
   "RAW-SYNTH-ONE": {
     "branch": "claude/project-thread-at6325",
+    "checkout": "b790d444d28d45c4b8acc8b511e6b453",
     "created": 1797625590,
     "expires": 1797654390,
     "lease": 28800,
