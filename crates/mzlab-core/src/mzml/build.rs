@@ -164,7 +164,11 @@ fn arrays_loose(h: &mut Head, item: &str) -> Result<(Vec<Array>, bool)> {
 /// The spectrum of header `h` (the `n`-th of the file), `None` for an optical spectrum (`mzml_dad` reads those). `levels` gives the level of the
 /// spectra read so far, by id, for the immediate precursor of an MSn scan.
 pub(super) fn spectrum(mut h: Head, n: usize, levels: &Levels) -> Result<Option<Spec>> {
-    if crate::mzml_dad::is_optical(&h.terms) {
+    // optical detector (`MS:1000804`) and its emission and absorption children; kept here because `mzml_dad` is behind a feature
+    if ["MS:1000804", "MS:1000805", "MS:1000806"]
+        .iter()
+        .any(|t| h.terms.has(t))
+    {
         return Ok(None);
     }
     let item = who(&h, n);
