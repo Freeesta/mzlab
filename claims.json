@@ -14,27 +14,6 @@
     ],
     "seen": 1797594033
   },
-  "REMOVE-CALZA-FABBRI": {
-    "branch": "claude/remove-calza-fabbri-authors",
-    "checkout": "0d4bb9e1195e4b2c9c4ae59c0defcb11",
-    "created": 1797624065,
-    "expires": 1797638465,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".zenodo.json",
-      "CHANGELOG.md",
-      "CITATION.cff",
-      "README.md",
-      "codemeta.json",
-      "docs/biotools.json",
-      "docs/manual/about/cite.md",
-      "mzlab/web/lang/en/help-header.js",
-      "tests/test_citazione.py",
-      "tests_e2e/e2e_header.py"
-    ],
-    "seen": 1797624065
-  },
   "WIFF-TOF-READ-MS": {
     "branch": "claude/wiff-tof-read",
     "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
