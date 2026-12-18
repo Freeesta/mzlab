@@ -39,6 +39,25 @@
     ],
     "seen": 1797592533
   },
+  "OPENING-AUTUMN": {
+    "branch": "claude/leaf-autumn-trees",
+    "created": 1797594257,
+    "expires": 1797608657,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/leaf-names.md",
+      "mzlab/web/lang/en/leaf-names.js",
+      "mzlab/web/leaf-guests.js",
+      "mzlab/web/leaf-leaves.js",
+      "mzlab/web/leaf-names.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/leaf_seasons_node.mjs",
+      "tests_e2e/e2e_foglia.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797594257
+  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
