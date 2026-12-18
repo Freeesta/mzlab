@@ -96,6 +96,7 @@
   },
   "WASM-THERMO-COLD-PARTS": {
     "branch": "claude/thermo-cold-convert",
+    "checkout": "e00d94b613e2458388d443670e006dfb",
     "created": 1797595748,
     "expires": 1797610148,
     "lease": 14400,
