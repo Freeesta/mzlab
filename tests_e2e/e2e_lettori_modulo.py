@@ -190,6 +190,7 @@ try:
             chip = pg.locator('#dfiles abbr[data-partial]')
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
+            assert 'scans' in (chip.get_attribute('title') or ''), chip.get_attribute('title')
             assert 'file-offer' in (chip.get_attribute('href') or ''), chip.get_attribute('href')
         step("an mzXML cut in half opens with the scans it holds and its row says how many are missing", mzxml_truncated)
         def cdf_opens():

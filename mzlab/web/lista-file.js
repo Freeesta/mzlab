@@ -444,12 +444,20 @@ function bindFileReorder() {
   });
 }
 
+// the parts of the read report that were not read whole, one per line (the engine's own short text): "" without a report
+function partsText(/** @type {string} */ file) {
+  try {
+    const r = JSON.parse(window.LETTORI_MOD.report.get(file) || "null");
+    return r ? (r.parts || []).filter((/** @type {any} */ p) => p.state !== "read").map((/** @type {any} */ p) => "\n· " + p.detail).join("") : "";
+  } catch (_) { return ""; }
+}
+
 // a file the reader understood only in part: a short chip, the count in the tooltip (the conversion table says the rest, with «Donate this file»)
 function partialChip(/** @type {FileAperto} */ f) {
   const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(f.file);
   if (!n) return "";
   const got = window.LETTORI_MOD.read.get(f.file) || 0, pct = got ? Math.round(got * 1000 / (got + n)) / 10 : 0;   // the percent needs the scans read: without them the chip only says "in part"
-  const txt = got ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }));
+  const txt = got ? I18N.t("conv.row.readpct", { percent: I18N.fix(pct, 1) }) : I18N.t("files.row.partial"), tip = EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }) + partsText(f.file));
   // the chip is the «Donate this file» link: the public form, filled with the format only (diagnosi.js offerta)
   const url = typeof DIAG !== "undefined" && DIAG.offerta({ codice: "", causa: "partial", dettagli: { format: (/\.([A-Za-z0-9]{1,6})$/.exec(f.file) || ["", "?"])[1].toLowerCase() } }, window.MZLAB_VERSION, "partial");
   return url ? `<a class="ftag lnk" data-partial="${n}" href="${EH(url)}" target="_blank" rel="noopener" title="${tip}">${txt}</a>` : `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${tip}">${txt}</abbr>`;

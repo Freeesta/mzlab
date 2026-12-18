@@ -37,7 +37,7 @@ async function run(m) {
     const missing = m.compression ? w.to_mzml_with(names, sizes, read, m.c || 0, !!m.dad, m.compression, m.dadDelay || "", sinkOf, tell) : w.to_mzml(names, sizes, read, m.c || 0, sinkOf, tell);
     const q = s.error(); if (q) throw q;
     const r = await s.finish(); sink = null;
-    post(r.file ? { file: r.file, missing, done } : { parts: r.parts, missing, done });
+    post(r.file ? { file: r.file, missing, done, report: w.last_report ? w.last_report() : "" } : { parts: r.parts, missing, done, report: w.last_report ? w.last_report() : "" });
   } catch (e) {
     if (sink) await sink.abort().catch(() => {});
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
