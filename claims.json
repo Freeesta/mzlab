@@ -21,6 +21,7 @@
   },
   "WIFF-TOF-CHROM": {
     "branch": "claude/wiff-tof-chrom",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797627829,
     "expires": 1797656629,
     "lease": 28800,
