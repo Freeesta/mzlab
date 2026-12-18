@@ -16,5 +16,19 @@
       "tests/test_noise_readout_hardening.py"
     ],
     "seen": 1797616058
+  },
+  "SCIEX-TOF-WIFF-CHECK": {
+    "branch": "claude/sciex-tof-wiff-check",
+    "created": 1797616138,
+    "expires": 1797644938,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/wiff-tof-check.md",
+      "docs/agenti/wiff-tof-check.md",
+      "tests/test_reader_coverage.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1797616138
   }
 }
