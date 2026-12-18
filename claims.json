@@ -1,6 +1,7 @@
 {
   "INT-EDIT-CARRY": {
     "branch": "claude/int-carry-committed",
+    "checkout": "a0fcbcc40bdf4e21825198f34d6a35c0",
     "created": 1797599158,
     "expires": 1797613558,
     "lease": 14400,
