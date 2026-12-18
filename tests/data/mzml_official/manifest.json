@@ -55,14 +55,8 @@
    ],
    "sha256": "ce46b5bd778ee06307044c60b902d72cb85ab456d02758d21d09be940e7be67a",
    "size": 11482,
-   "spectra": {
-    "1": 1
-   },
-   "chromatograms": 1,
-   "gap": {
-    "error": "err.file.xml",
-    "row": "to be queued: PDA spectra with wavelength arrays"
-   }
+   "spectra": {},
+   "chromatograms": 1
   },
   {
    "name": "small.pwiz.1.1.mzML",

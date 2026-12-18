@@ -179,6 +179,10 @@ fn the_immediate_precursor_is_the_stage_just_before() {
 
 /// A file written with a DAD (`MS:1000804` spectra counted by `<spectrumList count>`) is whole: the optical spectra are not scans, so they are not "missing".
 fn with_optical(scans: usize, optical: usize, written_scans: usize) -> Table {
+    with_optical_term(scans, optical, written_scans, "MS:1000804")
+}
+
+fn with_optical_term(scans: usize, optical: usize, written_scans: usize, term: &str) -> Table {
     let mut s = format!(
         "{HEAD}<run id=\"r\"><spectrumList count=\"{}\">\n",
         scans + optical
@@ -192,7 +196,7 @@ fn with_optical(scans: usize, optical: usize, written_scans: usize) -> Table {
     }
     for i in 0..optical {
         s += &format!(
-            "<spectrum index=\"{}\" id=\"uv={i}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"MS:1000804\" name=\"electromagnetic radiation spectrum\"/>{}</spectrum>\n",
+            "<spectrum index=\"{}\" id=\"uv={i}\" defaultArrayLength=\"0\"><cvParam cvRef=\"MS\" accession=\"{term}\" name=\"optical spectrum\"/>{}</spectrum>\n",
             scans + i,
             rt("1.5", MIN)
         );
@@ -210,6 +214,15 @@ fn optical_spectra_of_the_list_count_are_not_missing_scans() {
     // the scans cut short while the list still says 8: a real gap, shown as such
     let cut = with_optical(6, 0, 3);
     assert_eq!((cut.rows.len(), cut.declared), (3, 6));
+}
+
+#[test]
+fn emission_and_absorption_spectra_are_optical_too() {
+    // the PSI PDA example is typed MS:1000806 (absorption), a child of MS:1000804
+    for term in ["MS:1000805", "MS:1000806"] {
+        let t = with_optical_term(3, 2, 3, term);
+        assert_eq!((t.rows.len(), t.declared), (3, 3), "{term}");
+    }
 }
 
 #[test]
