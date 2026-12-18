@@ -60,6 +60,20 @@
     ],
     "seen": 1797613961
   },
+  "SCIEX-TOF-WIFF-CHECK": {
+    "branch": "claude/sciex-tof-wiff-check",
+    "created": 1797616556,
+    "expires": 1797630956,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/wiff-tof-check.md",
+      "docs/agenti/wiff-tof-check.md",
+      "tests/test_reader_coverage.py",
+      "tools/reader_coverage.py"
+    ],
+    "seen": 1797616556
+  },
   "UI-DESIGN-AUDIT": {
     "branch": "claude/ui-menu-mz-spacing",
     "checkout": "439284c5240f49eea06fc9dd9277c9dd",
