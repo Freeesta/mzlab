@@ -1,6 +1,6 @@
 # Running mzLab from a USB stick
 
-Portable mode keeps the settings, the recent files list and the cache on the stick. Nothing is left on the PC. It needs mzLab 1.2 or later, no internet and no administrator rights.
+Portable mode keeps the settings, the recent files list and the cache on the stick. Nothing is left on the PC. It needs a release newer than 1.2.0, no internet and no administrator rights.
 
 ## How it works
 Put an empty file named `portable` next to the program. Start the program. mzLab makes a folder `data` next to it and uses it for everything it saves. Your data files stay where they are.
