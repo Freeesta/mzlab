@@ -55,7 +55,8 @@ def backlog(issues):
         body = issue.get("body") or ""
         opened = issue["state"].upper() == "OPEN"
         if GROUP.match(title):
-            queue.groups.add(n)
+            if opened:      # a closed group has nothing left to verify: a PR that closes it is not drift
+                queue.groups.add(n)
             rows = ROW.findall(body)
             if opened and not rows:
                 queue.warnings.append(f"Group #{n} has no recognizable task checklist")
