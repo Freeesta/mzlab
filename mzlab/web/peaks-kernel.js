@@ -63,7 +63,7 @@ export async function runPeaks(K, m) {
   } else if (m.op === "area") {
     return (await K.peak_area(m.rt, m.y, m.a, m.b, m.mode, m.line)) || null;
   } else if (m.op === "blankratio") {
-    return (await K.blank_ratio(m.rt, m.y, m.a, m.b, m.mode, m.line, m.brt, m.by, m.lens, m.names)) || null;
+    return (await K.blank_ratio(m.rt, m.y, m.ask, m.brt, m.by, m.lens, m.names)) || null;
   } else if (m.op === "wend") {
     return (await K.window_end(m.rt, m.cur, m.other, m.at, m.step, m.lo, m.hi)) || null;
   } else if (m.op === "labels") {

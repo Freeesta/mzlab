@@ -28,23 +28,20 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, mode: u32, line: &[f64])
 }
 
 /// The sample against procedural blanks (`blank_ratio::blank_ratio_json`, the bytes of `mzlab-cli peak area --blank`): the sample is `rt`/`y`, the blanks
-/// are laid end to end in `brt`/`by`, `lens` = the number of points of each, `names` = the names joined by the unit separator U+001F, the sample's first. `mode` and `line` as
-/// `peak_area` (zero or a line; the edges have no fixed line). Empty for another mode, a bad bound or a `lens` that does not add up.
+/// are laid end to end in `brt`/`by`, `lens` = the number of points of each, `names` = the names joined by the unit separator U+001F, the sample's first. `ask` = `[a, b, 1]` (zero) or
+/// `[a, b, 2, t0, y0, t1, y1]` (a line; the edges have no fixed line). Empty for another mode, a bad bound or a `lens` that does not add up.
 pub fn blank_ratio(
     rt: &[f64],
     y: &[f64],
-    a: f64,
-    b: f64,
-    mode: u32,
-    line: &[f64],
+    ask: &[f64],
     brt: &[f64],
     by: &[f64],
     lens: &[f64],
     names: &str,
 ) -> String {
-    let base = match (mode, line) {
-        (1, _) => Baseline::Zero,
-        (2, &[t0, y0, t1, y1]) => Baseline::Line { t0, y0, t1, y1 },
+    let (a, b, base) = match *ask {
+        [a, b, 1.0] => (a, b, Baseline::Zero),
+        [a, b, 2.0, t0, y0, t1, y1] => (a, b, Baseline::Line { t0, y0, t1, y1 }),
         _ => return String::new(),
     };
     let names: Vec<&str> = names.split('\u{1f}').collect();
@@ -72,7 +69,7 @@ pub fn blank_ratio(
         })
         .collect();
     let sample = Named {
-        name: &names[0],
+        name: names[0],
         rt,
         y,
     };

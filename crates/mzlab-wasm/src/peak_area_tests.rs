@@ -288,7 +288,7 @@ fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
         vec![1.0, 1.0, 1.0, 1.0, 0.0, 0.0],
     );
     let names = "s\u{1f}b1\u{1f}b2";
-    let got = super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 2.0], names);
+    let got = super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 2.0], names);
     assert!(got.contains("\"ratio\""), "{got}");
     assert!(got.contains("blank area is zero or below"), "{got}");
     assert_eq!(
@@ -296,10 +296,7 @@ fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
         mzlab_core::peakq::page_kernels_text::blank_ratio(
             &rt,
             &y,
-            0.0,
-            1.5,
-            1,
-            &[],
+            &[0.0, 1.5, 1.0],
             &brt,
             &by,
             &[4.0, 2.0],
@@ -307,10 +304,10 @@ fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
         )
     );
     assert!(
-        super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 3.0], names).is_empty()
+        super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 3.0], names).is_empty()
     );
     assert!(
-        super::blank_ratio(&rt, &y, 0.0, 1.5, 3, &[], &brt, &by, &[4.0, 2.0], names).is_empty()
+        super::blank_ratio(&rt, &y, &[0.0, 1.5, 3.0], &brt, &by, &[4.0, 2.0], names).is_empty()
     );
-    assert!(super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 2.0], "s").is_empty());
+    assert!(super::blank_ratio(&rt, &y, &[0.0, 1.5, 1.0], &brt, &by, &[4.0, 2.0], "s").is_empty());
 }

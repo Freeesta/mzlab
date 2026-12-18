@@ -19,7 +19,7 @@ mzlab-cli table compare TABLE [--ref SEL] [--blank SEL] [--samples FILE.json] [-
 | Flag | Type | Meaning |
 |---|---|---|
 | `--ref` | string | reference columns |
-| `--blank` | string | blank columns |
+| `--blank` | string | blank columns or trace |
 | `--samples` | path | samples/1 file |
 | `--quantity` | area\|height | area or height |
 | `--factor` | string | ratio threshold |
@@ -214,7 +214,7 @@ mzlab-cli table uv TABLE.mzfeat --id N --pda FILE [--blank FILE] [--delay MIN]
 |---|---|---|
 | `--id` | string | step or channel id |
 | `--pda` | path | run with DAD |
-| `--blank` | path | blank columns |
+| `--blank` | path | blank columns or trace |
 | `--delay` | string | minutes |
 | `--samples` | path | samples/1 file |
 | `--out` | path | output file |

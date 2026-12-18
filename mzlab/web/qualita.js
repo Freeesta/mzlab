@@ -93,7 +93,7 @@ window.QUALITA = {
    * null without the engine or for traces that do not add up. No subtraction: the traces and their integration stay as they are. */
   blankRatio(name, x, y, a, b, mode, line, blanks) {
     const cat = k => { const o = []; for (const t of blanks) o.push(...t[k]); return o; };
-    return call({ op: "blankratio", rt: f64(x), y: f64(y), a, b, mode, line: f64(line || []), brt: f64(cat("x")), by: f64(cat("y")), lens: f64(blanks.map(t => t.x.length)), names: [name, ...blanks.map(t => t.name)].join("\u001f") });
+    return call({ op: "blankratio", rt: f64(x), y: f64(y), ask: f64([a, b, mode, ...(line || [])]), brt: f64(cat("x")), by: f64(cat("y")), lens: f64(blanks.map(t => t.x.length)), names: [name, ...blanks.map(t => t.name)].join("\u001f") });
   },
   /** Where the end `cur` of a window (other end `other`) goes, by the engine (intwin.rs): onto a point of the trace, before/after the other end, between the neighbours'
    * borders lo/hi (null: none); `at` = the pointer (null: move `step` points). The JSON text { t, i }, the bytes of `mzlab-cli peak window`; null without the engine or no free point. */
