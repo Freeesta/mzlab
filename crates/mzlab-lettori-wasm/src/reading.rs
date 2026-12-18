@@ -1,21 +1,20 @@
 //! The readers module of ONE family in the browser (the family is chosen by the Cargo feature the .wasm is built with): opens the files of a maker that the engine does not read and writes their mzML to the page piece by piece.
 //! A dataset is described as in `crates/mzlab-wasm/src/natives.rs`: names (relative to the dataset), sizes, `read(i, offset, length) -> Uint8Array`.
-use std::io::Write;
 
 use js_sys::Function;
 use mzlab_core::readers::{FileSet, Limits, Member};
-use mzlab_core::readers_mzml;
 use wasm_bindgen::prelude::*;
 
 mod dad;
 mod json_text;
 #[cfg(feature = "sciex")]
 pub use dad::*;
+#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
+mod convert;
+#[cfg(any(not(feature = "thermo"), feature = "thermo-cold"))]
+pub use convert::*;
 pub mod session;
 use session::Sessions;
-
-/// Bytes sent to `sink` at a time (each call is an OPFS write in the page: 1 MiB blocks cost a quarter of 64 KiB ones per byte).
-const BLOCK: usize = 1 << 20;
 
 fn error_text(e: &mzlab_core::Error) -> String {
     e.to_json()
@@ -204,39 +203,6 @@ impl Members {
     }
 }
 
-/// Sends what is written to JS in blocks: `sink(Uint8Array)`.
-struct BlockWriter {
-    sink: Function,
-    buf: Vec<u8>,
-}
-
-impl BlockWriter {
-    fn send(&mut self) -> std::io::Result<()> {
-        if self.buf.is_empty() {
-            return Ok(());
-        }
-        let a = js_sys::Uint8Array::from(&self.buf[..]);
-        self.sink
-            .call1(&JsValue::NULL, &a)
-            .map_err(|_| std::io::Error::other("sink failed"))?;
-        self.buf.clear();
-        Ok(())
-    }
-}
-
-impl Write for BlockWriter {
-    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        self.buf.extend_from_slice(data);
-        if self.buf.len() >= BLOCK {
-            self.send()?;
-        }
-        Ok(data.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.send()
-    }
-}
-
 /// The family of this module (`agilent`, `sciex`, `thermo`, ...).
 #[wasm_bindgen]
 pub fn family() -> String {
@@ -298,108 +264,6 @@ fn open_probe(
         return mzlab_lettori::finite::wiff_sample(fs, &Limits::sito(), 0);
     }
     mzlab_lettori::open(fs, &Limits::sito())
-}
-
-/// The reader of `fs` for the mzML of sample `c`: a SCIEX pair reads the heads of the blocks of that injection only (`open_solo`, as the engine does), any other set opens as `open`.
-fn open_sample(
-    #[cfg_attr(not(any(feature = "sciex", feature = "tutte")), allow(unused_mut))] mut fs: FileSet,
-    c: usize,
-) -> mzlab_core::Result<Box<dyn mzlab_core::readers::Reader>> {
-    #[cfg(any(feature = "sciex", feature = "tutte"))]
-    if mzlab_lettori::riconosci(&mut fs).is_some_and(|v| v.id == mzlab_core::wiff::reader::ENTRY.id)
-    {
-        let l = mzlab_lettori::finite::wiff_sample(fs, &Limits::sito(), c)?;
-        return Ok(Box::new(mzlab_lettori::srm::SrmFromScans::new(l)));
-    }
-    let _ = c;
-    mzlab_lettori::open(fs, &Limits::sito())
-}
-
-/// Sample `c` of a dataset as mzML, sent to `sink(Uint8Array)` in pieces of about 64 KB; `progress(done, total)` counts the spectra written. Gives the spectra the file declares beyond the ones read (`Reader::losses`).
-/// Indexed mzML with no processing steps and the optical matrix when the sample has one (the page reads UV spectra and the PDA from this file only):
-/// the form `mzlab-cli file convert --set conv.dad=true` writes (`flow_base.rs` `write_mzml_with`), byte for byte.
-#[wasm_bindgen]
-pub fn to_mzml(
-    names: js_sys::Array,
-    sizes: &[f64],
-    read: Function,
-    c: u32,
-    sink: Function,
-    progress: Function,
-) -> Result<f64, JsValue> {
-    to_mzml_with(names, sizes, read, c, true, "standard", "", sink, progress)
-}
-
-/// `to_mzml` with the optical matrix only when `dad` and the compression of «Download .mzML» (`mzmlwrite::compression_options`): with `dad` false the file of
-/// `mzlab-cli file convert` with the same `conv.numpress`, byte for byte (the download of a `.wiff` sample, also one the engine reads: the engine leaves out what `estesi` writes).
-/// `dad_delay`: empty or `off` (times as acquired), `auto` or minutes, the `--dad-delay` of `file convert` (`dad_delay.rs`); a bad value is `err.conv.dadDelay`. Only the `sciex` module carries it, the others refuse it unparsed (`err.route.unavailable`) so they do not grow.
-#[wasm_bindgen]
-#[allow(clippy::too_many_arguments)]
-pub fn to_mzml_with(
-    names: js_sys::Array,
-    sizes: &[f64],
-    read: Function,
-    c: u32,
-    dad: bool,
-    compression: &str,
-    dad_delay: &str,
-    sink: Function,
-    progress: Function,
-) -> Result<f64, JsValue> {
-    let opz = mzlab_core::mzmlwrite::compression_options(compression)
-        .ok_or_else(|| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
-    let dad_delay = match dad_delay {
-        "" => mzlab_core::dad_delay::DadDelay::Off,
-        #[cfg(feature = "sciex")]
-        v => mzlab_core::dad_delay::parse_param(v).map_err(|e| error_json(&e))?,
-        #[cfg(not(feature = "sciex"))]
-        _ => return Err(error_json(&mzlab_core::Error::new("err.route.unavailable"))),
-    };
-    let m = Members::new(names, sizes, read)?;
-    let mut l = open_sample(m.fileset(), c as usize).map_err(|e| error_json(&e))?;
-    let mut out = BlockWriter {
-        sink,
-        buf: Vec::new(),
-    };
-    let mut tell = |done: usize, total: usize| {
-        let _ = progress.call2(
-            &JsValue::NULL,
-            &(done as f64).into(),
-            &(total as f64).into(),
-        );
-    };
-    let conv = readers_mzml::Conversion {
-        steps: Some(&[]),
-        opz: mzlab_core::mzmlwrite::Options {
-            dad,
-            dad_delay,
-            ..opz
-        },
-        ..readers_mzml::Conversion::default()
-    };
-    conv.write(&mut *l, c as usize, &mut out, &mut tell)
-        .map_err(|e| error_json(&e))?;
-    out.flush()
-        .map_err(|_| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
-    // asked once the scans are read: the ones whose data did not decode are counted then
-    let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
-    let lacking = losses.lost();
-    // the account of this read for the page, asked with `last_report` right after (the same document as `read_report` of a session)
-    let mut o = mzlab_core::json::Out::default();
-    mzlab_core::json::write_value(
-        &mut o,
-        &mzlab_core::readers::report::build(&losses, &[], None),
-    );
-    LAST_REPORT.with(|r| *r.borrow_mut() = o.0);
-    Ok(lacking as f64)
-}
-
-thread_local! { static LAST_REPORT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
-
-/// The `read-report/1` of the last `to_mzml` / `to_mzml_with` of this module (empty before the first one).
-#[wasm_bindgen]
-pub fn last_report() -> String {
-    LAST_REPORT.with(|r| r.borrow().clone())
 }
 
 // ---- session interface (for the external reader of the engine): a reader stays open under a handle ----

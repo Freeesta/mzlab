@@ -58,6 +58,7 @@ try:
         step("Enter on the focused peak is the click of the ruler", key)
         def related():
             m = pg.evaluate(f"{S1}._a.data[0].d.mz[0]")
+            assert not any("Related ions" in o for o in pg.evaluate(f"measMenu({S1}, {m}).map(o => o.label)")) or pg.evaluate(f"!!{S1}.rul||!!{S1}.meas"), "the menu row only with the ruler on"
             pg.evaluate(f"lossDo({S1}, L => L.related({S1}, {m}))")
             wait_for_js(pg, f"(()=>{{const b={S1}.el.querySelector('.sp-rel-body');return !!b&&b.textContent!=='Looking\u2026'}})()", 30000)
             assert pg.evaluate(f"!!{S1}.el.querySelector('.sp-rel')")

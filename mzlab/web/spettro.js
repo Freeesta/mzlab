@@ -137,7 +137,7 @@ function measMenu(p, m) {                          // entries of the right-click
     });
   });
   if (p.meas && p.meas.list.length) for (const z of [1, 2, 3, 0]) out.push({ label: I18N.t(z ? "spec.loss.z" : "spec.loss.zUnk", { z }), fn: () => lossDo(p, L => L.setCharge(p, z)) });
-  if (p.level === 1 && !p.uv && m != null) out.push({ label: I18N.t("spec.rel.open", { mz: m.toFixed(p._a && p._a.hrp ? Math.min(4, p._a.dec) : 1) }), fn: () => lossDo(p, L => L.related(p, m)) });
+  if (p.level === 1 && !p.uv && m != null && (p.rul || p.meas)) out.push({ label: I18N.t("spec.rel.open", { mz: m.toFixed(p._a && p._a.hrp ? Math.min(4, p._a.dec) : 1) }), fn: () => lossDo(p, L => L.related(p, m)) });
   if (p.meas) out.push({ label: I18N.t("spec.measure.clear"), fn: () => measClear(p) });
   return out;
 }
