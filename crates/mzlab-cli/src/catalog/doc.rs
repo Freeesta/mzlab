@@ -85,7 +85,9 @@ const OWN_HELP_FIRST: &[&str] = &["ms2 annotate"];
 const SHARED_UNITS: &[(&str, &str)] = &[("--at", "min"), ("--from", "min"), ("--to", "min")];
 
 fn shared_unit(f: &Flag) -> bool {
-    SHARED_UNITS.iter().any(|(n, u)| *n == f.name && Some(*u) == f.unit)
+    SHARED_UNITS
+        .iter()
+        .any(|(n, u)| *n == f.name && Some(*u) == f.unit)
 }
 
 fn flag_json(f: &Flag, show: Show) -> Value {
