@@ -1,6 +1,7 @@
 {
   "FT-NOISE-VIEW": {
     "branch": "claude/ft-noise-resolution",
+    "checkout": "7578cc9b79b848acb6188f5b985325d4",
     "created": 1797609020,
     "expires": 1797637820,
     "lease": 28800,
