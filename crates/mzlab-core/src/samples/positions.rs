@@ -286,8 +286,12 @@ impl Spans {
         }
     }
 
-    /// Adds the series (the prefix of the stem that `c.series` names) and the written replicate `(2)`, in the order of the fields.
-    pub fn finish(mut self, c: &Sample, written_replicate: bool) -> Vec<Position> {
+    /// Adds the series (the prefix of the stem that `c.series` names) and the written replicate (its span in the stem), in the order of the fields.
+    pub fn finish(
+        mut self,
+        c: &Sample,
+        written_replicate: Option<(usize, usize)>,
+    ) -> Vec<Position> {
         if !self.ok {
             return Vec::new();
         }
@@ -297,12 +301,10 @@ impl Spans {
                 push(&mut self.items, "series", self.off, self.off + n);
             }
         }
-        if written_replicate {
-            let end = self.stem.iter().rposition(|c| *c == ')');
-            let start = self.stem.iter().rposition(|c| *c == '(');
-            if let (Some(a), Some(b)) = (start, end) {
-                push(&mut self.items, "replicate", a + self.off, b + 1 + self.off);
-            }
+        if let Some((a, b)) = written_replicate
+            && b <= self.stem.len()
+        {
+            push(&mut self.items, "replicate", a + self.off, b + self.off);
         }
         const ORDER: [&str; 6] = [
             "kind",
