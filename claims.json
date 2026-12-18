@@ -13,6 +13,7 @@
   },
   "POLYMER-SERIES": {
     "branch": "claude/polymer-series",
+    "checkout": "bfd0cccda1834281840e1dfb2586f2ed",
     "created": 1797636578,
     "expires": 1797650978,
     "lease": 14400,
