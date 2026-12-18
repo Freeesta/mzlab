@@ -38,11 +38,22 @@ impl WiffReader {
         }
         // indexed by experiment, so the BPCs come in the order of their experiments, as in `Wiff::chromatograms_of`
         let mut by: Vec<(Vec<f64>, Vec<f64>)> = vec![Default::default(); p.w.experiments.len()];
+        // the TOF experiments share one BPC with a point for each of their index rows, a zero for the cycles that hold no ion (`Wiff::slot`)
+        let mut seen = vec![None; p.w.records.len()];
         for (&i, &base) in p.scans.iter().zip(&p.bpc) {
-            let Some(r) = p.w.records.get(i) else {
-                continue;
+            if let Some(x) = seen.get_mut(i) {
+                *x = Some(base);
+            }
+        }
+        for (i, r) in p.w.records.iter().enumerate() {
+            let base = match (r.tof.is_some(), r.size) {
+                (true, 0) => Some(0.0),
+                _ => seen.get(i).copied().flatten(),
             };
-            if let (true, Some((t, v))) = (p.w.has_bpc(r.experiment), by.get_mut(r.experiment)) {
+            let slot = p.w.slot(r.experiment);
+            if let (true, Some(base), Some((t, v))) =
+                (p.w.has_bpc(r.experiment), base, by.get_mut(slot))
+            {
                 t.push(r.time_min);
                 v.push(base);
             }

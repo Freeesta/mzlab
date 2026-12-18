@@ -176,10 +176,12 @@ pub struct Record {
 
 impl Record {
     /// The block does not lie whole in a `.wiff.scan` of `scan_len` bytes (a copy cut short): the last block ends at the file end, so its length tells.
+    /// A row of size 0 (a cycle with no ion) has no block to lose, wherever its offset falls.
     pub fn cut(&self, scan_len: u64) -> bool {
-        self.at >= scan_len
-            || self.end > scan_len
-            || self.at.saturating_add(u64::from(self.size)) > scan_len
+        self.size > 0
+            && (self.at >= scan_len
+                || self.end > scan_len
+                || self.at.saturating_add(u64::from(self.size)) > scan_len)
     }
     /// The index row says the block holds points (+26 > 0) and it has no scan head (`head` false): left out, counted (`warn.wiff.damaged`). The value
     /// at +26 is not compared with the head's point count: on sparse product-ion scans it is not one; `scan::read_scan_block` checks the block's bytes.

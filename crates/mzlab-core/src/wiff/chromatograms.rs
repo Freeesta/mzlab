@@ -1,8 +1,10 @@
-//! The chromatogram list of a sample, the same for the engine (`run.rs`) and the readers module (`run_extended.rs`, `mzlab-cli file convert`): one TIC per experiment
+//! The chromatogram list of a sample, the same for the engine (`run.rs`) and the readers module (`run_extended.rs`, `mzlab-cli file convert`): one TIC per experiment (all the TOF experiments share one)
 //! with data (full scan, precursor-ion, neutral-loss and MS3: the TIC of the index; MRM: the TIC of the blocks), `TIC sample=N period=1 experiment=E` when
 //! there are several; after an MRM TIC its BPC (the largest transition of each block) and its SRM / SIM chromatograms; the device traces (`devices.rs`),
 //! the BPC of each full scan, precursor-ion and neutral-loss experiment (only when its scans were decoded) and the DAD TWC last, as ProteoWizard lists them.
-use super::modes::{CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION, CODE_Q1};
+use super::modes::{
+    self, CODE_FULL, CODE_MRM, CODE_MS3, CODE_NEUTRAL_LOSS, CODE_PRECURSOR_ION, CODE_Q1,
+};
 use super::{Record, Wiff};
 use crate::mzml::{ChromKind, Chromatogram};
 
@@ -37,21 +39,35 @@ impl Wiff {
         self.experiments.get(e).and_then(|x| x.code)
     }
 
-    /// True when the spectra of experiment `e` give a TIC chromatogram, as in ProteoWizard: full scan (EMS or Q1), precursor-ion, neutral-loss and MS3; the
-    /// product-ion scans give none.
+    /// True when the spectra of experiment `e` give a TIC chromatogram, as in ProteoWizard: full scan (EMS or Q1), precursor-ion, neutral-loss, MS3 and the
+    /// TOF scans (all of them in one TIC, see `slot`); the product-ion scans give none.
     pub(crate) fn has_tic(&self, e: usize) -> bool {
-        matches!(
-            self.code(e),
-            Some(CODE_FULL | CODE_Q1 | CODE_PRECURSOR_ION | CODE_NEUTRAL_LOSS | CODE_MS3)
-        )
+        self.has_bpc(e) || self.code(e) == Some(CODE_MS3)
     }
 
     /// True when the spectra of experiment `e` also give a BPC: the experiments with a TIC but MS3.
     pub(crate) fn has_bpc(&self, e: usize) -> bool {
-        matches!(
-            self.code(e),
-            Some(CODE_FULL | CODE_Q1 | CODE_PRECURSOR_ION | CODE_NEUTRAL_LOSS)
-        )
+        self.is_tof(e)
+            || matches!(
+                self.code(e),
+                Some(CODE_FULL | CODE_Q1 | CODE_PRECURSOR_ION | CODE_NEUTRAL_LOSS)
+            )
+    }
+
+    /// True when experiment `e` is a TOF scan type (TOF MS or TOF MS/MS).
+    pub(crate) fn is_tof(&self, e: usize) -> bool {
+        self.code(e).is_some_and(modes::is_tof)
+    }
+
+    /// The chromatogram slot of experiment `e`: ProteoWizard writes one TIC and one BPC for all the TOF experiments of a sample (a point for each index row,
+    /// the cycles that hold no ion too), so they share the slot of the first of them; any other experiment has its own.
+    pub(crate) fn slot(&self, e: usize) -> usize {
+        match self.is_tof(e) {
+            true => (0..self.experiments.len())
+                .find(|&x| self.is_tof(x))
+                .unwrap_or(e),
+            false => e,
+        }
     }
 
     /// One TIC per experiment that has blocks (just `TIC` when there is one), the BPC of an MRM one and one SRM chromatogram per transition that was acquired at least once.
@@ -204,13 +220,22 @@ impl Blocks {
         }
     }
 
-    /// A point of the TIC of a full scan experiment: the TIC the index holds for the block.
+    /// A point of the TIC of a full scan experiment, in slot `slot` (`Wiff::slot`): the TIC the index holds for the block.
     /// `base` is the base peak intensity of the block when its points were decoded.
-    pub(super) fn add_tic(&mut self, r: &Record, base: Option<f64>) {
-        if let Some(e) = self.experiments.get_mut(r.experiment) {
+    pub(super) fn add_tic(&mut self, slot: usize, r: &Record, base: Option<f64>) {
+        if let Some(e) = self.experiments.get_mut(slot) {
             e.time.push(r.time_min);
             e.tic.push(r.tic);
             e.bpc.extend(base);
+        }
+    }
+
+    /// A point of the TIC of a TOF cycle that holds no ion (an index row of size 0): a zero, as ProteoWizard writes it.
+    pub(super) fn add_empty_tof(&mut self, slot: usize, r: &Record) {
+        if let Some(e) = self.experiments.get_mut(slot) {
+            e.time.push(r.time_min);
+            e.tic.push(0.0);
+            e.bpc.push(0.0);
         }
     }
 }

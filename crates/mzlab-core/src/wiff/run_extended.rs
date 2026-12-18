@@ -25,10 +25,18 @@ impl Wiff {
                     continue;
                 }
                 if self.has_tic(r.experiment) {
-                    blocks.add_tic(r, p.intensity.iter().copied().reduce(f64::max));
+                    blocks.add_tic(
+                        self.slot(r.experiment),
+                        r,
+                        p.intensity.iter().copied().reduce(f64::max),
+                    );
                 }
                 on(self.spectrum_of(n, r, p))?;
                 n += 1;
+            } else if r.tof.is_some() {
+                if r.size == 0 {
+                    blocks.add_empty_tof(self.slot(r.experiment), r);
+                }
             } else if !matches!(block, scan::Block::Damaged)
                 && r.size > 0
                 && !self.scan_experiment(r.experiment)
@@ -60,9 +68,18 @@ impl Wiff {
                 Some(&c) => c,
                 None => block_count(scan, self.scan_len, r)?,
             };
+            if r.tof.is_some() {
+                // a TOF block that cannot be counted is damaged and left out; one of size 0 is a cycle with no ion
+                match (count, r.size) {
+                    (Some(c), _) if c > 0 => blocks.add_tic(self.slot(r.experiment), r, None),
+                    (_, 0) => blocks.add_empty_tof(self.slot(r.experiment), r),
+                    _ => {}
+                }
+                continue;
+            }
             if let Some(count) = count {
                 if count > 0 && self.has_tic(r.experiment) {
-                    blocks.add_tic(r, None);
+                    blocks.add_tic(self.slot(r.experiment), r, None);
                 }
                 continue;
             }
