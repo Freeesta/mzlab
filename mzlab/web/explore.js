@@ -931,6 +931,8 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
   ev.preventDefault(); items = AZIONI.clean(items);
   const m = Q("#ctx");
   m.innerHTML = "";
+  // the label in ONE span: on a finger the row is a flex box, and the italic m/z the page adds (i18n.js) would split the text into flex items that lose the spaces next to it
+  const labelOf = (/** @type {string} */ t) => { const s = document.createElement("span"); s.textContent = t; return s; };
   // one entry; `fila` groups two or more entries in a single row (icons only, split in equal columns)
   const mk = (/** @type {Bag} */ it) => {
     const d = document.createElement("div");
@@ -941,10 +943,10 @@ function menu(/** @type {CtxEv} */ ev, /** @type {(Bag | string)[]} */ items) {
       ic.setAttribute("aria-hidden", "true");
       ic.innerHTML = it.icon;
       d.appendChild(ic);
-      if (!it.soloIcona) d.appendChild(document.createTextNode(it.label));
+      if (!it.soloIcona) d.appendChild(labelOf(it.label));
       if (it.check) { const ck = document.createElement("span"); ck.className = "ck"; ck.setAttribute("aria-hidden", "true"); ck.textContent = "\u2713"; d.appendChild(ck); }
     } else {
-      d.textContent = (it.check ? "\u2713 " : "") + it.label;
+      d.appendChild(labelOf((it.check ? "\u2713 " : "") + it.label));
     }
     if (it.key && !it.soloIcona) d.dataset.key = it.key;
     if (it.tip || it.soloIcona) d.title = it.tip || it.label;
