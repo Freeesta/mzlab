@@ -1,6 +1,6 @@
 # Data and Drawing interface review
 
-Static review at f69161ee for #5420. Status at 2c60fe4: UI-ACTION-GLYPHS, UI-PALETTE-GLYPHS and the absent/false/true check in UI-MENU-ROLES are on main (#5799); plain menu rows now show keyboard focus with the same fill as the hover. Open: row height of plain and checkable items, scan list columns, sidebar and workspace alignment, all needing a real-browser pass. Paths below are relative to mzlab/web.
+Static review at f69161ee for #5420. Status at 2c60fe4: UI-ACTION-GLYPHS, UI-PALETTE-GLYPHS and the absent/false/true check in UI-MENU-ROLES are on main (#5799); plain menu rows now show keyboard focus with the same fill as the hover. Checked in Chromium at desktop 1440 and tablet 1180 and 820 (touch): plain, checkable and grey menu rows have equal height (28 px, 44 px on touch), and the scan list already ranks its columns for a 340 px sidebar (the rest through the column picker, row step by pointer type). Open: sidebar and workspace alignment and a physical tablet pass. Paths below are relative to mzlab/web.
 These are findings and proposed checks. The review does not certify screen reader or physical tablet behaviour.
 
 ## Preserve the mzLab visual language

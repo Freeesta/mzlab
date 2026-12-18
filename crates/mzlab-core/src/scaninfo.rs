@@ -58,6 +58,14 @@ fn attrs(body: &str) -> Vec<(String, String)> {
     out
 }
 
+/// An attribute as the XML text means it: a title written `File:&quot;a.wiff&quot;` reads `File:"a.wiff"`.
+fn unescape(v: &str) -> String {
+    if !v.contains('&') {
+        return v.to_string();
+    }
+    crate::method::xml_unescape(&v.replace("&apos;", "'"))
+}
+
 /// `<(cvParam|userParam)\b([^>]*?)/?>`: the name, value, unit and accession of every parameter that has a name.
 pub(crate) fn campi(head: &str) -> Vec<Field> {
     let mut out = vec![];
@@ -73,7 +81,7 @@ pub(crate) fn campi(head: &str) -> Vec<Field> {
         let body = &tail[tag.unwrap().len()..end];
         let body = body.strip_suffix('/').unwrap_or(body);
         let a = attrs(body);
-        let get = |k: &str| a.iter().rev().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+        let get = |k: &str| a.iter().rev().find(|(n, _)| n == k).map(|(_, v)| unescape(v));
         if let Some(name) = get("name").filter(|n| !n.is_empty()) {
             out.push(Field {
                 name,
@@ -139,6 +147,13 @@ mod tests {
         let h = r#"<spectrum><cvParam cvRef="MS" accession="MS:1" name="ms level" value="1"/><userParam name="x" value="a" unitName="s" /><cvParamX name="no"/><cvParam name=""/></spectrum>"#;
         let p: Vec<_> = campi(h).into_iter().map(|c| (c.name, c.valore, c.unita, c.cv)).collect();
         assert_eq!(p, vec![("ms level".into(), "1".into(), None, Some("MS:1".into())), ("x".into(), "a".into(), Some("s".into()), None)]);
+    }
+
+    #[test]
+    fn unescapes_the_entities_of_a_value() {
+        let h = r#"<spectrum><cvParam name="spectrum title" value="s.1. File:&quot;a.wiff&quot;, it&apos;s &lt;x&gt; &amp;amp"/></spectrum>"#;
+        let p: Vec<_> = campi(h).into_iter().map(|c| c.valore).collect();
+        assert_eq!(p, vec!["s.1. File:\"a.wiff\", it's <x> &amp".to_string()]);
     }
 
     #[test]
