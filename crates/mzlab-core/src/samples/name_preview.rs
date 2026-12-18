@@ -1,6 +1,7 @@
 //! `name_preview`: per name, the fields the existing parsers read (role, time, concentration and unit, series, replicate) with the span of the name
 //! that decided each, the rule and a status. No second parser: it re-reads `propose_explained` and the role lexicon. A proposal only; nothing is written.
 
+use super::labelled_ids;
 use super::names::propose_explained;
 use super::positions::Proposal;
 use super::role_lexicon::suggest;
@@ -23,6 +24,21 @@ fn num(v: f64) -> String {
     } else {
         format!("{v}")
     }
+}
+
+/// The identifiers a word labels in the name (`batch_3`, `Plate02_A01`, `Run_5`): read from the name, the table has no field for them.
+fn labelled(name: &str) -> Vec<Field> {
+    labelled_ids::of_name(name)
+        .into_iter()
+        .map(|l| Field {
+            field: l.field,
+            value: l.value,
+            unit: None,
+            span: Some(l.span),
+            rule: "names/labelled_id",
+            status: "proposed",
+        })
+        .collect()
 }
 
 /// The fields of one proposal; `name` is its file name. The proposals come from ONE call for the whole list, so the series of a batch are known.
@@ -85,6 +101,7 @@ fn fields(name: &str, p: &Proposal) -> Vec<Field> {
             status: "proposed",
         });
     }
+    out.extend(labelled(name));
     // a word the lexicon knows but the table does not read: only a note, the role stays the one of the table
     if !out.iter().any(|f| f.field == "role") {
         let r = suggest(name, false);
