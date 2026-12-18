@@ -32,5 +32,8 @@ I18N.add("en", {
   "load.cols.n.pat.matched": "The pattern matches {n} of {total} files.",
   "load.cols.n.pat.miss": "Not matched: {names}",
   "load.cols.n.pat.bad": "This pattern cannot be read. Put each part between curly brackets and keep the other text as it is in the file names.",
-  "load.cols.n.from": "Read from the file name. Edit it to keep your own value."
+  "load.cols.n.from": "Filled in for you from a file name. Edit it to keep your own value.",
+  "load.cols.m.offer": "{value} in {name}: use it for {n} more files with names like {like}?",
+  "load.cols.m.fill": "Fill {n}",
+  "load.cols.m.done": "{name}: {n} cells filled."
 });
