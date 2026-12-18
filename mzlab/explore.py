@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from xml.sax.saxutils import unescape
 
 import numpy as np
 
@@ -22,6 +23,7 @@ HR_CELL = float(np.log1p(3e-6))        # high resolution: centroids closer than 
 
 
 _KEYRX = re.compile(r"^(\w+)\s+([+-])\s")
+_XML_ENT = {"&quot;": '"', "&apos;": "'", "&#9;": "\t", "&#13;": "\r", "&#10;": "\n"}      # on top of &amp; &lt; &gt;
 
 
 def scan_key(s) -> str:
@@ -253,7 +255,7 @@ class Item:
         head = bytes(r._mm[sc.start:sc.end]).decode("utf-8", "replace").split("<binaryDataArrayList", 1)[0]
         pairs = []
         for m in re.finditer(r"<(cvParam|userParam)\b([^>]*?)/?>", head):
-            a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(2)))
+            a = {k: unescape(v, _XML_ENT) for k, v in re.findall(r'(\w+)="([^"]*)"', m.group(2))}      # the entities of the XML text, as the Rust reader reads them
             if a.get("name"):
                 pairs.append({"name": a["name"], "value": a.get("value", ""), "unit": a.get("unitName", "")})
         return {"sid": sid, "no": self._no(sc), "filter": sc.filter, "rt": round(float(sc.rt), 4), "level": sc.level,
