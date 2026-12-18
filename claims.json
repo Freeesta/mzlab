@@ -1,1 +1,37 @@
-{}
+{
+  "REACTIVITY-WORKER": {
+    "branch": "claude/mol-fukui",
+    "created": 1797633314,
+    "expires": 1797662114,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-chem/src/fixed.rs",
+      "crates/mzlab-chem/tests/data/fukui_fixed_water.json",
+      "crates/mzlab-chem/tests/fixed.rs",
+      "crates/mzlab-cli/src/catalog/doc.rs",
+      "crates/mzlab-cli/src/catalog_restore_tests.rs",
+      "crates/mzlab-cli/src/catalog_tests.rs",
+      "crates/mzlab-cli/src/cmd/ion.rs",
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/contract_tests.rs",
+      "crates/mzlab-cli/src/exit.rs",
+      "crates/mzlab-cli/src/mol_fukui_cmd.rs",
+      "crates/mzlab-cli/src/mol_fukui_cmd_tests.rs",
+      "crates/mzlab-cli/src/plain.rs",
+      "crates/mzlab-cli/src/schema_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-feat/src/chem.rs",
+      "crates/mzlab-feat/src/chem/fukui_3d.rs",
+      "docs/agenti/cli-agenti.md",
+      "docs/agenti/cli.md",
+      "docs/agenti/reactivity.md",
+      "docs/manual/cli/ref-mol.md",
+      "docs/manual/cli/reference.md",
+      "docs/schemi/fukui-fixed-1.json",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js"
+    ],
+    "seen": 1797633314
+  }
+}
