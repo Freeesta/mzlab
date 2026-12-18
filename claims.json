@@ -1,6 +1,7 @@
 {
   "CONT-IKEYS-CHECK": {
     "branch": "claude/cont-ikeys-check",
+    "checkout": "9d29cd79893942159c46cb29c37cad0d",
     "created": 1797637532,
     "expires": 1797651932,
     "lease": 14400,
