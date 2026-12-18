@@ -150,9 +150,9 @@ fn data_forget(app: AppHandle) -> Result<(), String> {
 const NATIVE: &str = env!("CARGO_PKG_VERSION");
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
-    let d = app.path().app_data_dir().map_err(|e| UpdateError {
+    let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
         key: "update.error.io",
-        detail: e.to_string(),
+        detail: "no data folder".to_string(),
     })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
@@ -439,6 +439,12 @@ fn main() {
     // no window: `mzlab cli ...` (the CLI and the MCP server), or the old copy that a self-update starts to watch the new one
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
+    }
+    // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
+    #[cfg(windows)]
+    if let Some(d) = mzlab_desktop::portable::runtime() {
+        // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
+        unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
     }
     let state = Arc::new(State::for_app());
     let for_protocol = state.clone();

@@ -33,7 +33,7 @@ pub fn window_look(app: AppHandle, win: WebviewWindow, css: String) -> Result<()
     let Some(look) = wl::parse(&css) else {
         return Ok(());
     };
-    if let Ok(d) = app.path().app_data_dir() {
+    if let Some(d) = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()) {
         let _ = wl::write(&d, &look);
     }
     let [r, g, b] = look.rgb;

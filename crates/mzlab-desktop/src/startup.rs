@@ -35,8 +35,13 @@ fn leave(url: &str) -> bool {
 /// The main window before the per-system title bar: title and the rule of the outside links. The window shows only the app:
 /// a link to the outside goes to the system browser, anything else foreign is refused (`links.rs`).
 fn base_window(app: &App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("mzlab")
+    let win = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
+    // portable: the web view keeps its own files on the stick too
+    let win = match mzlab_desktop::portable::active() {
+        Some(d) => win.data_directory(d.join("webview")),
+        None => win,
+    };
+    win.title("mzlab")
         .on_navigation(|url| leave(url.as_str()))
         .on_new_window(|url, _features| {
             leave(url.as_str());
@@ -47,7 +52,7 @@ fn base_window(app: &App) -> WebviewWindowBuilder<'_, tauri::Wry, App> {
 /// The folders of the engine: indexes, converted files, the data folder and the library root.
 fn folders(app: &App) {
     // the indexes (.mzidx) built natively live in the cache folder of the app, where the system may clear them (they are rebuilt)
-    if let Ok(cache) = app.path().app_cache_dir() {
+    if let Some(cache) = mzlab_desktop::portable::cache_dir(app.path().app_cache_dir().ok()) {
         let _ = app
             .state::<Arc<State>>()
             .set_index_folder(cache.join("mzidx"));

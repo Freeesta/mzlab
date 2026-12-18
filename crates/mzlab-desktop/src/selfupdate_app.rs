@@ -73,14 +73,14 @@ fn unit() -> Option<PathBuf> {
 }
 
 pub(crate) fn dir(app: &AppHandle) -> Option<PathBuf> {
-    app.path()
-        .app_data_dir()
-        .ok()
+    mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok())
         .map(|d| d.join(selfupdate::DIR))
 }
 
 fn enabled(app: &AppHandle) -> bool {
-    app.try_state::<Enabled>().is_some_and(|e| e.0) && unit().is_some()
+    app.try_state::<Enabled>().is_some_and(|e| e.0)
+        && unit().is_some()
+        && mzlab_desktop::portable::active().is_none()
 }
 
 fn off() -> String {
