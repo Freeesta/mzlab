@@ -116,5 +116,16 @@
       "tools/tipi/moduli.json"
     ],
     "seen": 1797620560
+  },
+  "lib-sources-audit-3": {
+    "branch": "claude/lib-sources-audit-3",
+    "created": 1797621108,
+    "expires": 1797635508,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tools/library_sources_audit.py"
+    ],
+    "seen": 1797621108
   }
 }
