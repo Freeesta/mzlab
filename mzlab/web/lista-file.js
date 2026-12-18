@@ -444,6 +444,12 @@ function bindFileReorder() {
   });
 }
 
+// a file the reader understood only in part: a short chip, the count in the tooltip (the conversion table says the rest, with «Donate this file»)
+function partialChip(/** @type {FileAperto} */ f) {
+  const n = window.LETTORI_MOD && window.LETTORI_MOD.missing.get(f.file);
+  return n ? `<abbr class="ftag" tabindex="0" data-partial="${n}" title="${EH(I18N.t("files.row.partial.tip", { n: I18N.fix(n, 0) }))}">${I18N.t("files.row.partial")}</abbr>` : "";
+}
+
 /** @param {(file: FileAperto, hasPr: boolean, prOpen: boolean, sign: string) => string} fileInfo */
 function fileRowRenderer(fileInfo) {
   const row = (/** @type {FileAperto} */ f) => {

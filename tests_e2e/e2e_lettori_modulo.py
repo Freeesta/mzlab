@@ -187,6 +187,8 @@ try:
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             assert li.count() == 1, pg.inner_text("#flist")
             n = int(li.get_attribute("data-cvmiss")); assert 15 <= n <= 25, n
+            chip = pg.locator('#dfiles abbr[data-partial]')
+            assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
         step("an mzXML cut in half opens with the scans it holds and its row says how many are missing", mzxml_truncated)
         def cdf_opens():
             r = one("cdf"); assert r["files"] == ["c.mzML"], r["files"]

@@ -52,7 +52,8 @@ try:
                 at_edge(corner, CP)
                 bad = pg.evaluate(OUT); assert not bad, ("menu", corner, bad)
                 has = pg.evaluate(f"!!document.querySelector('{SUB}')"); assert has, "the submenu entry"
-                pg.evaluate(f"document.querySelector('{SUB}').click()")
+                # a finger lifted over the entry has already opened it by hover; a script click (detail 0) is the keyboard and would toggle it shut
+                pg.evaluate(f"(()=>{{const d=document.querySelector('{SUB}');if(!d.querySelector('.ctxsub:not([hidden])'))d.click()}})()")
                 wait_for_js(pg, "!!document.querySelector('#ctx .ctxsub:not([hidden])')")
                 bad = pg.evaluate(OUT); assert not bad, ("submenu", corner, bad)
                 pg.keyboard.press("Escape"); pg.keyboard.press("Escape"); wait_for_js(pg, "document.querySelector('#ctx').hidden")

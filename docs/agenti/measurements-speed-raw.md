@@ -94,3 +94,26 @@ What it says:
 - Peak memory is not a function of file size: the two ion-trap files (62 and 56 MB) peak at 627 and 429 MB, ten times their size, against 153 MB for a larger MS3 file. This is the row to look at before a low-memory fallback test. Not yet explained.
 - Browser, one file: `tests_e2e/misura_raw_primo.py` on the 68 MB MS3 file (13 294 scans), headless Chromium on the same 4 vCPU, 3 rounds, medians: drop to provisional TIC 0.28 s, to the scan under it 0.26 s, click to scan 0.03 s, session open 1.76 s, ready (nothing busy) 1.94 s. Runs ranged 1.66-1.91 s to the session. One file, one host: no general claim.
 - Not measured here: other browser files, tablet emulation, batch opens, 1/2/4 workers, stale-index and cancel recovery. The 13 Dec checkpoint on the issue already covers 1 vs 4 workers on 38 inputs (no global increase). Files above 1 GB are private and left out of this table.
+
+## RAW-OPEN-AUDIT: whole `raw_times` on an external USB SSD, Apple M1 Pro (18 Dec 2026)
+
+Main `eab618d17`, `raw_times FILE --no-cen --no-mzml`, `cli` profile (opt-level 3), MacBook Pro M1 Pro, 8 cores, 16 GB, macOS 27, files on an external USB SSD (exFAT), library files only. 10 files out of 28 above 50 MB, spread over the size range; one process per run, wall time and peak resident size from `/usr/bin/time -l`. Run 1 reads each file for the first time in the session; runs 2 and 3 follow at once. No `sudo` here, so the page cache was not purged: run 1 is «first read from the USB disk», not a controlled cold run. All 30 runs finished.
+
+| size MB | run 1 s | runs 2-3 s | peak RSS MB |
+|---|---|---|---|
+| 56 | 0.88 | 0.72 | 202 |
+| 62 | 2.04 | 1.73-1.83 | 975 |
+| 65 | 0.30 | 0.09 | 44 |
+| 82 | 1.46 | 1.27-1.29 | 297 |
+| 86 | 1.24 | 1.01-1.02 | 238 |
+| 139 | 2.59 | 2.29-2.30 | 535 |
+| 159 | 2.00 | 1.63-1.67 | 334 |
+| 206 | 15.81 | 14.97-15.19 | 1 570 |
+| 277 | 8.30 | 7.63 | 835 |
+| 1 566 | 12.73 | 8.74-8.82 | 1 910 |
+
+What it says:
+- The first read from the USB disk costs 0.1-0.4 s on files up to 280 MB (10-25% over the repeat) and 4 s on the 1.5 GB file (12.7 s against 8.8 s). Disk speed is not the bottleneck for opening; decoding and indexing are.
+- Time is not a function of size: the 206 MB file takes 15 s, the 1.5 GB one 9 s. The 206 MB file is an MS3-heavy ion-trap run (48 335 scans, 22 458 MSn): its `.mzidx` build makes 12 passes and reads 2.19 GB again for 0.22 GB asked (4.0 s), against 3 passes and 0.15 GB re-read on the 62 MB MS1/MS2 file. The single-pass scratch variant of the same file builds table plus `.mzidx` in 1.75 s instead of 4.95 s, same SHA-256 (`a44a02fe93cb`). Candidate for #4940: choose the scratch path when the pass count is above 3. One file: confirm on the other MSn-heavy inputs before changing the default.
+- Peak RSS of the whole example again exceeds the file size 5-15 times on the ion-trap files (see the audit above); it includes every phase in one process.
+- Not measured: browser, tablet, Windows, a purged cold cache.
