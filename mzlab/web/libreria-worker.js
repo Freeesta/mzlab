@@ -23,7 +23,7 @@ function unpackIndex(/** @type {ArrayBuffer} */ buf) {
 // ---------------------------------------------------------------- storage: OPFS, or IndexedDB where it is not there
 if (typeof self !== "undefined" && typeof self.postMessage === "function" && typeof importScripts === "function") {
   // the folder of the libraries (CARTELLA) and the download of the packages (SCARICA)
-  importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js");
+  importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js");
   const hasOpfs = () => !!(self.navigator && navigator.storage && navigator.storage.getDirectory);
   /** @type {boolean | null} */ let opfsOk = null;
   const root = () => navigator.storage.getDirectory();
@@ -204,11 +204,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
     const key = file.name, M = CARTELLA.META;
     if (/\.mzlib$/i.test(key)) {
       // a package that does not read replaces nothing: the library of the same name stays as it is and the import fails
-      const bad = (/** @type {string} */ what = "header") => Object.assign(new Error("damaged package"), { key: "lib.err.corrupt", params: { what } });
-      if (!(await CARTELLA.readHead(file))) throw bad();
+      const bad = LIBPKG.damaged;
       // the whole package: the engine opens it (directory and sections) and checks every block against its CRC before it replaces anything
-      let lib; try { lib = w.Lib.open(blobReader(file), file.size, w.total_cache_budget(smallDevice()) / (WLIBS.size + 1)); } catch (e) { throw bad(); }
-      try { lib.verify(); } catch (e) { throw bad("crc"); } finally { try { lib.free(); } catch (e) { /* gone */ } }
+      await LIBPKG.check(w, file, blobReader(file), w.total_cache_budget(smallDevice()) / (WLIBS.size + 1));
       const id = CARTELLA.idOf(key), open = WLIBS.get(id);
       if (open) { try { open.lib.free(); } catch (e) { /* gone */ } WLIBS.delete(id); rebalance(); }
       await SCARICA.engine.importer({ wasm, needWasm, probeOpfs, openSyncFile, memFile, root })(FOLD.dir, key, file, bad);      // a slim package imported by hand gets its index first: nothing searchable is replaced by a file that is not
@@ -278,7 +276,9 @@ if (typeof self !== "undefined" && typeof self.postMessage === "function" && typ
   }
   async function addLibrary(/** @type {File} */ file, /** @type {unknown} */ reqId, /** @type {{ version?: string, chrom?: string }} */ meta = {}) {
     const w = await wasm();
-    if (w) { if (!FOLD.tried) await setFolder({ mode: "opfs" }); if (FOLD.dir) return foldAdd(w, file, reqId, meta); return addLibraryWasm(w, file, reqId, meta); }
+    if (w) { if (!FOLD.tried) await setFolder({ mode: "opfs" }); if (FOLD.dir) return foldAdd(w, file, reqId, meta);
+      if (/\.mzlib$/i.test(file.name) && !(await probeOpfs())) return LIBPKG.store(w, file, blobReader(file), w.total_cache_budget(smallDevice()) / (WLIBS.size + 1), (/** @type {string} */ id, /** @type {object} */ info, /** @type {Blob} */ mzlib) => idbDo("readwrite", s => s.put({ info, mzlib }, id)));      // no folder and no synchronous OPFS: a package is validated, then kept whole in IndexedDB
+      return addLibraryWasm(w, file, reqId, meta); }
     throw needWasm();
   }
   // an old MZL1 archive (top 100 peaks as Float32 pairs) becomes a .mzlib once; then the old files go

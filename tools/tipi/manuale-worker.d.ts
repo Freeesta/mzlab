@@ -1,8 +1,9 @@
-// Globals that libreria-worker.js gets from importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js").
+// Globals that libreria-worker.js gets from importScripts("libreria-cartella.js", "libreria-scarica.js", "libreria-pulizia.js", "libreria-package.js").
 declare var CARTELLA: any;
 declare var SCARICA: any;
 declare var NOMI: any;
 declare var PULIZIA: any;
+declare var LIBPKG: any;
 
 // Web APIs the bundled WebWorker lib does not have yet.
 interface WorkerNavigator { maxTouchPoints: number }
