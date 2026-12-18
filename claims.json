@@ -111,26 +111,5 @@
       "tests_e2e/e2e_twc_asse.py"
     ],
     "seen": 1797593348
-  },
-  "WASM-THERMO-COLD-PARTS": {
-    "branch": "claude/thermo-cold-convert",
-    "checkout": "e00d94b613e2458388d443670e006dfb",
-    "created": 1797595748,
-    "expires": 1797610148,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm",
-      "crates/mzlab-lettori/Cargo.toml",
-      "docs/agenti/readers-module.md",
-      "docs/agenti/wasm-caps-log.md",
-      "mzlab/web/lettori-worker.js",
-      "tests/test_lettori_parita.py",
-      "tests/test_lettori_wasm.py",
-      "tools/ci_prebuilt.py",
-      "tools/moduli/lettori-thermo-cold.toml",
-      "tools/moduli/lettori-thermo.toml"
-    ],
-    "seen": 1797595748
   }
 }
