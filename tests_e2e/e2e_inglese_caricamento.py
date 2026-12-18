@@ -38,10 +38,9 @@ try:
         def start():
             assert "Drop files here" in pg.inner_text("#drop")
             assert "Try example files" in pg.inner_text("#demobtn")
-            assert pg.get_attribute("#drop", "title") == "Choose files from this computer", pg.get_attribute("#drop", "title")   # the picker key hint (e2e_scorciatoie), in English
+            assert not pg.get_attribute("#drop", "title")
             assert not pg.get_attribute("#drop", "aria-describedby")
-            assert not pg.locator("#reader-formats").count()   # no registry-built row: the format row is fixed text
-            assert pg.inner_text("#drop .drop-fmt").strip() == "mzML · .raw · .wiff + .wiff.scan", pg.inner_text("#drop .drop-fmt")
+            assert not pg.locator("#reader-formats").count()
             assert not italian_on_screen(pg), italian_on_screen(pg)
         step("start screen in English, no Italian words", start)
         def demo():

@@ -91,7 +91,7 @@ fn usage_errors_exit_2() {
     let (_d, t) = tables_file();
     for a in [
         vec!["ion", "match"],
-        vec!["ion", "match", "18"],
+        vec!["ion", "match", "18", "--set", "z=11"],
         vec!["ion", "match", "18", "--tables", "/nonexistent.json"],
         vec!["ion", "match", "18", "--tables", &t, "--set", "ppm=abc"],
         vec!["ion", "match", "18", "--tables", &t, "--set", "nope=1"],
@@ -100,4 +100,75 @@ fn usage_errors_exit_2() {
         assert_eq!(run(&a).code, crate::exit::usage_or_missing(&a), "{a:?}");
     }
     assert_eq!(run(&["ion", "match", "--help"]).code, 0);
+}
+
+#[test]
+fn a_charge_gives_the_formula_and_the_site_bytes() {
+    let (_d, t) = tables_file();
+    let o = run(&[
+        "ion", "match", "9.0053", "--tables", &t, "--set", "hr=1", "--set", "z=2",
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let req = format!(
+        r#"{{"x":9.0053,"hr":true,"tol_mda":3,"tol_ppm":5,"pol":"","z":2,{}"#,
+        TABLES.trim().strip_prefix("{").unwrap()
+    );
+    let want = mzlab_core::search::match_number(&req).unwrap();
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), format!("{want}\n"));
+    assert!(
+        want.contains(r#""formula":"H2O""#) && want.contains(r#""neutral_da":18.010"#),
+        "{want}"
+    );
+    assert!(run(&["ion", "match", "9", "--tables", &t, "--set", "z=11"]).code != 0);
+}
+
+#[test]
+fn a_spectrum_adds_the_related_ions_and_a_trace_file_their_apex() {
+    let (_d, t) = tables_file();
+    let dir = std::env::temp_dir();
+    let sp = dir.join(format!("mzlab_match_sp_{}.json", std::process::id()));
+    std::fs::write(
+        &sp,
+        r#"{"points":[[283.1305,40],[301.141,1000],[323.123,300]]}"#,
+    )
+    .unwrap();
+    let tr = dir.join(format!("mzlab_match_tr_{}.json", std::process::id()));
+    std::fs::write(&tr, r#"{"rt":[1.0,1.1,1.2],"sel":[1,5,1],"ions":[{"id":"[M+Na]+","kind":"adduct","y":[1,2,5]}]}"#).unwrap();
+    let (sp, tr) = (sp.to_str().unwrap(), tr.to_str().unwrap());
+    let o = run(&[
+        "ion",
+        "match",
+        "301.141",
+        "--tables",
+        &t,
+        "--set",
+        "hr=1",
+        "--set",
+        "pol=+",
+        "--spectrum",
+        sp,
+        "--traces",
+        tr,
+    ]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let s = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        s.contains(r#""related":"#)
+            && s.contains("[M+Na]+")
+            && s.contains(r#""apex_diff":0.1"#)
+            && s.contains(r#""hypothesis":true"#),
+        "{s}"
+    );
+    assert!(run(&["ion", "match", "301", "--tables", &t, "--traces", tr]).code != 0);
+}
+
+#[test]
+fn without_tables_the_built_in_ones_answer() {
+    let o = run(&["ion", "match", "-43.9898", "--set", "hr=1", "--set", "z=1"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let s = String::from_utf8(o.stdout).unwrap();
+    assert!(
+        s.contains(r#""id":"CO2""#) && s.contains(r#""formula":"CO2""#),
+        "{s}"
+    );
 }

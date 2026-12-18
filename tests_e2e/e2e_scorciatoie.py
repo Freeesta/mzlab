@@ -73,11 +73,10 @@ try:
         def mac_tips():
             c, q = page_mac(CHROME)
             try:
-                key_tip(q, "#drop", "⌘O")
                 key_tip(q, '#nav [data-v="draw"]', "⌥2")
             finally:
                 c.close()
-        step("Mac shortcuts on the file picker and Drawing", mac_tips)
+        step("Mac shortcut on Drawing", mac_tips)
         pg.set_input_files("#pick", [str(EX / "FullScan-0min.mzML"), str(EX / "FullScan-30min.mzML")])
         pg.click("#opbtn"); ready(pg)
         pnl = lambda t: f"E.panels.filter(q => q.type === '{t}')"

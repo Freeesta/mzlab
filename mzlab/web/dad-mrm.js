@@ -6,6 +6,8 @@ const g = /** @type {any} */ (window), T = (/** @type {string} */ k, /** @type {
 /** the DAD files an MRM panel shows @param {any} p @returns {any[]} */
 const dadOf = p => (typeof shownFor === "function" ? shownFor(p) : []).filter((/** @type {any} */ f) => f && f.pda && !f.gone);
 const here = (/** @type {any} */ c) => ESP.mrm(c.p) && dadOf(c.p).length > 0;
+/** the TWC as a right axis also on the chromatograms of scans (TIC, BPC, XIC), not on the TWC panel itself @param {any} c */
+const hereAxis = c => here(c) || ((c.p.type === "chrom" || c.p.type === "xic") && c.p.kind !== "pda" && dadOf(c.p).length > 0);
 /** «Allinea DAD e massa»: the DAD sees a compound earlier by the delay of the detectors in series @param {any} p */
 const shift = p => (g.DISP ? DISP.pdaShift(p) : 0);
 const fz1 = () => (typeof fz === "function" ? fz() : 1);
@@ -92,9 +94,9 @@ AZIONI.register({ id: "mrm.uvAtRt", group: "extract", views: ["mrm"], visible: h
     return (g.UVSPEC ||= await import("./uv-spettro.js")).open(p, k, t, t, c.dbl ? "dbl" : "menu");
   } });
 /** a check of the view group, undoable like the other display options @param {string} id @param {string} name @param {string} aria @param {(p: any) => boolean} on @param {(p: any) => void} flip */
-const check = (id, name, aria, on, flip) => AZIONI.register({ id, group: "view", scope: "panel", views: ["mrm"], visible: here, checked: (/** @type {any} */ c) => on(c.p), name: () => T(name), aria: () => T(aria),
+const check = (id, name, aria, on, flip, axis = false) => AZIONI.register({ id, group: "view", scope: "panel", views: axis ? ["mrm", "chrom", "xic"] : ["mrm"], visible: axis ? hereAxis : here, checked: (/** @type {any} */ c) => on(c.p), name: () => T(name), aria: () => T(aria),
   run: (/** @type {any} */ c) => { COMMANDS.run("spec.display", c.p, () => flip(c.p)); drawSoon(c.p); uiSave(); } });
-check("mrm.twc", "ctx.mrm.twc", "ctx.mrm.twc.aria", p => p.overlay === "twc", p => { p.overlay = p.overlay === "twc" ? null : "twc"; });
+check("mrm.twc", "ctx.mrm.twc", "ctx.mrm.twc.aria", p => p.overlay === "twc", p => { p.overlay = p.overlay === "twc" ? null : "twc"; }, true);
 check("mrm.pdaAlign", "disp.pdaAlign", "disp.pdaAlign.title", p => !!p.pdaAlign, p => { p.pdaAlign = !p.pdaAlign; });
 /** @param {any} p */
 function draw0(p) { if (typeof g.draw === "function") g.draw(p); }

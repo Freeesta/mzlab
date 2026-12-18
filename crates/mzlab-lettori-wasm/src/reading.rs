@@ -382,8 +382,24 @@ pub fn to_mzml_with(
     out.flush()
         .map_err(|_| error_json(&mzlab_core::Error::new("err.file.mzmlWrite")))?;
     // asked once the scans are read: the ones whose data did not decode are counted then
-    let lacking = l.losses(c as usize).map_err(|e| error_json(&e))?.lost();
+    let losses = l.losses(c as usize).map_err(|e| error_json(&e))?;
+    let lacking = losses.lost();
+    // the account of this read for the page, asked with `last_report` right after (the same document as `read_report` of a session)
+    let mut o = mzlab_core::json::Out::default();
+    mzlab_core::json::write_value(
+        &mut o,
+        &mzlab_core::readers::report::build(&losses, &[], None),
+    );
+    LAST_REPORT.with(|r| *r.borrow_mut() = o.0);
     Ok(lacking as f64)
+}
+
+thread_local! { static LAST_REPORT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) }; }
+
+/// The `read-report/1` of the last `to_mzml` / `to_mzml_with` of this module (empty before the first one).
+#[wasm_bindgen]
+pub fn last_report() -> String {
+    LAST_REPORT.with(|r| r.borrow().clone())
 }
 
 // ---- session interface (for the external reader of the engine): a reader stays open under a handle ----
