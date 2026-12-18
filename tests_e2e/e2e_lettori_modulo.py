@@ -187,7 +187,7 @@ try:
             li = pg.locator("#flist .cvsum li[data-cvmiss]")
             assert li.count() == 1, pg.inner_text("#flist")
             n = int(li.get_attribute("data-cvmiss")); assert 15 <= n <= 25, n
-            chip = pg.locator('#dfiles abbr[data-partial]')
+            chip = pg.locator('#dfiles [data-partial]')
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
             assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
             assert 'scans' in (chip.get_attribute('title') or ''), chip.get_attribute('title')

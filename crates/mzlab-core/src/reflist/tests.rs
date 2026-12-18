@@ -149,3 +149,133 @@ fn a_broken_request_gives_the_request_error() {
         );
     }
 }
+
+fn review(csv: &str) -> Value {
+    let body = write(
+        &Obj::new()
+            .put("csv", text(csv))
+            .put("review", Value::Bool(true))
+            .done(),
+    );
+    parse(route(&body).unwrap().as_bytes()).unwrap()
+}
+
+fn keys(v: &Value) -> Vec<(f64, String)> {
+    v.get("errors")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|e| {
+            (
+                e.get("line").and_then(Value::f64).unwrap(),
+                e.get("key").and_then(Value::str).unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn review_keeps_ids_and_converts_the_unit() {
+    let v = review("id,name,formula,rt (s),polarity\nT7,A,C6H12O6,90,+\n,B,C6H12O6,1.5 ,-\n");
+    let it = v.get("items").unwrap().arr();
+    assert_eq!(it[0].get("id").and_then(Value::str), Some("T7"));
+    assert_eq!(it[0].get("rt_min").and_then(Value::f64), Some(1.5));
+    assert_eq!(it[1].get("id").and_then(Value::str), Some("3")); // no id: the file line
+    assert_eq!(it[1].get("adduct").and_then(Value::str), Some("[M-H]-"));
+    assert_eq!(it[0].get("charge").and_then(Value::f64), Some(1.0));
+    assert!(matches!(v.get("review"), Some(Value::Bool(true))));
+}
+
+#[test]
+fn review_refuses_what_it_would_have_to_guess() {
+    let v = review(
+        "id,name,mz,rt,rt_unit,polarity,adduct,charge\n\
+         a,A,100,2,,,,\n\
+         b,B,100,2,hours,,,\n\
+         c,C,100,500,min,,,\n\
+         d,D,100,2,min,-,[M+H]+,\n\
+         e,E,100,2,min,,[M+H]+,-1\n\
+         f,F,100,2,min,,,9\n\
+         g,G,100,2,min,,,\n\
+         g,H,101,2,min,,,\n\
+         h,I,100,x,min,,,\n",
+    );
+    assert_eq!(
+        keys(&v),
+        vec![
+            (2.0, "err.reflist.rtUnit".to_string()),
+            (3.0, "err.reflist.rtUnit".to_string()),
+            (4.0, "err.reflist.rtRange".to_string()),
+            (5.0, "err.reflist.polarityAdduct".to_string()),
+            (6.0, "err.reflist.chargeAdduct".to_string()),
+            (7.0, "err.reflist.charge".to_string()),
+            (9.0, "err.reflist.idTwice".to_string()),
+            (10.0, "err.reflist.rt".to_string()),
+        ]
+    );
+    assert_eq!(
+        v.get("errors").unwrap().arr()[0]
+            .get("id")
+            .and_then(Value::str),
+        Some("a")
+    );
+    assert_eq!(v.get("items").unwrap().arr().len(), 1);
+}
+
+#[test]
+fn review_derives_a_multiply_charged_mz_and_a_plain_list_is_unchanged() {
+    let v = review("name,formula,charge\nA,C6H12O6,2\n");
+    let it = &v.get("items").unwrap().arr()[0];
+    assert_eq!(it.get("mz").and_then(Value::f64), Some(91.03897)); // (180.06339 + 2 x 1.007276) / 2
+    assert_eq!(it.get("charge").and_then(Value::f64), Some(2.0));
+    assert!(it.get("rt_min").is_some_and(|x| matches!(x, Value::Null)));
+    let plain = run("mz;name\n100.5;A\n");
+    assert!(plain.get("review").is_none());
+    assert!(plain.get("items").unwrap().arr()[0].get("id").is_none());
+}
+
+#[test]
+fn review_carries_an_earlier_decision_and_refuses_a_made_up_one() {
+    let v = review("id,name,mz,decision,file,scan\na,A,100,Accepted,s1.mzML,42\nb,B,101,maybe,,\nc,C,102,,,x\n");
+    let it = &v.get("items").unwrap().arr()[0];
+    assert_eq!(it.get("decision").and_then(Value::str), Some("accepted"));
+    assert_eq!(
+        (
+            it.get("file").and_then(Value::str),
+            it.get("scan").and_then(Value::str)
+        ),
+        (Some("s1.mzML"), Some("42"))
+    );
+    assert_eq!(
+        keys(&v),
+        vec![
+            (3.0, "err.reflist.decision".to_string()),
+            (4.0, "err.reflist.scan".to_string())
+        ]
+    );
+}
+
+#[test]
+fn review_takes_the_spreadsheet_apostrophe_off_a_name() {
+    let v = review("id,name,mz\na,'=X,100\nb,'plain,101\n");
+    let n: Vec<&str> = v
+        .get("items")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|i| i.get("name").and_then(Value::str).unwrap())
+        .collect();
+    assert_eq!(n, vec!["=X", "'plain"]);
+}
+
+#[test]
+fn review_reads_back_what_the_page_exports() {
+    let v = review(
+        "# mzlab target-review/1 list=t.csv sha256=ab\n# rt_min is minutes\n\
+         id,name,formula,mz,rt_min,rt_unit,polarity,adduct,charge,decision,note,file,scan\n\
+         T1,Alpha,C8H10N4O2,195.0876,2.5,min,+,[M+H]+,1,,,,\n\
+         T4,Delta,C6H12O6,179.0561,1.2,min,-,[M-H]-,-1,uncertain,,s1.mzML,12\n",
+    );
+    assert_eq!(keys(&v), vec![]);
+    assert_eq!(v.get("items").unwrap().arr().len(), 2);
+}

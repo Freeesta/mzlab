@@ -42,5 +42,8 @@
   "bn.idn.step.adductTip": "Tooltip of that button; {a} = the adduct the ion of the spectrum is read as.",
   "bn.idn.step.noteAdduct": "Line above the table after the search read the ion as an adduct; {a} = adduct name.",
   "bn.idn.step.noteTol": "Line above the table after a search with a doubled precursor tolerance; {v} = the tolerance used, {w} = the usual one, {unit} = ppm or Da.",
-  "bn.idn.step.tolTip": "Tooltip of the button that doubles the precursor tolerance for one search; {v} = doubled, {w} = usual, {unit} = ppm or Da."
+  "bn.idn.step.tolTip": "Tooltip of the button that doubles the precursor tolerance for one search; {v} = doubled, {w} = usual, {unit} = ppm or Da.",
+  "bn.idn.asg.done": "Chip after the user assigned a library candidate to a spectrum; {name} = compound name, {lvl} = level label such as L2a.",
+  "bn.idn.asg.doneNo": "Chip after the user assigned a candidate without a level (low resolution); {name} = compound name.",
+  "bn.idn.asg.copyTip": "Tooltip of the copy button of the candidate card; {what} = InChIKey or SMILES."
 }

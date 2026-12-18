@@ -24,6 +24,16 @@ const HELD_VALUES: usize = 64 << 20;
 /// Values an array may inflate to at least: the declared length of a matrix array is shorter than the array.
 const MIN_VALUES: usize = 8 << 20;
 
+/// Terms of an optical spectrum: `MS:1000804` and its children, emission and absorption (the PSI PDA example is typed absorption).
+const OPTICAL: [&[u8]; 3] = [b"MS:1000804", b"MS:1000805", b"MS:1000806"];
+
+/// Whether a spectrum header says it is an optical spectrum and not a scan.
+pub(crate) fn is_optical(terms: &crate::spechead::Terms) -> bool {
+    OPTICAL
+        .iter()
+        .any(|t| std::str::from_utf8(t).is_ok_and(|t| terms.has(t)))
+}
+
 /// The matrices already read, by fingerprint of the file; `None` = the file has none (a file without a DAD is not walked again).
 type Held = Vec<(u64, Option<Arc<DadData>>)>;
 static HELD: Mutex<Held> = Mutex::new(Vec::new());
@@ -127,7 +137,7 @@ impl<R: ReadAt> Mzml<R> {
                 let block = &chunk[a..b + 11];
                 // the term sits in the block or, with a param group, in the group it refers to: only those blocks are parsed
                 let groups = self.groups_of(block)?;
-                if (find(block, b"MS:1000804", 0).is_some()
+                if (OPTICAL.iter().any(|t| find(block, t, 0).is_some())
                     || find(block, b"referenceableParamGroupRef", 0).is_some())
                     && let Some((t, w, y)) = uv_row(block, &groups, &mut inf, &grid)?
                 {
@@ -304,7 +314,7 @@ struct Grid {
 /// One `<spectrum>` with `MS:1000804`: (time in minutes, the wavelengths with the array they come from when they are not those of `grid`, absorbance).
 /// A row whose wavelength array is the one of `grid` is not decoded again; its length is the one of `grid`.
 fn uv_row(block: &[u8], groups: &Groups, inf: &mut Inflate, grid: &Grid) -> Result<Option<UvRow>> {
-    let Some(h) = head_of(block, groups).filter(|h| h.terms.has("MS:1000804")) else {
+    let Some(h) = head_of(block, groups).filter(|h| is_optical(&h.terms)) else {
         return Ok(None);
     };
     let Some(rt) = h
