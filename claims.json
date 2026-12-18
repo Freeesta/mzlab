@@ -95,6 +95,18 @@
     ],
     "seen": 1797594033
   },
+  "QUEUE-DRIFT-5712": {
+    "branch": "claude/queue-drift-5712",
+    "created": 1797618480,
+    "expires": 1797632880,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_coda_drift.py",
+      "tools/queue_issues.py"
+    ],
+    "seen": 1797618480
+  },
   "READ-REPORT-ONE": {
     "branch": "claude/read-report-one",
     "checkout": "f2ce1d5d1262439f9186627b4211f668",
