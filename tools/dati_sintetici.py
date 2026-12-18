@@ -89,11 +89,11 @@ def pressure_trace(rt_end: float = 15.0, n: int = 6000, counts: bool = False):
     return (t, np.interp(t, [0, 0.5, 5.6, 13, 14.5, 15], [275, 270, 210, 180, 185, 600]) * 10) if counts else (t, (270 + 8 * t + 20 * _sin(t * 3)) * 1e5)
 
 
-def _pressure_chrom(i: int, mode: str = "") -> str:
+def _pressure_chrom(i: int, mode: str = "", name: str = "Pump Pressure 1") -> str:
     """mode "" = pascal; "counts" = counts, no pressure unit; "psi" = counts on the array and the unit in the `unit` userParam, as our mzML writer does."""
     t, y = pressure_trace(counts=bool(mode))
     cv = '<cvParam cvRef="MS" accession="MS:1003019" name="pressure chromatogram" value=""/>' + ('<userParam name="unit" value="psi"/>' if mode == "psi" else "")
-    return _chrom(i, "Pump Pressure 1", t, y, cv, "number of detector counts" if mode else "pascal")
+    return _chrom(i, name, t, y, cv, "number of detector counts" if mode else "pascal")
 
 
 def _g(rt, c, s, tau=0.04):
@@ -135,7 +135,7 @@ def full_scan(path: Path, t: float, rng, neg: bool = False, pressure: bool | str
         o = np.argsort(mz); mz = np.array(mz)[o]; it = np.array(it)[o]
         specs.append(_spec(i, rt, mz, it, neg=neg)); tic.append(it.sum()); bpc.append(it.max())
     tp, yp = _pda(rng, _exp(-k * t))
-    _write(path, specs, [_chrom(0, "TIC", rts, tic), _chrom(1, "BPC", rts, bpc), _chrom(2, "TWC", tp, yp)] + ([_pressure_chrom(3, "" if pressure is True else pressure)] if pressure else []))
+    _write(path, specs, [_chrom(0, "TIC", rts, tic), _chrom(1, "BPC", rts, bpc), _chrom(2, "TWC", tp, yp)] + ([_pressure_chrom(3, "" if pressure in (True, "two") else pressure)] if pressure else []) + ([_pressure_chrom(4, "", "Column Pressure 2")] if pressure == "two" else []))
     if dad:                                           # opt-in: the extra array changes the bytes, so the golden answers keyed by SHA-256 keep the default
         sys.path.insert(0, str(Path(__file__).resolve().parent)); from synthetic_data_dad import inject_dad; inject_dad(path, t)
 
