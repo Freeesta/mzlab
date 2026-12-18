@@ -204,13 +204,14 @@ function figureDialog(snap, allowSvg = false) {
     <details class="figure-advanced"><summary><span></span><small></small></summary>
       <div class="figure-fields"></div>
     </details>
-    <footer><button value="cancel"></button><button type="button" disabled></button></footer>
+    <footer><button value="cancel"></button><button type="button" class="figure-copy" hidden disabled></button><button type="button" class="figure-save" disabled></button></footer>
     </form>`;
   const el = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (d.querySelector(selector));
   el("h2").textContent = t("title");
   el("button").textContent = t("cancel");
-  const save = /** @type {HTMLButtonElement} */ (el("button[type=button]")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
+  const save = /** @type {HTMLButtonElement} */ (el(".figure-save")), copy = /** @type {HTMLButtonElement} */ (el(".figure-copy")), img = /** @type {HTMLImageElement} */ (el("img")), paper = el(".figure-paper");
   save.textContent = t("save");
+  copy.textContent = t("copySvg");
   const options = el(".figure-options"), fields = el(".figure-fields");
   const formats = [["png", "PNG"], ["svg", "SVG"]];
   // Study only until Unicode and embedded font support are validated (#4900).
@@ -240,7 +241,7 @@ function figureDialog(snap, allowSvg = false) {
   el("summary span").textContent = t("advanced");
   const disclosure = el("summary small");
   const output = el("output");
-  return { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note, format };
+  return { d, save, copy, img, paper, fields, scale, bg, actual, disclosure, output, note, format };
 }
 
 // A DIA window or an averaged DDA result cannot identify one selected precursor.
@@ -312,13 +313,28 @@ export function openSpectrumFigure(p, saveBlob, step) {
   }, saveBlob, captureSpectrum(p));
 }
 
+// Copy the SVG source as text, which vector editors accept on paste. Say so when the browser refuses.
+/** @param {HTMLDialogElement} d @param {HTMLButtonElement} copy @param {HTMLElement} output @param {Blob|undefined} blob */
+async function copySvg(d, copy, output, blob) {
+  if (!d.open || !blob || blob.type !== "image/svg+xml") return;
+  const shown = output.textContent;
+  try {
+    await navigator.clipboard.writeText(await blob.text());
+    output.textContent = t("copied");
+  } catch {
+    output.textContent = t("copyError");
+  }
+  copy.focus();
+  setTimeout(() => { if (d.open) output.textContent = shown; }, 3000);
+}
+
 /** @param {Parameters<typeof snapshotPanel>[0]} panel
  * @param {Parameters<typeof snapshotPanel>[1]} labels
  * @param {(blob:Blob, name:string)=>void} saveBlob
  * @param {ReturnType<typeof captureSpectrum>} [source] */
 export function openFigure(panel, labels, saveBlob, source = null) {
   const snap = snapshotPanel(panel, labels);
-  const { d, save, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source);
+  const { d, save, copy, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source);
   const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
   if (format && window.MZLAB_DESKTOP) checkDesktopFormats(format, d);
   let version = 0, timer = 0, url = "";
@@ -327,7 +343,7 @@ export function openFigure(panel, labels, saveBlob, source = null) {
     clearTimeout(timer); encoder.interrupt();
     version++;
     current = undefined;
-    save.disabled = true;
+    save.disabled = copy.disabled = true;
     img.hidden = true;
     img.alt = "";
     img.removeAttribute("src");
@@ -339,6 +355,7 @@ export function openFigure(panel, labels, saveBlob, source = null) {
     invalidate();
     const request = version, pdf = format?.value === "pdf", vector = source && (pdf || format?.value === "svg");
     save.textContent = t(pdf ? "savePdf" : vector ? "saveSvg" : "save");
+    copy.hidden = !(vector && !pdf);
     if (!vector) encoder.dispose();
     else output.textContent = t(pdf ? "pdfLoading" : "svgLoading");
     try {
@@ -363,6 +380,7 @@ export function openFigure(panel, labels, saveBlob, source = null) {
         ? t("pdfSize", {w: Math.round(result.width*254/result.dpi)/10, h: Math.round(result.height*254/result.dpi)/10})
         : t(vector ? "svgSize" : "size", { w: result.width, h: result.height });
       save.disabled = false;
+      copy.disabled = current.type !== "image/svg+xml";
     } catch (e) {
       if (request === version) output.textContent = t(e instanceof RangeError ? "limit" : pdf ? (e instanceof PdfTextError ? "pdfText" : "pdfError") : vector ? "svgError" : "error");
     }
@@ -382,6 +400,7 @@ export function openFigure(panel, labels, saveBlob, source = null) {
     saveBlob(current, current.type === "application/pdf" ? "figure.pdf" : current.type === "image/svg+xml" ? "figure.svg" : "figure.png");
     d.close();
   };
+  copy.onclick = () => copySvg(d, copy, output, current);
   d.onclose = () => {
     invalidate();
     encoder.dispose(); snap.release();
