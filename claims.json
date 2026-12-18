@@ -1,6 +1,7 @@
 {
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
+    "checkout": "764cc53e877945f19d3f19a556a03b1b",
     "created": 1797616248,
     "expires": 1797630648,
     "lease": 14400,
