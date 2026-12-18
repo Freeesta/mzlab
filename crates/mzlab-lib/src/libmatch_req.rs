@@ -68,6 +68,20 @@ fn lib_names(v: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// `adduct` of the request: the spectrum's ion is this adduct, so it is searched as the polarity's default one (the engine's adduct table, `flow` build only).
+fn read_as_adduct(v: &Value, prec: f64, pol: i8, ei: bool) -> Result<f64> {
+    match v.get("adduct").and_then(Value::as_str) {
+        None => Ok(prec),
+        Some(_) if ei => Err(bad("adduct")),
+        #[cfg(feature = "flow")]
+        Some(a) => {
+            crate::matchres::adduct::as_default_adduct(prec, a, pol).ok_or_else(|| bad("adduct"))
+        }
+        #[cfg(not(feature = "flow"))]
+        Some(_) => Err(bad("adduct")),
+    }
+}
+
 /// Runs the request over the libraries of `set` and returns the `libmatch/1` document; a query with no usable peak gives an empty one.
 pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let v: Value = serde_json::from_str(request).map_err(|_| bad("request"))?;
@@ -86,6 +100,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         p if p < 0.0 => -1,
         _ => 0,
     };
+    let prec = read_as_adduct(&v, prec, pol, ei)?;
     let tol = num(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
@@ -125,6 +140,15 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
+    // `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine)
+    match v.get("mode").and_then(Value::as_str) {
+        None | Some("exact") => {}
+        Some("analog") => {
+            p.identity = false;
+            p.analogs = true;
+        }
+        Some(_) => return Err(bad("mode")),
+    }
     p.lib_names = lib_names(&v);
     let Some(q) = Query::new(prec, pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());

@@ -70,7 +70,7 @@
       "items": {
        "type": "object",
        "additionalProperties": false,
-       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs"],
+       "required": ["library", "index", "accession", "inchikey", "score", "score_kind", "reverse", "explained", "matched", "of", "direct", "shifted", "delta_ppm", "delta_mz", "delta_formula", "adduct", "ce", "instrument", "licence", "libraries", "entropy", "cosine", "library_prec", "library_mz", "library_it", "drt", "pairs"],
        "properties": {
         "library": {"type": "integer", "minimum": 0},
         "index": {"type": "integer", "minimum": 0},
@@ -86,6 +86,7 @@
         "shifted": {"type": "integer", "minimum": 0},
         "delta_ppm": {"type": "number"},
         "delta_mz": {"type": "number"},
+        "delta_formula": {"type": "string", "description": "The precursor shift of an analogue named as a formula difference (+O, -CH2, +C6H8O6) within 5 mDa; empty for an identity hit or a shift no rule names."},
         "adduct": {"type": "string"},
         "ce": {"type": "string"},
         "instrument": {"type": "string"},

@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
@@ -22,18 +22,22 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
   --set N=V     tol (precursor window, default 10), tol_unit (ppm or da, default ppm: use da with a unit-resolution file), frag_da (default 0.01),
                 frag_ppm (a ppm window for the fragments, replaces frag_da), top (compounds kept, default 15), analogs (true: add the analogue search, default false),
                 min_shared (0 or 1, default 1: a candidate with no shared peak, matching only the precursor mass, is left out; 0 keeps it),
+                adduct (the ion of the spectrum is this adduct, e.g. [M+Na]+: it is searched as the polarity's [M+H]+ / [M-H]- of the same compound),
                 mask (libraries searched, bit k = the k-th --lib file, default all),
                 chrom (the chromatography of the file, as the libraries name theirs: a library that states the same one gets `drt`, the retention time of the
                 scan minus the library's; no comma in the name; without it or without a scan time `rt_hint` is `query_unstated` and `drt` is null)
                 ei (true: a spectrum with no precursor, electron ionisation: it is matched by its fragments against the library entries that have none, with the Stein
                 composite cosine; frag_da defaults to 0.3, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
                 Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
+  --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 12] = [
+const NAMES: [&str; 14] = [
+    "mode",
+    "adduct",
     "tol",
     "tol_unit",
     "frag_da",
@@ -51,6 +55,9 @@ const NAMES: [&str; 12] = [
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
 fn set_members(p: &Parsed) -> std::result::Result<Vec<(String, String)>, String> {
     let mut items: Vec<(String, String)> = Vec::new();
+    if let Some(m) = p.get("--mode") {
+        items.push(("mode".into(), m.into()));
+    }
     for v in p.all("--set") {
         for item in v.split(',').map(str::trim).filter(|s| !s.is_empty()) {
             let (k, x) = item
@@ -109,7 +116,7 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
     for (k, x) in set {
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
-            ("tol_unit" | "chrom", _) => o.str(x),
+            ("tol_unit" | "chrom" | "mode" | "adduct", _) => o.str(x),
             ("analogs" | "ei", "true" | "false") => o.raw(x),
             ("analogs" | "ei", _) => {
                 return Err(Error::new("err.spectrum.match.set").with("name", k))
@@ -148,6 +155,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--spectrum",
         "--lib",
         "--set",
+        "--mode",
         "--out",
     ];
     let go = || -> std::result::Result<_, String> {

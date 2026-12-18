@@ -163,6 +163,7 @@ fn spectrum(o: &mut String, m: &SpectrumMatch) {
     int(o, "shifted", m.shifted);
     flt(o, "delta_ppm", m.delta_ppm);
     flt(o, "delta_mz", m.delta_mz);
+    txt(o, "delta_formula", &m.delta_formula);
     txt(o, "adduct", &m.adduct);
     txt(o, "ce", &m.ce);
     txt(o, "instrument", &m.instrument);
