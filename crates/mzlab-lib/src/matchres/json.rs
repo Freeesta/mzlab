@@ -65,17 +65,7 @@ impl MatchResult {
             o.push_str(if c.experimental { "true" } else { "false" });
             field(&mut o, "confidence");
             o.push_str("null");
-            if let Some(classes) = &c.contaminant {
-                field(&mut o, "contaminant");
-                o.push_str("{\"classes\":[");
-                for (k, cl) in classes.iter().enumerate() {
-                    if k > 0 {
-                        o.push(',');
-                    }
-                    text(&mut o, cl);
-                }
-                o.push_str("]}");
-            }
+            o.push_str(&super::contam::json(&c.contaminant));
             field(&mut o, "spectra");
             o.push('[');
             for (j, m) in c.spectra.iter().enumerate() {

@@ -40,3 +40,14 @@ pub fn tag(res: &mut MatchResult, set: &HashMap<String, Vec<String>>) {
         }
     }
 }
+
+/// The compound member written after `"confidence":null`, with its leading comma: empty when the compound is not in the set.
+pub fn json(classes: &Option<Vec<String>>) -> String {
+    match classes {
+        None => String::new(),
+        Some(c) => format!(
+            ",\"contaminant\":{{\"classes\":{}}}",
+            serde_json::to_string(c).unwrap_or_else(|_| "[]".into())
+        ),
+    }
+}
