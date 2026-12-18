@@ -30,7 +30,7 @@ CORE_STATIC = re.compile(
     r"|tools/(ci_binari_test|ci_cargo_mtime|ci_inputs|ci_pytest_aree)\.py$)"
 )
 # the workspace crates `cargo test -p mzlab-feat` is built from (tests/test_ci_inputs.py compares them with the manifests)
-FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi")
+FEAT_CRATES = ("mzlab-feat", "mzlab-core", "mzlab-lib", "mzlab-mol", "mzlab-picchi", "mzlab-rawsynth")
 # the app is a leaf of the workspace: its native sources reach only the jobs that build it. Its manifest, tauri.conf.json, DESKTOP_MIN, shim/ and prepare.py are read by the site tools and stay site inputs
 DESKTOP_NATIVE = aree.DESKTOP_NATIVE
 SHIM_STATIC = re.compile(r"(crates/mzlab-desktop/|tools/ci_inputs\.py$|\.github/workflows/desktop\.yml$)")
