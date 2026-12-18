@@ -1,23 +1,4 @@
 {
-  "4763": {
-    "branch": "claude/name-apply-matching",
-    "checkout": "e2e66d82957c4aec8d411f77254e2abf",
-    "created": 1797632190,
-    "expires": 1797660990,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/role-lexicon.md",
-      "mzlab/web/app-dialogs.css",
-      "mzlab/web/columns-match.js",
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/lang/contesto/load-cols-names.json",
-      "mzlab/web/lang/en/load-cols-names.js",
-      "tests_e2e/e2e_columns_match.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797632190
-  },
   "REACTIVITY-WORKER": {
     "branch": "claude/mol-fukui",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
