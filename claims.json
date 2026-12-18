@@ -13,6 +13,7 @@
   },
   "LIB-NO-HITS": {
     "branch": "claude/lib-no-hits",
+    "checkout": "8a7f7a4265e647babbcb7197ddff0434",
     "created": 1797599208,
     "expires": 1797628008,
     "lease": 28800,
