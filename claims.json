@@ -1,4 +1,20 @@
 {
+  "FIND-REGISTRIES": {
+    "branch": "claude/find-registries",
+    "created": 1797621814,
+    "expires": 1797650614,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/packaging.yml",
+      ".github/workflows/release.yml",
+      "docs/agenti/index/packaging.md",
+      "docs/agenti/packaging.md",
+      "tests/test_package_indexes.py",
+      "tools/package_indexes.py"
+    ],
+    "seen": 1797621814
+  },
   "FUKUI-3D": {
     "branch": "claude/fukui-3d-gate",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
