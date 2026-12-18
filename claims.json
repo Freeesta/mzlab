@@ -14,5 +14,20 @@
       "tests_e2e/e2e_figure_chrom_overlay.py"
     ],
     "seen": 1797581264
+  },
+  "READ-REPORT-ONE": {
+    "branch": "claude/p1-readers",
+    "created": 1797581429,
+    "expires": 1797595829,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/lista-file.js",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1797581429
   }
 }
