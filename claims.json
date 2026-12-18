@@ -1,22 +1,4 @@
 {
-  "DESIGN-RECORD-MIRROR": {
-    "branch": "claude/design-record-mirror",
-    "checkout": "a1436a219bfc4c8aacc35f862fff4781",
-    "created": 1797613674,
-    "expires": 1797628074,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/ident-controlli.js",
-      "mzlab/web/lang/en/libraries.js",
-      "mzlab/web/libreria-finestra.js",
-      "mzlab/web/libreria-isolamento.js",
-      "mzlab/web/libreria-review.js",
-      "tests_e2e/e2e_library_review.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797613674
-  },
   "METHOD-VENDOR-ROW": {
     "branch": "claude/method-vendor-row",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
