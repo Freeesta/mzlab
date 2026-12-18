@@ -55,3 +55,27 @@ export async function openSource(kind, name, blob) {
     close,
   };
 }
+
+/**
+ * A source over the read lease of a file of OPFS (archivio.js `leaseRead`), for a reader that outlives one request (a slot of the engine): the lease is parked
+ * between requests and woken by the next one, so no handle is held while idle. A read the lease cannot answer (parked, taken, short) goes through the Blob.
+ * @param {{ leaseRead: (kind: string, name: string, buf: Uint8Array, at: number) => number }} arch the archive (archivio.js)
+ * @param {string} kind folder of the copy under `mzlab/`
+ * @param {string} name name of the copy
+ * @param {Blob} blob the same file as a Blob: the fallback
+ * @returns {Fonte}
+ */
+export function leaseSource(arch, kind, name, blob) {
+  const fr = new FileReaderSync(); let buf = new Uint8Array(0);
+  const viaBlob = (/** @type {number} */ o, /** @type {number} */ n) => new Uint8Array(fr.readAsArrayBuffer(blob.slice(o, o + n)));
+  return {
+    hand: true,
+    read(o, n) {
+      if (buf.length < n) buf = new Uint8Array(n);
+      const out = buf.subarray(0, n);
+      return arch.leaseRead(kind, name, out, o) === n ? out : viaBlob(o, n);
+    },
+    into(o, v) { if (arch.leaseRead(kind, name, v, o) === v.length) return v.length; const b = viaBlob(o, v.length); v.set(b); return b.length; },
+    close() {},
+  };
+}

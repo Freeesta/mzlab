@@ -86,4 +86,27 @@ const sha = parts => createHash("sha256").update(Buffer.concat(parts.map(p => Bu
   assert.deepStrictEqual([...v], [...bytes.get(M[1].store).subarray(5000, 8000)]); assert.strictEqual(fileReads, 1);
   assert.strictEqual(reader(M.map(m => m.blob), undefined).into, undefined);
 }
+// ---- the reader of an attached slot (attachStub) goes through the read leases of the copies; a parked lease or a member read in place answers through the Blob, the same bytes
+{
+  const { leaseSource } = await import(dir + "/lettura-sync.js");
+  let parked = false, leased = [], reads = 0;
+  const arch = { leaseRead: (k, n, buf, at) => { const u = bytes.get(n); if (parked || !u) return -1; reads++; const part = u.subarray(at, at + buf.length); buf.set(part); return part.length; } };
+  fileReads = reads = 0;
+  const s = leaseSource(arch, "files", M[0].store, M[0].blob);
+  assert.deepStrictEqual([...s.read(10, 4)], [...bytes.get(M[0].store).subarray(10, 14)]); assert.strictEqual(reads, 1); assert.strictEqual(fileReads, 0);
+  const mem = new WebAssembly.Memory({ initial: 1 }), v = new Uint8Array(mem.buffer, 100, 300);
+  assert.strictEqual(s.into(40, v), 300); assert.deepStrictEqual([...v], [...bytes.get(M[0].store).subarray(40, 340)]); assert.strictEqual(fileReads, 0);
+  assert.strictEqual(s.read(4990, 100).length, 10, "a short read at the end of the file: the Blob answers what is there"); assert.strictEqual(fileReads, 1);
+  parked = true; fileReads = 0;
+  assert.deepStrictEqual([...s.read(10, 4)], [...bytes.get(M[0].store).subarray(10, 14)]); assert.strictEqual(fileReads, 1, "parked: the Blob");
+  v.fill(0); assert.strictEqual(s.into(40, v), 300); assert.deepStrictEqual([...v], [...bytes.get(M[0].store).subarray(40, 340)]); assert.strictEqual(fileReads, 2);
+  // attachStub: the engine's reader reads the leased copies, and the stores of the sample are the ones `stores` wakes
+  parked = false; reads = fileReads = 0;
+  const arch2 = { ...ARCH, lease: async (k, n) => { leased.push(k + "/" + n); return true; }, leaseRead: arch.leaseRead };
+  let rd = null;
+  const n3 = createNativo({ ARCH: arch2, readerFor: null, fileOf: async () => stub, jerr: k => { throw k; }, native_samples: null, native_to_mzml: null, native_srm: null, native_external: () => {}, parent_ms2_native: null, impronte: null, pool: () => null, post: () => {}, slots: null });
+  await n3.attachStub({ native_attach: (slot, ds, names, sizes, read) => { rd = read; } }, JSON.parse(await stub.text()), 7);
+  assert.deepStrictEqual(leased, M.map(m => "files/" + m.store));
+  assert.deepStrictEqual([...rd(1, 100, 8)], [...bytes.get(M[1].store).subarray(100, 108)]); assert.strictEqual(reads, 1); assert.strictEqual(fileReads, 0);
+}
 console.log("ok");

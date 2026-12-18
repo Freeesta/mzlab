@@ -415,7 +415,7 @@ function lowerBudget(/** @type {any} */ m) {                                    
 function wakeFor(/** @type {any} */ m) {
   m.__t0 = performance.now(); m.__ms = rdStat.ms; m.__n = rdStat.n;         // start of the request, for rdStat.ops
   const plan = leasePlan(m, slot => tileName.get(slot) ?? (blobs.has(slot) ? "" : lrNameOf(slot)));
-  return ARCH.wake(plan ? plan.map(n => n + ".mzidx") : undefined);
+  return ARCH.wake(plan ? plan.map(n => n + ".mzidx") : undefined, plan ? nativo.stores(plan) : undefined);
 }
 
 async function handle(ev) {
