@@ -53,6 +53,7 @@
   },
   "LANDING-FORMAT-ROW": {
     "branch": "claude/landing-format-row",
+    "checkout": "7cba978ae45f470088427d07b139c7df",
     "created": 1797585813,
     "expires": 1797600213,
     "lease": 14400,
