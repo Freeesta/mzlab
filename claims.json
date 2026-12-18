@@ -12,6 +12,22 @@
     ],
     "seen": 1797618714
   },
+  "FIND-ONE-DESCRIPTION": {
+    "branch": "claude/find-one-description",
+    "created": 1797620402,
+    "expires": 1797649202,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      ".zenodo.json",
+      "CITATION.cff",
+      "codemeta.json",
+      "docs/biotools.json",
+      "llms.txt",
+      "tools/store_msix.py"
+    ],
+    "seen": 1797620402
+  },
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
