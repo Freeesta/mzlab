@@ -65,6 +65,7 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
         windows.clear();
     }
     let mut swath = 0;
+    let mut tof_mass: Vec<(usize, Option<f64>)> = Vec::new();
     for (i, e) in ex.iter_mut().enumerate() {
         match e.code {
             Some(c) if super::modes::nativo(Some(c)) => {}
@@ -91,6 +92,9 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                     let round = |x: f64| (x * 1e6).round() / 1e6;
                     (e.precursor, e.iso_half) =
                         (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
+                }
+                if e.precursor.is_none() {
+                    tof_mass.push((i, header_mass(ole, m, i)));
                 }
                 swath += 1;
             }
@@ -121,7 +125,35 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
             None => return Err(bad(&format!("no scan type code (experiment {})", i + 1))),
         }
     }
+    // a targeted TOF MS/MS sample (MRM-HR) gives each experiment its own mass in the header: the selected ion, as ProteoWizard states it. When the
+    // experiments share one mass it is a placeholder (IDA, DDA: the survey picks the precursor, `precursor_of`) and is left out.
+    if all_distinct(&tof_mass.iter().map(|x| x.1).collect::<Vec<_>>()) {
+        for (i, m) in tof_mass {
+            if let Some(x) = ex.get_mut(i) {
+                x.precursor = m;
+            }
+        }
+    }
     Ok(ex)
+}
+
+/// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
+fn all_distinct(masses: &[Option<f64>]) -> bool {
+    let mut v: Vec<f64> = masses.iter().flatten().copied().collect();
+    let n = v.len();
+    v.sort_by(f64::total_cmp);
+    v.dedup();
+    n == masses.len() && v.len() == n
+}
+
+/// The mass of the header of experiment `i` of method `m`, when it is a plausible m/z.
+fn header_mass(ole: &Ole, m: u32, i: usize) -> Option<f64> {
+    f64_at(
+        ole,
+        &format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"),
+        HEADER_PRECURSOR,
+    )
+    .filter(|v| v.is_finite() && *v > 0.0)
 }
 
 impl Wiff {
@@ -286,5 +318,18 @@ mod tests {
     fn a_model_without_a_term_is_not_given_one() {
         assert_eq!(instrument_cv("qtrap7500"), None);
         assert_eq!(instrument_cv("sciex7500+"), None);
+    }
+}
+
+#[cfg(test)]
+mod tof_mass_tests {
+    use super::all_distinct;
+
+    #[test]
+    fn a_targeted_method_has_a_mass_for_each_experiment_and_a_placeholder_one_mass_for_all() {
+        assert!(all_distinct(&[Some(75.0), Some(76.0), Some(174.1)]));
+        assert!(!all_distinct(&[Some(829.5), Some(829.5), Some(829.5)]));
+        assert!(!all_distinct(&[Some(75.0), None]));
+        assert!(all_distinct(&[]));
     }
 }

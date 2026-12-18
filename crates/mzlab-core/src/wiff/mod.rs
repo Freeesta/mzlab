@@ -337,9 +337,13 @@ fn activation(experiments: &mut [Experiment], method: &Option<Method>) {
         _ => None,
     };
     for (i, e) in experiments.iter_mut().enumerate() {
-        // a TOF MS/MS window is the method's (SWATH: 7.5 to 16 m/z), not the unit default of a quadrupole
-        if e.level >= 2 && e.code != Some(modes::CODE_TOF_MSMS) {
-            e.iso_half = Some(UNIT_HALF_WIDTH);
+        // a SWATH window is the method's (7.5 to 16 m/z, set by `extended::refine`); any other TOF MS/MS has ProteoWizard's half width
+        match (e.code, e.level >= 2) {
+            (Some(modes::CODE_TOF_MSMS), _) => {
+                e.iso_half.get_or_insert(tof::HALF_WIDTH);
+            }
+            (_, true) => e.iso_half = Some(UNIT_HALF_WIDTH),
+            _ => {}
         }
         let Some(methodinfo::Kind::Scan { ce, ces, dp, .. }) =
             m.experiments.iter().find(|x| x.index == i).map(|x| &x.kind)
