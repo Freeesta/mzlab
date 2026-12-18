@@ -31,3 +31,9 @@ def test_table_links_the_linux_cli_binaries():
     assert n["cli_win"] == "mzlab-cli-windows-x86_64.exe" and n["cli_win_arm"] == "mzlab-cli-windows-aarch64.exe"
     for k in ("cli_x86_64", "cli_aarch64", "cli_mac", "cli_mac_intel", "cli_win", "cli_win_arm"):
         assert f"/releases/download/v1.0.0/{n[k]})" in t
+
+
+def test_the_libraries_zip_is_named_and_linked():
+    n = note_release.nomi("1.0.0")
+    assert n["librerie"] == "mzLab-libraries-1.0.0.zip"
+    assert "mzLab-libraries-1.0.0.zip" in note_release.testo("v1.0.0", "mzCommons/mzlab", "x\n")

@@ -10,6 +10,7 @@
 
 mod awake_app;
 mod blocking;
+mod lib_zip_cmd;
 mod menu;
 mod open;
 mod pick;
@@ -458,6 +459,7 @@ fn main() {
         .manage(Cancel(Arc::new(AtomicBool::new(false)))).manage(mzlab_desktop::dropped::Dropped::from_env()).on_window_event(pick::on_drop)
         .invoke_handler(tauri::generate_handler![
             pick::pick_files,
+            lib_zip_cmd::lib_install_zip,
             pick::pick_folder,
             pick::register_paths, recent_cmd::recent_list, recent_cmd::recent_open, recent_cmd::recent_remove, recent_cmd::recent_clear, recent_cmd::session_cmd::session_last, recent_cmd::session_cmd::session_reopen,
             save_mzml,

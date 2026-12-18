@@ -18,7 +18,9 @@ use crate::libraries::{Folder, META};
 use crate::update::{sha256_hex, Source};
 
 mod index;
+mod zip_source;
 pub use index::Full;
+pub use zip_source::{install_zip, ZipSource};
 
 /// The highest `.mzlib` version this app reads (`mzlab_lib::format::VERSION`; a test keeps them equal).
 pub const READER: u16 = 3;
