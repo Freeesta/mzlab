@@ -2,6 +2,7 @@
 // Extra columns of the loading table (renderFiles in shell.js): a «Columns» button opens a dialog with the preset columns (dilution factor, injection volume, batch, vial, matrix, operator, acquisition,
 // instrument, polarity, comment, replicate), and the custom ones (name, text or number, optional unit; renamed, moved, removed there). The definitions live in `NB.sampleCols`
 // ({on: [ids in order], custom: [{id, name, type, unit}]}), the values in `NB.sampleEx` ({file: {id: value}}): the notebook keeps both, so a reload finds them and the TSV export of the sample table gets them.
+// The «Acquisition date/time» column (`acq`) shows the date the file states (`method/1.origin.acquired`) until the user types another; its header sorts the rows (oldest or newest first, files without a date last).
 // Lazy (loadScript("columns-samples.js")): shell.js asks `window.COLS` for the header, the cells and the wiring of the table.
 window.COLS = (() => {
   const t = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
@@ -14,6 +15,14 @@ window.COLS = (() => {
   const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null }; };
   const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
+  // acquisition time the files state, by file name ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook
+  const fromFile = /** @type {Map<string, string>} */ (new Map()), asked = /** @type {Set<string>} */ (new Set());
+  const shown = (/** @type {string} */ a) => a.replace("T", " ");
+  /** what the cell holds: the typed text, else the date of the file @param {string} name */
+  const acqOf = name => { const m = values()[name], v = m && m.acq; return v != null && v !== "" ? String(v) : (fromFile.get(name) || ""); };
+  // sort state: the rows are sorted when the order the sort produced is still the order of the table (a drag or another sort puts the arrow out)
+  const sorted = /** @type {{ id: string, dir: "ascending" | "descending", sig: string }} */ ({ id: "", dir: "ascending", sig: "" });
+  const sortOn = (/** @type {string} */ id) => sorted.id === id && sorted.sig === JSON.stringify(ST.order || null);
   /** @returns {Col | null} */
   const def = (/** @type {string} */ id) => {
     const p = PRESETS.find(x => x[0] === id);
@@ -34,7 +43,9 @@ window.COLS = (() => {
     if (at < 0) return head;
     // the last header cell holds «+» (the same chooser as «Columns…»), sticky at the right edge while the table scrolls sideways
     const plus = `<th class="colplus"><button type="button" class="sec sm" id="colsplus" aria-haspopup="dialog" aria-label="${EH(t("load.cols.plus"))}" title="${EH(t("load.cols.plus"))}">+</button></th></tr>`;
-    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""} style="white-space:normal">${EH(label(c))} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
+    // a sortable header keeps its name in a button (aria-sort on the th, the state is also told by one message per sort); the others stay plain text
+    const name = (/** @type {Col} */ c) => c.id !== "acq" ? EH(label(c)) : `<button type="button" class="colsort" data-colsort="${EH(c.id)}" aria-description="${EH(t("load.cols.sortable"))}" title="${EH(t("load.cols.sort", { name: c.name }))}">${EH(label(c))}<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 6.5L5 3.5L8 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    return head.slice(0, at) + cols.map(c => `<th scope="col"${c.type === "number" ? ' class="num"' : ""}${c.id === "acq" && sortOn(c.id) ? ` aria-sort="${sorted.dir}"` : ""} style="white-space:normal">${name(c)} <button type="button" class="sec sm colhide" style="min-width:28px;min-height:28px;padding:0 4px;margin-left:2px;border-color:transparent;background:none" data-colhide="${EH(c.id)}" aria-label="${EH(t("load.cols.hide", { name: c.name }))}" title="${EH(t("load.cols.hide", { name: c.name }))}">&times;</button></th>`).join("") + plus + head.slice(at + "<th></th></tr>".length);
   };
   /** the cells of a row, put before its last (buttons) one @param {{ name: string }} f @param {string} h */
   const row = (f, h) => cells(f, h);
@@ -44,7 +55,10 @@ window.COLS = (() => {
     if (!cols.length) return h;
     const at = h.lastIndexOf('<td style="white-space:nowrap">'), mine = values()[f.name] || {};
     if (at < 0) return h;
-    return h.slice(0, at) + cols.map(c => `<td${c.type === "number" ? ' class="num"' : ""}><input type="text" ${c.type === "number" ? 'inputmode="decimal" ' : ""}autocomplete="off" size="9" data-xk="${EH(c.id)}" data-xf="${EH(f.name)}" value="${EH(mine[c.id] ?? "")}" aria-label="${EH(`${c.name} · ${f.name}`)}"></td>`).join("") + h.slice(at);
+    return h.slice(0, at) + cols.map(c => {
+      const own = mine[c.id] ?? "", auto = c.id === "acq" && own === "" ? fromFile.get(f.name) || "" : "";
+      return `<td${c.type === "number" ? ' class="num"' : ""}><input type="text" ${c.type === "number" ? 'inputmode="decimal" ' : ""}autocomplete="off" size="${c.id === "acq" ? 19 : 9}" data-xk="${EH(c.id)}" data-xf="${EH(f.name)}" value="${EH(auto ? shown(auto) : own)}"${auto ? ` class="fromfile" title="${EH(t("load.cols.fromfile"))}"` : ""} aria-label="${EH(`${c.name} · ${f.name}`)}"></td>`;
+    }).join("") + h.slice(at);
   };
   const setValue = (/** @type {string} */ file, /** @type {string} */ id, /** @type {string | number | null} */ v) => {
     const all = { ...values() }, mine = { ...(all[file] || {}) };
@@ -130,6 +144,51 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     dlg.showModal();
   }
 
+  // ---------------------------------------------------------------- the date of the file
+  /** the acquisition time of one open file, read once (`fromFile`, "" = the file has none); the cell of the table is filled in place @param {string} n */
+  async function readOne(n) {
+    if (fromFile.has(n)) return;
+    const f = E.files.find((/** @type {any} */ x) => !x.gone && fileBase(x.file) === n);
+    if (!f) return;
+    const o = await J(`api/metodo?k=${f.k}`).then((/** @type {any} */ r) => ((r || {}).method || {}).origin || {}, () => ({}));
+    const a = typeof o.acquired === "string" ? o.acquired : "";
+    fromFile.set(n, a);
+    const c = /** @type {HTMLInputElement | undefined} */ ([...document.querySelectorAll("#flist input[data-xk=acq]")].find(x => /** @type {HTMLElement} */ (x).dataset.xf === n));
+    if (c && a && c.value === "" && document.activeElement !== c) { c.value = shown(a); c.classList.add("fromfile"); c.title = t("load.cols.fromfile"); }
+  }
+  /** asks the open files of the table for their acquisition time, two at a time (once per file) */
+  function readFiles() {
+    if (!st().on.includes("acq")) return;
+    const todo = ST.files.map((/** @type {{ name: string }} */ f) => f.name).filter((/** @type {string} */ n) => !asked.has(n) && E.files.some((/** @type {any} */ x) => !x.gone && fileBase(x.file) === n));
+    todo.forEach((/** @type {string} */ n) => asked.add(n));
+    const next = async () => { for (let n; (n = todo.shift()) !== undefined;) await readOne(n); };
+    next(); next();
+  }
+  /** the rows of the table by a column: the first click oldest first, the next ones turn it round; a row with no value goes last either way @param {string} id */
+  async function sortBy(id) {
+    await Promise.all(ST.files.map((/** @type {{ name: string }} */ x) => readOne(x.name)));      // a file still unread would go last
+    const dir = sortOn(id) && sorted.dir === "ascending" ? "descending" : "ascending", f = dir === "ascending" ? 1 : -1;
+    const col = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }), rows = ST.files.map((/** @type {{ name: string }} */ x) => ({ n: x.name, v: acqOf(x.name) }));
+    rows.sort((a, b) => (a.v === "") !== (b.v === "") ? (a.v === "" ? 1 : -1) : f * col.compare(a.v, b.v));
+    const order = rows.map(x => x.n);
+    fileViewDo(() => {
+      ST.order = order;
+      // the open files take the same order in E.files (the list on the left, the legends and the exports follow it)
+      let prev = null;
+      for (const n of order) for (const x of E.files.filter((/** @type {any} */ y) => !y.gone && fileBase(y.file) === n)) { if (prev) reorderFilesRaw(x.k, prev.k, false); prev = x; }
+    });
+    sorted.id = id; sorted.dir = dir; sorted.sig = JSON.stringify(ST.order);
+    CONVROWS.thaw(); sortFiles(); renderFiles(); renderFileList(); uiSave();
+    document.querySelector(`[data-colsort="${id}"]`)?.focus();
+    announce(t(dir === "ascending" ? "load.cols.sorted.asc" : "load.cols.sorted.desc", { name: (def(id) || { name: id }).name, n: rows.length }));
+  }
+  // one polite message per sort, in an element that stays in the page while the table is drawn again
+  function announce(/** @type {string} */ msg) {
+    let el = document.getElementById("colsort-status");
+    if (!el) { el = document.createElement("div"); el.id = "colsort-status"; el.className = "sr-only"; el.setAttribute("role", "status"); document.body.append(el); }
+    el.textContent = msg;
+  }
+
   /** the handlers of the table just drawn @param {HTMLElement} el */
   function wire(el) {
     document.getElementById("colsbtn")?.addEventListener("click", open);
@@ -143,6 +202,10 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       // the focus goes to «+», the next stop of the row (the header it was in is gone)
       document.getElementById("colsplus")?.focus();
     }));
+    // the table has a fixed layout: the date column gets the width of "2026-03-03 10:00:00Z" (the other extra columns keep 120 px)
+    active().forEach((c, i) => { const col = /** @type {HTMLElement | undefined} */ (el.querySelectorAll("col.c-x")[i]); if (col && c.id === "acq") col.style.width = "216px"; });
+    el.querySelectorAll("[data-colsort]").forEach((/** @type {any} */ b) => b.addEventListener("click", () => sortBy(b.dataset.colsort)));
+    readFiles();
     el.querySelectorAll("[data-xk]").forEach((/** @type {any} */ x) => {
       x.onchange = () => {
         const c = def(x.dataset.xk);
@@ -152,7 +215,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
           if (!Number.isFinite(num)) { x.setAttribute("aria-invalid", "true"); x.title = t("load.cols.bad"); return; }
           v = num;
         }
-        x.removeAttribute("aria-invalid"); x.removeAttribute("title");
+        x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile");
         setValue(x.dataset.xf, x.dataset.xk, v);
       };
     });
@@ -169,7 +232,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     return lines.map((l, i) => {
       if (!l || l.startsWith("#")) return l;
       const name = l.split("\t")[0];
-      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : (all[name] || {})[c.id])).join("");
+      return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
   return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open };
