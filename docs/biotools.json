@@ -72,20 +72,6 @@
       "typeRole": [
         "Developer"
       ]
-    },
-    {
-      "name": "Paola Calza",
-      "typeEntity": "Person",
-      "typeRole": [
-        "Contributor"
-      ]
-    },
-    {
-      "name": "Debora Fabbri",
-      "typeEntity": "Person",
-      "typeRole": [
-        "Contributor"
-      ]
     }
   ],
   "publication": [
