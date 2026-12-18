@@ -31,3 +31,11 @@ pub fn flow_reactivity(params_json: &str, parent: &[u8]) -> std::result::Result<
     };
     mzlab_chem::flow::reactivity_text(&params, parent).map_err(js_err)
 }
+
+/// `fukui-fixed/1` on a geometry as given: `el` atomic numbers, `xyz` x, y, z of every atom in Å (3 numbers per atom), `water` true for ALPB water.
+/// The page checks the record with the 3D gate first. Errors as above.
+#[wasm_bindgen]
+pub fn fukui_fixed(el: &[u8], xyz: &[f64], water: bool) -> std::result::Result<String, JsValue> {
+    let pos: Vec<[f64; 3]> = xyz.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
+    mzlab_chem::fixed::fukui_fixed_json(el, &pos, water).map_err(js_err)
+}
