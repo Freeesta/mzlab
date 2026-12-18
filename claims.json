@@ -40,6 +40,7 @@
   },
   "NIGHT-E2E-MEMORIA": {
     "branch": "claude/project-thread-qxqe4k-2",
+    "checkout": "6cc000d900b64f40a2de0f9e2fb6bc74",
     "created": 1797585292,
     "expires": 1797599692,
     "lease": 14400,
