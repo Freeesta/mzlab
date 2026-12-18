@@ -30,7 +30,7 @@ try:
         step("m/z 305: one row per open file with its apex", rows)
         def click():
             pg.locator("#pal-l li[role=option]", has_text="apex 14.56").first.click()
-            wait_for_js(pg, "E.panels.some(p => p.type === 'xic' && p._a)")
+            wait_for_js(pg, "E.panels.some(p => p.type === 'xic' && p._a && p.cur != null)")  # the cursor is set by a poll after the first draw
             info = pg.evaluate("(() => { const p = E.panels.find(q => q.type === 'xic'); return {cur: p.cur, hid: Object.keys(p.hid || {}).length, n: E.files.length}; })()")
             assert info["cur"] is not None and abs(info["cur"] - 14.56) < 0.1, info
             assert info["hid"] > 0, info          # the other file is hidden: the XIC of that file alone

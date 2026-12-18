@@ -40,7 +40,7 @@ try:
             for w in (683, 500):
                 for theme in ("light", "dark"):
                     def one(w=w, theme=theme, view=view):
-                        pg.set_viewport_size({"width": w, "height": 640}); pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme); wait_for_js(pg, "document.documentElement.clientWidth === %d" % w); frames(pg, 3); pg.evaluate("() => scrollTo(0, 0)"); frames(pg, 2)
+                        pg.set_viewport_size({"width": w, "height": 640}); pg.evaluate("t => document.documentElement.setAttribute('data-theme', t)", theme); wait_for_js(pg, "document.documentElement.clientWidth === %d" % w); frames(pg, 3); pg.evaluate("() => scrollTo(0, 0)"); wait_for_js(pg, "scrollY === 0 && document.querySelector('header').getBoundingClientRect().top >= 0"); frames(pg, 2)   # a smooth scroll back to the top can be unfinished on a loaded runner
                         bad = pg.evaluate(CHECK)
                         if view == "data": bad = bad + [m for m in [pg.evaluate(METHOD)] if m]
                         assert not bad, bad

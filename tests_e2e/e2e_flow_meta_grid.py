@@ -81,13 +81,14 @@ try:
         wait_for_js(pg, "!!document.querySelector('.flx-imp .mg-panel mark')")
         check("pattern preview", "names match" in pg.inner_text(".flx-imp .mg-panel") and pg.locator(".mg-panel sub").first.inner_text().strip() == "replica", pg.inner_text(".flx-imp .mg-panel")[:200])
         pg.click(".flx-imp .mg-panel button:has(> span:text-is('Apply'))"); wait_for_js(pg, "/Pattern applied/.test(document.querySelector('.flx-imp').textContent)")
+        # the check of the new list says its summary a moment later; the CSV export then replaces that line with its own, so wait for it first
+        wait_for_js(pg, "/guessed from file names|No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")
         # CSV out
         with pg.expect_download() as dl: pg.click(".flx-imp button:has(> span:text-is('Export CSV'))")
         txt = Path(dl.value.path()).read_text()
         check("csv export", txt.splitlines()[0].startswith("file") or "file" in txt.splitlines()[0], txt[:120]); check("csv rows", len(txt.strip().splitlines()) == N + 1, len(txt.splitlines()))
         # warnings of valida: a status line for the active cell, a mark on the cell
         pg.keyboard.press("Escape")
-        wait_for_js(pg, "/guessed from file names|No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")
         check("status roles", pg.locator(".flx-imp [role=status]").count() >= 2)
         check("colours from variables", "var(--" in pg.evaluate("[...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).filter(t => t.includes('.mg-err')).join(' ')"))
         if AXE:
@@ -101,6 +102,8 @@ try:
         wait_for_js(pg, "/\\d+ times? guessed from file names: check/.test(document.querySelector('.flx-imp').textContent)")
         says = pg.inner_text(".flx-imp [role=status]"); check("plain summary", "errors" not in says and "warnings" not in says, says)
         btn = ".flx-imp button:has(> span:text-is('Confirm guesses'))"
+        try: pg.locator(btn).wait_for(state="visible", timeout=10000)  # shown with the summary, but a loaded runner paints it a moment later
+        except Exception: pass
         check("confirm visible", pg.is_visible(btn)); pg.screenshot(path=str(HERE / "shots" / "flow_meta_grid_guessed.png")) if (HERE / "shots").is_dir() else None
         pg.click(btn)
         try: wait_for_js(pg, "!/guessed from file names/.test(document.querySelector('.flx-imp').textContent) && /No problems|other problem|warning/.test(document.querySelector('.flx-imp').textContent)")

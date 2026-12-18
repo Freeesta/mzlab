@@ -87,7 +87,9 @@ try:
         def no_dezoom():                                                  # Ketcher's setMolecule fits the zoom again and centres the drawing: our edits keep the view
             load("Cc1ccccc1"); pg.set_viewport_size({"width": 700, "height": 450}); wait_for_js(pg, f"{KJ}.editor.render.clientArea.getBoundingClientRect().width < 650", timeout=5000)
             tool_on()                                                    # (the bar button re-fits the zoom of a freshly resized page: zoom in after it)
-            pg.evaluate(f"{KJ}.editor.zoom(4)"); wait_for_js(pg, f"{KJ}.editor.render.options.zoom === 4", timeout=5000)   # zoomed in until the drawing fills the canvas
+            for _ in range(6):                                           # zoomed in until the drawing fills the canvas; a late fit of the resized page can undo it on a loaded runner: zoom again until it stays
+                pg.evaluate(f"{KJ}.editor.zoom(4)"); wait_for_js(pg, f"{KJ}.editor.render.options.zoom === 4", timeout=5000); frames(pg, 20)
+                if pg.evaluate(f"{KJ}.editor.render.options.zoom") == 4: break
             V = f"(()=>{{const K={KJ},R=K.editor.render,q=R.obj2view?R.obj2view(K.editor.struct().atoms.get(1).pp):{{x:0,y:0}};return [R.options.zoom,q.x,q.y]}})()"
             SUB = f"(()=>{{const a={KJ}.editor.struct().atoms.get(7);return a?a.pp.x.toFixed(2)+','+a.pp.y.toFixed(2):''}})()"
             v0 = pg.evaluate(V); cx, cy = ring_centre([1, 2, 3, 4, 5, 6]); ax, ay = atom(4)
