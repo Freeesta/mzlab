@@ -46,6 +46,15 @@ td[data-cvrow] .sm{min-height:1.4em;font-variant-numeric:tabular-nums}td[data-cv
 .colsadd input,.colsadd select{width:100%;box-sizing:border-box;min-height:32px;margin:0}
 .colsadd button{min-height:32px}
 @media(max-width:520px){.colsadd{grid-template-columns:minmax(0,1fr)}}
+.colsnamesfold{border:1px solid var(--line);border-radius:6px;margin:0 0 12px;padding:6px 12px}
+.colsnamesfold>summary{font-weight:600;cursor:pointer;min-height:24px}
+.colsnames{list-style:none;margin:6px 0 0;padding:0}
+.colsname{padding:6px 0;border-top:1px solid var(--line)}.colsname:first-child{border-top:0}
+.cn-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.cn-egs{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
+.cn-eg{min-width:0;max-width:100%}.cn-name{display:inline-block;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.cn-eg mark{background:var(--sel);color:var(--ink);font-weight:600;outline:1px solid var(--accent);border-radius:2px}
+.cn-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}
 .colsfoot{text-align:right;margin-top:8px}
 .colsdlg button{min-height:24px;min-width:24px}
 .ldtab td input[data-xk][aria-invalid=true]{border-color:var(--bad)}

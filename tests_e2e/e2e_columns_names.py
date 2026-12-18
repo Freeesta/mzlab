@@ -1,0 +1,103 @@
+"""«From file names» in the Columns dialog of the loading table: the fold asks the `name_preview` op (lazy .wasm `rolewords`), offers the fields the file names carry as columns with
+their coverage and examples (the span marked), writes nothing before «Add column», fills only EMPTY cells (a typed value stays), marks the cells it filled until they are edited,
+hides an offer with «Not now» and brings it back, and one «Undo» takes the last add back. Synthetic files with invented names."""
+# covers: mzlab/web/columns-names.js, mzlab/web/columns-samples.js, mzlab/web/app-dialogs.css
+import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lib
+lib.AUTO_TIMES = False
+from lib import *
+import synth
+steps = []
+def step(name, fn):
+    try: fn(); steps.append((name, "ok"))
+    except Exception as e:
+        import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_columns_names.py")][-1]
+        steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
+# two series of two timed files (one replicate written as (2) in the first), four standards with a concentration
+NAMES = ["X_t000min", "X_t005min(2)", "Y_t000min", "Y_t005min", "Std_0.5ppm", "Std_1ppm", "Std_2ppm", "Std_5ppm"]
+tmp = Path(tempfile.mkdtemp(prefix="cn_"))
+paths = []
+for k, n in enumerate(NAMES):
+    p = tmp / f"{n}.mzML"; synth.write_full(p, 5 * k, seed=k); paths.append(str(p))
+cell = lambda pg, name, col: pg.locator(f"#flist tr:has(:text-is('{name}')) input[data-xk={col}]")
+val = lambda pg, name, col: cell(pg, name, col).input_value()
+r = Run(port=8830 + 160, wd="/tmp/wd_colonne_nomi")
+try:
+    with sync_playwright() as p:
+        pg = r.page(p)
+        pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+        stage(pg, paths)
+        pg.wait_for_function("RUOLI.busy() === 0 && ST.files.length >= 8 && ST.files.every(f => f.prop)", timeout=30000)
+        lib.show_table(pg)
+        pg.wait_for_selector("#colsbtn", timeout=15000)
+        def offer():
+            pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]")
+            assert pg.locator("#colsnames-body").inner_text() == "", "the fold is closed until it is opened"
+            pg.click("#colsnames summary")
+            pg.wait_for_selector("#colsnames-body .colsname", timeout=30000)
+            rows = pg.locator("#colsnames-body .colsname")
+            txt = [rows.nth(i).inner_text() for i in range(rows.count())]
+            assert len(txt) == 3, txt
+            ser, conc, rep = [rows.nth(i) for i in range(3)]        # the offers a column can take first, then the field too rare for a column
+            assert "Series" in txt[0] and "4 of 8" in txt[0] and ser.locator("[data-cnadd]").count() == 1, txt[0]
+            assert "Concentration (ppm)" in txt[1] and "4 of 8" in txt[1] and conc.locator("[data-cnadd]").count() == 1, txt[1]
+            assert "Replicate" in txt[2] and "1 of 8" in txt[2] and rep.locator("[data-cnadd]").count() == 0, txt[2]
+            marks = pg.evaluate("[...document.querySelectorAll('#colsnames-body mark')].map(m => m.textContent)")
+            assert "X" in marks and any("ppm" in m for m in marks), marks
+            assert pg.evaluate("!NB.sampleEx || Object.keys(NB.sampleEx).length === 0"), "asking writes nothing"
+        step("the fold lists the fields with coverage and marked examples, and writes nothing", offer)
+        def add_series():
+            pg.click("[data-cnadd=series]")
+            wait_for_js(pg, "Object.keys(NB.sampleEx || {}).length === 4")
+            assert val(pg, "X_t000min", "n_series") == "X" and val(pg, "Y_t005min", "n_series") == "Y"
+            assert cell(pg, "Std_1ppm", "n_series").input_value() == ""
+            assert "guess" in (cell(pg, "X_t000min", "n_series").get_attribute("class") or ""), "a filled cell is marked"
+            heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
+            assert "Series" in heads, heads
+        step("«Add column» fills the files that matched and marks the cells", add_series)
+        def add_conc():
+            pg.click("[data-cnadd=concentration]")
+            wait_for_js(pg, "Object.values(NB.sampleEx).filter(v => v.n_conc !== undefined).length === 4")
+            assert val(pg, "Std_0.5ppm", "n_conc") == "0.5" and val(pg, "Std_2ppm", "n_conc") == "2"
+            heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
+            assert "Concentration (ppm)" in heads, heads
+        step("a concentration column takes the number and the unit", add_conc)
+        def typed_stays():
+            pg.click("#colsclose")        # the dialog is modal: cells are edited with it closed
+            c = cell(pg, "X_t000min", "n_series"); c.fill("mine"); c.dispatch_event("change")
+            assert "guess" not in (cell(pg, "X_t000min", "n_series").get_attribute("class") or ""), "an edited cell is no longer marked"
+            e = cell(pg, "Y_t005min", "n_series"); e.fill(""); e.dispatch_event("change")
+            pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]")          # the fold is still open and asks again
+            pg.wait_for_selector("#colsnames-body [data-cnadd=series]", timeout=15000)
+            assert "Fill empty cells" in pg.inner_text("#colsnames-body [data-cnadd=series]")
+            pg.click("[data-cnadd=series]")
+            wait_for_js(pg, "NB.sampleEx['Y_t005min.mzML'] && NB.sampleEx['Y_t005min.mzML'].n_series === 'Y'")
+            assert val(pg, "X_t000min", "n_series") == "mine", "a value typed by hand is never replaced"
+        step("only empty cells are filled; a typed value stays", typed_stays)
+        def undo():
+            pg.click("[data-cnundo]")
+            wait_for_js(pg, "!NB.sampleEx['Y_t005min.mzML'] || !NB.sampleEx['Y_t005min.mzML'].n_series")
+            assert val(pg, "X_t000min", "n_series") == "mine" and val(pg, "Std_2ppm", "n_conc") == "2"
+            assert pg.locator("[data-cnundo]").count() == 0
+        step("Undo takes the last add back", undo)
+        def dismiss():
+            pg.click("[data-cndis=concentration]")
+            assert pg.locator("#colsnames-body .colsname", has_text="Concentration").count() == 0
+            assert pg.evaluate("NB.sampleCols.dis.includes('concentration')")
+            pg.click("[data-cnrestore]")
+            assert pg.locator("#colsnames-body .colsname", has_text="Concentration").count() == 1
+            assert pg.evaluate("NB.sampleCols.dis.length === 0")
+        step("«Not now» hides an offer and «Show» brings it back", dismiss)
+        def keyboard_size():
+            n = pg.evaluate("[...document.querySelectorAll('#colsnames-body button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 24 || r.width < 24; }).length")
+            assert n == 0, n
+            over = pg.evaluate("(() => { const d = document.querySelector('#colsdlg'); return d.scrollWidth > d.clientWidth + 1; })()")
+            assert not over, "no sideways scroll in the dialog"
+        step("buttons are at least 24 px and the dialog does not scroll sideways", keyboard_size)
+finally:
+    r.close(); shutil.rmtree(tmp, ignore_errors=True)
+bad = [s for s in steps if s[1] != "ok"]
+for n, s in steps: print(("OK   " if s == "ok" else "FAIL ") + n + ("" if s == "ok" else "  -> " + s))
+errs = [e for e in r.errs if e[0] in ("pageerror",)]
+print("page errors:", errs)
+sys.exit(1 if bad or errs else 0)

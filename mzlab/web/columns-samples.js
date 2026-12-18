@@ -12,8 +12,8 @@ window.COLS = (() => {
   const pname = (/** @type {string} */ id) => ({ dil: t("load.cols.p.dil"), vol: t("load.cols.p.vol"), rep: t("load.cols.p.rep"), batch: t("load.cols.p.batch"), vial: t("load.cols.p.vial"), matrix: t("load.cols.p.matrix"), operator: t("load.cols.p.operator"), acq: t("load.cols.p.acq"), instr: t("load.cols.p.instr"), pol: t("load.cols.p.pol"), note: t("load.cols.p.note") })[id] || id;
   const tname = (/** @type {string} */ ty) => ty === "number" ? t("load.cols.type.number") : t("load.cols.type.text");
   /** @typedef {{ id: string, name: string, type: string, unit: string }} Col */
-  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null }; };
-  const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
+  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null, dis: Array.isArray(s && s.dis) ? s.dis : [], src: s && s.src && typeof s.src === "object" ? s.src : {} }; };
+  const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null, dis?: string[], src?: Record<string, string[]> }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
   // acquisition time the files state, by file name ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook
   const fromFile = /** @type {Map<string, string>} */ (new Map()), asked = /** @type {Set<string>} */ (new Set());
@@ -53,22 +53,27 @@ window.COLS = (() => {
   const cells = (f, h) => {
     const cols = active();
     if (!cols.length) return h;
-    const at = h.lastIndexOf('<td style="white-space:nowrap">'), mine = values()[f.name] || {};
+    const at = h.lastIndexOf('<td style="white-space:nowrap">'), mine = values()[f.name] || {}, src = st().src;
     if (at < 0) return h;
     return h.slice(0, at) + cols.map(c => {
-      const own = mine[c.id] ?? "", auto = c.id === "acq" && own === "" ? fromFile.get(f.name) || "" : "";
-      return `<td${c.type === "number" ? ' class="num"' : ""}><input type="text" ${c.type === "number" ? 'inputmode="decimal" ' : ""}autocomplete="off" size="${c.id === "acq" ? 19 : 9}" data-xk="${EH(c.id)}" data-xf="${EH(f.name)}" value="${EH(auto ? shown(auto) : own)}"${auto ? ` class="fromfile" title="${EH(t("load.cols.fromfile"))}"` : ""} aria-label="${EH(`${c.name} · ${f.name}`)}"></td>`;
+      const own = mine[c.id] ?? "", auto = c.id === "acq" && own === "" ? fromFile.get(f.name) || "" : "", read = (src[c.id] || []).includes(f.name);
+      return `<td${c.type === "number" ? ' class="num"' : ""}><input type="text" ${c.type === "number" ? 'inputmode="decimal" ' : ""}autocomplete="off" size="${c.id === "acq" ? 19 : 9}" data-xk="${EH(c.id)}" data-xf="${EH(f.name)}" value="${EH(auto ? shown(auto) : own)}"${auto ? ` class="fromfile" title="${EH(t("load.cols.fromfile"))}"` : read ? ` class="guess" title="${EH(t("load.cols.n.from"))}"` : ""} aria-label="${EH(`${c.name} · ${f.name}`)}"></td>`;
     }).join("") + h.slice(at);
   };
   const setValue = (/** @type {string} */ file, /** @type {string} */ id, /** @type {string | number | null} */ v) => {
     const all = { ...values() }, mine = { ...(all[file] || {}) };
     if (v === null || v === "") delete mine[id]; else mine[id] = v;
+    const s = st(); if ((s.src[id] || []).includes(file)) save({ ...s, src: { ...s.src, [id]: s.src[id].filter((/** @type {string} */ x) => x !== file) } });
     if (Object.keys(mine).length) all[file] = mine; else delete all[file];
     NB.sampleEx = all; if (typeof nbSave === "function") nbSave();
   };
 
   // ---------------------------------------------------------------- the dialog
   const redraw = () => { if (typeof renderFiles === "function") renderFiles(); };
+  // the fold «From file names» (columns-names.js, lazy, `CNAMES`): the open state survives the dialog's repaints
+  let namesOpen = false;
+  const namesBody = (/** @type {HTMLElement} */ dlg) => /** @type {HTMLElement} */ (dlg.querySelector("#colsnames-body"));
+  const namesLoad = (/** @type {HTMLElement} */ dlg) => (window.CNAMES ? Promise.resolve() : loadScript("m:columns-names.js")).then(() => window.CNAMES.ask(namesBody(dlg)));
   /** @param {string} focusId the control that takes the focus after the dialog is drawn again */
   function drawDialog(dlg, focusId = "") {
     const s = st(), box = /** @type {HTMLElement} */ (dlg.querySelector(".colsbody"));
@@ -87,6 +92,7 @@ window.COLS = (() => {
     const html = `<fieldset class="colsset"><legend>${EH(t("load.cols.preset"))}</legend>
 <label class="colsrow"><input type="checkbox" data-ctime${timeShown(evidence()) ? " checked" : ""}> <span>${EH(t("load.cols.p.time"))}</span></label>
 ${PRESETS.map(p => check(p[0], pname(p[0]), on.has(p[0]))).join("")}</fieldset>
+<details class="colsnamesfold" id="colsnames"${namesOpen ? " open" : ""}><summary>${EH(t("load.cols.n.head"))}</summary><div id="colsnames-body">${namesOpen && window.CNAMES ? CNAMES.html() : ""}</div></details>
 ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"))}</legend><ul class="colslist">${custom}</ul></fieldset>` : ""}
 <fieldset class="colsset"><legend>${EH(t("load.cols.add.h"))}</legend><div class="colsadd">
 <label>${EH(t("load.cols.name"))} <input type="text" id="colsnew" size="16"></label>
@@ -95,6 +101,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
 <button type="button" id="colsadd">${EH(t("load.cols.add"))}</button></div></fieldset>`;
     box.innerHTML = h`${raw(html)}`;      // every piece above is escaped with EH
     if (focusId) /** @type {HTMLElement | null} */ (box.querySelector(focusId))?.focus();
+    if (namesOpen) { if (window.CNAMES) namesBody(dlg).innerHTML = CNAMES.html(); namesLoad(dlg); }      // drawn open: asked again, the names or the cells may have changed
   }
   function open() {
     document.getElementById("colsdlg")?.remove();
@@ -104,7 +111,9 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
     dlg.innerHTML = h`${raw(shell)}`;
     document.body.append(dlg); drawDialog(dlg);
     dlg.addEventListener("close", () => { dlg.remove(); (document.getElementById("colsplus") || document.getElementById("colsbtn"))?.focus(); });
+    dlg.addEventListener("toggle", ev => { const d = /** @type {HTMLDetailsElement} */ (ev.target); if (d.id !== "colsnames") return; const was = namesOpen; namesOpen = d.open; if (d.open && !was) namesLoad(dlg); }, true);
     dlg.addEventListener("click", ev => {
+      if (window.CNAMES && /** @type {HTMLElement} */ (ev.target).closest("#colsnames-body") && CNAMES.click(namesBody(dlg), /** @type {HTMLElement} */ (ev.target))) return;
       const b = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest("button"));
       if (!b) return;
       const s = st();
@@ -125,7 +134,8 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       else if (b.dataset.cdel) {
         const id = b.dataset.cdel, all = { ...values() };
         Object.keys(all).forEach(f => { const m = { ...all[f] }; delete m[id]; if (Object.keys(m).length) all[f] = m; else delete all[f]; });
-        NB.sampleEx = all; save({ ...s, custom: s.custom.filter((/** @type {Col} */ c) => c.id !== id), on: s.on.filter((/** @type {string} */ x) => x !== id) }); drawDialog(dlg, "#colsnew"); redraw();
+        NB.sampleEx = all; const src = { ...s.src }; delete src[id];
+        save({ ...s, src, custom: s.custom.filter((/** @type {Col} */ c) => c.id !== id), on: s.on.filter((/** @type {string} */ x) => x !== id) }); drawDialog(dlg, "#colsnew"); redraw();
       }
     });
     dlg.addEventListener("change", ev => {
@@ -215,7 +225,7 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
           if (!Number.isFinite(num)) { x.setAttribute("aria-invalid", "true"); x.title = t("load.cols.bad"); return; }
           v = num;
         }
-        x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile");
+        x.removeAttribute("aria-invalid"); x.removeAttribute("title"); x.classList.remove("fromfile", "guess");      // a typed value is the user's own: no longer marked as read from the file or its name
         setValue(x.dataset.xf, x.dataset.xk, v);
       };
     });
@@ -235,5 +245,6 @@ ${s.custom.length ? `<fieldset class="colsset"><legend>${EH(t("load.cols.custom"
       return l + cols.map(c => "\t" + clean(i === 0 || l.startsWith("filename\t") ? label(c) : c.id === "acq" ? acqOf(name) : (all[name] || {})[c.id])).join("");
     }).join("\n");
   }
-  return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open };
+  const api = { st, save, values, redraw };
+  return { n, timeShown, evidence, head, row, wire, button, tsv, widest, open, api };
 })();
