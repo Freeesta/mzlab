@@ -16,7 +16,7 @@ const BARRA = (() => {
   const K_SIDE = NOMI.KEY("bar.side");
   const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
   const LR_PANELS = ["hdr", "lst"];      // scan header and scan list also open low-resolution files: their scans carry the method, event and trailer text too
-  const scanFiles = () => typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f && !f.gone && f.vis !== false && (f.kind === "full" || f.kind === "ms2" || f.kind === "infusion"));
+  const scanFiles = () => typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f && !f.gone && f.vis !== false && !!ESP.voce(f.kind)?.spettri);
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
