@@ -14,6 +14,11 @@ def molecule(page):
     assert page.text_content("#ds-formula") == "C9H8O4"
     assert page.inner_text("#ds-mass") == "180.0423 Da"
     assert [page.inner_text("#ds-" + sign) for sign in ("pos", "neg")] == ["181.0495", "179.0350"]
+    # The icon above the tabs says "not checked" until a check ran; the check of the card marks it too.
+    assert page.get_attribute("#ds-status", "data-state") == "check"
+    page.evaluate("document.querySelector('#chk-run').click()")
+    wait_for_js(page, "document.querySelector('#ds-status').dataset.state === 'ok'", 15000)
+    assert page.get_attribute("#ds-status", "aria-label") == "No mistakes found in the drawing."
     page.select_option("#ds-precision", "0")
     assert page.inner_text("#ds-mass") == "180 Da" and page.input_value("#lb-dec") == "0"
     page.select_option("#ds-precision", "4")

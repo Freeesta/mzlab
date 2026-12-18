@@ -189,6 +189,9 @@ export async function checkNow() {
     last = { ids, els: ids.map(i => st.atoms.get(i).label), r };
     r.warnings.forEach((/** @type {any} */ w, /** @type {number} */ k) => list.appendChild(row(w, k)));
     status.textContent = r.warnings.length ? t("draw.check.found", { n: r.warnings.length }) : t("draw.check.ok");
+    // The summary above the tabs shows the same outcome, but only if the canvas did not change while the check ran.
+    const now = K.editor.struct();
+    if (molfileOf(now, [...now.atoms.keys()], undefined, () => true) === mf) document.dispatchEvent(new CustomEvent("mzlab-check-done", { detail: { n: r.warnings.length } }));
     return r;
   } catch (e) {
     if (me === run) { list.textContent = ""; status.textContent = t("draw.check.fail", { message: message(e) }); }
