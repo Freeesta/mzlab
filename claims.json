@@ -23,6 +23,17 @@
     ],
     "seen": 1797588272
   },
+  "LANDING-FORMAT-FIX": {
+    "branch": "claude/landing-format-row-fix",
+    "created": 1797588285,
+    "expires": 1797602685,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/app-landing.css"
+    ],
+    "seen": 1797588285
+  },
   "OPENING-SEASONS": {
     "branch": "codex/seasonal-motion",
     "checkout": "d5272b45117644b8a80f06f41091802c",
