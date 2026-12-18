@@ -204,7 +204,7 @@ function figureDialog(snap, allowSvg = false) {
     <details class="figure-advanced"><summary><span></span><small></small></summary>
       <div class="figure-fields"></div>
     </details>
-    <footer><button value="cancel"></button><button type="button" class="figure-copy" hidden disabled></button><button type="button" class="figure-save" disabled></button></footer>
+    <footer><button value="cancel"></button><button class="figure-copy" hidden disabled></button><button type="button" class="figure-save" disabled></button></footer>
     </form>`;
   const el = (/** @type {string} */ selector) => /** @type {HTMLElement} */ (d.querySelector(selector));
   el("h2").textContent = t("title");
@@ -400,7 +400,8 @@ export function openFigure(panel, labels, saveBlob, source = null) {
     saveBlob(current, current.type === "application/pdf" ? "figure.pdf" : current.type === "image/svg+xml" ? "figure.svg" : "figure.png");
     d.close();
   };
-  copy.onclick = () => copySvg(d, copy, output, current);
+  // No type attribute: the dialog's one type=button is Save. The click must not submit the form, which would close it.
+  copy.onclick = event => { event.preventDefault(); copySvg(d, copy, output, current); };
   d.onclose = () => {
     invalidate();
     encoder.dispose(); snap.release();

@@ -123,25 +123,29 @@ def check_vectors(pg, touch, identifiers):
         if fmt == "svg":
             assert not options.locator('option[value=pdf]').count()
         options.select_option(fmt)
-        with pg.expect_download() as download:
-            dialog.get_by_role("button", name="Save " + fmt.upper()).click()
-        assert download.value.suggested_filename == "figure." + fmt
+        copied = None
         if fmt == "pdf":
             assert dialog.get_by_role("button", name="Copy SVG").is_hidden()
-        data = download.value.path().read_bytes()
-        if fmt == "svg":
-            root = ET.fromstring(data)
-            assert not root.findall(".//{*}image")
-            labels = [t.text for t in root.findall("{*}text")]
-            # The copy button puts the same SVG text on the clipboard, or says it was blocked.
+        else:
+            # The copy button puts the SVG text on the clipboard, or says it was blocked. The dialog stays open.
             pg.evaluate("window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; }")
             dialog.get_by_role("button", name="Copy SVG").click()
             pg.wait_for_function("window.__copied !== null")
-            assert pg.evaluate("window.__copied").encode() == data
-            assert dialog.locator("output").inner_text().startswith("SVG copied")
+            copied = pg.evaluate("window.__copied")
+            pg.wait_for_function("document.querySelector('dialog.figure-preview output').textContent.startsWith('SVG copied')")
             pg.evaluate("navigator.clipboard.writeText = async () => { throw new Error('no') }")
             dialog.get_by_role("button", name="Copy SVG").click()
             pg.wait_for_function("document.querySelector('dialog.figure-preview output').textContent.startsWith('Copy blocked')")
+            assert dialog.is_visible()
+        with pg.expect_download() as download:
+            dialog.get_by_role("button", name="Save " + fmt.upper()).click()
+        assert download.value.suggested_filename == "figure." + fmt
+        data = download.value.path().read_bytes()
+        if fmt == "svg":
+            assert copied.encode() == data
+            root = ET.fromstring(data)
+            assert not root.findall(".//{*}image")
+            labels = [t.text for t in root.findall("{*}text")]
         else:
             assert data.startswith(b"%PDF-1.4")
             labels = [bytes.fromhex(t.decode()).decode("ascii") for t in re.findall(rb"<([0-9A-F]+)> Tj", data)]
