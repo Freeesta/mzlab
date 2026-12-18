@@ -5,7 +5,7 @@
  "description": "Format «libmatch/1» (crates/mzlab-lib/src/matchres.rs, docs/agenti/libraries.md): the compounds found in a set of spectral libraries, exact before analog before in_silico, each with all its matching spectra (best score first) and the peak pairs a mirror plot draws. delta_mz = query precursor minus library precursor. entropy and cosine are the two scores of the pair (identity: spectral entropy and cosine; analogue: hybrid entropy and modified cosine); library_mz and library_it, and the top-level query, are the cleaned peaks (maximum 1) the mirror plot draws. Fields are only ever added within libmatch/1 (all present in every document of one build); a reader treats a missing added field of an older document as absent. confidence is always null here: the cascade of the Flow fills it from experimental, hr, scores and peaks.",
  "type": "object",
  "additionalProperties": false,
- "required": ["schema", "hr", "mask", "top_compounds", "libraries", "compounds", "query"],
+ "required": ["schema", "hr", "mask", "top_compounds", "libraries", "skipped", "compounds", "query"],
  "properties": {
   "schema": {"const": "libmatch/1"},
   "query": {
@@ -36,6 +36,16 @@
      "chrom": {"type": "string"},
      "rt_hint": {"enum": ["comparable", "different", "library_unstated", "query_unstated"]}
     }
+   }
+  },
+  "skipped": {
+   "description": "What the search left out because a file was damaged: the indices of the libraries whose search failed on a damaged block, and the number of EI entries whose record or peaks could not be read. Empty and 0 when every file was intact; a search that could read nothing is an error, not a result.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["libraries", "entries"],
+   "properties": {
+    "libraries": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 15}},
+    "entries": {"type": "integer", "minimum": 0}
    }
   },
   "compounds": {

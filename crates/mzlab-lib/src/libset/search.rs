@@ -52,12 +52,63 @@ impl<S: Source> LibSet<S> {
         frag: FragTol,
         mask: u16,
     ) -> Result<Vec<SetHit<Hit>>> {
+        self.identity_in(q, o, frag, mask, None)
+    }
+
+    /// Runs `f` on library `k`; when `lenient`, a damaged library (`Error::is_corrupt`) is noted in `bad` and gives nothing; any other error stops the search.
+    /// When every library of the mask is damaged the first error is returned: a search is refused only when nothing usable is left.
+    fn tolerant<T>(
+        &self,
+        lenient: bool,
+        k: usize,
+        bad: &mut Vec<u16>,
+        first: &mut Option<Error>,
+        f: impl FnOnce(&Library<S>) -> Result<Vec<T>>,
+    ) -> Result<Vec<T>> {
+        match f(&self.libs[k]) {
+            Err(e) if lenient && e.is_corrupt() => {
+                bad.push(k as u16);
+                first.get_or_insert(e);
+                Ok(Vec::new())
+            }
+            r => r,
+        }
+    }
+
+    /// `identity` that drops a damaged library and lists it (index) in `damaged` instead of failing: the intact libraries still answer.
+    pub fn identity_lenient(
+        &self,
+        q: &Query,
+        o: &IdentityOpts,
+        frag: FragTol,
+        mask: u16,
+        damaged: &mut Vec<u16>,
+    ) -> Result<Vec<SetHit<Hit>>> {
+        self.identity_in(q, o, frag, mask, Some(damaged))
+    }
+
+    fn identity_in(
+        &self,
+        q: &Query,
+        o: &IdentityOpts,
+        frag: FragTol,
+        mask: u16,
+        damaged: Option<&mut Vec<u16>>,
+    ) -> Result<Vec<SetHit<Hit>>> {
+        let lenient = damaged.is_some();
         let mut all = Vec::new();
+        let (mut bad, mut first) = (Vec::new(), None);
         for k in self.selected(mask) {
-            for h in identity_with(&self.libs[k], q, o, frag)? {
+            for h in self.tolerant(lenient, k, &mut bad, &mut first, |l| {
+                identity_with(l, q, o, frag)
+            })? {
                 let i = h.index;
                 all.push(self.tag(k, h, i, mask));
             }
+        }
+        self.all_damaged(&bad, first, mask)?;
+        if let Some(d) = damaged {
+            d.extend(bad);
         }
         Ok(self.fuse(all, o.top.max(1), |a, b| {
             b.entropy
@@ -66,15 +117,53 @@ impl<S: Source> LibSet<S> {
         }))
     }
 
+    /// The first error when every library of the mask came out damaged in this search (nothing usable is left), else `Ok`.
+    fn all_damaged(&self, bad: &[u16], first: Option<Error>, mask: u16) -> Result<()> {
+        match first {
+            Some(e) if bad.len() >= self.selected(mask).count() => Err(e),
+            _ => Ok(()),
+        }
+    }
+
     /// Analogue search in the libraries of the mask (accumulators shared), best `o.top` by modified cosine.
     pub fn analogs(&self, q: &Query, o: &AnalogOpts, mask: u16) -> Result<Vec<SetHit<AnalogHit>>> {
+        self.analogs_in(q, o, mask, None)
+    }
+
+    /// `analogs` that drops a damaged library and lists it in `damaged` (see `identity_lenient`).
+    pub fn analogs_lenient(
+        &self,
+        q: &Query,
+        o: &AnalogOpts,
+        mask: u16,
+        damaged: &mut Vec<u16>,
+    ) -> Result<Vec<SetHit<AnalogHit>>> {
+        self.analogs_in(q, o, mask, Some(damaged))
+    }
+
+    fn analogs_in(
+        &self,
+        q: &Query,
+        o: &AnalogOpts,
+        mask: u16,
+        damaged: Option<&mut Vec<u16>>,
+    ) -> Result<Vec<SetHit<AnalogHit>>> {
+        let lenient = damaged.is_some();
         let mut all = Vec::new();
+        let (mut bad, mut first) = (Vec::new(), None);
         let mut acc = self.acc.borrow_mut();
         for k in self.selected(mask) {
-            for h in analogs_with(&self.libs[k], q, o, &mut acc)? {
+            let hits = self.tolerant(lenient, k, &mut bad, &mut first, |l| {
+                analogs_with(l, q, o, &mut acc)
+            })?;
+            for h in hits {
                 let i = h.index;
                 all.push(self.tag(k, h, i, mask));
             }
+        }
+        self.all_damaged(&bad, first, mask)?;
+        if let Some(d) = damaged {
+            d.extend(bad);
         }
         Ok(self.fuse(all, o.top.max(1), |a, b| {
             b.mc.cosine.total_cmp(&a.mc.cosine)

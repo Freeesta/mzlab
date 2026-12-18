@@ -26,6 +26,11 @@ impl Error {
         Error::new("lib.err.corrupt").with("what", what)
     }
 
+    /// The error of a damaged file (`corrupt`): the one a search may drop and count, whereas every other error stops it.
+    pub fn is_corrupt(&self) -> bool {
+        self.key == "lib.err.corrupt"
+    }
+
     /// The file was written by a newer version of the program.
     pub fn version(found: u16, need: u16) -> Self {
         Error::new("lib.err.version")

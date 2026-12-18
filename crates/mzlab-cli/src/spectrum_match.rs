@@ -137,7 +137,18 @@ fn note(doc: &str) -> String {
     };
     let n = v.get("compounds").map_or(0, |c| c.arr().len());
     let libs = v.get("libraries").map_or(0, |c| c.arr().len());
-    format!("note: {n} compounds in {libs} libraries\n")
+    let mut out = format!("note: {n} compounds in {libs} libraries\n");
+    // a damaged file is dropped and counted, never silent (exit code stays 0: the intact libraries answered)
+    if let Some(sk) = v.get("skipped") {
+        let bad = sk.get("libraries").map_or(0, |c| c.arr().len());
+        let entries = sk.get("entries").and_then(|e| e.f64()).unwrap_or(0.0);
+        if bad > 0 || entries > 0.0 {
+            out.push_str(&format!(
+                "warning: skipped {bad} damaged libraries and {entries} damaged entries\n"
+            ));
+        }
+    }
+    out
 }
 
 #[cfg(target_family = "wasm")]

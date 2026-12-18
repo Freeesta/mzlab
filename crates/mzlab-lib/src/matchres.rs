@@ -165,12 +165,21 @@ impl MatchParams {
     }
 }
 
+/// What a search left out because the file was damaged (dropped, counted, reported: never silent). `libraries` are the indices of the libraries whose
+/// search failed with a damaged block, `entries` the EI entries whose record or peaks could not be read.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Skipped {
+    pub libraries: Vec<u16>,
+    pub entries: u32,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatchResult {
     pub hr: bool,
     pub mask: u16,
     pub top_compounds: usize,
     pub libraries: Vec<LibRef>,
+    pub skipped: Skipped,
     pub compounds: Vec<Compound>,
     /// The query as the engine cleaned it (peaks with maximum 1): the other half of the mirror plot.
     pub query_mz: Vec<f64>,
@@ -185,6 +194,7 @@ impl MatchResult {
             mask: p.mask,
             top_compounds: p.top_compounds.max(1),
             libraries: Vec::new(),
+            skipped: Skipped::default(),
             compounds: Vec::new(),
             query_mz: Vec::new(),
             query_it: Vec::new(),
@@ -333,8 +343,9 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         found.push((badge, f(base), meta));
         Ok(())
     };
+    let mut damaged: Vec<u16> = Vec::new();
     let hits = if p.identity {
-        set.identity(q, &io, p.frag, p.mask)?
+        set.identity_lenient(q, &io, p.frag, p.mask, &mut damaged)?
     } else {
         Vec::new()
     };
@@ -348,7 +359,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     }
     if p.analogs {
         let ao = analog_opts(p, q, pol, per);
-        for h in set.analogs(q, &ao, p.mask)? {
+        for h in set.analogs_lenient(q, &ao, p.mask, &mut damaged)? {
             add(set, h.lib, h.index, h.libs, true, &|m| {
                 analog_match(q, &h.hit, m)
             })?;
@@ -357,11 +368,17 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
     let mut compounds = group_by_compound(set, found);
     compounds.truncate(p.top_compounds.max(1));
     let libraries = lib_refs(set, p);
+    damaged.sortc_by(|a, b| a.cmp(b));
+    damaged.dedup();
     Ok(MatchResult {
         hr: matches!(p.exact, Tol::Ppm(_)),
         mask: p.mask,
         top_compounds: p.top_compounds.max(1),
         libraries,
+        skipped: Skipped {
+            libraries: damaged,
+            entries: 0,
+        },
         compounds,
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
