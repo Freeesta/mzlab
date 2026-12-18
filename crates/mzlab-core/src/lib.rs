@@ -186,6 +186,7 @@ pub mod parentms2;
 pub mod parentms2_set;
 pub mod peak1d;
 pub mod baseline;
+pub mod blank_ratio;
 pub mod intwin;
 pub mod valley;
 pub mod peakq;
