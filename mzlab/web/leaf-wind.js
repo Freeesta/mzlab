@@ -13,6 +13,7 @@
 import { season, specimen, drawIndex } from "./leaf-guests.js";
 
 import { magnet, position } from "./leaf-magnet.js";
+import { tipSet, tipClear } from "./leaf-names.js";
 let input = /** @type {ReturnType<typeof magnet> | null} */ (null);
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DROP_H = 100;
@@ -151,6 +152,7 @@ const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
 function applyModel(m, still = false) {
   sim.model = m; sim.x = 0;
+  tipClear(sim.svg);
   if (!sim.svg || !sim.hint) return;
   // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
   sim.bias = still ? 0 : (Math.random() * 2 - 1) * .78;
@@ -220,6 +222,7 @@ function settleNow() {
   sim.samaraTarget = null;
   sim.opacity = 1;
   renderLeaf();
+  tipSet(sim.svg, sim.model.id);
 }
 
 /** @param {number} dt */
@@ -347,6 +350,7 @@ function isWindSettled() {
 function startLoop() {
   if (FRAME.calm() || !isVisible()) { settleNow(); return; }
   if (sim.active) return;
+  tipClear(sim.svg);
   sim.active = true;
   sim.lastMs = performance.now();
   const tick = (/** @type {number} */ ms) => {

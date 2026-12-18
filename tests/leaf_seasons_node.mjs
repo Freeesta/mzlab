@@ -22,3 +22,13 @@ for (const [family,count] of [20,20,19,14].entries()) {
   }
 }
 assert.equal(art.size,73);
+
+// Snow crystals: twenty distinct Magono-Lee classes, each with a name, and every one drawn differently.
+import {SNOW} from "../mzlab/web/leaf-snow.js";
+import {nameOf} from "../mzlab/web/leaf-names.js";
+assert.equal(new Set(SNOW).size, 20);
+assert.ok(SNOW.every(c => /^(N|C|CP|P|S|R|I|G)\d[a-z]?$/.test(c)));
+globalThis.window = {I18N: {t: k => "name of " + k}};
+for (const [i, c] of SNOW.entries()) assert.equal(nameOf("snow-" + i), "name of leaf.snow." + c + " · " + c);
+assert.equal(nameOf("flower-1"), "");
+assert.equal(new Set(SNOW.map((_, i) => JSON.stringify(specimen(0, i)))).size, 20);

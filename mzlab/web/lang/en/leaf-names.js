@@ -1,0 +1,22 @@
+I18N.add("en", {
+  "leaf.snow.P1a": "Hexagonal plate",
+  "leaf.snow.P1b": "Crystal with sectorlike branches",
+  "leaf.snow.P1c": "Crystal with broad branches",
+  "leaf.snow.P1d": "Stellar crystal",
+  "leaf.snow.P1e": "Ordinary dendritic crystal",
+  "leaf.snow.P1f": "Fernlike crystal",
+  "leaf.snow.P2a": "Stellar crystal with plates at ends",
+  "leaf.snow.P2b": "Stellar crystal with sectorlike ends",
+  "leaf.snow.P2c": "Dendritic crystal with plates at ends",
+  "leaf.snow.P2d": "Dendritic crystal with sectorlike ends",
+  "leaf.snow.P2e": "Plate with simple extensions",
+  "leaf.snow.P2f": "Plate with sectorlike extensions",
+  "leaf.snow.P2g": "Plate with dendritic extensions",
+  "leaf.snow.P3a": "Broad branch crystal with 12 branches",
+  "leaf.snow.P3b": "Dendritic crystal with 12 branches",
+  "leaf.snow.C1e": "Solid column",
+  "leaf.snow.C1f": "Hollow column",
+  "leaf.snow.N1a": "Elementary needle",
+  "leaf.snow.CP1a": "Column with plates",
+  "leaf.snow.C1d": "Hollow bullet"
+});

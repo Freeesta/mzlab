@@ -2,6 +2,8 @@
 // @ts-strict
 // @ts-noany
 // Botanical silhouettes in the same 72 by 48 frame as the original specimens.
+import { snow } from "./leaf-snow.js";
+
 /** @param {number} month Zero-based local month, northern meteorological seasons. */
 export function season(month) { return Math.floor(((month + 1) % 12) / 3); }
 
@@ -15,26 +17,6 @@ function rotate(angle, cx = 36, cy = 24) {
 /** @param {number} x @param {number} y @param {number} r */
 function disc(x,y,r) {
   return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
-}
-
-// Sixfold ice plates, sectored plates, needles and stellar dendrites.
-/** @param {number} i */
-function ice(i) {
-  const ring = [3,6,9,12,16][i%5];
-  const order = Math.floor(i/5);
-  let blade = "", veins = "";
-  for (let j=0; j<6; j++) {
-    const p = rotate(j*Math.PI/3);
-    blade += (j ? "L":"M")+p(0,-ring);
-    veins += "M36 24L"+p(0,-21);
-    for (const sign of [-1,1]) {
-      if (order === 1 || order === 3) veins += "M"+p(0,-13)+"L"+p(5*sign,-18);
-      if (order >= 2) veins += "M"+p(0,-8)+"L"+p(5*sign,-12);
-      if (order === 2) veins += "M"+p(0,-20)+"L"+p(3*sign,-16)+"L"+p(0,-12);
-      if (!order) veins += "M"+p(0,-16)+"L"+p(3*sign,-19);
-    }
-  }
-  return {blade:blade+"Z",veins};
 }
 
 // Rays, rounded petals, split tips and double corollas.
@@ -111,7 +93,7 @@ function leaf(i) {
 
 /** @param {number} family @param {number} i */
 export function specimen(family,i) {
-  return [ice,bloom,seed,leaf][family](i);
+  return [snow,bloom,seed,leaf][family](i);
 }
 const decks = ["", "", "", ""];
 /** @param {number} family @param {number} previous */

@@ -1,0 +1,51 @@
+// @ts-nocheck
+// Name tooltip of the landing specimen: the classified snow crystals carry their Magono and Lee class (leaf-snow.js).
+// The label is armed only while the object rests and is removed when it moves, so a pending or visible tooltip never follows a flying object.
+import { SNOW } from "./leaf-snow.js";
+
+// Literal keys, so the catalog check sees every name in use.
+const KEY = {
+  P1a: "leaf.snow.P1a",
+  P1b: "leaf.snow.P1b",
+  P1c: "leaf.snow.P1c",
+  P1d: "leaf.snow.P1d",
+  P1e: "leaf.snow.P1e",
+  P1f: "leaf.snow.P1f",
+  P2a: "leaf.snow.P2a",
+  P2b: "leaf.snow.P2b",
+  P2c: "leaf.snow.P2c",
+  P2d: "leaf.snow.P2d",
+  P2e: "leaf.snow.P2e",
+  P2f: "leaf.snow.P2f",
+  P2g: "leaf.snow.P2g",
+  P3a: "leaf.snow.P3a",
+  P3b: "leaf.snow.P3b",
+  C1e: "leaf.snow.C1e",
+  C1f: "leaf.snow.C1f",
+  N1a: "leaf.snow.N1a",
+  CP1a: "leaf.snow.CP1a",
+  C1d: "leaf.snow.C1d",
+};
+
+/** @param {string} id specimen id, e.g. "snow-4" @returns {string} the tooltip text, empty where the specimen has none */
+export function nameOf(id) {
+  if (id.startsWith("snow-")) {
+    const code = SNOW[Number(id.slice(5))];
+    return code ? window.I18N.t(KEY[code]) + " · " + code : "";
+  }
+  return "";
+}
+
+/** @param {SVGSVGElement | null} svg @param {string} id */
+export function tipSet(svg, id) {
+  if (!svg) return;
+  const text = nameOf(id);
+  if (text) svg.dataset.tip = text; else delete svg.dataset.tip;
+}
+
+/** @param {SVGSVGElement | null} svg */
+export function tipClear(svg) {
+  if (!svg || !("tip" in svg.dataset)) return;
+  delete svg.dataset.tip;
+  document.dispatchEvent(new CustomEvent("qtip:hide"));
+}

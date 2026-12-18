@@ -146,6 +146,29 @@ try:
             pg.evaluate("_moveLeaf(0,0); _moveLeaf(4,-4)")
             assert pg.evaluate("LEAFWIND.state().regime === 'idle'")
         step("slow touch only nudges the icon, never attaches, and reduced motion stops tracking", slow_touch)
+        def snow_name():
+            pg.emulate_media(reduced_motion="no-preference")
+            pg.evaluate("LEAFWIND.replay('snow-4')")
+            wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip").endswith("P1e")
+            box = pg.locator("#fl-hint svg.leaf").bounding_box()
+            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            # short pass: in and out before the delay, no tooltip
+            pg.mouse.move(cx, cy - 80); pg.wait_for_timeout(150); pg.mouse.move(cx, cy); pg.wait_for_timeout(300); pg.mouse.move(cx, cy - 80)
+            pg.wait_for_timeout(2500)
+            assert pg.evaluate("document.getElementById('qtip').hidden")
+            # dwell: shown after about 700 ms, with the class code
+            pg.mouse.move(cx, cy - 80); pg.wait_for_timeout(150); pg.mouse.move(cx, cy)
+            assert pg.evaluate("document.getElementById('qtip').hidden")   # not at once: the delay comes first
+            wait_for_js(pg, "!document.getElementById('qtip').hidden", 8000)
+            assert "Ordinary dendritic crystal" in pg.evaluate("document.getElementById('qtip').textContent")
+            # a replay removes the name and the tooltip with it
+            pg.evaluate("LEAFWIND.replay('snow-6')")
+            assert pg.evaluate("document.getElementById('qtip').hidden && !document.querySelector('#fl-hint svg.leaf').dataset.tip")
+            # a specimen that is not a crystal carries no name
+            pg.evaluate("LEAFWIND.replay('flower-4')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            assert pg.evaluate("!document.querySelector('#fl-hint svg.leaf').dataset.tip")
+        step("a resting snow crystal shows its Magono-Lee class after 700 ms, a short pass or a replay does not", snow_name)
     r.close()
 except Exception as e:
     steps.append(("run", "FAIL " + str(e)[:300]))
