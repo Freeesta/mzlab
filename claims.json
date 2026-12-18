@@ -1,6 +1,7 @@
 {
   "5742": {
     "branch": "claude/libdata-counts",
+    "checkout": "8350101beb664e69883bbbc5902bfffa",
     "created": 1797618714,
     "expires": 1797633114,
     "lease": 14400,
