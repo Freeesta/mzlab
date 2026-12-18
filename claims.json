@@ -1,4 +1,19 @@
 {
+  "5719": {
+    "branch": "claude/figure-chrom-overlay",
+    "created": 1797581264,
+    "expires": 1797610064,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/figure-chrom.js",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_figure_chrom_overlay.py"
+    ],
+    "seen": 1797581264
+  },
   "READ-REPORT-ONE": {
     "branch": "claude/p1-readers",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
