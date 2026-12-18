@@ -185,6 +185,7 @@
     "../../mzlab/web/migra.js",
     "../../mzlab/web/export-pezzi.js",
     "../../mzlab/web/origine.js",
+    "../../mzlab/web/columns-names.js",
     "../../mzlab/web/samples-words.js",
     "../../mzlab/web/perf.js",
     "../../mzlab/web/pfas.js",

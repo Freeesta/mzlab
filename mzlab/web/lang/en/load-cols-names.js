@@ -1,0 +1,23 @@
+I18N.add("en", {
+  "load.cols.n.head": "From file names",
+  "load.cols.n.wait": "Reading the file names…",
+  "load.cols.n.intro": "Fields found in the file names, with the part that gave each one. Nothing is written until you click Add column. A value you typed is never replaced.",
+  "load.cols.n.f.replicate": "Replicate",
+  "load.cols.n.f.series": "Series",
+  "load.cols.n.f.concentration": "Concentration",
+  "load.cols.n.cov": "{n} of {total} files",
+  "load.cols.n.few": "Too few files for a column",
+  "load.cols.n.add": "Add column",
+  "load.cols.n.fill": "Fill empty cells",
+  "load.cols.n.done": "Filled",
+  "load.cols.n.dismiss": "Not now",
+  "load.cols.n.dismiss.of": "Not now: {name}",
+  "load.cols.n.restore": "Show {n} hidden",
+  "load.cols.n.undo": "Undo",
+  "load.cols.n.undone": "Undone.",
+  "load.cols.n.added": "{name}: {n} cells filled from the file names.",
+  "load.cols.n.left": "{n} files with a unit other than {unit} are left out.",
+  "load.cols.n.none": "No replicate, series or concentration found in these file names.",
+  "load.cols.n.fail": "The file names could not be read.",
+  "load.cols.n.from": "Read from the file name. Edit it to keep your own value."
+});
