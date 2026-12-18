@@ -35,6 +35,7 @@
   },
   "NIGHT-RED-18DEC-EVE": {
     "branch": "claude/night-rossi-18-dic-sera",
+    "checkout": "b9c14e6a1c6b4a1d8239e7b170c11d22",
     "created": 1797617340,
     "expires": 1797631740,
     "lease": 14400,
