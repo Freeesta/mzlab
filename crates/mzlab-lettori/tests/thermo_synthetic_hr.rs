@@ -259,8 +259,9 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
     assert_eq!(got, DECODED_SHA256, "the decoder gives other values");
 }
 
-// The writer stores the head checksum since #5895 (bytes 148-151, the only change).
-const FILE_SHA256: &str = "ee0079ba8befabf209e42cecc84829b478fa04e67c3aa7fb80eb7ebe962f2ed9";
+// #5895: the head checksum (bytes 148-151), then the event preambles say source fragmentation, turbo scan and FAIMS off as real events do (bytes 8, 9
+// and 122 of every event set to 1; the decoded scans and the method keep their pins).
+const FILE_SHA256: &str = "5b52541aa3d1d005e06f0e4549f6178ec562723c37e3b01b417e7b3101800099";
 const METHOD_SHA256: &str = "1b2d42bdf6a8ab4bb21beb3a8127bf6da85fe5eb820629738168944291932589";
 // Centroid MS2 scans return Ok(None) from scan_profile instead of duplicating their centroid peaks.
 const DECODED_SHA256: &str = "832e7c10761fa6ecd4e8013e870d4d3b5a72e899b75170bf08f756bd53c42103";

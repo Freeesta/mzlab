@@ -43,6 +43,10 @@ pub struct Event {
     pub coefficients: Vec<f64>,
     /// The source voltages (source fragmentation, then FAIMS compensation); not written by the fixed version 66 layout.
     pub voltages: Vec<f64>,
+    /// Source fragmentation (byte 8), turbo scan rate (byte 9) and FAIMS compensation (byte 122) on: a real event writes 0 for on, 1 for off.
+    pub source_fragmentation: bool,
+    pub turbo: bool,
+    pub compensation: bool,
 }
 
 impl Event {
@@ -61,6 +65,9 @@ impl Event {
             high,
             coefficients: vec![0.0, 0.0, 0.0, b, 0.0],
             voltages: Vec::new(),
+            source_fragmentation: false,
+            turbo: false,
+            compensation: false,
         }
     }
 
@@ -107,10 +114,13 @@ impl Event {
         p[4] = u8::from(self.positive);
         p[5] = u8::from(self.profile);
         p[6] = self.level;
+        p[8] = u8::from(!self.source_fragmentation);
+        p[9] = u8::from(!self.turbo);
         p[10] = u8::from(self.dependent);
         p[11] = self.ionization;
         p[24] = self.activation;
         p[40] = self.analyzer;
+        p[122] = u8::from(!self.compensation);
         p
     }
 
