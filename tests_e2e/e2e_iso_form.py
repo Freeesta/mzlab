@@ -71,8 +71,9 @@ try:
             assert row and row[1] != "true" and "Only with high-resolution" not in row[2], row
             pg.click("#" + row[0]); pg.wait_for_selector("#isodlg[open]")
             box = pg.evaluate("(r=>[r.left+r.width/2,r.top+r.height/2])(document.querySelector('#isodlg').getBoundingClientRect())"); assert abs(box[0] - 700) < 10 and abs(box[1] - 500) < 10, box
+            # «scan» (Scan header, Scan list) is in the bar of a low-resolution file since #5844: only the Bench tools stay out
             seen = pg.evaluate("[...document.querySelectorAll('#stbar [data-cmd],#stbar [data-cmd-main]')].filter(b=>b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
-            assert pg.evaluate("BARRA.curTab") != "iso" and not {"form", "cmp", "iso", "scan"} & set(seen), seen
+            assert pg.evaluate("BARRA.curTab") != "iso" and not {"form", "cmp", "iso"} & set(seen), seen
             pg.keyboard.press("Escape"); wait_for_js(pg, "!document.querySelector('#isodlg').open")
         step("unit resolution: the palette command opens the form, centred", palette_lr)
         def from_table():

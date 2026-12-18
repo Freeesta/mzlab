@@ -76,7 +76,7 @@ try:
         pg.evaluate("_spectrumMenu()")
         enter("menu.ms2Losses")
         labels = item("spec.measure").all_inner_texts()
-        assert len(labels) == 3 and "neutral losses" in labels[1], labels
+        assert labels[0].startswith("Measure from") and "neutral losses" in labels[1] and labels[-1] == "Remove measurements", labels  # the loss charge rows (z = 1, 2, 3, unknown) sit between them
         pg.keyboard.press("Escape")
         assert item("panel.dl").inner_text() == "Export…"
         item("panel.dl").click()
