@@ -56,3 +56,17 @@ fn charged_total_is_refused() {
 fn garbage_is_a_parse_error() {
     assert_eq!(prepare("not a molfile"), Err(Error::Parse));
 }
+
+#[test]
+fn gate_json_gives_the_atoms_and_angstrom_of_the_shared_fixture() {
+    // the fixture the app route and the molkit `.wasm` are checked against too (tests/test_molkit_wasm.py)
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../tests/dati/fukui_gate.json")).unwrap();
+    assert_eq!(
+        gate_json(&fx["request"].to_string()).unwrap(),
+        fx["gate"].as_str().unwrap()
+    );
+    let flat = serde_json::json!({"molfile": fx["flat_molfile"]}).to_string();
+    assert_eq!(gate_json(&flat).unwrap_err().key, "error.fukui.notThreeD");
+    assert_eq!(gate_json("{}").unwrap_err().key, "error.fukui.request");
+}
