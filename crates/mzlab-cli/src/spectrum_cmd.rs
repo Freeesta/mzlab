@@ -355,6 +355,15 @@ fn at_of(p: &Parsed) -> std::result::Result<At, String> {
     })
 }
 
+/// `--profile`: the profile points of ONE scan, so a window, a sum, a peak search, bins, a blank or a channel refuse it.
+fn profile_of(p: &Parsed, at: &At, other_mode: bool) -> std::result::Result<bool, String> {
+    let on = p.flag("--profile");
+    if on && (other_mode || matches!(at, At::Window(..)) || p.get("--id").is_some()) {
+        return Err("--profile is for one scan (--rt T or --scan N), not with --minus, --sum, --peak, --bin, a window or --id".into());
+    }
+    Ok(on)
+}
+
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
         let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
@@ -374,17 +383,11 @@ pub fn get(args: Vec<String>) -> Outcome {
         let flags = (blank.is_some(), p.get("--id").is_some());
         let (peak, sum) = peak::modes(&p, &at, flags)?;
         let bin = bins::options(&p, peak.is_some())?;
-        let profile = p.flag("--profile");
-        if profile
-            && (blank.is_some()
-                || sum.is_some()
-                || peak.is_some()
-                || bin.is_some()
-                || matches!(at, At::Window(..))
-                || p.get("--id").is_some())
-        {
-            return Err("--profile is for one scan (--rt T or --scan N), not with --minus, --sum, --peak, --bin, a window or --id".into());
-        }
+        let profile = profile_of(
+            &p,
+            &at,
+            (blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some()),
+        )?;
         Ok(Ok(Ok((
             p.sample(&file)?,
             p.csv()?,
