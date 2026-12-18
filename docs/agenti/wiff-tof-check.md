@@ -24,13 +24,14 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 5. **Empty scans.** A row with size 0 is a cycle with no ion: no spectrum, as msconvert. The unfinished last cycle of a run is left out by msconvert (the vendor library counts whole cycles); mzLab keeps its scans, which are real (TripleTOF 5600 SWATH: 30 more spectra, all of the last cycle).
 6. **Profile points.** msconvert writes a zero-count neighbour next to some points; mzLab writes only the points that hold counts (`profile` flag, as for the 3200 QTRAP). Intensities are the ion counts.
 7. **Precursor.** On an IDA or DDA run it is the survey's pick in `DDERealTimeData` (slot `cycle * (experiments - 1) + experiment - 1`), equal to msconvert. The mass in `ExperimentHeader` of a TOF MS/MS experiment is not the isolated m/z in general (SWATH: 453.02 against the window centre 457.5; DDA: a placeholder), so it is never used. The collision energy comes from the method (equal to msconvert on the ZenoTOF DDA run).
-8. **Instrument.** The header lists ESI, quadrupole, quadrupole, time-of-flight, electron multiplier as msconvert does; the ZenoTOF 7600 and 7600+ have their CV term.
+8. **TIC and BPC.** All the TOF experiments of a sample share one `TIC` and one `BPC` (`Wiff::slot`), one point for every `Idx` row, a zero for the cycles that hold no ion (772 points for 468 spectra). A row of size 0 is never "cut" by a short `.wiff.scan`, wherever its offset falls: it has no block to lose. TIC = index TIC of the row, BPC = largest count of the scan; both equal msconvert on the two runs of `tests/wiff_tof_reference.rs`, and the converted mzML of the ZenoTOF run has the same times and values.
+9. **Instrument.** The header lists ESI, quadrupole, quadrupole, time-of-flight, electron multiplier as msconvert does; the ZenoTOF 7600 and 7600+ have their CV term.
 
 ## Not done
 - **SWATH window** (centre and width: `ExperimentHeaderQTrapEX` +108 holds the width, 15 or 16; the centre is not found in the experiment streams) and the collision energy of SWATH (`MassRangeEx` f32 at +86 matches msconvert on the 5600 run). A SWATH MS/MS spectrum has no precursor.
 - **Targeted MRM-HR** (ZenoTOF): the header mass (75.0, 76.0 ...) is the selected m/z, as msconvert states, with a ±0.5 window and 35 eV; a rule that tells it from SWATH and DDA is needed first.
 - **Isolation window of DDA** (msconvert writes ±0.5 on the ZenoTOF run; mzLab writes none).
-- **TIC and BPC.** msconvert lists one TIC and one BPC over every `Idx` row, empty rows included (772 points for 468 spectra); the chromatograms of mzLab are per experiment and none is written for TOF. The device traces of the SWATH run (pressure, flow) are not written either.
+- **Device traces** of the SWATH run (pressure, flow) are not written.
 - **Coverage table.** `reader-coverage.md` is regenerated only by a full sweep with the data repository (`tools/reader_coverage.py sweep`, then `table --write`).
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 

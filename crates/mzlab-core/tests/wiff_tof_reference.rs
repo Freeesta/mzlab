@@ -171,3 +171,45 @@ fn the_reader_gives_the_spectra_of_msconvert() {
     }
     eprintln!("{compared} spectra compared with msconvert");
 }
+
+/// One TIC and one BPC for all the TOF experiments, a point for each index row (the cycles that hold no ion give a zero), as msconvert writes them.
+#[test]
+fn the_reader_gives_the_chromatograms_of_msconvert() {
+    use mzlab_core::wiff::Wiff;
+    for (dir, stem, label) in RUNS {
+        let Some((wiff_path, mzml_path)) = pair(dir, stem) else {
+            eprintln!("SKIP wiff_tof_reference {label}: no data repository (MZLAB_DATI)");
+            continue;
+        };
+        let name = wiff_path.file_name().unwrap().to_string_lossy().to_string();
+        let ole = container(std::fs::read(&wiff_path).unwrap(), &name).unwrap();
+        let mut scan_bytes = std::fs::read(wiff_path.with_extension("wiff.scan")).unwrap();
+        let w = Wiff::open(&ole, &name, Some(scan_bytes.len() as u64), 1).unwrap();
+        let got = w.run(&mut scan_bytes).unwrap();
+        let want = mzlab_core::mzml::read(std::io::BufReader::new(
+            std::fs::File::open(&mzml_path).unwrap(),
+        ))
+        .unwrap();
+        for id in ["TIC", "BPC"] {
+            let g = got.chromatograms.iter().find(|c| c.id == id);
+            let e = want.chromatograms.iter().find(|c| c.id == id);
+            let (Some(g), Some(e)) = (g, e) else {
+                panic!("{label}: {id} missing ({} {})", g.is_some(), e.is_some());
+            };
+            eprintln!(
+                "{label} {id}: ours {} points, msconvert {} points",
+                g.time.len(),
+                e.time.len()
+            );
+            assert!(g.time.len() >= e.time.len(), "{label} {id}: points");
+            for (k, (t, y)) in e.time.iter().zip(&e.intensity).enumerate() {
+                assert!((g.time[k] - t).abs() < 1e-9, "{label} {id} {k}: time");
+                assert!(
+                    (g.intensity[k] - y).abs() <= 1e-6 * y.abs().max(1.0),
+                    "{label} {id} {k}: {} against {y}",
+                    g.intensity[k]
+                );
+            }
+        }
+    }
+}
