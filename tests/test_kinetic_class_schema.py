@@ -31,8 +31,8 @@ def test_the_output_of_the_step_respects_the_schema(tmp_path):
     lr_synthetic.make(tmp_path, 1)
     out = cli("sample", "table", *[str(tmp_path / n) for n in NAMES]).stdout
     doc = json.loads(out[out.index("{"):])
-    doc["samples"][0].update(kind="t0", time_min=0.0)
-    doc["samples"][2].update(series="A", time_min=10.0)
+    doc["samples"][0].update(kind="t0", time=0.0, time_min=0.0)
+    doc["samples"][2].update(series="A", time=10.0, time_min=10.0)
     (tmp_path / "samples.json").write_text(json.dumps(doc), encoding="utf-8")
     plan = {"format": "mzflow/2", "inputs": [{"name": n, "type": "raw"} for n in NAMES] + [{"name": "samples.json", "type": "samples"}],
             "steps": [{"id": "idx", "step": "index.mzidx@1", "in": {"source": ["file:" + n for n in NAMES]}},
@@ -46,3 +46,7 @@ def test_the_output_of_the_step_respects_the_schema(tmp_path):
     errors = [f"{list(e.path)}: {e.message}" for e in Draft202012Validator(schema()).iter_errors(got)]
     assert not errors, errors[:5]
     assert got["rows"] and sum(got["counts"].values()) == len(got["rows"])
+    # the treated file has a time: it is a treated column, not a file left out, and the series has points
+    cond = got["conditions"][0]
+    assert cond["treated"] and not cond["ignored_no_time"], cond
+    assert 10.0 in cond["times"], cond

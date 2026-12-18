@@ -40,8 +40,8 @@ def work(tmp_path_factory):
     out = cli("sample", "table", *names).stdout
     doc = json.loads(out[out.index("{"):])
     # the first file is T0, the last one a treated series with a time, the middle one is the blank the CLI found
-    doc["samples"][0].update(kind="t0", time_min=0.0)
-    doc["samples"][2].update(series="A", time_min=10.0)
+    doc["samples"][0].update(kind="t0", time=0.0, time_min=0.0)
+    doc["samples"][2].update(series="A", time=10.0, time_min=10.0)
     (d / "samples.json").write_text(json.dumps(doc), encoding="utf-8")
     # a samples file that lists no sample: nothing is treated (the file names alone carry a time here, so no samples file at all would not refuse)
     (d / "none.json").write_text(json.dumps({**doc, "samples": []}), encoding="utf-8")
@@ -67,6 +67,9 @@ def test_the_step_of_the_flow_and_the_wasm_write_the_same_bytes(work):
     assert (work / "run" / "kc.json").read_text(encoding="utf-8") == got
     doc = json.loads(got)
     assert doc["schema"] == "kinetic-class/1" and doc["rows"] and {r["class"] for r in doc["rows"]} <= {"bell", "rising", "decreasing", "background"}
+    # the treated file has a time (10 min): it is treated, not left out, and the series has a point
+    cond = doc["conditions"][0]
+    assert cond["treated"] and not cond["ignored_no_time"] and 10.0 in cond["times"], cond
     # the defaults are printed, as a user or an agent must see them
     assert doc["params"]["factor"] == 3.0 and any(c["key"] == "factor" for c in doc["choices"])
 
