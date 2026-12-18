@@ -60,7 +60,7 @@ fn polarities(periods: &[Value]) -> Vec<&'static str> {
             }
         }
     }
-    polarity.sort_unstable();
+    crate::sortc::slice_ord(&mut polarity);
     polarity
 }
 
