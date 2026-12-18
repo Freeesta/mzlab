@@ -149,6 +149,7 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
 
 /** The mode switch and the next-step buttons of an empty answer: each click starts one search (`run`), or draws the tab again when there is no answer to search anew. */
 function wireModes(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @type {() => void} */ draw, /** @type {(user: boolean, extra?: { tolx?: number, adduct?: string }) => void} */ run) {
+  if (q) import("./libreria-msn.js").then(m => { const box = b.querySelector(".idn"); if (box) m.mountMsn(/** @type {HTMLElement} */ (box), q.f); }).catch(() => {});   // MS3+ file: the MSn tree search, the block of the window (lazy)
   b.querySelectorAll("[data-mode]").forEach(m => { const e = /** @type {HTMLElement} */ (m); e.onclick = () => { const v = e.dataset.mode === "analog" ? "analog" : "exact"; if (v === MODE.v) return; MODE.v = v; if (S.res && q) run(false); else draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector(`[data-mode="${v}"]`)); if (nb) nb.focus(); }; });
   b.querySelectorAll("button[data-step]").forEach(t => { const e = /** @type {HTMLElement} */ (t); e.onclick = () => { const k = e.dataset.step; if (k === "analog") { MODE.v = "analog"; run(true); } else if (k === "tol") run(true, { tolx: 2 }); else run(true, { adduct: String(e.dataset.adduct) }); }; });
 }
@@ -209,7 +210,6 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     catalogMenu(/** @type {HTMLElement} */ (b.querySelector("#idn-menu")));
     b.querySelectorAll("#idn-res tbody tr").forEach(t => { const r = /** @type {HTMLElement} */ (t), pick = () => { S.pick = Number(r.dataset.i); draw(); const n = /** @type {HTMLElement | null} */ (b.querySelector(`#idn-res tr[data-i="${S.pick}"]`)); if (n) n.focus(); };
       r.onclick = e => { const nb = /** @type {HTMLElement} */ (e.target).closest(".nsp"); if (nb) { const k = String(/** @type {HTMLElement} */ (nb).dataset.g); if (S.openG.has(k)) S.openG.delete(k); else S.openG.add(k); draw(); return; } pick(); }; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }; });
-    if (q) import("./libreria-msn.js").then(m => { const box = b.querySelector(".idn"); if (box) m.mountMsn(/** @type {HTMLElement} */ (box), q.f); }).catch(() => {});   // MS3+ file: the MSn tree search, the block of the window (lazy)
     drawMirror(b, q, prof, LIBS, sp); wireMute(b, q, () => run(false)); wireAssign(b, S.res, S.pick, draw);
   };
   const say = (/** @type {string} */ t) => { S.msg = t; S.ign = null; const m = b.querySelector("#idn-msg"); if (m) m.textContent = t; };
