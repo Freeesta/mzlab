@@ -1,4 +1,19 @@
 {
+  "5719": {
+    "branch": "claude/figure-stacked",
+    "created": 1797589497,
+    "expires": 1797618297,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/figure-chrom.js",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_figure_chrom_stack.py"
+    ],
+    "seen": 1797589497
+  },
   "LANDING-FORMAT-FIX": {
     "branch": "claude/landing-format-row-fix",
     "checkout": "7cba978ae45f470088427d07b139c7df",
