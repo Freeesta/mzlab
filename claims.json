@@ -1,6 +1,7 @@
 {
   "KINCLASS-TEST-TIMES": {
     "branch": "claude/kinclass-test-times",
+    "checkout": "98a999c92479475f852cd548e6743bf0",
     "created": 1797580403,
     "expires": 1797594803,
     "lease": 14400,
