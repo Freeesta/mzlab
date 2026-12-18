@@ -1,1 +1,16 @@
-{}
+{
+  "5719": {
+    "branch": "claude/lcms-review-keyboard",
+    "created": 1797579921,
+    "expires": 1797608721,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/lang/contesto/figure-preview.json",
+      "mzlab/web/lang/en/figure-preview.js",
+      "tests_e2e/e2e_figure_chrom.py"
+    ],
+    "seen": 1797579921
+  }
+}
