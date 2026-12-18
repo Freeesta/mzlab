@@ -100,6 +100,7 @@
   },
   "PROFILE-CENTROID-ENGINE": {
     "branch": "claude/profile-centroid",
+    "checkout": "7578cc9b79b848acb6188f5b985325d4",
     "created": 1797599450,
     "expires": 1797628250,
     "lease": 28800,
