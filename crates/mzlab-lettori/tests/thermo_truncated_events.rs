@@ -234,6 +234,9 @@ fn v64_cut_events_raw() -> Vec<u8> {
             high: 1500.0,
             coefficients: Vec::new(),
             voltages: Vec::new(),
+            source_fragmentation: false,
+            turbo: false,
+            compensation: false,
         };
         let mut b = e.v64();
         if cut {

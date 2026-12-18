@@ -7,6 +7,7 @@ pub mod checksum;
 mod event;
 mod head;
 mod packet;
+pub mod set;
 pub mod tsq;
 mod writer;
 

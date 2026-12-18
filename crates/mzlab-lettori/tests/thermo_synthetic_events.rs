@@ -114,8 +114,10 @@ fn a_tribrid_table_reads_survey_and_dependent_events_of_two_sizes() {
 fn a_described_table_reads_events_of_several_lengths() {
     let mut full = Event::ftms_full(false, LOW, HIGH, B);
     full.voltages = vec![-45.0];
+    full.source_fragmentation = true;
     let mut ms2 = Event::ftms_ms2(455.5, LOW, 470.0, B);
     ms2.voltages = vec![-45.0];
+    ms2.source_fragmentation = true;
     let mut ms3 = Event::ftms_ms2(455.5, LOW, 470.0, B);
     ms3.level = 3;
     ms3.precursors[0].flag = 11;
