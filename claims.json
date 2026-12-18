@@ -1,6 +1,7 @@
 {
   "BASELINE-ARPLS": {
     "branch": "claude/arpls-engine",
+    "checkout": "98a999c92479475f852cd548e6743bf0",
     "created": 1797580882,
     "expires": 1797595282,
     "lease": 14400,
