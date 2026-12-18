@@ -1,4 +1,23 @@
 {
+  "CONT-BADGE": {
+    "branch": "claude/cont-badge",
+    "created": 1797627582,
+    "expires": 1797656382,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/spectral-match.md",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/lang/contesto/bn.json",
+      "mzlab/web/lang/en/bn.js",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-finestra.js",
+      "mzlab/web/libreria-match.js",
+      "mzlab/web/libreria-tutti.js",
+      "tests_e2e/e2e_ident_contaminant.py"
+    ],
+    "seen": 1797627582
+  },
   "cont-ms2-tag": {
     "branch": "claude/cont-ms2-tag",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
