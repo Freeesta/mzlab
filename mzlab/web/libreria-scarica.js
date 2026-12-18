@@ -69,6 +69,57 @@ async function cancelledAfter(/** @type {LibDir} */ dir, /** @type {string} */ n
   if (signal && signal.aborted) { await dir.remove(newRel); throw Object.assign(new Error("lib.dl.err.cancelled"), { key: "lib.dl.err.cancelled", params: {} }); }
 }
 
+// The weekly update of the installed packages (LIB-UPDATE-AUTO, #5928; the app does the same in crates/mzlab-desktop/src/download/auto.rs). `plan` only decides: the download is
+// `downloadPackage`, so the checks are those of a click and the old file stays until the new one is verified. State: `.mzlab/autoupdate.json` = {v, on, checked (ms)}; none = on, never checked.
+// No catalog request when the switch is off, when the last check is under a week old or when no package of the site is installed; a server that answers (even an error) uses up the week, a missing connection does not.
+const SCARICA_AUTO = (() => {
+  const WEEK = 7 * 24 * 3600 * 1000, META = ".mzlab", STATE = META + "/autoupdate.json";
+  const leftover = (/** @type {string} */ n) => /\.\d{3}\.piece$|\.new$|\.part$|\.import\.tmp$/.test(n);
+  const json = async (/** @type {LibDir} */ dir, /** @type {string} */ rel) => { try { const f = await dir.file(rel); if (f.size > 4096) return null; const j = JSON.parse(await f.text()); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch (e) { return null; } };
+  async function readState(/** @type {LibDir} */ dir) { const j = await json(dir, STATE); return { on: !j || j.on !== false, checked: j && Number.isFinite(j.checked) ? j.checked : 0 }; }
+  const writeState = (/** @type {LibDir} */ dir, /** @type {{ on: boolean, checked: number }} */ s) => dir.write(STATE, JSON.stringify({ v: 1, on: s.on, checked: s.checked }));
+  // the leftovers of an interrupted download that are older than a week (a resume comes within days or never)
+  async function sweep(/** @type {LibDir} */ dir, /** @type {number} */ now) {
+    const old = (await dir.list(META)).filter(f => leftover(f.name) && now - f.mtime > WEEK);
+    for (const f of old) await dir.remove(`${META}/${f.name}`);
+    return old.length;
+  }
+  // [id, sha256 of the installed file] of every package of the site in the folder
+  async function installed(/** @type {LibDir} */ dir) {
+    const out = [];
+    for (const f of await dir.list(META)) if (f.name.endsWith(".mzlib.pkg.json")) { const j = await json(dir, `${META}/${f.name}`); if (j && typeof j.id === "string") out.push([j.id, String(j.sha256 || "")]); }
+    return out;
+  }
+  // the installed packages whose file differs from the catalog (`full` is the complete file of a slim package) and that this page can read
+  function changed(/** @type {string[][]} */ have, /** @type {LibCatalog} */ cat, /** @type {number} */ reader) {
+    const ids = new Set();
+    for (const [id, sha] of have) { const p = cat.libraries.find(x => x.id === id); if (p && (p.full ? p.full.sha256 : p.sha256) !== sha && (p.reader_min || 1) <= reader) ids.add(id); }
+    return [...ids].sort();
+  }
+  async function plan(/** @type {LibDir} */ dir, /** @type {() => Promise<LibCatalog>} */ fetchCatalog, /** @type {number} */ now, /** @type {number} */ reader) {
+    const st = await readState(dir), out = { on: st.on, skipped: "", ids: /** @type {string[]} */ ([]), removed: await sweep(dir, now) }, have = await installed(dir);
+    out.skipped = !st.on ? "off" : st.checked <= now && now - st.checked < WEEK ? "recent" : !have.length ? "none" : "";
+    if (out.skipped) return out;
+    /** @type {LibCatalog | null} */ let cat = null;
+    try { cat = await fetchCatalog(); } catch (e_) { if (/** @type {{ key?: string }} */ (e_).key === "lib.dl.err.offline") { out.skipped = "offline"; return out; } out.skipped = "error"; }
+    try { await writeState(dir, { on: true, checked: now }); } catch (e) { /* the next visit asks again */ }
+    if (cat) out.ids = changed(have, cat, reader);
+    return out;
+  }
+  // the switch of the window; the time of the last check stays
+  async function setOn(/** @type {LibDir} */ dir, /** @type {boolean} */ on) { const s = await readState(dir); await writeState(dir, { on, checked: s.checked }); return { on }; }
+  // the two commands of the worker: `autoplan` (only decides; `cached`: the page has just read the catalog) and `autoset` (the switch)
+  const commands = (/** @type {{ FOLD: any, setFolder: (m: { mode: string }) => Promise<void>, catalogCmd: (m: { cached: boolean }) => Promise<{ cat: LibCatalog }>, reader: number }} */ c) => ({
+    async autoplan(/** @type {{ cached?: boolean }} */ m) {
+      if (!c.FOLD.tried) await c.setFolder({ mode: "opfs" });
+      if (!c.FOLD.dir) return { on: true, skipped: "none", ids: [], removed: 0 };
+      return plan(c.FOLD.dir, async () => (await c.catalogCmd({ cached: !!m.cached })).cat, Date.now(), c.reader);
+    },
+    async autoset(/** @type {{ on?: boolean }} */ m) { return c.FOLD.dir ? setOn(c.FOLD.dir, !!m.on) : { on: !!m.on }; },
+  });
+  return { WEEK, plan, setOn, sweep, changed, readState, commands };
+})();
+
 const SCARICA = (() => {
   // the highest .mzlib version this page reads (mzlab_lib::format::VERSION)
   const READER = 3;
@@ -150,6 +201,6 @@ const SCARICA = (() => {
     if (!v) return "new";
     return v.stato === "aggiornamento" || (v.versione && v.versione !== pkg.version) ? "update" : v.stato === "danneggiata" ? "damaged" : "installed";
   }
-  return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE };
+  return { READER, parseCatalog, fetchPiece, downloadPackage, stateOf, pieceRel, engine: SCARICA_ENGINE, auto: SCARICA_AUTO };
 })();
 if (typeof module !== "undefined") module.exports = SCARICA;
