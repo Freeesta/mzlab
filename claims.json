@@ -1,26 +1,4 @@
 {
-  "5715": {
-    "branch": "claude/blank-xic-compare",
-    "checkout": "9ddf1afdcded4638aea75f1ef38dee3a",
-    "created": 1797582001,
-    "expires": 1797610801,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/blank_ratio_cmd.rs",
-      "crates/mzlab-cli/src/blank_ratio_cmd_tests.rs",
-      "crates/mzlab-cli/src/catalog.rs",
-      "crates/mzlab-cli/src/cmd/docs.rs",
-      "crates/mzlab-cli/src/cmd/peak.rs",
-      "crates/mzlab-cli/src/lib.rs",
-      "crates/mzlab-cli/src/peak_area_cmd.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/blank_ratio.rs",
-      "crates/mzlab-core/src/blank_ratio_tests.rs",
-      "crates/mzlab-core/src/lib.rs"
-    ],
-    "seen": 1797582001
-  },
   "JS-MASS-CLEANUP-2": {
     "branch": "claude/js-mass-cleanup-2",
     "checkout": "f28930b95e2d4b95b8f005831640c35a",
