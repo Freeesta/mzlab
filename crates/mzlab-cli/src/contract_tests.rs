@@ -305,6 +305,7 @@ pub(crate) const MISSING: &[&[&str]] = &[
     &["mol", "biot", "/nonexistent/out.csv"],
     &["mol", "ecosar", "/nonexistent/s.csv"],
     &["mol", "ecosar", "--read", "/nonexistent/r.csv"],
+    &["mol", "fukui", "/nonexistent/r.json"],
 ];
 /// The commands that read no input file: a formula, a number, a query, or nothing (`spectrum link`: a missing decisions file starts an empty list).
 const NO_FILE: &[&str] = &[

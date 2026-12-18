@@ -277,6 +277,9 @@ fn the_args_and_flags_put_back_from_the_synopsis_are_the_full_ones() {
                 f["help"] = doc["flag_help"][name].clone();
             }
             f["type"] = json!(type_of(c, &doc["flag_type"], f));
+            if f.get("unit").is_none() && doc["flag_unit"].get(name).is_some() {
+                f["unit"] = doc["flag_unit"][name].clone();
+            }
             assert_eq!(f, g, "{}: {name}", e.name);
             flags_back += usize::from(f.get("required").is_some() || f.get("repeat").is_some());
             enums_back += usize::from(f.get("enum").is_some());

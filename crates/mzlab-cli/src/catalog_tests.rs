@@ -153,6 +153,11 @@ fn flag_objects_never_carry_null_or_false_members() {
     for c in doc["commands"].as_array().unwrap() {
         flags.extend(members(c, "flags"));
     }
+    // the compact listing keeps few flag objects (the shared ones are in `flag_help`, `flag_type`, `flag_unit`): the full one of `peak` has more
+    let peak = json(&out(&["commands", "--json", "peak"]));
+    for c in peak["commands"].as_array().unwrap() {
+        flags.extend(members(c, "flags"));
+    }
     assert!(flags.len() > 20);
     for f in flags {
         for (k, v) in f.as_object().unwrap() {
