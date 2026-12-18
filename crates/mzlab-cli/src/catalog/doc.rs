@@ -72,6 +72,8 @@ struct Show {
     kind: bool,
     derived: bool,
     global: bool,
+    /// false for a unit that `flag_unit` gives once for every command (`SHARED_UNITS`)
+    unit: bool,
     /// the command's own `--help` line wins over the table by flag name (`OWN_HELP_FIRST`)
     own_first: bool,
 }
@@ -79,13 +81,22 @@ struct Show {
 /// Commands whose flags `--tol`, `--max`, `--ref` and the like mean something else than the shared table says: the detail form takes their own help.
 const OWN_HELP_FIRST: &[&str] = &["ms2 annotate"];
 
+/// Flags whose unit is the same in every command that has it: the compact listing says it once at the top (`flag_unit`).
+const SHARED_UNITS: &[(&str, &str)] = &[("--at", "min"), ("--from", "min"), ("--to", "min")];
+
+fn shared_unit(f: &Flag) -> bool {
+    SHARED_UNITS
+        .iter()
+        .any(|(n, u)| *n == f.name && Some(*u) == f.unit)
+}
+
 fn flag_json(f: &Flag, show: Show) -> Value {
     // Members that are null or false are left out: `commands --json` stays small.
     let mut o = Obj::new().put("name", text(&f.name));
     if show.kind {
         o = o.put("type", text(f.kind));
     }
-    if let Some(u) = f.unit {
+    if let Some(u) = f.unit.filter(|_| show.unit) {
         o = o.put("unit", text(u));
     }
     if let Some(d) = &f.default {
@@ -282,6 +293,7 @@ fn flags_json(
                     kind: !typed,
                     derived: !compact,
                     global: false,
+                    unit: !(compact && shared_unit(f)),
                     own_first: !compact && OWN_HELP_FIRST.contains(&e.name),
                 },
             )
@@ -396,6 +408,7 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
                     kind: true,
                     derived: false,
                     global: true,
+                    unit: true,
                     own_first: false,
                 },
             )
@@ -430,7 +443,14 @@ pub(crate) fn catalog_json(path: &[String]) -> String {
             .put("detail", text("commands --json PATH...: full"))
             .put("flag_help", shared)
             .put("flag_type", types_json)
-            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type or value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; enums in synopsis; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
+            .put(
+                "flag_unit",
+                SHARED_UNITS
+                    .iter()
+                    .fold(Obj::new(), |o, (n, u)| o.put(n, text(u)))
+                    .done(),
+            )
+            .put("flag_help_note", text("path: leading a-z0-9- words; help: flag_help; type: flag_type, else value (none bool, a|b enum, LIST list, = set, FILE PATH DIR FOLDER .json .wiff path, else string); required outside [] (); ... repeats; unit: flag_unit; args: required paths unless optional (... rest); stdin: NAME|-; bare flags in synopsis"))
             .put("exit_codes_note", text("digits; default 012 +3 flow, VERDICT or a partial read +4 path/rest arg or path flag except --out +5 --sample/--id/sample/dad/msn graph +6 --out"))
             .put("examples_note", text("mzlab-cli + synopsis without [...] or ..."))
             .put("stdout_note", text("default json (text with json_flag); absent: no schema; string: schema if /, else format"));

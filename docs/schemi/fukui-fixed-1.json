@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fukui-fixed/1",
+  "title": "fukui-fixed/1: condensed Fukui indices on a fixed 3D geometry",
+  "description": "The answer of `mzlab-cli mol fukui`; atoms are 0-based in molfile order. GFN2-xTB single points of N, N+1 and N-1 on the geometry as given; q lists the charges of the three states. Code: crates/mzlab-chem/src/fixed.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "engine",
+    "method",
+    "solvent",
+    "atoms",
+    "energy_eh",
+    "scc"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fukui-fixed/1"
+    },
+    "engine": {
+      "type": "string"
+    },
+    "method": {
+      "const": "GFN2-xTB"
+    },
+    "solvent": {
+      "enum": [
+        "none",
+        "water"
+      ]
+    },
+    "atoms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "i",
+          "el",
+          "q",
+          "f_plus",
+          "f_zero",
+          "f_minus"
+        ],
+        "properties": {
+          "i": {
+            "type": "integer"
+          },
+          "el": {
+            "type": "string"
+          },
+          "q": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "f_plus": {
+            "type": "number"
+          },
+          "f_zero": {
+            "type": "number"
+          },
+          "f_minus": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "energy_eh": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "scc": {
+      "type": "object",
+      "required": [
+        "iterations"
+      ],
+      "properties": {
+        "iterations": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,26 @@ Output: JSON, schema `cip/1`.
 
 Exit codes: 0 (ok), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
 
+## `mol fukui`
+
+Fukui indices of a 3D molfile.
+
+```
+mzlab-cli mol fukui REQUEST.json|-
+```
+
+| Argument | Kind | Required |
+|---|---|---|
+| `REQUEST.json` | path | yes |
+
+| Flag | Type | Meaning |
+|---|---|---|
+| `--out` | path | output file |
+
+Output: JSON, schema `fukui-fixed/1`.
+
+Exit codes: 0 (ok), 1 (data error; partial output), 2 (usage), 4 (input missing or unreadable), 6 (output write or external source failure).
+
 ## `mol measure`
 
 LogP, TPSA, H-bonds, rotors.

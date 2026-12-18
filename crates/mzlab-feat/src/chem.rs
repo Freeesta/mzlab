@@ -60,7 +60,7 @@ pub mod fragmenter;
 pub mod fragments;
 mod fukui;
 #[cfg(feature = "check")]
-mod fukui_3d;
+pub mod fukui_3d;
 #[cfg(feature = "check")]
 mod fukui_3d_chem;
 #[cfg(test)]

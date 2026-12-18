@@ -38,7 +38,7 @@ fn water_in_gas_follows_the_printed_indices_and_keeps_the_sum_rules() {
     let text = fukui_fixed_json(&el, &xyz, false).unwrap();
     assert_eq!(text, fukui_fixed_json(&el, &xyz, false).unwrap());
     let v = json::parse(text.as_bytes()).unwrap();
-    assert_eq!(v.get("format").and_then(|f| f.str()), Some("fukui-fixed"));
+    assert_eq!(v.get("schema").and_then(|f| f.str()), Some("fukui-fixed/1"));
     let atoms = v.get("atoms").unwrap().arr();
     let mut sums = [0.0_f64; 3];
     for (a, p) in atoms.iter().zip(&printed) {
