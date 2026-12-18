@@ -1,35 +1,4 @@
 {
-  "METHOD-POLARITY": {
-    "branch": "claude/method-polarity",
-    "checkout": "764cc53e877945f19d3f19a556a03b1b",
-    "created": 1797616248,
-    "expires": 1797630648,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/labmethods/meth.rs",
-      "crates/mzlab-core/src/labmethods/meth/tests.rs",
-      "crates/mzlab-core/src/methodcheck.rs",
-      "crates/mzlab-core/src/methodinfo.rs",
-      "docs/agenti/method.md",
-      "mzlab/reader/methodinfo.py",
-      "mzlab/web/lang/en/more-a11y-fair.js"
-    ],
-    "seen": 1797616248
-  },
-  "NIGHT-RED-18DEC-EVE": {
-    "branch": "claude/night-rossi-18-dic-sera",
-    "checkout": "b9c14e6a1c6b4a1d8239e7b170c11d22",
-    "created": 1797617340,
-    "expires": 1797631740,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_iso_form.py",
-      "tests_e2e/e2e_ms2_annotations.py"
-    ],
-    "seen": 1797617340
-  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
@@ -64,18 +33,6 @@
       "crates/mzlab-rawsynth/src/tsq.rs"
     ],
     "seen": 1797623151
-  },
-  "READ-REPORT-ONE": {
-    "branch": "claude/read-report-one",
-    "checkout": "f2ce1d5d1262439f9186627b4211f668",
-    "created": 1797613961,
-    "expires": 1797628361,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/reader-tolerance.md"
-    ],
-    "seen": 1797613961
   },
   "lib-sources-audit-3": {
     "branch": "claude/lib-sources-audit-3",
