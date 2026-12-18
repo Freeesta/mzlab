@@ -14,5 +14,17 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
+  },
+  "UI-SIDEBAR-ALIGN": {
+    "branch": "claude/ui-sidebar-align",
+    "created": 1797637378,
+    "expires": 1797666178,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/banco-file.js",
+      "tests_e2e/e2e_banco_file.py"
+    ],
+    "seen": 1797637378
   }
 }
