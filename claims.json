@@ -1,6 +1,7 @@
 {
   "CONT-BADGE": {
     "branch": "claude/cont-badge",
+    "checkout": "79b5d248bf114eef986a5606aa1fef6f",
     "created": 1797627523,
     "expires": 1797656323,
     "lease": 28800,
