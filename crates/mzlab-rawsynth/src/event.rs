@@ -1,7 +1,10 @@
-//! A scan event of version 66: a preamble of 136 bytes and a body of 152, 288 bytes in all.
+//! A scan event: in version 66 a preamble of 136 bytes and a body of 152, 288 bytes in all; in version 64 a preamble of 128 bytes and a body as long as
+//! what it holds.
 use crate::bytes::put_u32;
 
 const PREAMBLE: usize = 136;
+/// Bytes of the preamble of a version 64 scan event.
+pub const PREAMBLE_V64: usize = 128;
 /// Bytes of a version 66 scan event.
 pub const EVENT_LEN: usize = 288;
 
@@ -66,9 +69,9 @@ impl Event {
         }
     }
 
-    /// The 288 bytes.
-    pub fn v66(&self) -> Vec<u8> {
-        let mut p = vec![0u8; EVENT_LEN];
+    /// The preamble bytes the reader reads, in a preamble of `len` bytes.
+    fn preamble(&self, len: usize) -> Vec<u8> {
+        let mut p = vec![0u8; len];
         p[4] = u8::from(self.positive);
         p[5] = u8::from(self.profile);
         p[6] = self.level;
@@ -76,6 +79,34 @@ impl Event {
         p[11] = self.ionization;
         p[24] = self.activation;
         p[40] = self.analyzer;
+        p
+    }
+
+    /// The version 64 bytes: preamble, precursors, one mass range, the calibration, two empty lists.
+    pub fn v64(&self) -> Vec<u8> {
+        let mut b = self.preamble(PREAMBLE_V64);
+        put_u32(&mut b, u32::from(self.precursor.is_some()));
+        if let Some(p) = self.precursor {
+            for x in [p.mz, p.width, p.energy] {
+                b.extend(x.to_le_bytes());
+            }
+            b.extend([0u8; 8]);
+        }
+        put_u32(&mut b, 1);
+        b.extend(self.low.to_le_bytes());
+        b.extend(self.high.to_le_bytes());
+        put_u32(&mut b, self.coefficients.len() as u32);
+        for x in &self.coefficients {
+            b.extend(x.to_le_bytes());
+        }
+        put_u32(&mut b, 0); // voltages
+        put_u32(&mut b, 0);
+        b
+    }
+
+    /// The 288 bytes of version 66.
+    pub fn v66(&self) -> Vec<u8> {
+        let mut p = self.preamble(EVENT_LEN);
         let body = &mut p[PREAMBLE..];
         if let Some(pr) = self.precursor {
             body[4..8].copy_from_slice(&1u32.to_le_bytes());

@@ -84,15 +84,12 @@ fn a_bare_header_is_refused_with_a_key() {
     }
 }
 
-/// A header as the reader expects it (1356 bytes: magic, "Finnigan" in UTF-16, version at byte 38) for any version number, followed by `tail`.
+/// The header of the synthetic files (1356 bytes: magic, "Finnigan" in UTF-16, version at byte 36) for any version number, followed by `tail`, with
+/// its head checksum.
 fn with_version(version: u32, tail: &[u8]) -> Vec<u8> {
-    let mut b = vec![0x01, 0xA1];
-    b.extend("Finnigan".encode_utf16().flat_map(u16::to_le_bytes));
-    b.extend([0u8; 2]);
-    b.extend([0u8; 16]);
-    b.extend(version.to_le_bytes());
-    b.resize(1356, 0);
+    let mut b = mzlab_rawsynth::header(version, "");
     b.extend(tail);
+    mzlab_rawsynth::checksum::seal(&mut b, mzlab_rawsynth::Checksum::Right);
     b
 }
 

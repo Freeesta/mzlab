@@ -6,6 +6,10 @@
 
 use mzlab_core::readers::{FileSet, Limits, Member, Reader};
 use mzlab_lettori_wasm::session::Sessions;
+use mzlab_rawsynth::{
+    Checksum, Event, FtPacket, IndexRow, Instrument, MsTail, Precursor, RawWriter, PAST_THE_END,
+    PREAMBLE_V64,
+};
 use mzlab_wasm::external::{ExternalReader, Module};
 use opentfraw::RawFileReader;
 
@@ -169,198 +173,80 @@ fn truncated_one_to_one_events_keep_exact_level_polarity_filter_and_precursor() 
     assert_reader_matches_prefix("external", &mut ext, &orig_idx, 5);
 }
 
-fn utf16(s: &str, bytes: usize) -> Vec<u8> {
-    let mut b: Vec<u8> = s.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    b.resize(bytes, 0);
-    b
-}
-
-fn pascal(s: &str) -> Vec<u8> {
-    let u: Vec<u16> = s.encode_utf16().collect();
-    let mut b = (u.len() as u32).to_le_bytes().to_vec();
-    b.extend(u.iter().flat_map(|x| x.to_le_bytes()));
-    b
-}
-
-fn v64_header_and_middle(data_addr: u64, rh_addr: u64) -> Vec<u8> {
-    let mut b = 0xa101u16.to_le_bytes().to_vec();
-    b.extend(utf16("Finnigan", 18));
-    b.extend([0u8; 16]);
-    b.extend(64u32.to_le_bytes());
-    b.extend(vec![0u8; 112 * 2 + 4 + 60]);
-    b.extend(utf16("synthetic", 1028));
-    for x in [0u32, 1, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    b.extend(utf16("1", 12));
-    b.extend(vec![0u8; 40 + (2 + 2 + 5 + 5 + 2 + 15) * 4 + 4 + 28]);
-    b.extend(0u32.to_le_bytes());
-    for x in [2026u16, 1, 3, 1, 10, 0, 0, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    for x in [0u32, 0, 1, 0, 0, 0, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    b.extend(vec![0u8; 760]);
-    let mut reg = Vec::new();
-    for x in [data_addr, 0u64, rh_addr, 0u64] {
-        reg.extend(x.to_le_bytes());
-    }
-    reg.resize(1032, 0);
-    b.extend(reg);
-    b.extend(vec![0u8; 24]);
-    b
-}
-
-fn v64_run_header(n: u32, addrs: [u64; 7]) -> Vec<u8> {
-    let mut b = Vec::new();
-    for x in [0u32, 0, 1, n, 0, 0, 0, 0, 0, 0, 0, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    for x in [1e9f64, 100.0, 1500.0, 0.0, 0.3] {
-        b.extend(x.to_le_bytes());
-    }
-    b.extend(vec![0u8; 56 + 88 + 40 + 320]);
-    for i in 0..13 {
-        if i == 6 {
-            b.extend([0u8; 16]);
-        }
-        b.extend(vec![0u8; 520]);
-    }
-    for x in [0u32, 0, n, 0, 1, 0, 0, 0, 0, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    for x in [
-        addrs[0], addrs[1], addrs[2], addrs[3], 0, addrs[4], addrs[5], 0, addrs[6],
-    ] {
-        b.extend(x.to_le_bytes());
-    }
-    b.extend([0u8; 96]);
-    for s in ["Orbitrap Fusion", "Orbitrap Fusion", "SN64", "3.0", "1.0"] {
-        b.extend(pascal(s));
-    }
-    b
-}
-
-fn v64_packet() -> Vec<u8> {
-    let mut b = Vec::new();
-    for x in [1u32, 0, 3, 0, 0, 2, 12, 0] {
-        b.extend(x.to_le_bytes());
-    }
-    b.extend(100.0f32.to_le_bytes());
-    b.extend(1500.0f32.to_le_bytes());
-    b.extend(1u32.to_le_bytes());
-    b.extend(300.0f32.to_le_bytes());
-    b.extend(1000.0f32.to_le_bytes());
-    b.extend(1u32.to_le_bytes());
-    b.extend(60_000.0f32.to_le_bytes());
-    for k in 0..4 {
-        b.extend((200.0 + 100.0 * k as f32).to_le_bytes());
-        b.extend(50.0f32.to_le_bytes());
-        b.extend(5.0f32.to_le_bytes());
-    }
-    b
-}
-
-fn v64_described_event(ms2: bool, prec: f64, corrupt_np: bool) -> Vec<u8> {
-    let mut ev = vec![0u8; 128];
-    ev[4] = if ms2 { 0 } else { 1 }; // MS1 positive (+1), MS2 negative (-1)
-    ev[5] = 0; // centroid
-    ev[6] = if ms2 { 2 } else { 1 };
-    ev[10] = u8::from(ms2);
-    ev[11] = 3; // ESI
-    ev[24] = if ms2 { 4 } else { 0 };
-    ev[40] = 4; // FTMS
-    if corrupt_np {
-        ev.extend(u32::MAX.to_le_bytes());
-        return ev;
-    }
-    ev.extend(u32::from(ms2).to_le_bytes());
-    if ms2 {
-        for x in [prec, 0.0, 30.0] {
-            ev.extend(x.to_le_bytes());
-        }
-        ev.extend([0u8; 8]);
-    }
-    ev.extend(1u32.to_le_bytes());
-    ev.extend(100.0f64.to_le_bytes());
-    ev.extend(1500.0f64.to_le_bytes());
-    ev.extend(0u32.to_le_bytes()); // nparam
-    ev.extend(0u32.to_le_bytes()); // n_voltages
-    ev.extend(0u32.to_le_bytes()); // closing word
-    ev
-}
-
+/// A v64 Orbitrap `.raw` of 6 scans (MS1, MS2, MS2, MS1, MS2, MS2): the event of scan 4 is cut (its precursor count is `u32::MAX`) and the index entry
+/// of scan 5 points past the end of the file.
 fn v64_cut_events_raw() -> Vec<u8> {
-    let mid_len = v64_header_and_middle(0, 0).len() as u64;
-    let pkt = v64_packet();
-    let (data, data_addr) = (pkt.repeat(6), mid_len);
-    let (inst_log, error_log) = (
-        data_addr + data.len() as u64,
-        data_addr + data.len() as u64 + 4,
-    );
-    let index_addr = error_log + 4;
-    let rh_addr = index_addr + 6 * 80;
-    let trailer_addr = rh_addr + v64_run_header(6, [0; 7]).len() as u64;
-    let mut ev_stream = 0u32.to_le_bytes().to_vec();
-    for (k, (ms2, prec, bad)) in [
+    let scans = [
         (false, 0.0, false),
         (true, 310.25, false),
         (true, 420.50, false),
         (false, 0.0, false),
         (true, 530.75, true),
         (true, 640.0, false),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let _ = k;
-        ev_stream.extend(v64_described_event(ms2, prec, bad));
-    }
-    ev_stream.resize(ev_stream.len().max(4 + 6 * 128 + 64), 0);
-    let params_addr = trailer_addr + ev_stream.len() as u64;
-    let mut out = v64_header_and_middle(data_addr, rh_addr);
-    out.extend(&data);
-    out.extend([0u8; 8]);
-    for i in 0..6u32 {
-        let off = if i >= 5 {
-            0x7fff_0000u64
-        } else {
-            u64::from(i) * pkt.len() as u64
-        };
-        out.extend((off as u32).to_le_bytes());
-        out.extend(i.to_le_bytes());
-        // Deliberately set row_event = 1 on scan 0 so by-class misclassification would select MS2 event 1.
-        out.extend((if i == 0 { 1u16 } else { 0u16 }).to_le_bytes());
-        out.extend(0u16.to_le_bytes());
-        out.extend((i + 1).to_le_bytes());
-        out.extend(0u32.to_le_bytes());
-        out.extend((pkt.len() as u32).to_le_bytes());
-        for x in [
-            0.05 * f64::from(i + 1),
-            1000.0,
-            1000.0,
-            300.0,
-            100.0,
-            1500.0,
-        ] {
-            out.extend(x.to_le_bytes());
-        }
-        out.extend(off.to_le_bytes());
-    }
-    let addrs = [
-        index_addr,
-        data_addr,
-        inst_log,
-        error_log,
-        trailer_addr,
-        params_addr,
-        rh_addr,
     ];
-    out.extend(v64_run_header(6, addrs));
-    out.extend(ev_stream);
-    out.extend(0u32.to_le_bytes());
-    out
+    let packet = FtPacket {
+        low: 100.0,
+        high: 1500.0,
+        centroids: vec![(300.0, 1000.0)],
+        resolutions: vec![60_000.0],
+        noise: (0..4)
+            .map(|k| [200.0 + 100.0 * k as f32, 50.0, 5.0])
+            .collect(),
+        ..FtPacket::default()
+    }
+    .bytes();
+    let mut f = RawWriter::memory(64, "synthetic");
+    let mut ms = f.ms();
+    for i in 0..6u32 {
+        let row = IndexRow {
+            rt: 0.05 * f64::from(i + 1),
+            tic: 1000.0,
+            base_intensity: 1000.0,
+            base_mz: 300.0,
+            low: 100.0,
+            high: 1500.0,
+            // row_event = 1 on scan 0, so a by-class reading would select MS2 event 1
+            event_number: u16::from(i == 0),
+            index_offset: (i >= 5).then_some(PAST_THE_END),
+        };
+        ms.scan(&packet, row).unwrap();
+    }
+    let event = |k: usize| {
+        let (ms2, mz, cut) = scans[k];
+        let e = Event {
+            positive: !ms2, // MS1 positive (+1), MS2 negative (-1)
+            profile: false,
+            level: if ms2 { 2 } else { 1 },
+            dependent: ms2,
+            ionization: 3,
+            activation: if ms2 { 4 } else { 0 },
+            analyzer: 4,
+            precursor: ms2.then_some(Precursor {
+                mz,
+                width: 0.0,
+                energy: 30.0,
+            }),
+            low: 100.0,
+            high: 1500.0,
+            coefficients: Vec::new(),
+        };
+        let mut b = e.v64();
+        if cut {
+            b.truncate(PREAMBLE_V64);
+            b.extend(u32::MAX.to_le_bytes());
+        }
+        b
+    };
+    let tail = MsTail {
+        schema: &[],
+        instrument: Instrument::Ms(["Orbitrap Fusion", "Orbitrap Fusion", "SN64", "3.0", "1.0"]),
+        times: (0.0, 0.3),
+        mass: (100.0, 1500.0),
+    };
+    // one zero word after the events, where the trailer records start
+    let trailer = |k: usize| if k == 0 { vec![0u8; 4] } else { Vec::new() };
+    ms.finish(&tail, event, trailer).unwrap();
+    f.bytes_with(None, Checksum::Right)
 }
 
 #[test]
