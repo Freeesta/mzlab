@@ -81,6 +81,18 @@
     ],
     "seen": 1797589637
   },
+  "NIGHT-RED-18DEC-2": {
+    "branch": "claude/notte-rossa-2-18-dic",
+    "created": 1797589700,
+    "expires": 1797618500,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_disegno_appunti_tocco.py",
+      "tests_e2e/e2e_settings_probe.py"
+    ],
+    "seen": 1797589700
+  },
   "OPENING-SEASONS-PUSH": {
     "branch": "claude/leaf-push-only",
     "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
