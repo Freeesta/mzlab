@@ -2,7 +2,7 @@
 //! seven synthetic geometries (small molecules, a symmetric ring, an aspirin-sized molecule). The charges are the eight-decimal `charges` files of the three single points; the printed indices are the three-decimal
 //! `--vfukui` table of the same geometry. Geometries are idealised, invented coordinates (no instrument data). Data: `tests/data/fukui_xtb.txt`.
 
-use super::fukui::{condensed, Atom, State};
+use super::fukui::{condensed, share_rounding_residual, Atom, State};
 
 const DATA: &str = include_str!("../../tests/data/fukui_xtb.txt");
 
@@ -49,21 +49,14 @@ fn cases() -> Vec<Case> {
     all
 }
 
-/// The `charges` files have eight decimals, so a sum can miss its total by 1e-8 and fail the kernel's balance check:
-/// share the residual over the atoms (a few 1e-9 each, far below the three printed decimals).
-fn balanced(q: &[f64], total: f64) -> Vec<f64> {
-    let shift = (q.iter().sum::<f64>() - total) / q.len() as f64;
-    q.iter().map(|x| x - shift).collect()
-}
-
 #[test]
 fn matches_native_xtb_vertical_fukui_on_seven_geometries() {
     for case in cases() {
         let q: Vec<Vec<f64>> = case
             .charges
             .iter()
-            .zip([0.0, 1.0, -1.0])
-            .map(|(q, t)| balanced(q, t))
+            .zip([0_i8, 1, -1])
+            .map(|(q, t)| share_rounding_residual(q, t, 8).unwrap())
             .collect();
         let state = |k: usize, charge: i8, unpaired: u8| State {
             atoms: &case.atoms,
@@ -105,8 +98,8 @@ fn rows_of(name: &str) -> Vec<[f64; 3]> {
     let q: Vec<Vec<f64>> = case
         .charges
         .iter()
-        .zip([0.0, 1.0, -1.0])
-        .map(|(q, t)| balanced(q, t))
+        .zip([0_i8, 1, -1])
+        .map(|(q, t)| share_rounding_residual(q, t, 8).unwrap())
         .collect();
     let state = |k: usize, charge: i8, unpaired: u8| State {
         atoms: &case.atoms,

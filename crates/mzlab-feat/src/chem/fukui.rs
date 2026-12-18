@@ -89,6 +89,26 @@ fn validate(states: &[State<'_>; 3]) -> Result<(), Error> {
     Ok(())
 }
 
+/// Charges printed with `decimals` decimals (the xTB `charges` file has 8) can miss the state's total charge by half a unit of the last
+/// decimal per atom, more than `TOL`. Share the residual evenly over the atoms; refuse a residual that rounding cannot explain.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "Internal until the solver adapter is available")
+)]
+pub(super) fn share_rounding_residual(
+    q: &[f64],
+    total: i8,
+    decimals: i32,
+) -> Result<Vec<f64>, Error> {
+    let residual = q.iter().sum::<f64>() - f64::from(total);
+    let limit = q.len() as f64 * 0.5 * 10f64.powi(-decimals);
+    if q.is_empty() || !residual.is_finite() || residual.abs() > limit * (1.0 + 1e-9) {
+        return Err(Error::ChargeSum(total));
+    }
+    let shift = residual / q.len() as f64;
+    Ok(q.iter().map(|x| x - shift).collect())
+}
+
 /// Input: neutral, cation, anion. Output: signed `[f+, f−, f⁰]` rows in input atom order.
 #[cfg_attr(
     not(test),
@@ -232,4 +252,21 @@ fn checks_index_totals_even_if_charge_totals_pass() {
     let mut states = example();
     states[0].charges = &[f64::MAX, -f64::MAX];
     assert_eq!(condensed(states), Err(Error::IndexSum));
+}
+
+#[test]
+fn shares_a_rounding_residual_but_refuses_a_real_error() {
+    // Three atoms rounded to 8 decimals: the second set misses the total by 5e-8, above the 1.5e-8 that rounding allows.
+    let ok = share_rounding_residual(&[0.33333333, 0.33333333, 0.33333334], 1, 8).unwrap();
+    assert!((ok.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    assert!(ok.iter().all(|x| (x - 0.33333333).abs() < 1e-8));
+    assert_eq!(
+        share_rounding_residual(&[0.33333334, 0.33333334, 0.33333338], 1, 8),
+        Err(Error::ChargeSum(1))
+    );
+    assert_eq!(share_rounding_residual(&[], 0, 8), Err(Error::ChargeSum(0)));
+    assert_eq!(
+        share_rounding_residual(&[f64::NAN, 0.0], 0, 8),
+        Err(Error::ChargeSum(0))
+    );
 }
