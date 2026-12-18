@@ -115,6 +115,8 @@ pub struct Method {
     pub lc: Option<Lc>,
     /// Maker of the format the method came from; empty = the SCIEX family (`.dam`, `.wiff`).
     pub maker: &'static str,
+    /// Polarities the method declares (`positive`, `negative`), sorted; empty = the file holds none (a `.dam` does not).
+    pub polarity: Vec<&'static str>,
 }
 
 fn num_param(v: f64) -> f64 {

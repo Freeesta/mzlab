@@ -70,6 +70,19 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
             damaged: vec![],
         });
     }
+    let mut polarity: Vec<&'static str> = Vec::new();
+    for e in periods.iter().flat_map(|p| p.get("experiments").map_or(&[][..], Value::arr)) {
+        let own = e.get("polarity").and_then(Value::str);
+        let rows = e.get("transitions").map_or(&[][..], Value::arr).iter().filter_map(|t| t.get("polarity").and_then(Value::str));
+        for p in own.into_iter().chain(rows) {
+            let low = p.trim().to_ascii_lowercase();
+            let name = if low.starts_with("pos") { "positive" } else if low.starts_with("neg") { "negative" } else { continue };
+            if !polarity.contains(&name) {
+                polarity.push(name);
+            }
+        }
+    }
+    polarity.sort_unstable();
     let run_time = doc
         .get("lc")
         .and_then(|l| l.get("duration_min"))
@@ -89,6 +102,7 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
         experiments,
         lc,
         maker: "Thermo",
+        polarity,
         ..Default::default()
     })
 }

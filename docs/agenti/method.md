@@ -69,7 +69,8 @@ The method of ONE sample (instrument, source, experiments, LC, detectors, log) a
 
 ## Method against the sample
 `methodcheck::check_against` (Rust; `check_against` of `mzlab/reader/methodinfo.py` is its parity twin) gives the rows of the check table of the Method window: type, mass range, transitions, CE, run time, DAD. After "Load method" the differing rows become a notice (`methodMismatch` in `eventi.js`, shown by `methodWarn`), never a refusal. 
-The instrument row compares the maker of the method (`Method::maker`: SCIEX for a `.dam`, Thermo for a `.meth`; words in `MAKERS` of `methodcheck.rs`) with the named instrument of the file; a new method format sets its maker there. Not compared: polarity (a `.dam` holds none). Test: `tests_e2e/e2e_load_method.py`.
+The instrument row compares the maker of the method (`Method::maker`: SCIEX for a `.dam`, Thermo for a `.meth`; words in `MAKERS` of `methodcheck.rs`) with the named instrument of the file; a new method format sets its maker there. 
+Polarity row (`polarity_row`): only when the method declares one (`Method::polarity`; a `.meth` from its experiments and transitions, a `.dam` none) and the file says positive, negative or mixed; no row otherwise. Test: `tests_e2e/e2e_load_method.py`.
 
 ## Matching `.wiff` and mzML
 The ProteoWizard mzML have in `<sourceFile>` a SHA-1 cvParam (MS:1000569) equal to that of the `.wiff` (the name in the mzML may differ from the real file); the sample comes from the `nativeID` `sample=N`. `mzml_sources` reads the first MB of the mzML; `sha1_file` computes the fingerprint of the `.wiff`. A `.wiff` loaded alone with mzML already open with the same SHA-1 gives each its own document (note `load.note.wiffMethod`); without a match the error `err.file.wiffNoScan` remains.

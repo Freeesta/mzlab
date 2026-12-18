@@ -178,10 +178,27 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         let has = data.get("pda").and_then(Value::bool).unwrap_or(false);
         rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
     }
+    if let Some(row) = polarity_row(&lab.polarity, data.get("polarity").and_then(Value::str).unwrap_or("")) {
+        rows.push(row);
+    }
     if let Some(inst) = data.get("instrument").and_then(Value::str).filter(|i| !i.trim().is_empty()) {
         rows.push(vendor_row(lab.maker, inst));
     }
     rows
+}
+
+/// The polarity row: what the method declares against the polarity of the file (`positive`, `negative`, `mixed`); none when either side does not say.
+fn polarity_row(declared: &[&str], file: &str) -> Option<Row> {
+    let word = |p: &str| match p {
+        "positive" => msg("chk.pol.positive"),
+        "negative" => msg("chk.pol.negative"),
+        _ => msg("chk.pol.mixed"),
+    };
+    if declared.is_empty() || !["positive", "negative", "mixed"].contains(&file) {
+        return None;
+    }
+    let method = if declared.len() > 1 { "mixed" } else { declared[0] };
+    Some(Row { what: msg("chk.polarity"), method: word(method), data: word(file), status: if method == file { "ok" } else { "diff" } })
 }
 
 /// Words an instrument name of a maker carries (ProteoWizard writes the model, often with no maker name). The default maker is SCIEX (`.dam`, `.wiff`);
@@ -235,7 +252,7 @@ mod tests {
     #[test]
     fn a_negative_mode_energy_matches_its_magnitude() {
         let t = Transition { q1: 364.1, q3: 194.1, dwell: 25.0, ce: Some(-20.0), ..Default::default() };
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None, maker: "" };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
         let status = |ce: f64| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[{{"q1":364.1,"q3":194.1,"ce":{ce},"dwell":0.025}}]}}"#).as_bytes()).unwrap();
             check_against(&data, &lab)[1].status
@@ -247,7 +264,7 @@ mod tests {
     /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument (or no `instrument` key) has no row.
     #[test]
     fn the_instrument_row_compares_the_maker() {
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "" };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: vec![] };
         let last = |inst: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
             check_against(&data, &lab).last().map(|r| r.status)
@@ -265,5 +282,21 @@ mod tests {
         assert_eq!(t("3200 QTRAP"), Some(("diff", true)));
         let data = crate::json::parse(br#"{"kind":"mrm","transitions":[]}"#).unwrap();
         assert_eq!(check_against(&data, &lab).len(), n(""));
+    }
+
+    /// The polarity row: a method that declares one polarity agrees with a file of it, differs from the other, and says nothing when it declares none.
+    #[test]
+    fn the_polarity_row_compares_declared_and_file() {
+        let lab = |pol: Vec<&'static str>| Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "", polarity: pol };
+        let last = |pol: Vec<&'static str>, file: &str| {
+            let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"polarity":"{file}"}}"#).as_bytes()).unwrap();
+            let rows = check_against(&data, &lab(pol));
+            rows.iter().find(|r| matches!(&r.what, Cell::M("chk.polarity", _))).map(|r| r.status)
+        };
+        assert_eq!(last(vec!["positive"], "positive"), Some("ok"));
+        assert_eq!(last(vec!["positive"], "negative"), Some("diff"));
+        assert_eq!(last(vec!["negative", "positive"], "mixed"), Some("ok"));
+        assert_eq!(last(vec![], "positive"), None);
+        assert_eq!(last(vec!["positive"], "unknown"), None);
     }
 }
