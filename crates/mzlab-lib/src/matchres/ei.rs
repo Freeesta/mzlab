@@ -129,10 +129,8 @@ fn scan<S: Source>(
             }
         }
     }
-    if read == 0 {
-        if let Some(e) = first {
-            return Err(e);
-        }
+    if let Some(e) = first.filter(|_| read == 0) {
+        return Err(e);
     }
     keep.sortc_by(order);
     keep.truncate(per);
