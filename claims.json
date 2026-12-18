@@ -41,6 +41,7 @@
   },
   "OPENING-ALL": {
     "branch": "claude/leaf-autumn-trees",
+    "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
     "created": 1797594369,
     "expires": 1797608769,
     "lease": 14400,
