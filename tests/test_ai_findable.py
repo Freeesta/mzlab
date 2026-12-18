@@ -50,4 +50,4 @@ def test_the_sitemap_lists_the_page_and_every_docs_page_and_the_json_ld_parses(t
     assert f"<loc>{build_site.SITE_URL}</loc>" in xml and xml.count("<url>") == len(pages) + 1
     tag = build_site.json_ld()
     data = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*)</script>", tag, re.S).group(1))
-    assert data["@type"] == "SoftwareApplication" and data["description"] == build_manual.SUMMARY and len(data["author"]) == 3
+    assert data["@type"] == "SoftwareApplication" and data["description"] == build_manual.SUMMARY and len(data["author"]) == 1
