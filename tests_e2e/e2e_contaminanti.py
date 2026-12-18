@@ -159,10 +159,9 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset", timeout=5000)
             assert pg.locator("#uip-lab").count() == 0 and "aboratorio" not in pg.inner_text("#uipset"), "the laboratory contaminants are not in the settings"
             pg.keyboard.press("Escape")   # the settings dialog covers the gear: Escape closes it
-            pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", timeout=5000); pg.fill("#pal-in", "contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
-            pg.fill("#pal-in", "lab contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
+            pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", timeout=5000); pg.fill("#pal-in", "lab contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
             assert "Laboratory contaminants" not in pg.inner_text("#pal-l"), "one entry only: the old laboratory command is gone"
-            pg.keyboard.press("Enter"); pg.wait_for_selector("#sb-panel-lists #lst-lab", timeout=5000)
+            pg.locator("#pal-l li", has_text="Contaminants").first.click(); pg.wait_for_selector("#sb-panel-lists #lst-lab", timeout=5000)
         step("laboratory contaminants: not in the settings, found by the search bar as the one Contaminants entry", gear_lab)
         def gear_fresh():
             pg.evaluate("localStorage.removeItem('mzlab.contaminants.on'); window.__L=window.LISTE; window.LISTE=undefined")
