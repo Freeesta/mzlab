@@ -15,8 +15,8 @@ use mzlab_core::methodinfo::{method_of_sample, Kind};
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::wiff::dad::{
-    dde_records, decode_tof_block, device_channels, tof_bin_step, wiff2_sample_info, DadData, DdeEntry,
-    TofSampleData,
+    dde_records, decode_tof_block, device_channels, tof_bin_step, wiff2_sample_info, DadData,
+    DdeEntry, TofSampleData,
 };
 use mzlab_core::wiff::{container, idx, samples, scan, Wiff};
 

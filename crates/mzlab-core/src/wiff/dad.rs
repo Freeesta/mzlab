@@ -442,9 +442,8 @@ impl TofSampleData {
     }
 }
 
-/// Ticks per bin of experiment `experiment` (0-based) of `sample`: the u32 at +56 of its `ExperimentHeaderEx` (4 on most TripleTOF runs, 8 on the MS2 of
-/// a TripleTOF 5600, 6 on a ZenoTOF DDA run, 80 on a ZenoTOF TOF-MS run: the value is a method setting, never a constant). `None` when the stream is
-/// missing or holds 0. Found on public runs by fitting ProteoWizard's m/z, which is exactly linear in the point number (`docs/agenti/wiff-tof-check.md`).
+/// Ticks per bin of experiment `experiment` (0-based) of `sample`: the u32 at +56 of its `ExperimentHeaderEx` (4, 8, 6 and 80 seen: a method setting,
+/// never a constant); `None` when the stream is missing or holds 0. Found by fitting ProteoWizard's m/z (`docs/agenti/wiff-tof-check.md`).
 pub fn tof_bin_step(ole: &Ole, sample: u32, experiment: usize) -> Option<u32> {
     let m = super::method_no(ole, sample);
     let path = format!(

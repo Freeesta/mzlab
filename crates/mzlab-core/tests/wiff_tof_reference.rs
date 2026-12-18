@@ -54,14 +54,18 @@ fn tdc_blocks_give_the_points_and_mz_of_msconvert() {
         let rows = ole.read("SampleSubtree/Sample1/Idx").unwrap();
         let n_scans = (rows.len() - 32) / 54;
         // the experiments of a cycle: the ids of the mzML name them, the index lists every experiment of every cycle in turn
-        let n_exp = (0..).take_while(|&e| tof_bin_step(&ole, 1, e).is_some()).count();
+        let n_exp = (0..)
+            .take_while(|&e| tof_bin_step(&ole, 1, e).is_some())
+            .count();
         assert!(n_exp > 0, "{label}: no experiment with a bin step");
         let want = mzlab_core::mzml::read(std::io::BufReader::new(
             std::fs::File::open(&mzml_path).unwrap(),
         ))
         .unwrap();
         let non_empty: Vec<usize> = (0..n_scans)
-            .filter(|&i| u32::from_le_bytes(rows[32 + 54 * i + 4..32 + 54 * i + 8].try_into().unwrap()) > 0)
+            .filter(|&i| {
+                u32::from_le_bytes(rows[32 + 54 * i + 4..32 + 54 * i + 8].try_into().unwrap()) > 0
+            })
             .collect();
         for (k, sp) in want.spectra.iter().take(40).enumerate() {
             let i = non_empty[k];
