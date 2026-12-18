@@ -566,6 +566,9 @@ jobs:
           one mzlab-cli-windows-x86_64 'mzlab-cli-*-windows-x86_64.exe' mzlab-cli-windows-x86_64.exe
           one mzlab-cli-windows-aarch64 'mzlab-cli-*-windows-aarch64.exe' mzlab-cli-windows-aarch64.exe
           one sito 'mzlab-site-*.zip' "${p}sito.zip"
+          # The libraries for an app with no internet: the folder static/librerie/ of the site, stored (the pieces are already compressed).
+          mkdir lib-zip && unzip -q "dist/${p}sito.zip" 'static/librerie/*' -d lib-zip
+          (cd lib-zip/static/librerie && zip -qr0 "../../../dist/mzLab-libraries-$v.zip" .)
           # The self-update (docs/agenti/rust-desktop-selfupdate.md): the signatures made with the owner's updater key and latest.json, which the
           # app reads at releases/latest/download/ once this draft is published. Without the key no .sig exists: no latest.json, the app keeps the notice.
           if find pezzi/mzlab-desktop-* -name '*.sig' | grep -q .; then

@@ -31,6 +31,8 @@ def nomi(version: str) -> dict[str, str]:
         "cli_win": "mzlab-cli-windows-x86_64.exe",
         "cli_win_arm": "mzlab-cli-windows-aarch64.exe",
         "sito": p + "sito.zip",
+        # the library packages of the site for an app with no internet (it installs them from this file: docs/agenti/libraries.md)
+        "librerie": f"mzLab-libraries-{version}.zip",
         "sbom": p + "sicurezza-SBOM.zip",
     }
 
@@ -54,7 +56,8 @@ def testo(tag: str, repo: str, changelog: str) -> str:
         f"On a Mac, make the command line runnable once, in Terminal: `chmod +x {n['cli_mac']}` and "
         f"`xattr -d com.apple.quarantine {n['cli_mac']}` (it is not inside the app; it is a separate file).\n\n"
         f"`{n['sito']}` is a copy of the website to host yourself or open offline; `{n['sbom']}` holds the software bills of materials "
-        "and `SHA256SUMS` the checksums of every file.\n\n" + changelog.strip() + "\n"
+        f"and `SHA256SUMS` the checksums of every file. `{n['librerie']}` holds the spectral libraries for a PC with no internet: "
+        "in the app, Libraries, \"Install from file…\".\n\n" + changelog.strip() + "\n"
     )
 
 
