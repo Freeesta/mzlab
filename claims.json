@@ -31,6 +31,30 @@
     ],
     "seen": 1797591064
   },
+  "LC-MS-REVIEW-4": {
+    "branch": "claude/target-list-review",
+    "created": 1797592153,
+    "expires": 1797620953,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/ref_list_cmd.rs",
+      "crates/mzlab-cli/src/ref_list_tests.rs",
+      "crates/mzlab-core/src/reflist.rs",
+      "crates/mzlab-core/src/reflist/review.rs",
+      "crates/mzlab-core/src/reflist/tests.rs",
+      "docs/agenti/reference-lists.md",
+      "docs/schemi/reflist-1.json",
+      "mzlab/web/iso-overlay.js",
+      "mzlab/web/lang/contesto/library-review.json",
+      "mzlab/web/lang/en/library-review.js",
+      "mzlab/web/liste.js",
+      "mzlab/web/target-review.js",
+      "tests_e2e/e2e_target_review.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797592153
+  },
   "OPENING-SEASONS-PUSH": {
     "branch": "claude/leaf-push-only",
     "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
