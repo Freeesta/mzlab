@@ -90,3 +90,20 @@ fn an_unknown_mode_is_refused() {
     let err = match_text(&set(), &request(300.2, false, Some("open"))).unwrap_err();
     assert!(err.to_json().contains("err.lib.match.request"));
 }
+
+/// `adduct`: a library that holds [M+H]+ finds the sodium ion of the same compound once the query is read as [M+Na]+; without it nothing matches.
+#[test]
+fn a_sodium_ion_is_found_when_the_query_is_read_as_that_adduct() {
+    let s = set();
+    let na = 300.2 - 1.00728 + 22.98922;
+    let req = |adduct: Option<&str>| {
+        let mut r = json!({"prec": na, "pol": 1, "mz": MZ_B, "it": IT_B, "tol": 10, "frag_da": 0.01, "mask": 1});
+        if let Some(a) = adduct {
+            r["adduct"] = json!(a);
+        }
+        r.to_string()
+    };
+    assert!(spectra(&match_text(&s, &req(None)).unwrap()).is_empty());
+    assert_eq!(spectra(&match_text(&s, &req(Some("[M+Na]+"))).unwrap()).len(), 1);
+    assert!(match_text(&s, &req(Some("[M-H]-"))).is_err());
+}

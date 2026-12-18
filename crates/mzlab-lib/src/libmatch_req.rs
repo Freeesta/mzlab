@@ -86,6 +86,17 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         p if p < 0.0 => -1,
         _ => 0,
     };
+    // `adduct`: the spectrum's ion is this adduct, search as the polarity's default one (the engine's adduct table)
+    let prec = match v.get("adduct").and_then(Value::as_str) {
+        None => prec,
+        Some(_) if ei => return Err(bad("adduct")),
+        #[cfg(feature = "flow")]
+        Some(a) => {
+            crate::matchres::adduct::as_default_adduct(prec, a, pol).ok_or_else(|| bad("adduct"))?
+        }
+        #[cfg(not(feature = "flow"))]
+        Some(_) => return Err(bad("adduct")),
+    };
     let tol = num(&v, "tol", 10.0)?;
     let exact = match v.get("tol_unit").and_then(Value::as_str).unwrap_or("ppm") {
         "ppm" => Tol::Ppm(tol),
