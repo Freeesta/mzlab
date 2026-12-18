@@ -122,5 +122,17 @@
       "docs/reader-tolerance.md"
     ],
     "seen": 1797613961
+  },
+  "lib-sources-audit-2": {
+    "branch": "claude/lib-sources-audit-2",
+    "created": 1797618239,
+    "expires": 1797632639,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/library-sources-audit.yml",
+      "tools/library_sources_audit.py"
+    ],
+    "seen": 1797618239
   }
 }
