@@ -128,12 +128,12 @@ def check_vectors(pg, touch, identifiers):
             assert dialog.get_by_role("button", name="Copy SVG").is_hidden()
         else:
             # The copy button puts the SVG text on the clipboard, or says it was blocked. The dialog stays open.
-            pg.evaluate("window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; }")
+            pg.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; }; }")
             dialog.get_by_role("button", name="Copy SVG").click()
             pg.wait_for_function("window.__copied !== null")
             copied = pg.evaluate("window.__copied")
             pg.wait_for_function("document.querySelector('dialog.figure-preview output').textContent.startsWith('SVG copied')")
-            pg.evaluate("navigator.clipboard.writeText = async () => { throw new Error('no') }")
+            pg.evaluate("() => { navigator.clipboard.writeText = async () => { throw new Error('no'); }; }")
             dialog.get_by_role("button", name="Copy SVG").click()
             pg.wait_for_function("document.querySelector('dialog.figure-preview output').textContent.startsWith('Copy blocked')")
             assert dialog.is_visible()
