@@ -389,6 +389,9 @@ jobs:
         with:
           path: .massbank-cache
           key: massbank-zip-${{ steps.pin.outputs.massbank }}
+      - name: Contaminant keys (pinned commit of an open compendium, never committed; a failure only warns)
+        continue-on-error: true
+        run: python tools/genera_contaminanti.py --out site/static/contaminanti/chiavi.json
       - name: Mark only complete catalogs as reusable
         id: verified
         run: python tools/ci_pages_lib.py check
