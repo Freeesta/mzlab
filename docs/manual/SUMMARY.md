@@ -7,6 +7,7 @@ The order of the documentation. Every page of docs/manual/ is listed here once; 
 - [Open mzLab](start/open.md)
 - [Load your files](start/load.md)
 - [The workspace](start/workspace.md)
+- [Common questions](start/questions.md)
 
 ## Step by step
 - [Overview of the guides](guides/index.md)

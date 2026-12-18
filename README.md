@@ -4,7 +4,7 @@ mzLab is free, open-source software (MIT licence) for mass spectrometry data, ma
 
 You can integrate MRM peaks and build calibration curves on triple-quadrupole data, screen high-resolution data without a target list, and search MS² spectra in free public spectral libraries, which mzLab filters and repacks, or in your own. The Ketcher editor built into mzLab draws molecules and transformation pathways, with the formula and mass under each structure and the Δm above each arrow. Each result shows its parameters, scores and errors, and each automatic choice is logged, so you can check it and decide.
 
-Open it: <https://mzcommons.github.io/mzlab/> · Download: [`DOWNLOAD.md`](DOWNLOAD.md) · Common questions: [`docs/questions.md`](docs/questions.md) · Cite: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752)
+Open it: <https://mzcommons.github.io/mzlab/> · Download: [`DOWNLOAD.md`](DOWNLOAD.md) · Common questions: [`docs/manual/start/questions.md`](docs/manual/start/questions.md) · Cite: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752)
 
 What was tried for each file format, and what was compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md).
 
