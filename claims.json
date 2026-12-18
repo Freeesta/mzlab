@@ -57,6 +57,7 @@
   },
   "READ-REPORT-DONATE": {
     "branch": "claude/p1-readers-info",
+    "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
     "created": 1797589435,
     "expires": 1797603835,
     "lease": 14400,
