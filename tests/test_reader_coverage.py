@@ -44,6 +44,15 @@ def test_outcomes():
     assert rc.outcome(_rec("timeout")) == "crash"
 
 
+def test_a_refused_sciex_file_shows_the_scan_type_it_refuses():
+    tof = [{"error": "err.file.wiffScanType", "cause": "err.file.wiffScanType code=8 experiment=1 type=TOF MS"}]
+    assert rc.acquisition([], tof) == "TOF MS (refused)"
+    assert rc.acquisition([], [{"error": "err.file.wiffNeeds2", "cause": "err.file.wiffNeeds2"}]) == "needs .wiff2 (refused)"
+    assert rc.acquisition([], [{"error": "err.file.wiffNoScan", "cause": "err.file.wiffNoScan"}]) == "no .wiff.scan"
+    assert rc.acquisition([], [{"error": "err.file.brukerBaf"}]) == "?"
+    assert rc.acquisition([{"kind": "full", "max_level": 1}], tof) == "full"
+
+
 def test_two_readers_agree_only_when_every_spectrum_does():
     sp = lambda mz: {"level": 1, "rt": 1.0, "mz": mz, "intensity": [5.0, 7.0]}  # noqa: E731
     same = rc.compare({"spectra": [sp([100.0, 200.0])]}, {"spectra": [sp([100.0, 200.00001])]})
