@@ -88,6 +88,7 @@
   },
   "PORTABLE-WIN-ZIP": {
     "branch": "claude/portable-win-zip",
+    "checkout": "12e4787eaa4b4b2bb26d0b98242abd6f",
     "created": 1797600049,
     "expires": 1797628849,
     "lease": 28800,
