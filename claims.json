@@ -1,1 +1,13 @@
-{}
+{
+  "CONT-ONE-MENU-TEST": {
+    "branch": "claude/cont-menu-test-fix",
+    "created": 1797634568,
+    "expires": 1797648968,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_contaminanti.py"
+    ],
+    "seen": 1797634568
+  }
+}
