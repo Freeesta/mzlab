@@ -36,9 +36,6 @@ const ring = (/** @type {number} */ n, /** @type {(a: number, k: number) => stri
 const disc = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => `M${P(x - r, y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const dots = (/** @type {number} */ n, /** @type {number} */ r, /** @type {number} */ d, cx = 36, cy = 24) => ring(n, a => disc(cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180), d));
 const seg = (/** @type {number[][]} */ p) => p.map(([x, y], i) => (i ? "L" : "M") + P(x, y)).join("");
-/** Curve through points with quadratic smoothing. @param {number[][]} p */
-const curve = p => "M" + P(...p[0]) + p.slice(1).map(([x, y]) => "L" + P(x, y)).join("");
-
 /** @param {number} i 0..19 */
 export function flowerOf(i) {
   switch (i) {
@@ -94,7 +91,7 @@ export function flowerOf(i) {
     case 17: return { blade: ring(4, a => petal(a, 3, 20, 4.8, { shape: "narrow" }), 8) + disc(36, 24, 3), veins: ring(4, a => `M36 24L${P(36 + 17 * Math.sin((a + 8) * Math.PI / 180), 24 - 17 * Math.cos((a + 8) * Math.PI / 180))}`) + "M36 24L36 19" }; // Forsythia x intermedia
     case 18: return { blade: "M6 36Q18 34 28 31Q34 10 56 19Q62 23 55 27Q46 26 46 30Q62 31 64 39Q52 45 44 39Q36 35 28 41Q16 42 6 36Z", veins: "M6 36L28 36M28 31Q38 22 52 22M46 34Q52 38 60 40M6 36L3 30M6 36L3 42M10 36L7 31" }; // Lamium album
     default: { // Aquilegia vulgaris: five pointed sepals, five short petals each with a hooked spur
-      const spurs = ring(5, a => { const t = (a + 36) * Math.PI / 180, x = (r, d) => P(36 + r * Math.sin(t) + d * Math.cos(t), 24 - r * Math.cos(t) + d * Math.sin(t)); return `M${x(10, 0)}Q${x(16, 1)} ${x(19, 5)}`; });
+      const spurs = ring(5, a => { const t = (a + 36) * Math.PI / 180, x = (/** @type {number} */ r, /** @type {number} */ d) => P(36 + r * Math.sin(t) + d * Math.cos(t), 24 - r * Math.cos(t) + d * Math.sin(t)); return `M${x(10, 0)}Q${x(16, 1)} ${x(19, 5)}`; });
       return { blade: ring(5, a => petal(a, 3, 21, 5.6, { shape: "point" })) + ring(5, a => petal(a + 36, 2, 10, 4.4, { shape: "round" })), veins: spurs + dots(10, 3, .45) };
     }
   }
