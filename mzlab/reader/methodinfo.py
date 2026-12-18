@@ -275,7 +275,8 @@ def check_against(data: dict, lab: dict) -> list[dict]:
         add(message("chk.pda"), message("chk.pdaOn"), message("chk.pdaSignal") if data.get("pda") else message("chk.pdaNone"), "ok" if data.get("pda") else "diff")
     declared = sorted(set(lab.get("polarity") or []))  # a .dam holds none: no row
     if declared and data.get("polarity") in ("positive", "negative", "mixed"):
-        word = lambda p: message("chk.pol." + p)
+        words = {"positive": message("chk.pol.positive"), "negative": message("chk.pol.negative"), "mixed": message("chk.pol.mixed")}
+        word = words.__getitem__
         mp = "mixed" if len(declared) > 1 else declared[0]
         add(message("chk.polarity"), word(mp), word(data["polarity"]), "ok" if mp == data["polarity"] else "diff")
     inst = data.get("instrument") if isinstance(data.get("instrument"), str) else ""
