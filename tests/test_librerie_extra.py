@@ -240,3 +240,19 @@ def test_msnlib_pin_does_not_change_with_the_gc_ei_pin(monkeypatch):
     before = ex.pin()
     monkeypatch.setattr(ex.ei, "RULES", "other rules")
     assert ex.pin() == before
+
+
+def test_the_counts_read_to_kept_add_up_per_source_and_per_file(tmp_path, capsys):
+    p = tmp_path / "GNPS-LIBRARY.mgf"
+    p.write_text(
+        mgf(NAME="A", PEPMASS="250.2", IONMODE="Positive", LIBRARYQUALITY="1")
+        + mgf(NAME="B", PEPMASS="260.2", IONMODE="Positive", LIBRARYQUALITY="4")              # quality outside the kept ones
+        + mgf(NAME="C", PEPMASS="270.2", IONMODE="Positive", LIBRARYQUALITY="1", LICENSE="CC-BY-NC-4.0")   # own terms differ
+        + mgf(NAME="D", PEPMASS="280.2", LIBRARYQUALITY="1"), encoding="utf-8")                 # no polarity
+    prov = ex.prepare(tmp_path / "cache", {"msnlib": [], "gnps": [p]})
+    info = prov["fields"]["gnps"]
+    assert (info["raw"], info["kept"], info["skipped_filter"], info["skipped_polarity"], info["refused_terms"]) == (4, 1, 1, 1, 1)
+    assert info["raw"] == info["kept"] + info["skipped"] + info["refused_terms"] and info["skipped"] == info["skipped_filter"] + info["skipped_polarity"]
+    src = prov["packages"]["gnps-pos"]["sources"][0]
+    assert (src["raw"], src["kept"], src["refused_terms"]) == (4, 1, 1)
+    assert "4 records read = 1 kept" in capsys.readouterr().out
