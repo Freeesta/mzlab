@@ -22,12 +22,13 @@ def test_the_summary_is_one_short_plain_sentence_pair():
     assert len(s) < 200 and s.count(". ") == 1 and "—" not in s
 
 
-def test_the_readme_links_the_questions_page_and_the_similar_projects_table_is_in_docs():
+def test_the_readme_links_the_published_questions_page_and_the_similar_projects_table_is_in_docs():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "docs/questions.md" in readme and "## Similar projects" not in readme
+    assert "docs/manual/start/questions.md" in readme and "## Similar projects" not in readme
+    assert "(start/questions.md)" in (ROOT / "docs" / "manual" / "SUMMARY.md").read_text(encoding="utf-8"), "the questions page is published with the docs"
     page = (ROOT / "docs" / "similar-projects.md").read_text(encoding="utf-8")
-    assert "similar-projects.md" in (ROOT / "docs" / "questions.md").read_text(encoding="utf-8")
-    assert (ROOT / "docs" / "questions.md").is_file()
+    assert "similar-projects.md" in (ROOT / "docs" / "manual" / "start" / "questions.md").read_text(encoding="utf-8")
+    assert "manual/start/questions.md" in (ROOT / "docs" / "questions.md").read_text(encoding="utf-8"), "old links to docs/questions.md still lead there"
     rows = [r for r in page.splitlines() if r.startswith("| [")]
     assert rows and all(re.search(r"\]\(https://[^)]+\)", r) for r in rows), "every other project in the table has a link"
 
