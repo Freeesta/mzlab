@@ -88,13 +88,7 @@ fn stream(ole: &Ole, path: &str) -> Stream {
 }
 
 fn refusal(w: &Wiff) -> Option<String> {
-    if let Some(e) = &w.failure {
-        return Some(e.key.to_string());
-    }
-    w.experiments
-        .iter()
-        .any(|e| matches!(e.code, Some(8 | 9)))
-        .then(|| "tof".to_string())
+    w.failure.as_ref().map(|e| e.key.to_string())
 }
 
 /// The inventory of the pair `fs`. `full` also hashes the whole `.wiff.scan`.

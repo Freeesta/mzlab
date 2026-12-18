@@ -399,13 +399,11 @@ impl TofSampleData {
             return None;
         }
         let scan_calibration = (0..n_scans)
-            .filter_map(|i| {
-                let at = 56 + 20 * i;
-                Some((
-                    f64_at(&cal, at)?,
-                    f64_at(&cal, at + 8)?,
-                    u32_at(&cal, at + 16)?,
-                ))
+            .map(|i| {
+                // a row of a scan never acquired is not finite: kept, so that the index stays the scan's
+                let (at, f) = (56 + 20 * i, |v: Option<f64>| v.unwrap_or(f64::NAN));
+                let (a, t0) = (f(f64_at(&cal, at)), f(f64_at(&cal, at + 8)));
+                (a, t0, u32_at(&cal, at + 16).unwrap_or(0))
             })
             .collect();
         let itc = ole

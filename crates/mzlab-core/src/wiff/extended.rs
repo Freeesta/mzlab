@@ -2,7 +2,7 @@
 //! the reader does not know is read as a full scan. Known: Q1 full scan (0), MRM (4), precursor-ion scan (5), product-ion scan (6), neutral-loss scan (7), product-ion / EPI (11) and
 //! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a method of several periods `err.file.wiffPeriods`, a sample kept in a .wiff2 `err.file.wiffNeeds2`.
 
-use super::{bad, Experiment, Wiff, HEADER_PRECURSOR};
+use super::{bad, modes, Experiment, Wiff, HEADER_PRECURSOR};
 
 use crate::error::{Error, Result};
 use crate::mzmlwrite::Header;
@@ -72,6 +72,8 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                     e.precursor = mass;
                 }
             }
+            // a TOF MS/MS scan: the header mass is not the isolated m/z (a SWATH window centre differs), so the precursor is the one the survey picked (`precursor_of`) or none
+            Some(modes::CODE_TOF_MSMS) => e.level = 2,
             Some(CODE_MS3) => {
                 let first = f64_at(
                     ole,
@@ -122,7 +124,7 @@ impl Wiff {
 /// Every accession and name is a term of the PSI-MS CV v4.2.6 kept in `data/psims-cv.json`. Longer keys come first (`contains` takes the first hit).
 /// A model with no term there (e.g. «QTRAP 7500») is not listed: its name goes out as a userParam (`instrument_terms`), never as a made-up accession.
 fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
-    const MODELS: [(&str, &str, &str); 19] = [
+    const MODELS: [(&str, &str, &str); 21] = [
         ("qtrap6500+", "MS:1002582", "QTRAP 6500+"),
         ("qtrap6500", "MS:1002581", "QTRAP 6500"),
         ("qtrap5500", "MS:1000931", "QTRAP 5500"),
@@ -146,6 +148,8 @@ fn instrument_cv(m: &str) -> Option<(&'static str, &'static str)> {
         ("qstarpulsar", "MS:1000656", "QSTAR Pulsar"),
         ("tripletof5600", "MS:1000932", "TripleTOF 5600"),
         ("tripletof6600", "MS:1002533", "TripleTOF 6600"),
+        ("zenotof7600+", "MS:1003444", "ZenoTOF 7600+"),
+        ("zenotof7600", "MS:1003293", "ZenoTOF 7600"),
     ];
     MODELS
         .iter()

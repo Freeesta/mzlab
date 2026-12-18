@@ -151,13 +151,13 @@ try:
             assert not errs, errs
             c5.close()
         step("an injection that acquired nothing is listed as an empty sample under its own number", empty_injection)
-        def refused_sample():                            # one pair: a sample read, one that acquired nothing, one the engine refuses (a TOF experiment): the refused one is told with its reason, never as an empty injection (H6-15)
+        def refused_sample():                            # one pair: a sample read, one that acquired nothing, one the engine refuses (a scan type no reader reads): the refused one is told with its reason, never as an empty injection (H6-15)
             c7 = b.new_context(viewport={"width": 1500, "height": 1800}, pick_dialog=True); c7.set_default_timeout(120000); pg = c7.new_page()
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
             pg.add_init_script(PICK_ALL); pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
             pg.set_input_files("#pick", [str(D / "rifiutato.wiff"), str(D / "rifiutato.wiff.scan")])
-            told = r"Array.from(document.querySelectorAll('.fi')).filter(e => /rifiutato_s3/.test(e.innerText) && /(code|codice) 8\b/.test(e.innerText)).length"
+            told = r"Array.from(document.querySelectorAll('.fi')).filter(e => /rifiutato_s3/.test(e.innerText) && /(code|codice) 12\b/.test(e.innerText)).length"
             got = "[ST.files.map(f => [f.name, f.kind || '']), Array.from(document.querySelectorAll('.fi')).map(e => e.innerText.slice(0, 200))]"
             try: pg.wait_for_function(told + " > 0 && UPBUSY === 0", timeout=60000)
             except Exception: raise AssertionError(pg.evaluate(got))
@@ -206,17 +206,17 @@ try:
             assert not errs, errs
             c3.close()
         step("a .wiff of another instrument (QTRAP 5500) is read as it is through the sciex module, no mzML in OPFS", variant)
-        def rejected_named():                            # a pair the engine and the module both refuse (a TOF experiment): the error is told under the dropped .wiff, not under the «tof.mzML» that stood for it
+        def rejected_named():                            # a pair the engine and the module both refuse (a scan type no reader reads): the error is told under the dropped .wiff, not under the «tof.mzML» that stood for it
             if not (ROOT / "site" / "static" / "wasm-lettori" / "manifest.json").exists():
                 print("   (rejected: skipped, build the modules: tools/build_lettori_wasm.sh site/static)"); return
             c6 = b.new_context(viewport={"width": 1500, "height": 1800}); c6.set_default_timeout(120000); pg = c6.new_page()
             pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
             pg.add_init_script("try{localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
             pg.goto(f"http://127.0.0.1:{PORT}/"); pg.wait_for_selector("#drop", timeout=120000); pg.wait_for_function("window.MZLAB_LR !== undefined && !!document.getElementById('pick').onchange", timeout=60000)
-            pg.set_input_files("#pick", [str(D / "tof.wiff"), str(D / "tof.wiff.scan")])
-            pg.wait_for_function(r"document.querySelector('#unopen') && /(code|codice) 8\b/.test(document.querySelector('#unopen').innerText)", timeout=120000)   # the page speaks Italian or English
+            pg.set_input_files("#pick", [str(D / "er.wiff"), str(D / "er.wiff.scan")])
+            pg.wait_for_function(r"document.querySelector('#unopen') && /(code|codice) 12\b/.test(document.querySelector('#unopen').innerText)", timeout=120000)   # the page speaks Italian or English
             told = pg.evaluate("document.querySelector('#unopen').innerText")
-            assert "tof.wiff" in told and "tof.mzML" not in told, told
+            assert "er.wiff" in told and "er.mzML" not in told, told
             assert not errs, errs
             c6.close()
         step("a pair the module refuses is named by its .wiff in the notice", rejected_named)
