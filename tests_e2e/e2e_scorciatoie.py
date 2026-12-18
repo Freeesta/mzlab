@@ -199,6 +199,7 @@ try:
             pg.evaluate("document.activeElement && document.activeElement.blur()")
             pg.keyboard.press("Alt+Digit2"); wait_for_js(pg, "S.view === 'draw'")
             pg.keyboard.press("Alt+Digit1"); wait_for_js(pg, "S.view === 'data'")
+            wait_for_js(pg, "TPDraw.ready()", 120000)      # the Draw editor finishes loading before the next steps, not in the middle of one (it takes the focus then)
         step("Alt+1-2 change view (by code)", views)
         def open_files():
             assert not pg.evaluate("!!document.querySelector('dialog[open]')"), "a dialog is still open"
@@ -218,9 +219,14 @@ try:
             pg.keyboard.press("Escape")
         step("the palette shows the key", palette_key)
         def side_bar():
-            pg.evaluate("document.activeElement && document.activeElement.blur()")
-            o = pg.evaluate("BARRA.open"); pg.keyboard.press("Shift+H"); wait_for_js(pg, f"BARRA.open === {str(not o).lower()}")
-            pg.keyboard.press("Shift+H"); wait_for_js(pg, f"BARRA.open === {str(o).lower()}")
+            def toggle(want):      # a key goes to the Draw iframe when it holds the focus (late on a slow runner): blur again and press again
+                for tries in range(4):
+                    pg.evaluate("document.activeElement && document.activeElement.blur()")
+                    pg.keyboard.press("Shift+H")
+                    try: wait_for_js(pg, f"BARRA.open === {str(want).lower()}", 3000); return
+                    except Exception:
+                        if tries == 3: raise
+            o = pg.evaluate("BARRA.open"); toggle(not o); toggle(o)
         step("Shift+H shows/hides the side panels", side_bar)
         def bar_keeps_field_focus():
             pg.evaluate("BARRA.close(false)"); wait_for_js(pg, "!BARRA.open")

@@ -225,7 +225,8 @@
     };
 
     mg.drawRows = () => {
-      const keep = mg.hasFocus, cs = mg.cols(), first = Math.max(0, Math.floor(mg.sc.scrollTop / ROW) - OVER), last = Math.min(mg.view.length - 1, first + Math.ceil(VIEW / ROW) + 2 * OVER), frag = document.createDocumentFragment();
+      // the flag can lag: the focusout of a cell removed by an earlier redraw may arrive after the new cell took the focus, so the page decides
+      const keep = mg.hasFocus || mg.sc.contains(document.activeElement), cs = mg.cols(), first = Math.max(0, Math.floor(mg.sc.scrollTop / ROW) - OVER), last = Math.min(mg.view.length - 1, first + Math.ceil(VIEW / ROW) + 2 * OVER), frag = document.createDocumentFragment();
       const rows = []; for (let k = first; k <= last; k++) rows.push(k);
       if (mg.act.r < first || mg.act.r > last) rows.push(mg.act.r);                     // the active row always exists: it holds the tab stop
       for (const k of mg.view.length ? rows : []) {

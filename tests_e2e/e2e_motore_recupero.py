@@ -69,7 +69,12 @@ try:
             over.clear(); b, pg, seen = session(p)
             pg.goto(URL); pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
             wait_for_js(pg, "!!window.MZLAB_LR", 120000)                                 # a healthy first visit: the engine starts
-            wait_for_js(pg, """(async () => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')); return !!n && !!(await (await caches.open(n)).match('.fill-done')); })()""", 300000)
+            try: wait_for_js(pg, """(async () => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')); return !!n && !!(await (await caches.open(n)).match('.fill-done')); })()""", 300000)
+            except TimeoutError:      # say why the background fill did not finish: what the cache lacks (a file the server cannot give, or bytes that differ from the manifest), and the signals of Light mode
+                raise AssertionError("the background fill of the cache did not finish: " + str(pg.evaluate("""(async () => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')), c = n && await caches.open(n);
+                    const man = await (await fetch('static/sw-manifest.json')).json(), have = new Set(c ? (await c.keys()).map(r => new URL(r.url).pathname) : []);
+                    const lack = Object.keys(man.files).filter(f => !(man.nofill || []).includes(f) && !have.has('/' + f) && !have.has('/' + f.split('/').map(encodeURIComponent).join('/')));
+                    return JSON.stringify({cache: n, stored: have.size, manifest: Object.keys(man.files).length, nofill: (man.nofill || []).length, lack: lack.length, first: lack.slice(0, 6), cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory, saveData: !!(navigator.connection && navigator.connection.saveData)}); })()""")))
             pg.evaluate("""async glue => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')), c = await caches.open(n);
                 await c.put(new URL(glue, location.origin).href, new Response('export default function init() { return Promise.resolve({}); }\\n', { headers: { 'Content-Type': 'text/javascript' } })); }""", GLUE)
             pg.evaluate("sessionStorage.removeItem('mzlab.engineRecover')")
