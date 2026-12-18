@@ -13,21 +13,5 @@
       "tests_e2e/e2e_lettori_modulo.py"
     ],
     "seen": 1797580022
-  },
-  "UI-PANEL-CHIP": {
-    "branch": "claude/panel-chip-peak-actions",
-    "checkout": "70a95b88eb1d43308d0e20ccaa0d078b",
-    "created": 1797579954,
-    "expires": 1797608754,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/canali.js",
-      "mzlab/web/lang/contesto/ctx.json",
-      "mzlab/web/lang/en/ctx.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_canali_selettore.py"
-    ],
-    "seen": 1797579954
   }
 }
