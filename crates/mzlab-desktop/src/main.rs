@@ -150,9 +150,9 @@ fn data_forget(app: AppHandle) -> Result<(), String> {
 const NATIVE: &str = env!("CARGO_PKG_VERSION");
 
 fn data_dir(app: &AppHandle) -> Result<PathBuf, UpdateError> {
-    let d = app.path().app_data_dir().map_err(|e| UpdateError {
+    let d = mzlab_desktop::portable::settings_dir(app.path().app_data_dir().ok()).ok_or_else(|| UpdateError {
         key: "update.error.io",
-        detail: e.to_string(),
+        detail: "no data folder".to_string(),
     })?;
     std::fs::create_dir_all(&d).map_err(|e| UpdateError {
         key: "update.error.io",
