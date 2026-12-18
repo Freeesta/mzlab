@@ -53,3 +53,13 @@ assert.equal(new Set(SEEDS.map(s => s[0])).size, 20);
 assert.ok(SEEDS.every(s => /^[A-Z][a-z]+ [a-z-]+$/.test(s[0])));
 for (const [i, s] of SEEDS.entries()) assert.equal(nameOf("seed-" + i), "name of leaf.seed." + s[2] + " · " + s[0]);
 assert.equal(new Set(SEEDS.map((_, i) => JSON.stringify(specimen(2, i)))).size, 20);
+
+// The first paint holds the first specimen of the season (inline script of index.html), so nothing changes when the app starts.
+import {readFileSync} from "node:fs";
+const html = readFileSync(new URL("../mzlab/web/index.html", import.meta.url), "utf8");
+const inline = JSON.parse(/var A=(\[\[.*?\]\]),f=Math\.floor/s.exec(html)[1]);
+for (let f = 0; f < 4; f++) {
+  const a = specimen(f, 0);
+  assert.deepEqual(inline[f], [a.blade, a.veins], "index.html first-paint specimen of family " + f + " is out of date");
+}
+assert.ok(html.includes('["snow-0","flower-0","seed-0","leaf-0"][f]'));
