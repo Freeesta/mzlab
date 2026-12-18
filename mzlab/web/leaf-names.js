@@ -1,7 +1,8 @@
 // @ts-nocheck
-// Name tooltip of the landing specimen: the classified snow crystals carry their Magono and Lee class (leaf-snow.js).
+// Name tooltip of the landing specimen: snow crystals carry their Magono and Lee class (leaf-snow.js), leaves their species (leaf-leaves.js).
 // The label is armed only while the object rests and is removed when it moves, so a pending or visible tooltip never follows a flying object.
 import { SNOW } from "./leaf-snow.js";
+import { LEAVES } from "./leaf-leaves.js";
 
 // Literal keys, so the catalog check sees every name in use.
 const KEY = {
@@ -26,12 +27,38 @@ const KEY = {
   CP1a: "leaf.snow.CP1a",
   C1d: "leaf.snow.C1d",
 };
+const TREE = {
+  ginkgo: "leaf.tree.ginkgo",
+  norwayMaple: "leaf.tree.norwayMaple",
+  japaneseMaple: "leaf.tree.japaneseMaple",
+  pedunculateOak: "leaf.tree.pedunculateOak",
+  northernRedOak: "leaf.tree.northernRedOak",
+  europeanBeech: "leaf.tree.europeanBeech",
+  silverBirch: "leaf.tree.silverBirch",
+  aspen: "leaf.tree.aspen",
+  sweetgum: "leaf.tree.sweetgum",
+  londonPlane: "leaf.tree.londonPlane",
+  smallLeavedLime: "leaf.tree.smallLeavedLime",
+  fieldElm: "leaf.tree.fieldElm",
+  sweetChestnut: "leaf.tree.sweetChestnut",
+  whiteWillow: "leaf.tree.whiteWillow",
+  olive: "leaf.tree.olive",
+  tulipTree: "leaf.tree.tulipTree",
+  hornbeam: "leaf.tree.hornbeam",
+  hazel: "leaf.tree.hazel",
+  horseChestnut: "leaf.tree.horseChestnut",
+  rowan: "leaf.tree.rowan",
+};
 
 /** @param {string} id specimen id, e.g. "snow-4" @returns {string} the tooltip text, empty where the specimen has none */
 export function nameOf(id) {
   if (id.startsWith("snow-")) {
     const code = SNOW[Number(id.slice(5))];
     return code ? window.I18N.t(KEY[code]) + " · " + code : "";
+  }
+  if (id.startsWith("leaf-")) {
+    const t = LEAVES[Number(id.slice(5))];
+    return t ? window.I18N.t(TREE[t[2]]) + " · " + t[0] : "";
   }
   return "";
 }

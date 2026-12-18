@@ -3,7 +3,7 @@ import {season, specimen, drawIndex} from "../mzlab/web/leaf-guests.js";
 
 assert.deepEqual(Array.from({length:12}, (_,m) => season(m)), [0,0,1,1,1,2,2,2,3,3,3,0]);
 const art = new Set();
-for (const [family,count] of [20,20,19,14].entries()) {
+for (const [family,count] of [20,20,19,20].entries()) {
   for (let i=0;i<count;i++) {
     const {blade,veins} = specimen(family,i);
     assert.ok(blade && veins && !/NaN|undefined|Infinity/.test(blade+veins));
@@ -21,7 +21,7 @@ for (const [family,count] of [20,20,19,14].entries()) {
     assert.equal(seen.size,20);
   }
 }
-assert.equal(art.size,73);
+assert.equal(art.size,79);
 
 // Snow crystals: twenty distinct Magono-Lee classes, each with a name, and every one drawn differently.
 import {SNOW} from "../mzlab/web/leaf-snow.js";
@@ -32,3 +32,10 @@ globalThis.window = {I18N: {t: k => "name of " + k}};
 for (const [i, c] of SNOW.entries()) assert.equal(nameOf("snow-" + i), "name of leaf.snow." + c + " · " + c);
 assert.equal(nameOf("flower-1"), "");
 assert.equal(new Set(SNOW.map((_, i) => JSON.stringify(specimen(0, i)))).size, 20);
+
+// Autumn leaves: twenty distinct species, none repeated, each with a scientific name and a common-name key.
+import {LEAVES, leafOf} from "../mzlab/web/leaf-leaves.js";
+assert.equal(new Set(LEAVES.map(l => l[0])).size, 20);
+assert.ok(LEAVES.every(l => /^[A-Z][a-z]+ (× )?[a-z]+$/.test(l[0]) && l[2]));
+assert.equal(new Set(LEAVES.map((_, i) => JSON.stringify(leafOf(i)))).size, 20);
+for (const [i, l] of LEAVES.entries()) assert.equal(nameOf("leaf-" + i), "name of leaf.tree." + l[2] + " · " + l[0]);

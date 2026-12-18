@@ -3,6 +3,7 @@
 // @ts-noany
 // Botanical silhouettes in the same 72 by 48 frame as the original specimens.
 import { snow } from "./leaf-snow.js";
+import { leafOf } from "./leaf-leaves.js";
 
 /** @param {number} month Zero-based local month, northern meteorological seasons. */
 export function season(month) { return Math.floor(((month + 1) % 12) / 3); }
@@ -65,35 +66,9 @@ function seed(i) {
   return {blade,veins:veins+disc(36,37,3)};
 }
 
-// Half outlines mirrored about the midrib. Vary base, shoulder, lobes and tip.
-/** @param {number} i */
-function leaf(i) {
-  const profiles = [
-    "C17 3 35 1 64 24","Q15 7 28 10Q44 8 68 24","C5 1 40 4 64 24",
-    "C27 7 49 17 68 24","C20 24 29 3 46 7Q56 11 64 24",
-    "Q21 10 32 14L29 6L46 13L50 9L66 24",
-    "Q5 6 25 6Q41 5 64 24","C29 8 46 2 65 24",
-    "L27 8L43 6L62 24","Q18 19 29 19L25 14L42 15L38 10L64 24",
-    "Q38 13 68 24","Q9 17 22 17Q21 5 35 13Q43 2 58 24",
-    "C26 18 42 17 51 24","C13 15 20 6 36 6Q51 6 59 24"
-  ];
-  const half = profiles[i];
-  let k=0;
-  const lower=half.replace(/\d+/g, n=>String(k++%2 ? 48-Number(n):Number(n)));
-  const blade="M17 24"+half+"M17 24"+lower;
-  const end=[64,68,64,68,64,66,64,65,62,64,68,58,51,59][i];
-  const heights=[[9,12,8],[9,11,7],[10,10,6],[4,5,4],[4,11,13],[9,11,8],[14,11,6],[8,12,10],[13,15,9],[4,8,7],[3,4,3],[5,8,9],[2,4,3],[13,15,12]][i];
-  let veins=`M5 28Q12 24 17 24H${end-3}`;
-  heights.forEach((v,j)=>{
-    const x=22+(end-22)*j/4;
-    veins+=`M${x} 24l7 -${v}M${x} 24l7 ${v}`;
-  });
-  return {blade,veins};
-}
-
 /** @param {number} family @param {number} i */
 export function specimen(family,i) {
-  return [snow,bloom,seed,leaf][family](i);
+  return [snow,bloom,seed,leafOf][family](i);
 }
 const decks = ["", "", "", ""];
 /** @param {number} family @param {number} previous */
