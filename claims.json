@@ -1,6 +1,7 @@
 {
   "CONT-LEVEL": {
     "branch": "claude/cont-level",
+    "checkout": "79b5d248bf114eef986a5606aa1fef6f",
     "created": 1797630055,
     "expires": 1797658855,
     "lease": 28800,
