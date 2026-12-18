@@ -348,7 +348,7 @@ async function drawSpec(p, snapped) {
   const relScale = (/** @type {Bag} */ d, /** @type {number} */ mx) => { const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v === mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v === mx ? 100 : v * k) : d.py }; };
   const reqs = spectrumRequests(files, figureSelection);
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
-  if (p.pv && hrp) await loadScript("profile-view.js").then(() => PROFVIEW.attach(p, data)); if (tok !== p._tok) return false;   // the profile kept beside the centroids (before the scaling); a newer request is on its way: this one is dropped
+  if ((p.pv || p.nz) && hrp) await loadScript("profile-view.js").then(() => PROFVIEW.attach(p, data)); if (tok !== p._tok) return false;   // the profile kept beside the centroids (before the scaling); a newer request is on its way: this one is dropped
   if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
@@ -457,7 +457,7 @@ async function drawSpec(p, snapped) {
     g.fillStyle = color;                                          // a small triangle on every cut bar
     const cut = (/** @type {number} */ j) => { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] <= ymax) return; g.beginPath(); g.moveTo(X(m) - 4, M.t + 7); g.lineTo(X(m) + 4, M.t + 7); g.lineTo(X(m), M.t); g.closePath(); g.fill(); }; if (tall) tall.forEach(cut); else for (let j = vis0; j < vis1; j++) cut(j);
   });
-  g.restore();
+  if (p.nz && window.PROFVIEW) data.forEach(x => PROFVIEW.noise(g, x, X, Y, x0, x1)); g.restore();
   if (window.AMPLI) AMPLI.marks(p, g, X, x0, x1);
   if (window.RICMARCHE && p.fragMz) RICMARCHE.drawSpec(p, g, X, x0, x1, M.t, Y(0));   // the ions the fragment search matched (ricerca-frammento.js)
   const d0 = data[0].d, chem = ms2Prepare(p);
