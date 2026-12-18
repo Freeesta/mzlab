@@ -82,7 +82,7 @@ export function flowerOf(i) {
       const pts = [[22, 17], [30, 12], [38, 11], [46, 13], [53, 18]];
       let b = "M4 47Q0 30 12 16Q13 32 18 47Z";
       for (const [x, y] of pts) b += petal(180, 0, 10, 4.3, { cx: x, cy: y + 1, shape: "round" }) + `M${P(x - 4.6, y + 10)}L${P(x - 2.4, y + 12)}L${P(x, y + 10.4)}L${P(x + 2.4, y + 12)}L${P(x + 4.6, y + 10)}`;
-      return { blade: b, veins: "M20 47Q20 14 40 9Q52 8 58 22" + pts.map(([x, y]) => `M${P(x, y)}V${P(x, y + 2)}`).join("") };
+      return { blade: b, veins: "M20 47Q20 14 40 9Q52 8 58 22" + pts.map(([x, y]) => `M${P(x, y)}L${P(x, y + 2)}`).join("") };
     }
     case 13: return { blade: ring(5, a => petal(a, 2, 19.5, 9.8, { shape: "round", notch: .1 }), 0), veins: dots(18, 6, .55) + dots(8, 3, .5) + disc(36, 24, 1.6) }; // Prunus avium
     case 14: return { blade: ring(4, a => petal(a, 2.5, 18.5, 8.8, { shape: "oval" }), 0), veins: ring(4, a => `M36 24L${P(36 + 14 * Math.sin(a * Math.PI / 180), 24 - 14 * Math.cos(a * Math.PI / 180))}`) + dots(6, 4, .8) + disc(36, 24, 1.6) }; // Cardamine pratensis
