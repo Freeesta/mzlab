@@ -87,6 +87,20 @@
     ],
     "seen": 1797588523
   },
+  "OPENING-SEASONS-PUSH": {
+    "branch": "claude/leaf-push-only",
+    "created": 1797588893,
+    "expires": 1797603293,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/leaf-magnet.js",
+      "mzlab/web/leaf-wind.js",
+      "tests/test_foglia.py",
+      "tests_e2e/e2e_foglia.py"
+    ],
+    "seen": 1797588893
+  },
   "READ-REPORT-PCT": {
     "branch": "claude/p1-readers-pct",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
