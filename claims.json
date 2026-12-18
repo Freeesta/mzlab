@@ -1,20 +1,4 @@
 {
-  "FIND-QUESTIONS-DOCS": {
-    "branch": "claude/find-questions-docs",
-    "checkout": "c858effa90a843fc8ff9f65b162dcf7f",
-    "created": 1797621080,
-    "expires": 1797649880,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "README.md",
-      "docs/manual/SUMMARY.md",
-      "docs/manual/start/questions.md",
-      "docs/questions.md",
-      "tests/test_ai_findable.py"
-    ],
-    "seen": 1797621080
-  },
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
