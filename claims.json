@@ -1,6 +1,7 @@
 {
   "LIB-ASSIGN-CAMPAIGN": {
     "branch": "claude/lib-assign-campaign",
+    "checkout": "7816148c193242588b01ca637b5ae535",
     "created": 1797605712,
     "expires": 1797634512,
     "lease": 28800,
