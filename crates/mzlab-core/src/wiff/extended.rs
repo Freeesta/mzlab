@@ -55,6 +55,16 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
         return Err(Error::new("err.file.wiffPeriods").with("periods", p));
     }
     let base = format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment");
+    let mut windows = super::tof::swath_windows(ole, m);
+    let tof_ms2 = ex
+        .iter()
+        .filter(|e| e.code == Some(modes::CODE_TOF_MSMS))
+        .count();
+    // the windows belong to the experiments only when there is one for each
+    if windows.len() != tof_ms2 {
+        windows.clear();
+    }
+    let mut swath = 0;
     for (i, e) in ex.iter_mut().enumerate() {
         match e.code {
             Some(c) if super::modes::nativo(Some(c)) => {}
@@ -72,8 +82,18 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                     e.precursor = mass;
                 }
             }
-            // a TOF MS/MS scan: the header mass is not the isolated m/z (a SWATH window centre differs), so the precursor is the one the survey picked (`precursor_of`) or none
-            Some(modes::CODE_TOF_MSMS) => e.level = 2,
+            // a TOF MS/MS scan: the header mass is not the isolated m/z (a SWATH window centre differs), so the precursor is the one the survey picked (`precursor_of`),
+            // the window of the SWATH method when it lists one window for each TOF MS/MS experiment, or none
+            Some(modes::CODE_TOF_MSMS) => {
+                e.level = 2;
+                if let Some(&(lo, hi)) = windows.get(swath) {
+                    // rounded to a micro-m/z so that 98.0 - 49.5 does not give 48.5000000001
+                    let round = |x: f64| (x * 1e6).round() / 1e6;
+                    (e.precursor, e.iso_half) =
+                        (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
+                }
+                swath += 1;
+            }
             Some(CODE_MS3) => {
                 let first = f64_at(
                     ole,

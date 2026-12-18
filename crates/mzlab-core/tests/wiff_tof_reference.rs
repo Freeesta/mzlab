@@ -140,6 +140,10 @@ fn the_reader_gives_the_spectra_of_msconvert() {
                 e.id
             );
             assert!((g.rt - e.rt).abs() < 1e-9, "{}: rt {} {}", e.id, g.rt, e.rt);
+            // the SWATH window centre of a TOF MS/MS scan is the selected ion msconvert writes
+            if e.level == 2 {
+                assert_eq!(g.precursor, e.precursor, "{}: precursor", e.id);
+            }
             let exp: Vec<(f64, f64)> = (0..e.mz.len())
                 .map(|j| (e.mz[j], e.intensity_f64(j)))
                 .filter(|&(_, y)| y > 0.0)
