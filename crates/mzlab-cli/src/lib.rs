@@ -4,6 +4,7 @@
 
 use mzlab_core::error::Error;
 mod argv;
+mod blank_ratio_cmd;
 mod catalog;
 #[cfg(test)]
 mod catalog_implied_tests;
@@ -247,7 +248,6 @@ mod peak_exits_tests;
 mod peak_noise_cmd;
 mod peaks_auto_cmd;
 mod peaks_auto_lr_cmd;
-mod blank_ratio_cmd;
 mod peaks_edges_cmd;
 mod plain;
 mod quant_semi_cmd;

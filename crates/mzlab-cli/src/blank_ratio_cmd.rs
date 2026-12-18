@@ -7,6 +7,9 @@ use mzlab_core::blank_ratio::{blank_ratio_json, Named};
 use crate::peaks_edges_cmd::trace;
 use crate::Outcome;
 
+/// A blank read from its file: the name and its trace (RT, intensity); empty when the file cannot be read.
+type Blank = (String, (Vec<f64>, Vec<f64>));
+
 fn name(p: &str) -> &str {
     p.rsplit(['/', '\\']).next().unwrap_or(p)
 }
@@ -18,7 +21,7 @@ pub(crate) fn ratio(src: &str, blanks: &[String], from: f64, to: f64, base: Base
         Err(e) => return Outcome::fail(&e),
     };
     // an unreadable blank is reported in its row, never a failure of the whole call
-    let bl: Vec<(String, (Vec<f64>, Vec<f64>))> = blanks
+    let bl: Vec<Blank> = blanks
         .iter()
         .map(|p| (name(p).to_string(), trace(p).unwrap_or_default()))
         .collect();

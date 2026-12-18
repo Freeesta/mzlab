@@ -61,7 +61,8 @@ fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
 
 pub fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
-    let (mut src, mut from, mut to, mut sets, mut blanks) = (None, None, None, Vec::new(), Vec::new());
+    let (mut src, mut from, mut to, mut sets, mut blanks) =
+        (None, None, None, Vec::new(), Vec::new());
     let res = (|| -> Result<(), String> {
         while let Some(a) = it.next() {
             match a.as_str() {
