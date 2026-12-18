@@ -1,33 +1,4 @@
 {
-  "LC-MS-REVIEW-3A": {
-    "branch": "claude/neutral-loss",
-    "checkout": "05b946611d994199983a20cf0c585812",
-    "created": 1797588523,
-    "expires": 1797631723,
-    "lease": 43200,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/match_mz_cmd.rs",
-      "crates/mzlab-cli/src/match_mz_tests.rs",
-      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
-      "crates/mzlab-core/src/search.rs",
-      "crates/mzlab-core/src/search/tests.rs",
-      "crates/mzlab-core/src/search_related.rs",
-      "docs/agenti/index/ion-related.md",
-      "docs/agenti/ion-related.md",
-      "docs/manual/cli/ref-ion.md",
-      "docs/schemi/mz-match-1.json",
-      "mzlab/web/eventi.js",
-      "mzlab/web/lang/contesto/more-press-xic.json",
-      "mzlab/web/lang/en/more-press-xic.js",
-      "mzlab/web/peak-info.js",
-      "mzlab/web/spettro-perdita.js",
-      "mzlab/web/spettro.js",
-      "tests_e2e/e2e_spettro_perdita.py",
-      "tools/tipi/pagina.json"
-    ],
-    "seen": 1797588523
-  },
   "LC-MS-REVIEW-4": {
     "branch": "claude/target-list-review",
     "checkout": "7bb3b156a9f44146abdfd5cf2b187f22",
