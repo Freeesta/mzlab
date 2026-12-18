@@ -31,6 +31,18 @@
     ],
     "seen": 1797621814
   },
+  "FIND-SEARCH-VERIFY": {
+    "branch": "claude/google-site-verification",
+    "created": 1797622255,
+    "expires": 1797636655,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests/test_ai_findable.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1797622255
+  },
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
