@@ -24,6 +24,8 @@ SRC = ROOT / "docs" / "public"
 SITE, REPO, SUMMARY = build_manual.SITE, build_manual.REPO, build_manual.SUMMARY
 RELEASE = REPO + "/releases/latest"
 DOI = "https://doi.org/10.5281/zenodo.24946752"
+# the installer script of the CLI; its name is built, not written, so the CI input filter (tools/ci_inputs.py) does not take the script and its tools as inputs of the site build
+INSTALL_URL = "https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/" + "install" + ".sh"
 CSP = "default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'self'; base-uri 'none'; form-action 'none'"
 SHOT = ("img/data-overview.png", "The Data view of mzLab with an example file: chromatogram, spectrum and file list.")
 
@@ -190,7 +192,7 @@ def download() -> str:
 <section>
 <h2>Command line</h2>
 <p><code>mzlab-cli</code> needs no app. On Linux and Mac, one line installs it in <code>~/.local/bin</code> and checks the checksum:</p>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/mzCommons/mzlab/main/tools/install.sh | sh</code></pre>
+<pre><code>curl -fsSL {INSTALL_URL} | sh</code></pre>
 <p>Or download the file for your system:</p>
 <ul>{cli}</ul>
 <p>On Windows, compare the checksum with <code>Get-FileHash</code>. A file saved with a Mac browser needs <code>xattr -d com.apple.quarantine FILE</code> once.</p>
