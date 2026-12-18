@@ -159,9 +159,12 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset", timeout=5000)
             assert pg.locator("#uip-lab").count() == 0 and "aboratorio" not in pg.inner_text("#uipset"), "the laboratory contaminants are not in the settings"
             pg.keyboard.press("Escape")   # the settings dialog covers the gear: Escape closes it
+            pg.evaluate("BARRA.close(false)")      # the row toggles the panel: start from a closed one
             pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", timeout=5000); pg.fill("#pal-in", "lab contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
             assert "Laboratory contaminants" not in pg.inner_text("#pal-l"), "one entry only: the old laboratory command is gone"
-            pg.locator("#pal-l li", has_text="Contaminants").first.click(); pg.wait_for_selector("#sb-panel-lists #lst-lab", timeout=5000)
+            pg.locator("#pal-l li", has_text="Contaminants").first.click()
+            try: pg.wait_for_selector("#sb-panel-lists #lst-lab", timeout=5000)
+            except Exception: raise AssertionError(pg.evaluate("JSON.stringify({tab: BARRA.curTab, palette: !!document.querySelector('#pal-in'), rows: [...document.querySelectorAll('#pal-l li')].map(l => l.innerText), panel: !!document.querySelector('#sb-panel-lists'), lab: !!document.querySelector('#lst-lab'), shown: !!document.querySelector('#sb-panel-lists') && document.querySelector('#sb-panel-lists').getBoundingClientRect().width})"))
         step("laboratory contaminants: not in the settings, found by the search bar as the one Contaminants entry", gear_lab)
         def gear_fresh():
             pg.evaluate("localStorage.removeItem('mzlab.contaminants.on'); window.__L=window.LISTE; window.LISTE=undefined")
