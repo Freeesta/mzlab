@@ -1,6 +1,7 @@
 {
   "FUKUI-REFERENCE": {
     "branch": "claude/fukui-unrounded",
+    "checkout": "2234e009e2e64973aaa7ef350c883533",
     "created": 1797620958,
     "expires": 1797635358,
     "lease": 14400,
