@@ -1,6 +1,7 @@
 {
   "5719": {
     "branch": "claude/figure-chrom-overlay",
+    "checkout": "2c6682d41bf243d599e0e1b7cc9afc7f",
     "created": 1797581264,
     "expires": 1797610064,
     "lease": 28800,
