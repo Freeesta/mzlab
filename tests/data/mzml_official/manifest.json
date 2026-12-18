@@ -1,19 +1,12 @@
 {
  "schema": "mzml_official/1",
- "note": "Official mzML samples fetched at test time from pinned commits (never stored in git). Counts by level and chromatograms come from an independent stdlib XML count, not from mzLab. A gap names the error mzLab gives today and the queue row that removes it: when that row lands, the gap goes and the counts must match. A file with a damaged field is wrong in itself (not a reader gap): mzLab reads what it can and warns warn.file.damaged.",
+ "note": "Official mzML samples fetched at test time from pinned commits (never stored in git). Counts by level and chromatograms come from an independent stdlib XML count, not from mzLab. A gap names the error mzLab gives today and the queue row that removes it: when that row lands, the gap goes and the counts must match. A file with a damaged field is wrong in itself (not a reader gap): mzLab reads what it can and warns warn.file.damaged. `excerpt`: a sample cut from a longer run whose header still declares the original count: mzLab reads the whole sample and says warn.file.truncated (exit 3). `mirrors`: pinned Internet Archive copies, tried after the original host; the SHA-256 decides.",
  "missing": {
   "host": "www.psidev.info",
   "files": [
-   "tiny1.mzML1.1.0.mzML",
-   "tiny1.mzData1.05.xml",
-   "tiny1.mzXML2.0.mzXML",
-   "tiny1.mzXML3.0.mzXML",
-   "small_zlib.pwiz.1.1.mzML",
-   "small_miape.pwiz.1.1.mzML",
-   "PDA example",
    "Proteios samples"
   ],
-  "why": "served only by psidev.info, which the cloud network does not reach"
+  "why": "the psidev.info page links the Proteios software only (www.proteios.org), no sample file"
  },
  "families": [
   [
@@ -55,10 +48,49 @@
    "chromatograms": 0
   },
   {
+   "name": "MzMLFile_PDA.xml",
+   "url": "https://msbi.ipb-halle.de/~sneumann/MzMLFile_PDA.xml",
+   "mirrors": [
+    "https://web.archive.org/web/20210513131908id_/https://msbi.ipb-halle.de/~sneumann/MzMLFile_PDA.xml"
+   ],
+   "sha256": "ce46b5bd778ee06307044c60b902d72cb85ab456d02758d21d09be940e7be67a",
+   "size": 11482,
+   "spectra": {
+    "1": 1
+   },
+   "chromatograms": 1,
+   "gap": {
+    "error": "err.file.xml",
+    "row": "to be queued: PDA spectra with wavelength arrays"
+   }
+  },
+  {
    "name": "small.pwiz.1.1.mzML",
    "url": "https://raw.githubusercontent.com/ProteoWizard/pwiz/1a89d7c8e4d0213f98d6e1d69addc4c40f16acbb/example_data/small.pwiz.1.1.mzML",
    "sha256": "87ddde776c9933857edb22f404116f23e85ca8bddadc84d10308eb8853a58768",
    "size": 5103183,
+   "spectra": {
+    "1": 14,
+    "2": 34
+   },
+   "chromatograms": 1
+  },
+  {
+   "name": "small_miape.pwiz.1.1.mzML",
+   "url": "https://web.archive.org/web/20190309185016id_/http://proteowizard.sourceforge.net/example_data/small_miape.pwiz.1.1.mzML",
+   "sha256": "d19edabce703b17734d6aa06daefd60a9fd89e2aab59e60aeb97afd3b4759895",
+   "size": 2077569,
+   "spectra": {
+    "1": 14,
+    "2": 34
+   },
+   "chromatograms": 1
+  },
+  {
+   "name": "small_zlib.pwiz.1.1.mzML",
+   "url": "https://web.archive.org/web/20190309161826id_/http://proteowizard.sourceforge.net/example_data/small_zlib.pwiz.1.1.mzML",
+   "sha256": "bd3bb1aa5736c8ec3cd0106677d61233a243d452aab7fc46860d348d3ed96c35",
+   "size": 2073663,
    "spectra": {
     "1": 14,
     "2": 34
@@ -121,6 +153,24 @@
    "chromatograms": 2
   },
   {
+   "name": "tiny1.mzData1.05.xml",
+   "url": "http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzData1.05.xml",
+   "mirrors": [
+    "https://web.archive.org/web/20210510041341id_/http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzData1.05.xml"
+   ],
+   "sha256": "9713f7ad9e93f049f7ef1a108eeebeae408c8e7b9606a7262035b37711aedaa0",
+   "size": 33514,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0,
+   "excerpt": {
+    "declared": 1227,
+    "read": 2
+   }
+  },
+  {
    "name": "tiny1.mzML0.93.xml",
    "url": "https://raw.githubusercontent.com/HUPO-PSI/mzML/47c499dad822c63e86c0c2d030ccfffa9f6c28f5/examples/tiny1.mzML0.93.xml",
    "sha256": "cb59dc0bfb8a588faed4f8b306ad737d63c784750c294e1f938e6205017ad57c",
@@ -158,6 +208,42 @@
    },
    "chromatograms": 0,
    "damaged": "array data are 64-bit but the file says 32-bit float"
+  },
+  {
+   "name": "tiny1.mzXML2.0.mzXML",
+   "url": "http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzXML2.0.mzXML",
+   "mirrors": [
+    "https://web.archive.org/web/20210510053450id_/http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzXML2.0.mzXML"
+   ],
+   "sha256": "4748f503d8f441300f60f0472aed19810d2f4a45567178353ca56d769e54779d",
+   "size": 16711,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0,
+   "excerpt": {
+    "declared": 3113,
+    "read": 2
+   }
+  },
+  {
+   "name": "tiny1.mzXML3.0.mzXML",
+   "url": "http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzXML3.0.mzXML",
+   "mirrors": [
+    "https://web.archive.org/web/20210510054207id_/http://db.systemsbiology.net/projects/PSI/mzML/tiny1.mzXML3.0.mzXML"
+   ],
+   "sha256": "d1310a6e2fe3a81d789994380e18ca75970b0dd5df1038f760df2386f01f99fa",
+   "size": 3574,
+   "spectra": {
+    "1": 1,
+    "2": 1
+   },
+   "chromatograms": 0,
+   "gap": {
+    "error": "err.file.scanImplausible",
+    "row": "none: the zlib data decode to m/z -2 and 0 in an independent decoder too"
+   }
   },
   {
    "name": "tiny2_SRM.mzML0.93.xml",
