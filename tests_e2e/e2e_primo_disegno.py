@@ -125,14 +125,21 @@ def diff_nodes(sA, sB):
     return changes
 
 
-def diff_pixels(bA, bB):
+def diff_pixels(bA, bB, nav=None):
     imA, imB = Image.open(BytesIO(bA)), Image.open(BytesIO(bB))
     if imA.size != imB.size:
         return True, f"size differs: {imA.size} vs {imB.size}"
     arrA, arrB = np.array(imA), np.array(imB)
     diff = np.abs(arrA.astype(np.int16) - arrB.astype(np.int16))
     # a step of 1-3 levels on a channel is antialiasing noise at a border, not something the eye sees
-    diff_count = int(np.sum(np.any(diff > 3, axis=-1)))
+    limit = np.full(diff.shape[:2], 3)
+    if nav:
+        # the rounded corners of the Data/Drawing bar are drawn again by the browser after the first frame without any change of the DOM,
+        # the layout or a computed style (drawing #nav alone again gives the same 4-6 levels): up to 8 levels there are not a change of the page.
+        # Everywhere else, and for any real change of that bar, the limit stays 3
+        x0, y0, x1, y1 = nav
+        limit[max(y0, 0):y1, max(x0, 0):x1] = 8
+    diff_count = int(np.sum(np.any(diff > limit[..., None], axis=-1)))
     return diff_count > 0, f"diff pixels: {diff_count} / {imA.size[0] * imA.size[1]}"
 
 
@@ -192,9 +199,10 @@ def run_measurement(port):
             d23 = diff_nodes(s2, s3)
             d34 = diff_nodes(s3, s4)
 
-            pdiff12, pnote12 = diff_pixels(shot1, shot2)
-            pdiff23, pnote23 = diff_pixels(shot2, shot3)
-            pdiff34, pnote34 = diff_pixels(shot3, shot4)
+            nb = pg.evaluate("() => { const r = document.getElementById('nav').getBoundingClientRect(); return [Math.floor(r.left) - 2, Math.floor(r.top) - 2, Math.ceil(r.right) + 2, Math.ceil(r.bottom) + 2]; }")
+            pdiff12, pnote12 = diff_pixels(shot1, shot2, nb)
+            pdiff23, pnote23 = diff_pixels(shot2, shot3, nb)
+            pdiff34, pnote34 = diff_pixels(shot3, shot4, nb)
 
             label = f"{w}x{h} {loc} warm={warm}"
             print(f"[{label}] CLS={cls_val:.6f} | Diff nodes: 1->2: {len(d12)}, 2->3: {len(d23)}, 3->4: {len(d34)} | Pixels: 1->2: {pnote12}, 2->3: {pnote23}")
