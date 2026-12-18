@@ -4,6 +4,7 @@
 - [Guide for teachers](teachers.md)
 - [Tutorial: quantify one compound from MRM files](tutorial-mrm.md)
 - [Installing the desktop app](desktop.md)
+- [Running mzLab from a USB stick](usb.md)
 - [What is validated](validation.md)
 - [Privacy](privacy.md)
 - [Sharing a file mzLab cannot read](send-files.md)
