@@ -87,6 +87,19 @@
     ],
     "seen": 1797613961
   },
+  "UI-DESIGN-AUDIT": {
+    "branch": "claude/scaninfo-entities",
+    "created": 1797621094,
+    "expires": 1797649894,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/scaninfo.rs",
+      "docs/studies/UI_COHERENCE.md",
+      "mzlab/explore.py"
+    ],
+    "seen": 1797621094
+  },
   "lib-install-from-file": {
     "branch": "claude/lib-install-from-file",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
