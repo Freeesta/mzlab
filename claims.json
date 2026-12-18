@@ -27,6 +27,20 @@
     ],
     "seen": 1797598275
   },
+  "LR-SCAN-INSPECT": {
+    "branch": "claude/project-thread-8dz9ua",
+    "created": 1797598577,
+    "expires": 1797627377,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/barra.js",
+      "tests_e2e/e2e_barra_fit.py",
+      "tests_e2e/e2e_lr_scan_inspect.py",
+      "tests_e2e/e2e_strumenti.py"
+    ],
+    "seen": 1797598577
+  },
   "MULTI-PRESSURE": {
     "branch": "claude/p1-multidet",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
