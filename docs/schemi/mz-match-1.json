@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "mz-match/1",
   "title": "mz-match/1: what a number is compatible with",
-  "description": "The answer of `mzlab-cli ion match`: candidates with their error, never an identification. `error_mda` (mDa) and `error_ppm` are null at low resolution. Code: crates/mzlab-core/src/search.rs.",
+  "description": "The answer of `mzlab-cli ion match`: candidates with their error, never an identification. `error_mda` (mDa) and `error_ppm` are null at low resolution. Code: crates/mzlab-core/src/search.rs. With `z` (charge of the pair measured; 0 = unknown) the loss is |x| times z, each loss carries its formula and neutral mass, errors are signed and on the neutral mass. With `peaks`, `related` lists adducts, dimers and in-source fragments found in that MS1 spectrum (hypotheses, mass error, apex difference only with traces).",
   "type": "object",
   "required": [
     "schema",
@@ -55,6 +55,15 @@
               "number",
               "null"
             ]
+          },
+          "formula": {
+            "type": "string"
+          },
+          "neutral_da": {
+            "type": "number"
+          },
+          "ambiguous": {
+            "type": "boolean"
           }
         }
       }
@@ -76,6 +85,106 @@
         },
         "tol": {
           "type": "number"
+        }
+      }
+    },
+    "z": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "neutral_da": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "reason": {
+      "const": "charge_unknown"
+    },
+    "related": {
+      "type": "object",
+      "properties": {
+        "selected_mz": {
+          "type": "number"
+        },
+        "selected_found": {
+          "type": "boolean"
+        },
+        "reference": {
+          "enum": [
+            "[M+H]+",
+            "[M-H]-"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "id",
+              "expected_mz",
+              "observed_mz",
+              "error_mda",
+              "error_ppm",
+              "rel_intensity",
+              "hypothesis"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "adduct",
+                  "dimer",
+                  "in_source_fragment",
+                  "precursor_of_selected"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "expected_mz": {
+                "type": "number"
+              },
+              "observed_mz": {
+                "type": "number"
+              },
+              "error_mda": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "error_ppm": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rel_intensity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "hypothesis": {
+                "const": true
+              },
+              "apex_diff": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "r": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       }
     }
