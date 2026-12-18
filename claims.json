@@ -1,4 +1,17 @@
 {
+  "LIB-MSN-PANEL": {
+    "branch": "claude/lib-assign",
+    "created": 1797601492,
+    "expires": 1797630292,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/libreria-msn.js",
+      "tests_e2e/e2e_libreria_msn.py"
+    ],
+    "seen": 1797601492
+  },
   "MULTI-PRESSURE": {
     "branch": "claude/p1-multidet",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
