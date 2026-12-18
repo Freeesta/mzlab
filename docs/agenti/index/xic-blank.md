@@ -1,0 +1,1 @@
+| samples and blank in an XIC panel: show the window in every file, blank overlay and switch, sample/blank area ratio (`xic-bianco.js`, `XICBIANCO`, `QUALITA.blankRatio`, bar button `xblk`) | `docs/agenti/xic-blank.md` |
