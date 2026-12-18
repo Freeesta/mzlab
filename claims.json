@@ -70,24 +70,6 @@
     ],
     "seen": 1797613961
   },
-  "WIFF-TOF-STEP": {
-    "branch": "claude/wiff-tof-step",
-    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
-    "created": 1797619596,
-    "expires": 1797641196,
-    "lease": 21600,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/src/wiff/dad_tests.rs",
-      "crates/mzlab-core/tests/wiff_extraction_full.rs",
-      "crates/mzlab-core/tests/wiff_synthetic_ci.rs",
-      "crates/mzlab-core/tests/wiff_tof_reference.rs",
-      "docs/agenti/wiff-full-spec.md",
-      "docs/agenti/wiff-tof-check.md"
-    ],
-    "seen": 1797619596
-  },
   "lib-sources-audit-2": {
     "branch": "claude/lib-sources-audit-2",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
