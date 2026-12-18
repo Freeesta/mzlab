@@ -26,5 +26,8 @@ The six old hand-drawn leaves (ginkgo, beech, oak, maple, birch, olive) are no l
 
 Reference check of each binomial against POWO or a flora has not been done offline here: it is still to do before the names are final.
 
+## Spring: 20 flowers of 20 species (`leaf-flowers.js`)
+Ids `flower-0` to `flower-19`, table `FLOWERS`. Top views (daisy, dandelion, wood anemone, primrose, violet, lesser celandine, daffodil, wild cherry, cuckooflower, marsh marigold, forsythia, columbine) and side views (crocus, snowdrop, tulip, bluebell, grape hyacinth, lily of the valley, magnolia, white dead-nettle). Names in `lang/en/leaf-names.js`, keys `leaf.flower.<slug>`. The same reference caveat as the leaves applies: binomials not yet checked online.
+
 ## Not done yet
-Spring flowers and summer fruits or seeds still use generic forms without a name (one change per season). A fruit is not a seed (a samara is a fruit): the label must name the part drawn.
+Summer fruits and seeds still use generic forms without a name (one change per season). A fruit is not a seed (a samara is a fruit): the label must name the part drawn.

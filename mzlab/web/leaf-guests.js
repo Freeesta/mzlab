@@ -4,6 +4,7 @@
 // Botanical silhouettes in the same 72 by 48 frame as the original specimens.
 import { snow } from "./leaf-snow.js";
 import { leafOf } from "./leaf-leaves.js";
+import { flowerOf } from "./leaf-flowers.js";
 
 /** @param {number} month Zero-based local month, northern meteorological seasons. */
 export function season(month) { return Math.floor(((month + 1) % 12) / 3); }
@@ -18,25 +19,6 @@ function rotate(angle, cx = 36, cy = 24) {
 /** @param {number} x @param {number} y @param {number} r */
 function disc(x,y,r) {
   return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
-}
-
-// Rays, rounded petals, split tips and double corollas.
-/** @param {number} i */
-function bloom(i) {
-  const n = [4,5,6,8,12][i%5], form = Math.floor(i/5);
-  const r = n >= 8 ? 5 : 3;
-  let blade = "", veins = disc(36,24,r);
-  for (let j=0;j<n;j++) {
-    const p = rotate(2*Math.PI*j/n);
-    const w = Math.min(12,46/n), h = (j%2 && form===3) ? 16 : 20;
-    blade += "M"+p(-1,-r)+"C"+p(-w*.5,-8)+p(-w,-h)+p(0,form===1 ? -h+3 : -h);
-    if (form===1) blade += "Q"+p(w,-h-4)+p(w*.62,-12)+"Q"+p(w*.35,-6)+p(1,-r);
-    else blade += "C"+p(w*(form===2 ? .4:1),-h)+p(w*.5,-8)+p(1,-r);
-    blade += "Z";
-    veins += "M"+p(0,-r-1)+"Q"+p(form===2 ? 3:0,-9)+p(0,-h+6);
-    if (form===3) veins += "M"+p(-2,-r-1)+"Q"+p(0,-15)+p(2,-r-1);
-  }
-  return {blade,veins};
 }
 
 /** @param {number} i */
@@ -68,7 +50,7 @@ function seed(i) {
 
 /** @param {number} family @param {number} i */
 export function specimen(family,i) {
-  return [snow,bloom,seed,leafOf][family](i);
+  return [snow,flowerOf,seed,leafOf][family](i);
 }
 const decks = ["", "", "", ""];
 /** @param {number} family @param {number} previous */
