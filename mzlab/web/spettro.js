@@ -29,6 +29,18 @@ COMMANDS.handler("spec.isotopes", {
   read: p => JSON.stringify([p.iso || null, p.zoom || null, p.zoomY || null]),
   apply: (p, snap) => { const [i, z, y] = JSON.parse(snap); p.iso = i; p.zoom = z; p.zoomY = y; },
 });
+// The loss readout and the related ions live in spettro-perdita.js (lazy): the first measure or request loads it, the line is written once it is there
+function lossNote(p) {
+  if (!(p.rul || p.meas)) return "";
+  if (!window.SPECLOSS) { if (!p._lossLoad) { p._lossLoad = true; loadScript("spettro-perdita.js").then(() => draw(p), () => { p._lossLoad = false; }); } return ""; }
+  return p.meas && p.meas.list.length ? SPECLOSS.line(p) : "";
+}
+function lossDo(p, fn) { return (window.SPECLOSS ? Promise.resolve() : loadScript("spettro-perdita.js")).then(() => fn(window.SPECLOSS)); }
+// a measure from the peak a to the peak b at once (a drag between two peaks, spettro-perdita.js)
+function measPair(p, a, b) {
+  COMMANDS.run("spec.ruler", p, () => { p.meas = p.meas || { ref: null, list: [], key: measKey(p) }; p.meas.list.push({ a, b }); });
+  draw(p); uiSave();
+}
 function measClick(p, m) {
   COMMANDS.run("spec.ruler", p, () => {
     p.meas = p.meas || { ref: null, list: [], key: measKey(p) };
@@ -124,6 +136,8 @@ function measMenu(p, m) {                          // entries of the right-click
       fn: () => dmOpen(Math.abs(q.b - q.a), !!(p._a && p._a.hrp), specPol(p), true)
     });
   });
+  if (p.meas && p.meas.list.length) for (const z of [1, 2, 3, 0]) out.push({ label: I18N.t(z ? "spec.loss.z" : "spec.loss.zUnk", { z }), fn: () => lossDo(p, L => L.setCharge(p, z)) });
+  if (p.level === 1 && !p.uv && m != null) out.push({ label: I18N.t("spec.rel.open", { mz: m.toFixed(p._a && p._a.hrp ? Math.min(4, p._a.dec) : 1) }), fn: () => lossDo(p, L => L.related(p, m)) });
   if (p.meas) out.push({ label: I18N.t("spec.measure.clear"), fn: () => measClear(p) });
   return out;
 }
@@ -228,7 +242,7 @@ function scanLine(p, data, d0) {
   parts.push(d0.scans === 1 && i != null ? I18N.t("spec.scanLine.one", { i: i + 1, of: n ? "/" + n : "" }) : I18N.t("spec.scanLine.avg", { n: d0.scans }));
   if (p.level > 1) { const ce = p.prec != null ? ((f.ms2_exps || []).find(x => Math.abs(x.prec - p.prec) < 0.6) || {}).ce : null; if (ce != null) parts.push(I18N.t("spec.scanLine.ce", { ce })); }
   const w = p._win; if (w) parts.push(I18N.t("spec.scanLine.win", { lo: w.lo, hi: w.hi }));
-  return parts.join(" · ");
+  return parts.join(" · ") + lossNote(p);          // the measure of the ruler, after the scan (spettro-perdita.js)
 }
 
 // Only MS² loads the annotation UI. Drawing and the ruler work even if the module is unavailable.

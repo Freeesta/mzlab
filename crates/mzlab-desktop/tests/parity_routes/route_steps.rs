@@ -14,6 +14,30 @@ pub fn map_stat_steps(name: &str) -> Vec<Value> {
     out
 }
 
+/// The number of the search box (`mz-match/1`, op `lr_ricerca`): with the page tables, with a charge (z = 2, unknown), the related ions of a spectrum, a bad
+/// request, and the built-in tables the page of the spectrum asks with.
+pub fn search_steps() -> Vec<Value> {
+    let tables = r#""losses":[{"id":"H2O","f":"H2O"}],"adducts":[{"id":"[M+Na]+","k":1,"add":"Na","z":1}],"contam":[{"id":"peg1","mz":63.04406,"pol":1}]"#;
+    let heads = [
+        r#"{"x":63.0441,"hr":true,"tol_mda":3,"tol_ppm":10,"pol":"+","#,
+        r#"{"x":18,"hr":false,"#,
+        r#"{"x":"bad","#,
+        r#"{"x":-9.0053,"hr":true,"tol_mda":3,"z":2,"#,
+        r#"{"x":18.0106,"hr":true,"z":0,"#,
+        r#"{"x":301.141,"hr":true,"tol_mda":3,"pol":"+","peaks":{"mz":[283.1305,301.141,323.123],"i":[40,1000,300]},"#,
+        r#"{"x":301,"peaks":{"mz":[1,2],"i":[1]},"#,
+    ];
+    let mut out: Vec<Value> = heads
+        .iter()
+        .map(|h| json!({"op": "lr_ricerca", "body": format!("{h}{tables}}}")}))
+        .collect();
+    out.extend([
+        json!({"op": "lr_ricerca", "body": r#"{"x":-43.9898,"hr":true,"tol_mda":3,"z":1}"#}),
+        json!({"op": "lr_ricerca", "body": r#"{"x":301.141,"hr":true,"pol":"+","peaks":{"mz":[323.123,301.141],"i":[300,1000]}}"#}),
+    ]);
+    out
+}
+
 /// The experimental design (`design/1`) rides the `samples` route: proposed from a table, checked against it, canonical, digest and a bad input.
 pub fn design_steps() -> Vec<Value> {
     let files: Vec<Value> = [

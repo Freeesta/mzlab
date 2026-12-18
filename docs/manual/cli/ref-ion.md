@@ -119,10 +119,10 @@ Exit codes: 0 (ok), 2 (usage), 6 (output write or external source failure).
 
 ## `ion match`
 
-What a number may be.
+What X may be.
 
 ```
-mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]
+mzlab-cli ion match X [--tables F --spectrum F|-] [--set hr=1 z=N]
 ```
 
 | Argument | Kind | Required |
@@ -131,8 +131,10 @@ mzlab-cli ion match X --tables FILE.json [--set hr=1 ppm=N]
 
 | Flag | Type | Meaning |
 |---|---|---|
-| `--tables` | path | JSON tables |
+| `--tables` | string | JSON tables |
+| `--spectrum` | string | peaks file |
 | `--set` | set | NAME=VALUE |
+| `--traces` | path | traces JSON |
 | `--out` | path | output file |
 
 Output: JSON, schema `mz-match/1`.
