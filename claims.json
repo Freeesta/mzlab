@@ -19,6 +19,7 @@
   },
   "LIB-EI-DAMAGED": {
     "branch": "claude/lib-free-5283",
+    "checkout": "b3f3f5779b9947ee94da8955cdadaf98",
     "created": 1797614292,
     "expires": 1797643092,
     "lease": 28800,
