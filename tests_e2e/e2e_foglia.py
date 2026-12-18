@@ -170,8 +170,10 @@ try:
             # a tree leaf carries its common and scientific name once it rests
             pg.evaluate("LEAFWIND.replay('leaf-18')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
             assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Horse chestnut compound leaf · Aesculus hippocastanum"
-            # a specimen that is not named carries no name
-            pg.evaluate("LEAFWIND.replay('flower-4')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            pg.evaluate("LEAFWIND.replay('flower-3')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Primrose flower · Primula vulgaris"
+            # a specimen that is not named yet carries no name
+            pg.evaluate("LEAFWIND.replay('seed-4')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
             assert pg.evaluate("!document.querySelector('#fl-hint svg.leaf').dataset.tip")
         step("a resting snow crystal shows its Magono-Lee class after 700 ms, a short pass or a replay does not", snow_name)
     r.close()
