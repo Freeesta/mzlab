@@ -95,6 +95,14 @@ try:
             pg.keyboard.press("Escape"); assert pg.evaluate("document.querySelector('.can-pop').hidden")
             assert pg.evaluate("document.activeElement.dataset.o") == "kind"
         step("keyboard: ArrowDown opens, Escape closes and returns the focus", keys)
+        def chip():
+            pg.click(".pnl.chrom [data-o=kind]"); wait_for_js(pg, "document.querySelector('.can-pop:not([hidden]) [data-group=bpc]')")
+            pg.click(".can-pop:not([hidden]) [data-group=bpc]"); ready(pg)
+            pg.click(".can-pop:not([hidden]) [data-group=tic]"); ready(pg)
+            assert pg.evaluate(f"CANALI.chosen({CH})") == ["bpc"]
+            wait_for_js(pg, "/Base Peak/.test(document.querySelector('#pbar .pbchip').textContent)")
+            pg.keyboard.press("Escape")
+        step("unticking TIC after adding Base Peak updates the chip of the panel bar", chip)
         def size():
             pg.click(".pnl.chrom [data-o=kind]"); wait_for_js(pg, "document.querySelector('.can-pop:not([hidden])')")
             h = pg.evaluate("Math.min(...[...document.querySelectorAll('.can-pop:not([hidden]) .can-row')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height))"); assert h >= 24, h
