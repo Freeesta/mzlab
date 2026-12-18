@@ -58,7 +58,13 @@ pub fn resolve_text(text: &str) -> Option<String> {
         match w.to_ascii_lowercase().as_str() {
             "frag" | "fragment" | "fragments" | "product" => mode = 1,
             "nl" | "loss" | "losses" => mode = 2,
+            // the tolerance and the share are read by the engine (`tol 5ppm`, `min 10`): kept as typed
+            "tol" | "tolerance" | "min" | "rel" if mode != 0 => mode = 3,
             _ if mode == 0 => return None,
+            _ if mode == 3 => {
+                out.push(w.to_string());
+                continue;
+            }
             _ => {
                 out.push(number(w, mode == 2)?);
                 continue;

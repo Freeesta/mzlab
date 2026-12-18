@@ -459,6 +459,7 @@ async function drawSpec(p, snapped) {
   });
   g.restore();
   if (window.AMPLI) AMPLI.marks(p, g, X, x0, x1);
+  if (window.RICMARCHE && p.fragMz) RICMARCHE.drawSpec(p, g, X, x0, x1, M.t, Y(0));   // the ions the fragment search matched (ricerca-frammento.js)
   const d0 = data[0].d, chem = ms2Prepare(p);
   const figurePaint = spectrumPeakLabels(p, g, AK, !!lk, cont ? hidOf(data[0]) : null, chem);
   contMarks(p, g, X, Y, W, data, cst, hidOf, x0, x1, ymax);

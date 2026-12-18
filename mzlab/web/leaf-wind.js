@@ -1,16 +1,16 @@
 // @ts-check
 // @ts-strict
 // @ts-noany
-// Empty-state leaf for the home file list (#fl-hint): 7 botanical SVG species (picked randomly),
+// Empty-state leaf for the home file list (#fl-hint): one seasonal specimen,
 // concave-up U-bowl flutter, vertical-axis 3D samara autorotation, directional pointer gusts, 0% idle CPU.
 
 /** @typedef {{ dur: number, swings: number, amp: number, beta: number, thetaDeg: number, lag: number, rxMax: number, ryMax: number, settleDeg: number }} FlutterCfg */
 /** @typedef {{ dur: number, turns: number, coneDeg: number, viewTiltDeg: number, settleDeg: number }} SamaraCfg */
 /** @typedef {{ g: number, kPar: number, kPerp: number, cLift: number, cTorque: number, rotorLift: number, gustGain: number }} WindCfg */
-/** @typedef {{ id: string, mode: "flutter" | "samara" | "guest", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
+/** @typedef {{ id: string, mode: "flutter" | "samara", origin: string, blade: string, veins: string, fall: FlutterCfg | SamaraCfg, wind: WindCfg }} LeafModel */
 /** @typedef {{ sync: () => void, pause: () => void, replay: (kind?: string) => void, gust: () => void, state: () => { active: boolean, regime: string, kind: string, x: number, y: number }, guests: string[], species: string[] }} LeafWindApi */
 
-import { guests, drawGuest, launch, stepGuest, windGain, drawIndex, squash } from "./leaf-guests.js";
+import { season, specimen, drawIndex } from "./leaf-guests.js";
 
 import { magnet, position } from "./leaf-magnet.js";
 let input = /** @type {ReturnType<typeof magnet> | null} */ (null);
@@ -75,12 +75,29 @@ const MODELS = [
   }
 ];
 
-const all = MODELS.concat(guests.map(id => ({
-  ...MODELS[2], id, mode: /** @type {const} */ ("guest"),
-  wind: { ...MODELS[2].wind, gustGain: windGain(id) }
-})));
-let pose = /** @type {((t:number)=>void) | null} */ (null);
-let contact = 1;
+// Keep the original illustrations and samara aerodynamics. Generate only the chosen drawing.
+const families = ["snow", "flower", "seed", "leaf"].map((name, family) => {
+  const saved = MODELS.filter(m => family === (m.mode === "samara" ? 2 : 3));
+  return saved.map(m => m.id).concat(Array.from({length:20-saved.length}, (_,i) => name+"-"+i));
+});
+const guests = families.flat().filter(id => !MODELS.some(m => m.id === id));
+
+/** @param {string} id @returns {LeafModel} */
+function modelFor(id) {
+  const existing = MODELS.find(m => m.id === id);
+  if (existing) return existing;
+  const family = families.findIndex(ids => ids.includes(id));
+  const i = Number(id.split("-")[1]);
+  const art = specimen(family,i);
+  if (family === 2 && i >= 8) return { ...MODELS[1], ...art, id, origin:i < 14 ? "22% 68%" : "50% 70%" };
+  // Plates drift, petals bank, pappus seeds float and leaves tumble.
+  const [dur,amp,tilt,gravity] = [[4.1,24,14,146],[3.1,39,34,170],[4.4,46,16,138],[3.3,53,30,160]][family];
+  const base = MODELS[2];
+  return { ...base, ...art, id, wind:{...base.wind, g:gravity},
+    fall:{dur:dur+.09*(i%4), swings:family === 3 ? 3 : 2, amp, beta:family===3 ? .82 : .24,
+      thetaDeg:tilt, lag:.24, rxMax:tilt, ryMax:tilt*.75, settleDeg:tilt/10} };
+}
+
 const sim = {
   /** @type {HTMLElement | null} */ hint: null,
   /** @type {SVGSVGElement | null} */ svg: null,
@@ -89,7 +106,7 @@ const sim = {
   mounted: false,
   wasVisible: false,
   active: false,
-  regime: /** @type {"idle" | "fall" | "wind" | "magnet"} */ ("idle"),
+  regime: /** @type {"idle" | "fall" | "wind"} */ ("idle"),
   raf: 0,
   lastMs: 0,
   fallElapsed: 0,
@@ -132,16 +149,14 @@ const isVisible = () => !!(sim.hint && !sim.hint.hidden && sim.hint.offsetParent
 const maxAmpX = () => Math.max(10, (1 - Math.abs(sim.bias)) * (((sim.hint && sim.hint.clientWidth) || 256) / 2 - (sim.model.mode === "samara" ? 60 : 44)));
 
 /** Swap SVG path data via createElementNS and keep the 72x48 viewBox constant. @param {LeafModel} m */
-function applyModel(m) {
+function applyModel(m, still = false) {
   sim.model = m; sim.x = 0;
   if (!sim.svg || !sim.hint) return;
   // Position the resting spot once. Relative percentages follow panel resizes without a frame loop.
-  sim.bias = (Math.random() * 2 - 1) * .78;
+  sim.bias = still ? 0 : (Math.random() * 2 - 1) * .78;
   position(sim);
   sim.svg.style.transformOrigin = m.origin;
   sim.hint.dataset.leafKind = m.id;
-  pose = null;
-  if (m.mode === "guest") { pose = drawGuest(sim.svg, m.id); return; }
   const lf = document.createElementNS(SVG_NS, "path");
   lf.setAttribute("class", "lf");
   lf.setAttribute("d", m.blade);
@@ -151,7 +166,7 @@ function applyModel(m) {
   vn.style.opacity = ".78";
   const shade = lf.cloneNode();
   sim.svg.replaceChildren(lf, vn);
-  if (shade instanceof SVGPathElement) {
+  if (shade instanceof SVGPathElement && !m.id.startsWith("snow-")) {
     shade.removeAttribute("class");
     shade.style.stroke = "none";
     shade.style.fill = "var(--accent)";
@@ -163,27 +178,24 @@ function applyModel(m) {
 
 /** @param {string} [kind] */
 function pickModel(kind) {
-  const found = kind ? all.find(m => m.id === kind) : null;
-  if (found) return found;
-  return all[drawIndex(all.length, sim.hint?.dataset.leafKind ? all.indexOf(sim.model) : -1)];
+  if (kind && families.some(ids => ids.includes(kind))) return modelFor(kind);
+  const family = season(new Date().getMonth());
+  const ids = families[family];
+  return modelFor(ids[drawIndex(family, ids.indexOf(sim.model.id))]);
 }
 
 function renderLeaf() {
   if (!sim.svg) return;
   if (sim.regime === "idle") {
-    pose?.(1);
     sim.svg.style.transform = sim.x ? `translateX(${sim.x}px)` : "";
     sim.svg.style.opacity = "";
     if (sim.sh) { sim.sh.style.opacity = "0.12"; sim.sh.style.transform = `translate3d(${sim.x.toFixed(2)}px,0,0) scale(1.1,1)`; }   // the shadow stays under the landed object, at its widest
     return;
   }
-  pose?.(sim.y < 0 ? sim.y / 35 : contact);
-  const q = sim.model.mode === "guest" ? squash(sim.model.id, contact) : 0;
   const rz = ((sim.angle * 180) / Math.PI).toFixed(2);
   sim.svg.style.transform =
     `perspective(420px) translate3d(${sim.x.toFixed(2)}px,${sim.y.toFixed(2)}px,0) ` +
-    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)` +
-    (q ? ` translateY(${20*q}px) scale(${1+q*.5},${1-q})` : "");
+    `rotateZ(${rz}deg) rotateX(${sim.rx.toFixed(2)}deg) rotateY(${sim.ry.toFixed(2)}deg)`;
   sim.svg.style.opacity = sim.opacity.toFixed(3);
   if (sim.sh) {
     const hr = clamp(-sim.y / DROP_H, 0, 1.3);
@@ -200,7 +212,7 @@ function settleNow() {
   if (sim.raf) { FRAME.cancel(sim.raf); sim.raf = 0; }
   sim.active = false;
   sim.regime = "idle";
-  if (sim.model.mode !== "guest" || sim.y < 0) sim.x = 0;
+  sim.x = 0;
   sim.y = 0; sim.vx = 0; sim.vy = 0;
   sim.angle = 0; sim.omega = 0;
   sim.rx = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0;
@@ -311,23 +323,20 @@ function stepFlutterWind(dt) {
 /** @param {number} dt */
 function stepWind(dt) {
   sim.opacity = 1;
-  if (sim.model.mode === "guest") {
-    contact = stepGuest(sim, sim.model.id, dt) ? 0 : Math.min(1, contact + dt / .32);
-  } else if (sim.model.mode === "samara") stepSamaraWind(dt);
+  if (sim.model.mode === "samara") stepSamaraWind(dt);
   else stepFlutterWind(dt);
   const mx = maxAmpX();
   if (sim.y < -DROP_H && sim.vy < 0) { sim.y = -DROP_H; sim.vy *= -0.15; }
   if (sim.y > 0) { sim.y = 0; if (sim.vy > 0) sim.vy = 0; }
-  const edge = sim.model.mode === "guest" ? mx : mx - 14;
+  const edge = Math.max(0, mx - 14);
   if (Math.abs(sim.x) > edge) sim.vx -= Math.sign(sim.x) * (Math.abs(sim.x) - edge) * 18 * dt;
   if (sim.x > mx) { sim.x = mx; if (sim.vx > 0) sim.vx *= -0.2; }
   else if (sim.x < -mx) { sim.x = -mx; if (sim.vx < 0) sim.vx *= -0.2; }
 }
 
 function isWindSettled() {
-  if (sim.model.mode === "guest" && contact < 1) return false;
   const sp = Math.hypot(sim.vx, sim.vy);
-  if (Math.abs(sim.y) >= 0.35 || (sim.model.mode !== "guest" && Math.abs(sim.x) >= 0.35) || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
+  if (Math.abs(sim.y) >= 0.35 || Math.abs(sim.x) >= 0.35 || sp >= 1.2 || Math.abs(sim.rx) >= 0.6) return false;
   if (sim.model.mode === "samara") {
     const mod = ((sim.ry % 360) + 540) % 360 - 180;
     return Math.abs(sim.vspin) < 3 && Math.abs(mod) < 1.2 && Math.abs(sim.angle) < 0.015;
@@ -345,11 +354,7 @@ function startLoop() {
     if (FRAME.calm() || !isVisible()) { settleNow(); return; }
     const dt = Math.min(Math.max(0.001, (ms - sim.lastMs) / 1000), 0.033);
     sim.lastMs = ms;
-    if (sim.regime === "magnet") {
-      const still = input?.step(dt);
-      renderLeaf();
-      if (still) { sim.active = false; sim.raf = 0; return; }
-    } else if (sim.regime === "fall") {
+    if (sim.regime === "fall") {
       stepFall(dt);
       renderLeaf();
       if (sim.fallElapsed >= sim.fallT + SETTLE_S) { settleNow(); return; }
@@ -375,10 +380,8 @@ function stroke(dx, dy, rx, ry, dts) {
   if (couple < .01) return;
   sim.regime = "wind";
   const ux = dx / distance, uy = dy / distance, v = Math.min(speed, 1400) * PUSH_SHARE;
-  const sideways = sim.model.id === "ion" ? ux - rx / 40 : ux;
-  const lift = sim.model.id === "plane" && ry > 0 ? 2 : 1.4;
-  sim.vx += (clamp(sideways * v, -PUSH_MAX, PUSH_MAX) - sim.vx) * couple;
-  const up = clamp((uy - lift * Math.abs(ux)) * v * .6, -PUSH_MAX, PUSH_MAX);
+  sim.vx += (clamp(ux * v, -PUSH_MAX, PUSH_MAX) - sim.vx) * couple;
+  const up = clamp((uy - 1.4 * Math.abs(ux)) * v * .6, -PUSH_MAX, PUSH_MAX);
   sim.vy += (Math.max(up, -260) - sim.vy) * couple;
   if (sim.model.mode === "samara") {
     sim.vspin = Math.min(620, sim.vspin + v * couple * 3);
@@ -401,15 +404,8 @@ function replay(kind) {
   sim.fallSide = Math.random() < 0.5 ? -1 : 1;
   sim.vx = 0; sim.vy = 0; sim.omega = 0; sim.vrx = 0; sim.vry = 0; sim.vspin = 0; sim.samaraTarget = null;
   sim.ry = 0;
-  if (sim.model.mode === "guest") {
-    sim.regime = "wind";
-    sim.x = 0; sim.y = -DROP_H; sim.rx = 0; sim.angle = 0;
-    launch(sim, sim.model.id, sim.fallSide, maxAmpX());
-    contact = 1;
-  } else {
-    stepFall(0.001);
-    sim.vx = sim.vy = sim.omega = sim.vspin = 0;
-  }
+  stepFall(0.001);
+  sim.vx = sim.vy = sim.omega = sim.vspin = 0;
   renderLeaf();
   startLoop();
 }
@@ -463,8 +459,12 @@ function sync() {
   input?.sync();
   if (sim.wasVisible) return;
   sim.wasVisible = true;
-  // a still page keeps the leaf of index.html where it is: a random species or resting spot here would change the first drawing (e2e_primo_disegno)
-  if (FRAME.calm()) { settleNow(); return; }
+  if (FRAME.calm()) {
+    // Match the season without consuming a draw or shifting the static first paint.
+    applyModel(modelFor(families[season(new Date().getMonth())][0]), true);
+    settleNow();
+    return;
+  }
   replay();
 }
 

@@ -79,3 +79,16 @@ def test_home_leaf_css_only_hides_pre_mount_when_motion_allowed():
     outside = re.sub(r"@media \(prefers-reduced-motion:no-preference\)\{.*?\}\}\n", "", CSS, flags=re.S)
     assert "opacity:0" not in outside or "#fl-hint" not in outside.split("opacity:0")[0].splitlines()[-1]
 
+
+
+def test_seasonal_drawings_and_decks():
+    import subprocess
+    subprocess.run(["node", str(Path(__file__).with_name("leaf_seasons_node.mjs"))], check=True)
+
+
+def test_input_is_push_only_no_magnet():
+    # The latest owner request: nearby passes only push (any speed), nothing attaches to the pointer.
+    src = (WEB / "leaf-magnet.js").read_text(encoding="utf-8") + (WEB / "leaf-wind.js").read_text(encoding="utf-8")
+    for word in ("attached", "heading", "magnet\"", "step(dt)"):
+        assert word not in src, word
+    assert "h.stroke(" in src

@@ -50,6 +50,17 @@ try:
         def two():
             opn(); typ(f"frag {frag} 12.3456", "No MS2 scan")
         step("a fragment no scan holds says so", two)
+        def tolmin():
+            opn(); typ(f"frag {frag} tol 5ppm min 10", "marked on the chromatogram"); t = txt()
+            assert "±5 ppm" in t and "from 10 %" in t, t
+            assert "same MS2 scan" in t and "neutral loss" in t, t
+            n = pg.evaluate("[...document.querySelectorAll('#pal-l li')].map(l=>l.innerText).join(' ')")
+            assert "scan" in n and "marked on the chromatogram" in n, n
+        step("tol 5ppm min 10 in the text: the tolerance and the share are shown, matches are marked, the combination rule is stated", tolmin)
+        def marks():
+            ok = pg.evaluate("window.RICMARCHE && typeof RICMARCHE.draw === 'function'")
+            assert ok
+        step("the marks module is loaded with the search", marks)
         def formula():
             opn(); typ(f"product {frag} loss {round(info['t'] - frag, 4)}", "Tolerance")
         step("a fragment and a loss together", formula)

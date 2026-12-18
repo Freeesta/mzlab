@@ -1,0 +1,4 @@
+{
+  "xblank.files": "Count of files that show the window in the sample and blank pop-up of an XIC panel; {n} = number.",
+  "xblank.skipped": "Heading of the list of files that do not show the window; {n} = number."
+}

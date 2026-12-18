@@ -37,13 +37,16 @@ try:
                 if again and pg.evaluate("ST.files.some(f => f.name === '%s.mzML')" % src):
                     loaded(pg); open_first(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg); return
                 pg.set_input_files("#pick", [blob(src)]); wait_for_js(pg, "document.querySelector('#flst .fl')"); pg.click("text=Load data"); ready(pg); pg.evaluate(f"setTab('{tab}',true)"); loaded(pg)
+            def settled(t):      # the drawer fills one frame after BARRA.show (banco.js renderInfo): scan it when the controls of the active cell are there, not the previous content
+                pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                if t == "disp": wait_for_js(pg, "!!document.querySelector('#hri-body .dsp')", timeout=30000); pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
             opened()
             tabs = pg.evaluate("[...new Set(BARRA.commands.filter(c => { try { return BARRA.visible(c); } catch (e) { return false; } }).map(c => c.item || c.id))]")
             surfaces = [("panel", None)] + [("tab " + t, "tab:" + t) for t in tabs] + [("settings", "#np-set")]
             changed = {}
             for sname, opener in surfaces:
                 pg.evaluate(CLOSE)
-                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg)
+                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg); settled(opener[4:])
                 elif opener:
                     pg.click(opener); pg.wait_for_selector("#uipset")
                 if opener == "tab:lists": wait_for_js(pg, "document.querySelectorAll('#lst-src-checks input').length >= 2", timeout=30000)   # the list switches appear when the lists have loaded; they stay in the side panel on every tab, so the probe must change them here, not on the next tab
@@ -55,7 +58,7 @@ try:
             now = {}
             for sname, opener in surfaces:
                 pg.evaluate(CLOSE)
-                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg)
+                if opener and opener.startswith("tab:"): pg.evaluate("t => { try { BARRA.show(t); } catch (e) {} }", opener[4:]); loaded(pg); settled(opener[4:])
                 elif opener:
                     pg.click(opener); pg.wait_for_selector("#uipset")
                 for k, v in pg.evaluate(SCAN, False).items(): now[f"{label}:{sname}:{k}"] = v
