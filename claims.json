@@ -14,6 +14,20 @@
     ],
     "seen": 1797579935
   },
+  "READ-REPORT-ONE": {
+    "branch": "claude/p1-readers",
+    "created": 1797580022,
+    "expires": 1797594422,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/more-feat-lst.json",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "tests_e2e/e2e_lettori_modulo.py"
+    ],
+    "seen": 1797580022
+  },
   "UI-PANEL-CHIP": {
     "branch": "claude/panel-chip-peak-actions",
     "checkout": "70a95b88eb1d43308d0e20ccaa0d078b",
