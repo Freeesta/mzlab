@@ -80,24 +80,6 @@
     ],
     "seen": 1797594033
   },
-  "READ-REPORT-PARTS": {
-    "branch": "claude/p1-readers-parts",
-    "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
-    "created": 1797590477,
-    "expires": 1797604877,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori-wasm/src/reading.rs",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lettori-modulo.js",
-      "mzlab/web/lettori-worker.js",
-      "mzlab/web/lista-file.js",
-      "mzlab/web/shell.js",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1797590477
-  },
   "TWC-AXIS": {
     "branch": "claude/p1-lr-inspector",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
