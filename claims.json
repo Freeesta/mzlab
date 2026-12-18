@@ -58,19 +58,6 @@
     ],
     "seen": 1797594033
   },
-  "QUEUE-DRIFT-5712": {
-    "branch": "claude/queue-drift-5712",
-    "checkout": "1c5a6dab12e04fc1a9cd7007513fe1ca",
-    "created": 1797618480,
-    "expires": 1797632880,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests/test_coda_drift.py",
-      "tools/queue_issues.py"
-    ],
-    "seen": 1797618480
-  },
   "RAW-ASTMS-ANALYZER": {
     "branch": "claude/project-thread-i5sues",
     "checkout": "9cb2e7971ef842feb4bc0e9527a94207",
