@@ -13,7 +13,7 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli spectrum match: one MS2 spectrum against spectral libraries, grouped by compound (libmatch/1).
 
-usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--set NAME=VALUE...] [--out PATH]
+usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-level N] [--sample ID] [--mode exact|analog] [--contaminants FILE] [--set NAME=VALUE...] [--out PATH]
        mzlab-cli spectrum match --spectrum SPECTRUM.json --lib PATH... [--set NAME=VALUE...] [--out PATH]
 
   --rt MIN      the scan nearest to MIN (minutes) at --ms-level (default 2); --scan NO: the scan with that number
@@ -30,12 +30,14 @@ usage: mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--ms-
                 composite cosine; frag_da defaults to 0.3, the spectrum document needs no prec), ri (the retention index of the spectrum, it multiplies the score by a
                 Gaussian factor of the difference to the entry's, sigma 10), ri_window (drop entries whose retention index differs by more than this, 0 = off)
   --mode M      exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula`
+  --contaminants FILE  the site's `static/contaminanti/chiavi.json` (contaminants/1): a compound in it carries `contaminant` {classes, level}; nothing is hidden or reordered.
+                `--set contaminant_entropy_min=N` (default 0.75) and `contaminant_peaks_min=N` (default 3) set the cut of `level`; analog and EI searches give no level
   --out PATH    write there instead of the standard output
 
 The document is the same one the information bar's Libraries tab draws on the site and in the app. `confidence` is always null: the identification level is the
 Flow's `annot.level` step. Exit codes: 0 done, 2 usage, 4 file or library missing or unreadable, 5 unknown scan or sample, 6 --out not writable.";
 
-const NAMES: [&str; 14] = [
+const NAMES: [&str; 16] = [
     "mode",
     "adduct",
     "tol",
@@ -50,6 +52,8 @@ const NAMES: [&str; 14] = [
     "ei",
     "ri",
     "ri_window",
+    "contaminant_entropy_min",
+    "contaminant_peaks_min",
 ];
 
 /// `--set NAME=VALUE` as the members of the request; the engine refuses a value it cannot read.
@@ -70,7 +74,44 @@ fn set_members(p: &Parsed) -> std::result::Result<Vec<(String, String)>, String>
             items.push((k.to_string(), x.to_string()));
         }
     }
+    if let Some(f) = p.get("--contaminants") {
+        items.push(("contaminants".into(), contaminant_entries(f)?));
+    }
     Ok(items)
+}
+
+/// The `entries` of a `contaminants/1` file as the request's JSON array; a file of another format is refused.
+fn contaminant_entries(path: &str) -> std::result::Result<String, String> {
+    let text = std::fs::read(path).map_err(|e| format!("--contaminants {path}: {e}"))?;
+    let doc = parse(&text).map_err(|_| format!("--contaminants {path}: not JSON"))?;
+    let entries = match (doc.get("format").and_then(Value::str), doc.get("entries")) {
+        (Some("contaminants/1"), Some(e)) => e.arr(),
+        _ => return Err(format!("--contaminants {path}: not a contaminants/1 file")),
+    };
+    let mut o = Out::default();
+    o.raw("[");
+    let mut written = 0;
+    for e in entries {
+        let (key, classes) = (e.arr().first().and_then(Value::str), e.arr().get(1));
+        let Some(key) = key else { continue };
+        o.raw(if written > 0 { ",[" } else { "[" })
+            .str(key)
+            .raw(",[");
+        for (j, c) in classes
+            .map_or(&[][..], Value::arr)
+            .iter()
+            .filter_map(Value::str)
+            .enumerate()
+        {
+            if j > 0 {
+                o.raw(",");
+            }
+            o.str(c);
+        }
+        o.raw("]]");
+        written += 1;
+    }
+    Ok(o.raw("]").0.clone())
 }
 
 /// The request text of the engine from the spectrum document and the `--set` members.
@@ -117,6 +158,7 @@ pub(super) fn request(spectrum: &str, set: &[(String, String)]) -> Result<String
         o.raw(",").str(k).raw(":");
         match (k.as_str(), x.as_str()) {
             ("tol_unit" | "chrom" | "mode" | "adduct", _) => o.str(x),
+            ("contaminants", _) => o.raw(x),
             ("analogs" | "ei", "true" | "false") => o.raw(x),
             ("analogs" | "ei", _) => {
                 return Err(Error::new("err.spectrum.match.set").with("name", k))
@@ -166,6 +208,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         "--spectrum",
         "--lib",
         "--set",
+        "--contaminants",
         "--mode",
         "--out",
     ];

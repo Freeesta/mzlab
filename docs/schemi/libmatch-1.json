@@ -63,11 +63,14 @@
      "experimental": {"type": "boolean"},
      "confidence": {"type": "null"},
      "contaminant": {
-      "description": "Only when the request carried `contaminants` and the compound's inchikey14 is in that set: the classes of the set entry. A flag only: the compound is neither hidden nor ranked differently.",
+      "description": "Only when the request carried `contaminants` and the compound's inchikey14 is in that set: the classes of the set entry and, in identity mode only, the level of the best spectrum (entropy at least `contaminant_entropy_min`, default 0.75, with `contaminant_peaks_min` shared peaks, default 3). A flag only: the compound is neither hidden nor ranked differently.",
       "type": "object",
       "additionalProperties": false,
       "required": ["classes"],
-      "properties": {"classes": {"type": "array", "items": {"type": "string"}}}
+      "properties": {
+       "classes": {"type": "array", "items": {"type": "string"}},
+       "level": {"enum": ["spectrum_matches", "spectrum_differs"]}
+      }
      },
      "envelope": {
       "description": "Only when the spectra that share the adduct of the best one were measured at two or more energies: per fragment the lowest and highest relative intensity (maximum 1; a spectrum without the fragment counts as 0) and the energies used.",

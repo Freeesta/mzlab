@@ -129,7 +129,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         };
         let mut r = match_ei(set, &q, &p)?;
         if let Some(c) = crate::matchres::contam::parse(&v) {
-            crate::matchres::contam::tag(&mut r, &c);
+            crate::matchres::contam::tag(&mut r, &c, false);
         }
         return Ok(r.to_json());
     }
@@ -159,7 +159,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     };
     let mut r = match_query(set, &q, &p)?;
     if let Some(c) = crate::matchres::contam::parse(&v) {
-        crate::matchres::contam::tag(&mut r, &c);
+        crate::matchres::contam::tag(&mut r, &c, p.identity);
     }
     Ok(r.to_json())
 }

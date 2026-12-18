@@ -289,3 +289,56 @@ fn the_analog_mode_names_the_shift_and_a_wrong_mode_is_refused() {
         .is_empty());
     assert_ne!(go("open").code, 0);
 }
+
+#[test]
+fn a_contaminants_file_flags_the_compound_with_its_level_and_a_wrong_file_is_refused() {
+    let peaks: Vec<(f64, f32)> = MZ.iter().zip(IT).map(|(m, i)| (*m, i as f32)).collect();
+    let (d, file) = mzml("matchcont", "q.mzML", &[(1.0, 200.0, 25.0, peaks)]);
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    library(&d, "beta.mzlib", "Beta", "BBBBBBBBBBBBBB-BBBBBBBBBB-N");
+    let keys = d.join("chiavi.json");
+    std::fs::write(
+        &keys,
+        r#"{"format":"contaminants/1","entries":[["AAAAAAAAAAAAAA",["plasticizer_phthalate"]]]}"#,
+    )
+    .unwrap();
+    let (libs, keys) = (
+        d.to_string_lossy().into_owned(),
+        keys.to_string_lossy().into_owned(),
+    );
+    let go = |extra: &[&str]| {
+        let mut a = vec![
+            "spectrum", "match", &file, "--rt", "1", "--lib", &libs, "--set", SET,
+        ];
+        a.extend_from_slice(extra);
+        run(&a)
+    };
+    let o = go(&["--contaminants", &keys]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let flags: Vec<_> = v
+        .get("compounds")
+        .unwrap()
+        .arr()
+        .iter()
+        .map(|c| c.get("contaminant"))
+        .collect();
+    assert_eq!(flags.iter().filter(|f| f.is_some()).count(), 1); // Alpha only; Beta is not in the set
+    let f = flags.into_iter().flatten().next().unwrap();
+    assert_eq!(
+        f.get("level").and_then(Value::str),
+        Some("spectrum_matches")
+    );
+    // a cut above any score turns the same hit to «differs»
+    let o = go(&[
+        "--contaminants",
+        &keys,
+        "--set",
+        "contaminant_entropy_min=2",
+    ]);
+    assert!(String::from_utf8_lossy(&o.stdout).contains("\"level\":\"spectrum_differs\""));
+    // a file of another format is refused
+    std::fs::write(d.join("other.json"), r#"{"format":"x"}"#).unwrap();
+    let other = d.join("other.json").to_string_lossy().into_owned();
+    assert_ne!(go(&["--contaminants", &other]).code, 0);
+}

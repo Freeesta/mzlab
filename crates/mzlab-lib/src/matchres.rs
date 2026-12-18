@@ -103,8 +103,8 @@ pub struct Compound {
     pub smiles: String,
     pub badge: Badge,
     pub experimental: bool,
-    /// Set when the compound's InChIKey14 is in the contaminant set of the request (`contam.rs`): its classes. Only a flag: nothing is hidden or demoted.
-    pub contaminant: Option<Vec<String>>,
+    /// Set when the compound's InChIKey14 is in the contaminant set of the request (`contam.rs`): its classes and, in identity mode, the level of its best spectrum. Only a flag: nothing is hidden or demoted.
+    pub contaminant: Option<contam::Flag>,
     /// The spectra, best score first; the first is the best one.
     pub spectra: Vec<SpectrumMatch>,
 }
