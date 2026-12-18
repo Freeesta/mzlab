@@ -112,25 +112,5 @@
       "docs/reader-tolerance.md"
     ],
     "seen": 1797613961
-  },
-  "lib-offline-zip": {
-    "branch": "claude/lib-offline-zip",
-    "checkout": "740346b46eaf4a1585d209533864b5b8",
-    "created": 1797613610,
-    "expires": 1797628010,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/release.yml",
-      "crates/mzlab-desktop/src/download",
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/src/lib_zip_cmd.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/tests/download_zip.rs",
-      "docs/agenti/libraries.md",
-      "tests/test_note_release.py",
-      "tools/note_release.py"
-    ],
-    "seen": 1797613610
   }
 }
