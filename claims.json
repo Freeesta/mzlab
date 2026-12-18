@@ -1,4 +1,25 @@
 {
+  "RAW-SYNTH-ONE": {
+    "branch": "claude/project-thread-at6325",
+    "created": 1797633565,
+    "expires": 1797647965,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/tests/thermo_synthetic_events.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_hr.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_set.rs",
+      "crates/mzlab-lettori/tests/thermo_truncated_events.rs",
+      "crates/mzlab-rawsynth/examples/write_set.rs",
+      "crates/mzlab-rawsynth/src/event.rs",
+      "crates/mzlab-rawsynth/src/lib.rs",
+      "crates/mzlab-rawsynth/src/packet.rs",
+      "crates/mzlab-rawsynth/src/set.rs",
+      "docs/agenti/rust.md",
+      "tools/rawsynth_msconvert.py"
+    ],
+    "seen": 1797633565
+  },
   "REACTIVITY-WORKER": {
     "branch": "claude/mol-fukui",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
