@@ -259,7 +259,8 @@ fn the_decoded_scans_of_a_profile_file_keep_their_pinned_hash() {
     assert_eq!(got, DECODED_SHA256, "the decoder gives other values");
 }
 
-const FILE_SHA256: &str = "e2d77e897f6c86a56a78d0f149acaf0026904a250e9d5e23f49b554c5482099f";
+// The writer stores the head checksum since #5895 (bytes 148-151, the only change).
+const FILE_SHA256: &str = "ee0079ba8befabf209e42cecc84829b478fa04e67c3aa7fb80eb7ebe962f2ed9";
 const METHOD_SHA256: &str = "1b2d42bdf6a8ab4bb21beb3a8127bf6da85fe5eb820629738168944291932589";
 // Centroid MS2 scans return Ok(None) from scan_profile instead of duplicating their centroid peaks.
 const DECODED_SHA256: &str = "832e7c10761fa6ecd4e8013e870d4d3b5a72e899b75170bf08f756bd53c42103";

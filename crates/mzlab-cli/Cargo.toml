@@ -37,4 +37,6 @@ png = ["dep:resvg"]
 
 [dev-dependencies]
 tempfile = "3"
+# the synthetic Thermo `.raw` files of the tests
+mzlab-rawsynth = { path = "../mzlab-rawsynth" }
 serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -1,0 +1,9 @@
+[package]
+name = "mzlab-rawsynth"
+description = "Synthetic Thermo .raw files with invented numbers, for the tests and the speed benches only: no crate of the product, the site or a .wasm depends on it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
