@@ -160,3 +160,19 @@ fn each_failure_has_its_exit_code() {
     assert_eq!(run(vec![dir.to_string_lossy().into_owned()]).code, 2);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// The decision the «Libraries» tab builds from a library candidate (`tests/golden/attributio/banco/decisione_libreria.json`, made by
+/// `mzlab/web/ident-campagna.js`; `tests/test_ident_campagna.py` keeps that file equal to the page's output) gives the golden file: the bytes the site saves.
+#[test]
+fn the_decision_of_the_libraries_tab_is_the_golden_file() {
+    let dir = campaign("libs");
+    let golden = repo().join("tests/golden/attributio/banco");
+    let text = std::fs::read_to_string(golden.join("decisione_libreria.json")).unwrap();
+    let o = decide(&dir, &text, &["--json"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = json(&o);
+    let on_disk = std::fs::read_to_string(dir.join(v["path"].as_str().unwrap())).unwrap();
+    let want = std::fs::read_to_string(golden.join("feature_decisions_libreria.csv")).unwrap();
+    assert_eq!(on_disk, want.replace("\r\n", "\n"));
+    let _ = std::fs::remove_dir_all(dir);
+}

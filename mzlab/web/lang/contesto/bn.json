@@ -45,5 +45,13 @@
   "bn.idn.step.tolTip": "Tooltip of the button that doubles the precursor tolerance for one search; {v} = doubled, {w} = usual, {unit} = ppm or Da.",
   "bn.idn.asg.done": "Chip after the user assigned a library candidate to a spectrum; {name} = compound name, {lvl} = level label such as L2a.",
   "bn.idn.asg.doneNo": "Chip after the user assigned a candidate without a level (low resolution); {name} = compound name.",
+  "bn.idn.asg.goCampTip": "Tooltip of «Assign» when the tab was opened from a feature of a campaign.",
+  "bn.idn.asg.by": "Label of the reviewer's name field next to «Assign» (campaign only).",
+  "bn.idn.asg.byTip": "Tooltip of the reviewer's name field.",
+  "bn.idn.asg.needBy": "Line shown when «Assign» is pressed without a reviewer name.",
+  "bn.idn.asg.saving": "Line shown while the decision is being saved.",
+  "bn.idn.asg.saved": "Line after the decision was written into the campaign folder; {path} = the decisions file.",
+  "bn.idn.asg.downloaded": "Line after the browser could not write into the folder and downloaded the decisions file; {path} = its path in the folder.",
+  "bn.idn.asg.notSaved": "Line when the engine refused the decision or saving failed; {why} = the reason.",
   "bn.idn.asg.copyTip": "Tooltip of the copy button of the candidate card; {what} = InChIKey or SMILES."
 }

@@ -1,0 +1,23 @@
+{
+ "pol": "POS",
+ "id": 15,
+ "level": "2a",
+ "name": "Fictolol isomer A",
+ "identity": "C9H11NO2",
+ "group": "",
+ "justification": "Library match: Fictolol isomer A (library/banco.json BANCO-0001), cosine 0.93, 5 matched peaks.",
+ "decided_on": "2026-10-17",
+ "decided_by": "rev",
+ "rt_check": "",
+ "evidence": {
+  "type": "library",
+  "library": "library/banco.json",
+  "entry": "BANCO-0001",
+  "cosine": 0.93,
+  "matched": 5,
+  "delta_mz": 0.0004,
+  "delta_formula": "",
+  "note": ""
+ },
+ "checklist": []
+}

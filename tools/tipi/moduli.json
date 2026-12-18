@@ -100,6 +100,7 @@
     "../../mzlab/web/ident-envelope.js",
     "../../mzlab/web/ident-specchio.js",
     "../../mzlab/web/ident-assign.js",
+    "../../mzlab/web/ident-campagna.js",
     "../../mzlab/web/ident-pannello.js",
     "../../mzlab/web/open-now-raro.js",
     "../../mzlab/web/quota-lotto.js",
