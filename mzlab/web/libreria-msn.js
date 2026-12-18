@@ -1,5 +1,5 @@
 // @ts-check
-// «MSn tree» block of the library window: for a file with MS3 or deeper scans the precursor tree is searched in the
+// «MSn tree» block of the library window and of the «Libraries» tab (ident-pannello.js): for a file with MS3 or deeper scans the precursor tree is searched in the
 // local msn-lib/1 library through the same engine route as the fragmentation graph (api/msnlib/search). Candidates only.
 import { searchRow } from "./infusione-grafo-cerca.js";
 
