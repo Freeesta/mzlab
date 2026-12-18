@@ -92,6 +92,7 @@
   },
   "WIFF-TOF-STEP": {
     "branch": "claude/wiff-tof-step",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797619596,
     "expires": 1797641196,
     "lease": 21600,
