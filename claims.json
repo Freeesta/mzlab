@@ -82,6 +82,7 @@
   },
   "READ-REPORT-PARTS": {
     "branch": "claude/p1-readers-parts",
+    "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
     "created": 1797590477,
     "expires": 1797604877,
     "lease": 14400,
