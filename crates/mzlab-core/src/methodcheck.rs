@@ -179,22 +179,25 @@ pub fn check_against(data: &Value, lab: &Method) -> Vec<Row> {
         rows.push(Row { what: msg("chk.pda"), method: msg("chk.pdaOn"), data: msg(if has { "chk.pdaSignal" } else { "chk.pdaNone" }), status: if has { "ok" } else { "diff" } });
     }
     if let Some(inst) = data.get("instrument").and_then(Value::str).filter(|i| !i.trim().is_empty()) {
-        rows.push(vendor_row(inst));
+        rows.push(vendor_row(lab.maker, inst));
     }
     rows
 }
 
-/// Maker of the method formats mzLab reads (`.dam` is SCIEX Analyst); a new format adds its maker here and to `METHOD_FORMATS` (shell.js).
-const METHOD_MAKER: &str = "SCIEX";
-
-/// Words an instrument name of the SCIEX family carries (ProteoWizard writes the model, often with no maker name).
-const SCIEX_WORDS: [&str; 9] = ["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"];
+/// Words an instrument name of a maker carries (ProteoWizard writes the model, often with no maker name). The default maker is SCIEX (`.dam`, `.wiff`);
+/// a new method format sets `Method::maker` and adds its words here.
+const MAKERS: [(&str, &[&str]); 2] = [
+    ("SCIEX", &["sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar"]),
+    ("Thermo", &["thermo", "orbitrap", "exploris", "exactive", "astral", "tsq", "ltq", "lcq", "velos", "fusion", "altis", "quantiva", "endura", "vantage"]),
+];
 
 /// The instrument row: the maker of the method against the (named) instrument of the file.
-fn vendor_row(inst: &str) -> Row {
+fn vendor_row(maker: &str, inst: &str) -> Row {
+    let maker = if maker.is_empty() { "SCIEX" } else { maker };
     let low = inst.trim().to_lowercase();
-    let status = if SCIEX_WORDS.iter().any(|w| low.contains(w)) { "ok" } else { "diff" };
-    Row { what: msg("chk.instrument"), method: s(METHOD_MAKER), data: s(inst.trim()), status }
+    let words = MAKERS.iter().find(|m| m.0 == maker).map_or(&[][..], |m| m.1);
+    let status = if words.iter().any(|w| low.contains(w)) { "ok" } else { "diff" };
+    Row { what: msg("chk.instrument"), method: s(maker), data: s(inst.trim()), status }
 }
 
 fn word_at(b: &[u8], i: usize, len: usize) -> bool {
@@ -232,7 +235,7 @@ mod tests {
     #[test]
     fn a_negative_mode_energy_matches_its_magnitude() {
         let t = Transition { q1: 364.1, q3: 194.1, dwell: 25.0, ce: Some(-20.0), ..Default::default() };
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![t]), damaged: vec![] }], lc: None, maker: "" };
         let status = |ce: f64| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[{{"q1":364.1,"q3":194.1,"ce":{ce},"dwell":0.025}}]}}"#).as_bytes()).unwrap();
             check_against(&data, &lab)[1].status
@@ -244,7 +247,7 @@ mod tests {
     /// The instrument row: a SCIEX name agrees with a `.dam`, another maker differs, an unnamed instrument (or no `instrument` key) has no row.
     #[test]
     fn the_instrument_row_compares_the_maker() {
-        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None };
+        let lab = Method { name: String::new(), sample: None, source: vec![], compound: vec![], file: vec![], experiments: vec![Experiment { index: 0, kind: Kind::Mrm(vec![]), damaged: vec![] }], lc: None, maker: "" };
         let last = |inst: &str| {
             let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
             check_against(&data, &lab).last().map(|r| r.status)
@@ -253,6 +256,13 @@ mod tests {
         assert_eq!(last("Orbitrap Exploris 480"), Some("diff"));
         let n = |inst: &str| check_against(&crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap(), &lab).len();
         assert_eq!(n(""), n("3200 QTRAP") - 1);
+        let thermo = Method { maker: "Thermo", ..lab.clone() };
+        let t = |inst: &str| {
+            let data = crate::json::parse(format!(r#"{{"kind":"mrm","transitions":[],"instrument":"{inst}"}}"#).as_bytes()).unwrap();
+            check_against(&data, &thermo).last().map(|r| (r.status, matches!(&r.method, Cell::S(m) if m == "Thermo")))
+        };
+        assert_eq!(t("Orbitrap Exploris 480"), Some(("ok", true)));
+        assert_eq!(t("3200 QTRAP"), Some(("diff", true)));
         let data = crate::json::parse(br#"{"kind":"mrm","transitions":[]}"#).unwrap();
         assert_eq!(check_against(&data, &lab).len(), n(""));
     }
