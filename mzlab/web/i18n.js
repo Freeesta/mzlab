@@ -2,7 +2,7 @@
 // @ts-strict
 "use strict";
 // Interface texts (English only). Classic script, loaded FIRST by index.html (before the catalog lang/en.js).
-//  - Code uses semantic keys ("load.drop.title"); the texts live in the catalog lang/en/<area>.js, loaded as plain <script> tags (no fetch: CSP, offline).
+//  - Code uses semantic keys ("load.drop"); the texts live in the catalog lang/en/<area>.js, loaded as plain <script> tags (no fetch: CSP, offline).
 //    The catalog keeps the key structure of a multi-language catalog so that a translation could be added again; today there is exactly one language.
 //  - A key missing from the catalog shows the key itself (and a console warning).
 //  - A language stored by an older version ("mzlab.lang") is ignored on purpose: the program always starts in English.
