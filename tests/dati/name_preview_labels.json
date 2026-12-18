@@ -1,0 +1,387 @@
+[
+ {
+  "convention": "kinetics_minutes",
+  "note": "two series, time in minutes",
+  "names": [
+   {
+    "name": "Kin_A_t0min",
+    "expect": {
+     "time": "0",
+     "series": "Kin_A",
+     "role": "t0"
+    }
+   },
+   {
+    "name": "Kin_A_t15min",
+    "expect": {
+     "time": "15",
+     "series": "Kin_A"
+    }
+   },
+   {
+    "name": "Kin_A_t30min",
+    "expect": {
+     "time": "30",
+     "series": "Kin_A"
+    }
+   },
+   {
+    "name": "Kin_B_t0min",
+    "expect": {
+     "time": "0",
+     "series": "Kin_B",
+     "role": "t0"
+    }
+   },
+   {
+    "name": "Kin_B_t30min",
+    "expect": {
+     "time": "30",
+     "series": "Kin_B"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "kinetics_hours",
+  "note": "two series, time in hours",
+  "names": [
+   {
+    "name": "Mix1_0h",
+    "expect": {
+     "time": "0",
+     "series": "Mix1",
+     "role": "t0"
+    }
+   },
+   {
+    "name": "Mix1_2h",
+    "expect": {
+     "time": "2",
+     "series": "Mix1"
+    }
+   },
+   {
+    "name": "Mix2_0h",
+    "expect": {
+     "time": "0",
+     "series": "Mix2",
+     "role": "t0"
+    }
+   },
+   {
+    "name": "Mix2_2h",
+    "expect": {
+     "time": "2",
+     "series": "Mix2"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "single_series",
+  "note": "one series only: no series column is claimed",
+  "names": [
+   {
+    "name": "Ox_10mM_t0min",
+    "expect": {
+     "time": "0",
+     "role": "t0"
+    }
+   },
+   {
+    "name": "Ox_10mM_t30min",
+    "expect": {
+     "time": "30"
+    }
+   },
+   {
+    "name": "Ox_10mM_t60min",
+    "expect": {
+     "time": "60"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "replicate_word",
+  "note": "a replicate written with the word",
+  "names": [
+   {
+    "name": "S01_rep1",
+    "expect": {
+     "replicate": "1"
+    }
+   },
+   {
+    "name": "S01_rep2",
+    "expect": {
+     "replicate": "2"
+    }
+   },
+   {
+    "name": "S02_rep1",
+    "expect": {
+     "replicate": "1"
+    }
+   },
+   {
+    "name": "S02_rep2",
+    "expect": {
+     "replicate": "2"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "replicate_paren",
+  "note": "a replicate written as (2)",
+  "names": [
+   {
+    "name": "Eff_01(2)",
+    "expect": {
+     "replicate": "2"
+    }
+   },
+   {
+    "name": "Eff_01(3)",
+    "expect": {
+     "replicate": "3"
+    }
+   },
+   {
+    "name": "Eff_02(2)",
+    "expect": {
+     "replicate": "2"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "calibration_units",
+  "note": "standards with a concentration",
+  "names": [
+   {
+    "name": "Cal_0.1_ugL",
+    "expect": {
+     "role": "calibration",
+     "concentration": "0.1"
+    }
+   },
+   {
+    "name": "Cal_1_ugL",
+    "expect": {
+     "role": "calibration",
+     "concentration": "1"
+    }
+   },
+   {
+    "name": "Cal_10_ugL",
+    "expect": {
+     "role": "calibration",
+     "concentration": "10"
+    }
+   },
+   {
+    "name": "STD-2.5-mgL",
+    "expect": {
+     "role": "std",
+     "concentration": "2.5"
+    }
+   },
+   {
+    "name": "Cal 5 ng/mL",
+    "expect": {
+     "role": "calibration",
+     "concentration": "5"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "sample_with_concentration",
+  "note": "a sample (not a standard) with a dose: the reader does not claim it",
+  "names": [
+   {
+    "name": "Mix_5uM_rep1",
+    "expect": {
+     "replicate": "1",
+     "concentration": "5"
+    }
+   },
+   {
+    "name": "Mix_5uM_rep2",
+    "expect": {
+     "replicate": "2",
+     "concentration": "5"
+    }
+   },
+   {
+    "name": "Mix_20uM_rep1",
+    "expect": {
+     "replicate": "1",
+     "concentration": "20"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "labelled_ids",
+  "note": "an identifier counts only with its word",
+  "names": [
+   {
+    "name": "Batch3_S12",
+    "expect": {
+     "batch": "3"
+    }
+   },
+   {
+    "name": "lot7_QC_04",
+    "expect": {
+     "batch": "7",
+     "role": "qc"
+    }
+   },
+   {
+    "name": "plate2_B07_sample",
+    "expect": {
+     "plate": "2",
+     "well": "B07"
+    }
+   },
+   {
+    "name": "Vial12_X",
+    "expect": {
+     "vial": "12"
+    }
+   },
+   {
+    "name": "Day1_Run_02",
+    "expect": {
+     "run": "02"
+    }
+   },
+   {
+    "name": "20261213_Run_5",
+    "expect": {
+     "run": "5"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "roles",
+  "note": "blank and QC words",
+  "names": [
+   {
+    "name": "blk_20261213",
+    "expect": {
+     "role": "blank"
+    }
+   },
+   {
+    "name": "Blank_1",
+    "expect": {
+     "role": "blank"
+    }
+   },
+   {
+    "name": "Pool_QC_5",
+    "expect": {
+     "role": "qc"
+    }
+   },
+   {
+    "name": "QC01_POS",
+    "expect": {
+     "role": "qc"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "mixed_time_replicate",
+  "note": "time, role and replicate in one name",
+  "names": [
+   {
+    "name": "BT02_S07_t0_rep2",
+    "expect": {
+     "role": "t0",
+     "time": "0",
+     "replicate": "2"
+    }
+   },
+   {
+    "name": "BT02_S07_t5_rep1",
+    "expect": {
+     "time": "5",
+     "replicate": "1"
+    }
+   }
+  ]
+ },
+ {
+  "convention": "bare_codes",
+  "note": "digits and codes with no word: nothing may be claimed",
+  "names": [
+   {
+    "name": "R2",
+    "expect": {}
+   },
+   {
+    "name": "H2O2",
+    "expect": {}
+   },
+   {
+    "name": "1_10",
+    "expect": {}
+   },
+   {
+    "name": "5mM",
+    "expect": {}
+   },
+   {
+    "name": "inj_R2",
+    "expect": {}
+   },
+   {
+    "name": "SampleA_R3",
+    "expect": {}
+   },
+   {
+    "name": "P1_A01",
+    "expect": {}
+   },
+   {
+    "name": "P1_A02",
+    "expect": {}
+   }
+  ]
+ },
+ {
+  "convention": "instrument_default_names",
+  "note": "dates and counters: nothing may be claimed",
+  "names": [
+   {
+    "name": "20261213_sampleA_01",
+    "expect": {}
+   },
+   {
+    "name": "20261213_sampleA_02",
+    "expect": {}
+   },
+   {
+    "name": "Soil_extract_dil1_10",
+    "expect": {}
+   },
+   {
+    "name": "WW_influent_pos",
+    "expect": {}
+   },
+   {
+    "name": "WW_effluent_neg",
+    "expect": {}
+   }
+  ]
+ }
+]
