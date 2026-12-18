@@ -28,7 +28,7 @@ try:
                 box = pg.evaluate(f"""(() => {{ const s = document.querySelector('{S}'), r = s.getBoundingClientRect(), b = s.querySelector('.lf').getBoundingClientRect();
                   return [b.left - r.left, b.top - r.top, r.right - b.right, r.bottom - b.bottom]; }})()""")
                 assert all(x >= 0 for x in box), (kind, box)
-        step("one 72x48 svg, aria-hidden, 1.5 px stroke, all 7 species horizontal and inside box", shape)
+        step("one 72x48 svg, aria-hidden, 1.5 px stroke, every named specimen horizontal and inside box", shape)
         def still():
             v = pg.evaluate(f"""[...document.querySelectorAll('{S}, {S} *')].map(e => {{ const c = getComputedStyle(e); return [e.tagName, c.animationName, c.transitionDuration, e.getAnimations().length]; }})""")
             assert all(a[1] == "none" and set(a[2].split(", ")) <= {"0s"} and a[3] == 0 for a in v), v
@@ -43,7 +43,7 @@ try:
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
         def guests():
             kinds = pg.evaluate("LEAFWIND.guests")
-            assert len(set(kinds)) == 73
+            assert len(set(kinds)) == 79
             for kind in kinds:
                 pg.evaluate("k => LEAFWIND.replay(k)", kind)
                 state = pg.evaluate("LEAFWIND.state()")
@@ -167,7 +167,10 @@ try:
             # a replay removes the name and the tooltip with it
             pg.evaluate("LEAFWIND.replay('snow-6')")
             assert pg.evaluate("document.getElementById('qtip').hidden && !document.querySelector('#fl-hint svg.leaf').dataset.tip")
-            # a specimen that is not a crystal carries no name
+            # a tree leaf carries its common and scientific name once it rests
+            pg.evaluate("LEAFWIND.replay('leaf-18')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
+            assert pg.evaluate("document.querySelector('#fl-hint svg.leaf').dataset.tip") == "Horse chestnut compound leaf · Aesculus hippocastanum"
+            # a specimen that is not named carries no name
             pg.evaluate("LEAFWIND.replay('flower-4')"); wait_for_js(pg, "!LEAFWIND.state().active", 8000)
             assert pg.evaluate("!document.querySelector('#fl-hint svg.leaf').dataset.tip")
         step("a resting snow crystal shows its Magono-Lee class after 700 ms, a short pass or a replay does not", snow_name)

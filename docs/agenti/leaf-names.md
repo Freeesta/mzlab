@@ -15,5 +15,8 @@ Source: Magono, C. and Lee, C. W. (1966), Meteorological classification of natur
 
 The tooltip reads «name · code». Texts are in `lang/en/leaf-names.js` (English only, like the rest of the program); keys `leaf.snow.<code>`.
 
+## Autumn: 20 leaves of 20 tree species (`leaf-leaves.js`)
+One real species per drawing, none repeated (ids `leaf-0` to `leaf-19`, table `LEAVES`: binomial, part drawn, common-name key). The silhouettes are drawn from standard flora descriptions (outline, lobes, margin, base, compound layout), stylised, not traced. Ginkgo, Norway and Japanese maple, pedunculate and northern red oak, European beech, silver birch, European aspen, sweetgum, London plane, small-leaved lime, field elm, sweet chestnut, white willow, olive, tulip tree, hornbeam, hazel, horse chestnut (compound leaf) and rowan (compound leaf). The tooltip reads «common name · binomial», e.g. «Rowan compound leaf · Sorbus aucuparia». Names in `lang/en/leaf-names.js`, keys `leaf.tree.<slug>`. The six old hand-drawn leaves (ginkgo, beech, oak, maple, birch, olive) are no longer in the rotation. Reference check of each binomial against POWO or a flora has not been done offline here: it is still to do before the names are final.
+
 ## Not done yet
-Spring flowers, summer seeds and autumn leaves still use generic forms without a name. The owner asks for 20 real species per season, each with its scientific name; they come in separate changes (one per season). A fruit is not a seed (a samara is a fruit): the label must name the part drawn.
+Spring flowers and summer fruits or seeds still use generic forms without a name (one change per season). A fruit is not a seed (a samara is a fruit): the label must name the part drawn.

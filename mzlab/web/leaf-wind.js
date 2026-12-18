@@ -78,7 +78,7 @@ const MODELS = [
 
 // Keep the original illustrations and samara aerodynamics. Generate only the chosen drawing.
 const families = ["snow", "flower", "seed", "leaf"].map((name, family) => {
-  const saved = MODELS.filter(m => family === (m.mode === "samara" ? 2 : 3));
+  const saved = MODELS.filter(m => family === 2 && m.mode === "samara");
   return saved.map(m => m.id).concat(Array.from({length:20-saved.length}, (_,i) => name+"-"+i));
 });
 const guests = families.flat().filter(id => !MODELS.some(m => m.id === id));
