@@ -113,6 +113,8 @@ pub struct Method {
     pub file: Vec<(&'static str, String)>,
     pub experiments: Vec<Experiment>,
     pub lc: Option<Lc>,
+    /// Maker of the format the method came from; empty = the SCIEX family (`.dam`, `.wiff`).
+    pub maker: &'static str,
 }
 
 fn num_param(v: f64) -> f64 {

@@ -88,6 +88,7 @@ pub fn from_doc(name: &str, doc: &Value) -> Result<Method> {
         name: name.to_string(),
         experiments,
         lc,
+        maker: "Thermo",
         ..Default::default()
     })
 }
