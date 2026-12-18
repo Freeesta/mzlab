@@ -37,5 +37,10 @@
   "bn.idn.loadedN": "First part of the message after loading files or a folder; {n} = libraries loaded.",
   "bn.idn.ignN": "Button that opens the list of files left out; {m} = how many files were not read.",
   "bn.idn.ign.partD": "Reason, for a partly read file; {p} = spectra without a precursor, {k} = without peaks, {b} = damaged.",
-  "bn.idn.ign.more": "Last entry of a list truncated to 200 names; {n} = names not shown."
+  "bn.idn.ign.more": "Last entry of a list truncated to 200 names; {n} = names not shown.",
+  "bn.idn.step.adduct": "Button of the next steps of an empty library search; {a} = an adduct name such as [M+Na]+.",
+  "bn.idn.step.adductTip": "Tooltip of that button; {a} = the adduct the ion of the spectrum is read as.",
+  "bn.idn.step.noteAdduct": "Line above the table after the search read the ion as an adduct; {a} = adduct name.",
+  "bn.idn.step.noteTol": "Line above the table after a search with a doubled precursor tolerance; {v} = the tolerance used, {w} = the usual one, {unit} = ppm or Da.",
+  "bn.idn.step.tolTip": "Tooltip of the button that doubles the precursor tolerance for one search; {v} = doubled, {w} = usual, {unit} = ppm or Da."
 }

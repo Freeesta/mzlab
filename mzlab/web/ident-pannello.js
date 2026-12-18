@@ -86,11 +86,23 @@ const bare = (/** @type {string} */ n) => { const w = String(n || "").trim().spl
 const linksOf = (/** @type {any} */ r) => (r && /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/.test(String(r.ik || "")) ? h` · <a href="https://pubchem.ncbi.nlm.nih.gov/#query=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.pubchem")}">${I18N.t("bn.idn.pubchemL")}</a> · <a href="https://comptox.epa.gov/dashboard/search-results?input_type=inchikey&amp;inputs=${r.ik}" target="_blank" rel="noopener noreferrer" title="${I18N.t("bn.idn.comptox")}">${I18N.t("bn.idn.comptoxL")}</a>` : "");
 /** The line above the mirror: library, instrument, collision energy and cosine of the chosen spectrum (what explains intensities that differ). */
 const mirHead = (/** @type {any} */ r) => (r ? [r.lib, r.inst, r.ce ? `${r.ce}${/^[\d.]+$/.test(String(r.ce)) ? " eV" : ""}` : "", `${I18N.t("lib.col.cosine")} ${r.cos.toFixed(2)}`].filter(Boolean).join(" · ") : "");
+/** The one-click next steps of an empty answer: the user starts each one, each states its parameter in its tooltip; the adducts are those of the engine's table for the polarity. */
+function stepsHtml(/** @type {any} */ res) {
+  const adducts = res.pol < 0 ? ["[M+Cl]-", "[M+HCOO]-", "[M+CH3COO]-"] : ["[M+Na]+", "[M+NH4]+", "[M+K]+"], v = res.tolv, w = v * 2;
+  const btn = (/** @type {string} */ attrs, /** @type {string} */ lab, /** @type {string} */ tip) => h`<button type="button" class="idn-step" ${raw(attrs)} title="${tip}">${lab}</button>`;
+  return h`<div class="idn-row sm" id="idn-steps" role="group" aria-label="${I18N.t("bn.idn.steps")}"><span class="muted">${I18N.t("bn.idn.steps")}</span>${raw(
+    (res.mode === "analog" ? "" : btn('data-step="analog"', I18N.t("bn.idn.step.analog"), I18N.t("bn.idn.step.analogTip")))
+    + (res.tolx ? "" : btn('data-step="tol"', I18N.t("bn.idn.step.tol"), I18N.t("bn.idn.step.tolTip", { v: w, w: v, unit: res.unit })))
+    + (res.adduct ? "" : adducts.map(a => btn(`data-step="adduct" data-adduct="${a}"`, I18N.t("bn.idn.step.adduct", { a }), I18N.t("bn.idn.step.adductTip", { a }))).join(""))
+  )}</div>`;
+}
+
 /** The candidates: entropy (the order) and cosine side by side, Δ precursor, matched peaks over the peaks of the spectrum; under the name formula · adduct · library. */
 function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
   if (!res) return "";
   if (!res.libs) return h`<p class="muted" role="status">${I18N.t("bn.idn.none")}</p>`;
-  if (!res.results.length) return h`<p class="muted" role="status">${I18N.t("bn.idn.noRes")}</p>`;
+  const note = res.step ? h`<p class="sm muted" id="idn-step" role="status">${res.step}</p>` : "";
+  if (!res.results.length) return h`${raw(note)}<p class="muted" role="status">${I18N.t("bn.idn.noRes")}</p>${raw(stepsHtml(res))}`;
   const an = res.mode === "analog", dm = (/** @type {any} */ r) => `${(r.dm >= 0 ? "+" : "") + r.dm.toFixed(4)}${r.df ? ` (${r.df})` : ""}`;
   const dp = (/** @type {number} */ d) => (unit === "ppm" ? d.toFixed(1) : (d >= 0 ? "+" : "") + d.toFixed(4));
   const of = res.query ? res.query.mz.length : 0;
@@ -102,7 +114,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit) {
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
     return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
-  return h`<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-mute" id="idn-mute"></div>`;
+  return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-mute" id="idn-mute"></div>`;
 }
 
 /** The library switches; after a search they fold into one line that names the libraries on. */
@@ -132,6 +144,12 @@ async function checksOf(/** @type {any} */ q, /** @type {boolean} */ hr, /** @ty
   const gen = ++CHK.gen; let items = /** @type {string[]} */ ([]), iso = null;
   if (hr) { items = /** @type {string[]} */ ([...new Set(res.groups.slice(0, 15).flatMap((/** @type {number[]} */ g) => g.map(i => itemOf(res.results[i]))).filter(Boolean))]).slice(0, 40); if (items.length) iso = await askChecks(q, true, items); }
   if (gen === CHK.gen) { CHK.items = items; CHK.iso = iso; }
+}
+
+/** The mode switch and the next-step buttons of an empty answer: each click starts one search (`run`), or draws the tab again when there is no answer to search anew. */
+function wireModes(/** @type {HTMLElement} */ b, /** @type {any} */ q, /** @type {() => void} */ draw, /** @type {(user: boolean, extra?: { tolx?: number, adduct?: string }) => void} */ run) {
+  b.querySelectorAll("[data-mode]").forEach(m => { const e = /** @type {HTMLElement} */ (m); e.onclick = () => { const v = e.dataset.mode === "analog" ? "analog" : "exact"; if (v === MODE.v) return; MODE.v = v; if (S.res && q) run(false); else draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector(`[data-mode="${v}"]`)); if (nb) nb.focus(); }; });
+  b.querySelectorAll("button[data-step]").forEach(t => { const e = /** @type {HTMLElement} */ (t); e.onclick = () => { const k = e.dataset.step; if (k === "analog") { MODE.v = "analog"; run(true); } else if (k === "tol") run(true, { tolx: 2 }); else run(true, { adduct: String(e.dataset.adduct) }); }; });
 }
 
 /** The buttons under the mirror: the switch redraws it, «Enlarge» opens the «What is it?» window of the same spectrum. */
@@ -178,8 +196,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
       <div id="idn-res" aria-busy="${S.busy}">${raw(tableOf(S.res, prof.unit))}</div></div>`;
     b.querySelectorAll("input[data-id]").forEach(c => { const i = /** @type {HTMLInputElement} */ (c); i.onchange = () => { S.ticks.set(String(i.dataset.id), i.checked); draw(); }; }); const ch = /** @type {HTMLInputElement} */ (b.querySelector("#idn-chrom")); ch.onchange = () => { S.chrom = ch.value.trim(); S.res || S.busy ? run(false) : draw(); };
     const ig = b.querySelector("#idn-ign"); if (ig) ig.addEventListener("click", () => { S.open = !S.open; draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector("#idn-ign")); if (nb) nb.focus(); });
-    const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); });
-    b.querySelectorAll("[data-mode]").forEach(m => { const e = /** @type {HTMLElement} */ (m); e.onclick = () => { const v = e.dataset.mode === "analog" ? "analog" : "exact"; if (v === MODE.v) return; MODE.v = v; if (S.res && q) run(false); else draw(); const nb = /** @type {HTMLElement | null} */ (b.querySelector(`[data-mode="${v}"]`)); if (nb) nb.focus(); }; });
+    const fd = b.querySelector("#idn-fold"); if (fd) fd.addEventListener("click", () => { S.fold = !S.fold; draw(); const nf = /** @type {HTMLElement | null} */ (b.querySelector("#idn-fold")); if (nf) nf.focus(); }); wireModes(b, q, draw, run);
     const go = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-go")); go.onclick = () => (why === "bn.idn.goTip" ? run(true) : say(I18N.t(why)));
     const add = /** @type {HTMLButtonElement} */ (b.querySelector("#idn-add")), pop = /** @type {HTMLElement} */ (b.querySelector("#idn-pop"));
     const setPop = (/** @type {boolean} */ o) => { S.pop = o; pop.hidden = !o; add.setAttribute("aria-expanded", String(o)); if (o) window.CLOSABLE?.add(pop, () => { setPop(false); add.focus(); }, add, { x: false }); };
@@ -211,7 +228,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     S.ign = g; S.open = false; S.msg = ""; S.fold = false;
     if (!stale()) render(b, sp, stale);
   }
-  async function run(/** @type {boolean} */ user) {
+  async function run(/** @type {boolean} */ user, /** @type {{ tolx?: number, adduct?: string }} */ extra = {}) {
     if (!q) return;
     const use = ids(); if (!use.length) { say(I18N.t("bn.idn.noSel")); return; }
     if (use.length > 16) { say(I18N.t("bn.idn.max", { n: 16 })); return; }
@@ -219,7 +236,8 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     // each search has a number; only the latest one writes, so a slow older answer never covers a newer peak list
     let res = null, msg = "";
-    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v, unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v }), q, prof.unit); }
+    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v * (extra.tolx || 1), unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v, adduct: extra.adduct }), q, prof.unit);
+      if (res) { Object.assign(res, { pol: q.pol, tolv: prof.v, unit: prof.unit, tolx: extra.tolx || 0, adduct: extra.adduct || "", step: extra.tolx ? I18N.t("bn.idn.step.noteTol", { v: prof.v * extra.tolx, w: prof.v, unit: prof.unit }) : extra.adduct ? I18N.t("bn.idn.step.noteAdduct", { a: extra.adduct }) : "" }); } }
     catch (e) { msg = e instanceof Error ? e.message : String(e); }
     if (my !== S.seq) return;
     if (res) { S.res = res; S.res.key = key; S.msg = ""; S.pick = 0; S.openG.clear(); if (user) S.fold = res.results.length > 0;
