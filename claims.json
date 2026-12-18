@@ -45,6 +45,7 @@
   },
   "UI-DESIGN-AUDIT": {
     "branch": "claude/ui-menu-mz-spacing",
+    "checkout": "439284c5240f49eea06fc9dd9277c9dd",
     "created": 1797616136,
     "expires": 1797644936,
     "lease": 28800,
