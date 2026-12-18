@@ -64,6 +64,7 @@ try:
                      {"name": "opentfraw.agc_target", "value": "1000000"}, {"name": "opentfraw.analyzer_temperature", "value": "33.04159000393"},
                      {"name": "opentfraw.max_ion_time_ms", "value": "54"}, {"name": "opentfraw.scan_description", "value": "a long free text of the scan that has to wrap in the cell"}]
             tab("hdr")
+            pairs += [{"name": "opentfraw.base_peak_mz", "value": "445.1200", "unit": "m/z"}, {"name": "opentfraw.base_peak_intensity", "value": "1.2345678e+08"}, {"name": "total ion current", "value": "9.87654321e+09"}]
             pairs.append({"name": "opentfraw.long_word", "value": "W" * 28}); pairs.append({"name": "collision energy (eV)", "value": "20 / 40"})
             for theme in ("light", "dark"):
                 pg.evaluate(f"document.documentElement.dataset.theme='{theme}'")
@@ -77,6 +78,7 @@ try:
             rows = " # ".join(m["rows"])
             for t in ("Ion injection time", "6.18 ms", "AGC enabled", "AGC target", "1,000,000", "Analyzer temperature", "33.04 °C", "Max ion time", "54 ms"):
                 assert t in rows, (t, rows)
+            assert "445.12 m/z" not in rows and "445.12" in rows and "Base peak m/z" in rows, ("the unit stays in the label only", rows)
             assert "20 / 40 eV" in rows, ("the unit of the name stays for a text value", rows)
             assert "opentfraw" not in rows and "6.1792" not in rows, rows
             assert pg.evaluate("document.querySelector('.hp dd').title") == "6.179229822009802 millisecond", "the full value stays in the tooltip"
