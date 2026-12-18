@@ -55,22 +55,5 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1797629758
-  },
-  "cont-ms2-tag": {
-    "branch": "claude/cont-ms2-tag",
-    "checkout": "740346b46eaf4a1585d209533864b5b8",
-    "created": 1797626871,
-    "expires": 1797641271,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres",
-      "crates/mzlab-lib/src/matchres.rs",
-      "crates/mzlab-lib/tests/match_contaminant.rs",
-      "docs/agenti/libraries.md",
-      "docs/schemi/libmatch-1.json"
-    ],
-    "seen": 1797626871
   }
 }
