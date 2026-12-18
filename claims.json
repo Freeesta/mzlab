@@ -16,22 +16,6 @@
     ],
     "seen": 1797621814
   },
-  "FUKUI-3D": {
-    "branch": "claude/fukui-3d-gate",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797621442,
-    "expires": 1797635842,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-feat/src/chem.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d_chem.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d_chem_tests.rs",
-      "docs/agenti/fukui-xtb-reference.md"
-    ],
-    "seen": 1797621442
-  },
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
