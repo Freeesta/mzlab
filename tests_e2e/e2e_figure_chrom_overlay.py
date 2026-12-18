@@ -30,7 +30,9 @@ with sync_playwright() as pw:
         pg = r.page(pw, flow_hidden=True, touch=False, viewport={"width": 1440, "height": 920})
         load(pg, [ROOT / "mzlab/web/esempi" / f for f in FILES], wait=0, n=2)
         ready(pg)
-        wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && p._a?.sr?.length === 2)")
+        wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && p._a?.sr?.length >= 1)")
+        pg.evaluate("E.files.forEach(f => f.vis = true); syncBrowse(); redrawAll()")  # at first load only the first file is open
+        wait_for_js(pg, "E.panels.some(p => p.type === 'chrom' && p._a?.sr?.length === 2 && p._a.chromFigure?.())")
         assert pg.evaluate("E.panels.find(p => p.type === 'chrom')._a.chromFigure?.()?.length") == 2
         for names in (False, True):
             data = export_svg(pg, names)

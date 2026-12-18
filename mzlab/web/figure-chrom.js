@@ -9,7 +9,7 @@ import { openFigure } from "./figure-preview.js";
 export function openChromFigure(p, axes, saveBlob) {
   const sources = axes?.chromFigure?.();
   if (!Array.isArray(sources) || !sources.length || p.type !== "chrom" || p._a !== axes || !p.el.isConnected || !p.cv.isConnected ||
-      axes.sr.length !== sources.length || axes.chromLines?.length !== sources.length || axes.stk || axes.cas || !(axes.x0 < axes.x1)) {
+      axes.sr.length !== sources.length || axes.stk || axes.cas || !(axes.x0 < axes.x1)) {
     throw new Error(I18N.t("panel.dl.nodata"));
   }
   // Never reuse the HTML legend, trace name, loaded path or custom panel title.
@@ -20,7 +20,7 @@ export function openChromFigure(p, axes, saveBlob) {
     }, saveBlob, captureChromatogram(p));
   }
   // Overlay: identify the traces by number and colour; names only when the student includes them.
-  const keys = sources.map((s, i) => ({color: String(axes.chromLines[i].color), label: "#" + (i + 1), file: base(s), sample: s.label}));
+  const keys = sources.map((s, i) => ({color: String(axes.chromLines?.[i]?.color ?? axes.sr[i].color), label: "#" + (i + 1), file: base(s), sample: s.label}));
   return openFigure({ cv: p.cv, anns: p.anns, _a: axes }, {
     legend: I18N.t("figure.legend"), file: [...new Set(keys.map(k => k.file).filter(Boolean))].join(", "),
     sample: [...new Set(keys.map(k => k.sample).filter(Boolean))].join(", "), keys
