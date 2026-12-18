@@ -13,34 +13,6 @@
     ],
     "seen": 1797592533
   },
-  "OPENING-SEASONS": {
-    "branch": "claude/leaf-winter-names",
-    "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
-    "created": 1797602144,
-    "expires": 1797616544,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tauri.conf.json",
-      "docs/agenti/index/leaf-names.md",
-      "docs/agenti/leaf-names.md",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/leaf-names.js",
-      "mzlab/web/leaf-flowers.js",
-      "mzlab/web/leaf-guests.js",
-      "mzlab/web/leaf-leaves.js",
-      "mzlab/web/leaf-names.js",
-      "mzlab/web/leaf-seeds.js",
-      "mzlab/web/leaf-snow.js",
-      "mzlab/web/leaf-wind.js",
-      "mzlab/web/tooltip.js",
-      "tests/leaf_seasons_node.mjs",
-      "tests_e2e/e2e_foglia.py",
-      "tools/tipi/moduli.json"
-    ],
-    "seen": 1797602144
-  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
