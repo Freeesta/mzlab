@@ -42,16 +42,21 @@ const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { con
 
 /** Where the loss labels go: above the m/z of each matched peak, one row up for as long as the label would touch another label (the m/z of any peak or a loss label
  * already placed). The mirror leaves 36 px of room above the tallest peak when `loss` is set. Coordinates are those of the mirror; the SVG adds its caption offset. */
-function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6) {
+export function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6) {
   const dec = m.r.prec > 0 && m.q.hr ? 4 : 2, hr = !!m.q.hr;
   const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([]);
   m.q.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (m.lblq.has(i)) boxes.push({ x: m.X(v), y: m.mid - m.q.it[i] * m.half - 4, w: v.toFixed(dec).length * 6.5 }); });
-  return lossesOf(m).map(({ i, loss }) => {
+  // The strongest peaks place first. A label that finds no free row up to the top of the plot is left out, never drawn over another one;
+  // a zoom spreads the peaks apart and brings it back.
+  const placed = new Map(lossesOf(m).sort((a, b) => m.q.it[b.i] - m.q.it[a.i] || a.i - b.i).flatMap(({ i, loss }) => {
     const x = m.X(m.q.mz[i]), w = width(labelOf(loss, hr)); let y = m.mid - m.q.it[i] * m.half - 17;
-    while (y > 12 && boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < 12)) y -= 12;
+    const busy = (/** @type {number} */ yy) => boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - yy) < 12);
+    while (y > 12 && busy(y)) y -= 12;
+    if (y < 12 || busy(y)) return [];
     boxes.push({ x, y, w });
-    return { x, y, loss };
-  });
+    return [[i, { x, y, loss }]];
+  }));
+  return [...placed.keys()].sort((a, b) => a - b).map(i => /** @type {any} */ (placed.get(i)));
 }
 
 /** Writes the loss on every matched peak of the mirror `cv`. In high resolution the formulas the engine finds arrive later: `again()` redraws the mirror once they are in. */

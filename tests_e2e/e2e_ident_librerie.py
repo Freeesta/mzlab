@@ -80,6 +80,18 @@ try:
             pg.evaluate("(() => { window.__big = 0; LIB.whatIs = async p => { window.__big++; }; })()"); pg.click("#idn-big"); pg.wait_for_function("window.__big === 1", timeout=5000)
             pg.click("#idn-loss"); pg.wait_for_function("!document.querySelector('#idn-mir').dataset.loss", timeout=5000)
         step("mirror tools: loss labels on the matched peaks, PNG and SVG with the scores written on them, copy row, enlarge", mirror_tools)
+        def label_room():
+            # Ten matched peaks at the same x: the strongest labels keep a free row each, the rest are left out instead of overprinting.
+            got = pg.evaluate("""async () => {
+                const {labelsAt} = await import('/static/ident-specchio.js');
+                const n = 10, mz = Array.from({length: n}, (_, i) => 100 + i * 0.001), it = mz.map((_, i) => 1 - i * 0.01);
+                const m = {r: {prec: 300, pairs: mz.map((_, i) => [i, i, 0])}, q: {prec: 300, mz, it, hr: true}, lblq: new Set(), mid: 200, half: 150, X: () => 100};
+                return labelsAt(m).map(r => [r.y, r.loss]);
+            }""")
+            ys = [y for y, _ in got]
+            assert 1 <= len(got) < 10 and len(set(ys)) == len(ys) and all(y >= 12 for y in ys), got
+            assert abs(max(got)[1] - 200) < 1e-6, got      # the strongest peak (index 0, loss 200) keeps the top row
+        step("label room: a loss label that finds no free row is left out, the strongest keep theirs", label_room)
         def folder():
             import tempfile; d = tempfile.mkdtemp(); open(d + "/c.msp", "w").write(msp("Entry C", "Positive")); open(d + "/nota.txt", "w").write("x"); open(d + "/vuota.msp", "w").write("")
             pg.set_input_files("#idn-din", d)
