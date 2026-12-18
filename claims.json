@@ -1,6 +1,7 @@
 {
   "NIGHT-RED-15DEC": {
     "branch": "claude/primo-disegno-nav-aa",
+    "checkout": "0d4726943c1d4294bfa6904d29cc64ed",
     "created": 1797608537,
     "expires": 1797622937,
     "lease": 14400,
