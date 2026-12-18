@@ -39,7 +39,7 @@ function isoFormHtml(iso, hr, list) {
  *  it is). The adduct is undefined when the text names none. @param {string} v */
 async function isoFormIon(v) {
   await loadScript("liste-nomi.js");
-  const nm = await LISTE.ready().then(() => LISTENOMI.byName(v), () => null);
+  const nm = await LISTENOMI.ready().then(() => LISTENOMI.byName(v), () => null);
   const mm = nm ? [v, nm.formula, nm.adduct || undefined] : v.match(/^\s*(\S+)\s*(\[.*\].*)?$/) || [v, v.trim(), undefined];
   let ftxt = mm[1], adt = mm[2];
   const chg = ftxt.match(/^(.+?)([+\-−])$/);
