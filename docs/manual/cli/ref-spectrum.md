@@ -36,6 +36,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--precursor` | string | m/z |
+| `--profile` | bool | one scan: add `profile` {mz, intensity}, the profile points a Thermo .raw keeps beside its centroids (null if none) |
 
 Output: JSON, schema `spectrum/1`.
 

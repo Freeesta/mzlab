@@ -209,7 +209,7 @@ fn get_one(
     chan: Option<&str>,
     csv: bool,
     minus: &mut Option<minus::Minus>,
-    (sum, peak): (&Option<sum::SumOpt>, &Option<peak::PeakOpt>),
+    (sum, peak, profile): (&Option<sum::SumOpt>, &Option<peak::PeakOpt>, bool),
 ) -> Result<(String, String)> {
     let Asked {
         level,
@@ -229,6 +229,9 @@ fn get_one(
         .transpose()?;
     if sum.is_some() {
         pairs.push(("mode", "sum".into()));
+    }
+    if profile {
+        pairs.push(("profile", "1".into()));
     }
     let (text, minus_ev) = match minus {
         // as the site and the app: `mzml_route` first (a high-resolution centroid level is read from the file), then the index alone
@@ -260,8 +263,13 @@ fn get_one(
         return Ok((extract::points_csv("mz", "intensity", &pts), notes));
     }
     let tail = format!(
-        "{minus_ev}{extra}{}",
-        extra_arrays(s, sid, minus.is_none() && sum.is_none())?
+        "{minus_ev}{extra}{}{}",
+        extra_arrays(s, sid, minus.is_none() && sum.is_none())?,
+        if profile {
+            profile_member(&text)
+        } else {
+            String::new()
+        }
     );
     // the scan member also carries `level_auto` when the file's only level was chosen
     let scan = format!(
@@ -269,6 +277,18 @@ fn get_one(
         auto.map_or(String::new(), |a| format!(",\"level_auto\":{a}"))
     );
     Ok((doc(s, level, &pts, &scan, &pairs, &text, &tail)?, notes))
+}
+
+/// `,"profile":{"mz":[..],"intensity":[..]}`: the profile points the route kept apart from the centroids of the scan (`profile=1`), `null` when the file has none.
+fn profile_member(text: &str) -> String {
+    match (extract::tokens(text, "pmz"), extract::tokens(text, "py")) {
+        (Some(x), Some(y)) => format!(
+            ",\"profile\":{{\"mz\":[{}],\"intensity\":[{}]}}",
+            x.join(","),
+            y.join(",")
+        ),
+        _ => ",\"profile\":null".into(),
+    }
 }
 
 /// `,"extra_arrays":[{cv,name,values}]` of the scan a single-scan request resolved to (charge, signal-to-noise, named arrays of an mzML), empty for
@@ -334,9 +354,19 @@ fn at_of(p: &Parsed) -> std::result::Result<At, String> {
     })
 }
 
+/// `--profile`: the profile points of ONE scan, so a window, a sum, a peak search, bins, a blank or a channel refuse it.
+fn profile_of(p: &Parsed, at: &At, other_mode: bool) -> std::result::Result<bool, String> {
+    let on = p.flag("--profile");
+    if on && (other_mode || matches!(at, At::Window(..)) || p.get("--id").is_some()) {
+        return Err("--profile is for one scan (--rt T or --scan N), not with --minus, --sum, --peak, --bin, a window or --id".into());
+    }
+    Ok(on)
+}
+
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve"])? else {
+        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
+        else {
             return Ok(Err(HELP_GET));
         };
         let file = one_file(&p, "spectrum get")?;
@@ -352,6 +382,11 @@ pub fn get(args: Vec<String>) -> Outcome {
         let flags = (blank.is_some(), p.get("--id").is_some());
         let (peak, sum) = peak::modes(&p, &at, flags)?;
         let bin = bins::options(&p, peak.is_some())?;
+        let profile = profile_of(
+            &p,
+            &at,
+            (blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some()),
+        )?;
         Ok(Ok(Ok((
             p.sample(&file)?,
             p.csv()?,
@@ -363,9 +398,10 @@ pub fn get(args: Vec<String>) -> Outcome {
             blank,
             (sum, peak),
             bin,
+            profile,
         ))))
     };
-    let (sample, csv, out, file, at, level, chan, blank, modes, bin) = match go() {
+    let (sample, csv, out, file, at, level, chan, blank, modes, bin, profile) = match go() {
         Ok(Ok(Ok(a))) => a,
         Ok(Ok(Err((p, file, at, level)))) => return deconv_cmd::run(&p, file, at, level),
         Ok(Err(h)) => return Outcome::ok(format!("{h}\n").into_bytes()),
@@ -397,7 +433,7 @@ pub fn get(args: Vec<String>) -> Outcome {
                 chan.as_deref(),
                 csv,
                 &mut m,
-                (&modes.0, &modes.1),
+                (&modes.0, &modes.1, profile),
             )?;
             Ok((doc, s.note.clone() + &notes))
         }),

@@ -77,7 +77,15 @@ impl<R: ReadAt> Routes<R> {
         // case (peaks in the index, none read) answers the same empty arrays. The index pass is not needed to decide.
         let (mz, y) = mzml.spettro(sc)?;
         let m = Binned { mz, y, n: sl.n, sel: sl.sel, in_win: sl.in_win, scan_ids: sl.scan_ids };
-        Ok(Some(binned_json(m, hr.dec + 1, false, false)))
+        let mut json = binned_json(m, hr.dec + 1, false, false);
+        // `profile=1`: the profile points a reader keeps apart from the centroids above, as `pmz` and `py` (a file without them answers as before)
+        let apart = if q.get("profile") == Some("1") { mzml.profile_points(sc)? } else { None };
+        if let (Some((pm, py)), Some(end)) = (apart, json.rfind('}')) {
+            let mut o = crate::json::Out::default();
+            o.raw(",\"pmz\":").rounded(&pm, hr.dec + 1).raw(",\"py\":").rounded(&py, 1);
+            json.insert_str(end, &o.0);
+        }
+        Ok(Some(json))
     }
 
     /// The mean spectrum of a window of a high-resolution file: cells of 3 ppm, the precursor within the tolerance of the profile (ppm of the
