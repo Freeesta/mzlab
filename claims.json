@@ -44,20 +44,6 @@
     ],
     "seen": 1797605970
   },
-  "OPENING-FIRSTPAINT": {
-    "branch": "claude/leaf-first-paint",
-    "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
-    "created": 1797602239,
-    "expires": 1797616639,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/tauri.conf.json",
-      "mzlab/web/index.html",
-      "tests/leaf_seasons_node.mjs"
-    ],
-    "seen": 1797602239
-  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
