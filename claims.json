@@ -1,4 +1,19 @@
 {
+  "5719": {
+    "branch": "claude/figure-chrom-overlay",
+    "created": 1797580433,
+    "expires": 1797609233,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/figure-chrom.js",
+      "mzlab/web/figure-preview.js",
+      "mzlab/web/figure-scene.js",
+      "mzlab/web/grafici.js",
+      "tests_e2e/e2e_figure_chrom_overlay.py"
+    ],
+    "seen": 1797580433
+  },
   "KINCLASS-TEST-TIMES": {
     "branch": "claude/kinclass-test-times",
     "checkout": "98a999c92479475f852cd548e6743bf0",
