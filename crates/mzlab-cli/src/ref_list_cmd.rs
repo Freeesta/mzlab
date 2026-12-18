@@ -18,6 +18,7 @@ usage: mzlab-cli db ref-list FILE.csv [--name N] [--match X] [--set unit=da|ppm]
   --match X       also answer what the number X is compatible with in the list (reflist-match/1 under \"match\": the position of each hit in items, diff in Da, err in ppm)
   --builtin       list the contaminant lists that ship with mzLab (reflist-builtin/1: id, name, source, licence, version, date, ions, compounds, calibration);
                   tables that cannot be reproduced come under \"links\"; with --list ID the ions of that list; no CSV file is needed
+  --set review=1  read it as a target list to review: adds id, rt_min (from rt with a unit in the header or an rt_unit column), rt_unit, charge, decision (accepted|uncertain|rejected, kept apart from any confidence), file and scan to each item, and refuses a missing unit, a polarity that contradicts the adduct or the charge, a charge that does not fit the adduct and a repeated id; every wrong row is an error with its id
   --out PATH      write there instead of the standard output
 
 The answer is {\"schema\":\"reflist/1\",\"name\",\"compounds\",\"items\":[{line,name,formula,adduct,mz,pol,note}],\"errors\":[{line,key,field,value}]}.
@@ -44,6 +45,7 @@ pub fn run(args: Vec<String>) -> Outcome {
     }
     let (mut file, mut name, mut x, mut out) = (None, String::new(), None, None);
     let (mut unit, mut tol, mut pol) = (String::new(), None, String::new());
+    let mut review = false;
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         let mut val = |what: &str| it.next().ok_or(format!("{what} needs a value"));
@@ -65,6 +67,10 @@ pub fn run(args: Vec<String>) -> Outcome {
                     .ok_or("--set tol needs a number above 0".to_string()),
                 Some(("pol", v @ ("+" | "-" | ""))) => {
                     pol = v.to_string();
+                    Ok(())
+                }
+                Some(("review", "1")) => {
+                    review = true;
                     Ok(())
                 }
                 _ => Err(format!("unknown --set {kv}")),
@@ -90,6 +96,7 @@ pub fn run(args: Vec<String>) -> Outcome {
         &Obj::new()
             .put("csv", text(&csv))
             .put("name", text(&name))
+            .put("review", Value::Bool(review))
             .done(),
     );
     let list = match mzlab_core::reflist::route(&body) {

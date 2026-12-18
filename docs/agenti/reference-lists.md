@@ -22,3 +22,11 @@ Nearby areas: `data-tools.md` (panel, matching, exclusions), `pesticides.md` (pe
   - source, licence and version are in the tooltip; the link-only tables sit under the rows.
   - Test: `tests_e2e/e2e_libreria_contaminanti.py`.
 - CLI: `mzlab-cli db ref-list --builtin [--list ID] [--out PATH]` (`reflist-builtin/1`, `crates/mzlab-cli/src/ref_list_builtin.rs`). It reads the same `contaminanti.json` the site and the app serve. Tests: `ref_list_tests.rs`, `tests/test_contaminanti.py`.
+
+## Review a target list from the keyboard (issue #5718)
+- «Review a target list…» (`#lst-review-btn`, `liste.js`) opens a CSV in `target-review.js` without adding it to the lists. Same engine route as Add list, with `"review": true` (`mzlab-core::reflist::review`, CLI `db ref-list --set review=1`): the answer is still `reflist/1`, with `review: true`, and items also hold `id`, `rt_min`, `rt_unit`, `charge`, `decision`, `file`, `scan`; errors hold `id`.
+- Checks run before any m/z is derived, one error per wrong row: `err.reflist.rt|rtUnit|rtRange|charge|chargeAdduct|polarityAdduct|idTwice|decision|scan`. The RT unit is never guessed: it comes from the header (`rt_min`, `RT (s)`) or an `rt_unit` column; over 240 min is refused as «seconds written as minutes?». A charge over 1 with no m/z and no adduct derives (M + z·proton)/|z|. The id is the `id` column, else the file line.
+- Window: Up/Down/Home/End move, A / U / R decide (accepted, uncertain, rejected; the same key takes it back, Backspace clears, Ctrl+Z undoes). A decision is never an identification level. Saved in `localStorage` under the SHA-256 of the CSV text.
+- Moving shows the XIC (`xicDirect`, one trace) and the isotope pattern (`ISOOVER.set`, cleared when the row has no formula) after 120 ms; a newer move cancels the older one (`seq`), so rows passed over leave nothing. The event `mzlab:target-select` carries the row for other panels. Not wired yet: blank overlay and library mirror (follow-up on #5718).
+- Export: `# mzlab target-review/1 list=… sha256=…` comment lines, then `id,name,formula,mz,rt_min,rt_unit,polarity,adduct,charge,decision,note,file,scan`; texts starting with `= + @ -` get an apostrophe that the engine removes on reading. Tests: `reflist/tests.rs`, `ref_list_tests.rs`, `tests_e2e/e2e_target_review.py`.
+

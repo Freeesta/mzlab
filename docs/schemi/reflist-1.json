@@ -21,6 +21,10 @@
     "compounds": {
       "type": "integer"
     },
+    "review": {
+      "const": true,
+      "description": "Only with `--set review=1` (or `\"review\": true` in the request): a target list to review. Items then also carry `id` (the id column or the file line), `rt_min` (minutes, null without RT), `rt_unit` (always \"min\") and `charge`; errors carry `id`; the RT unit comes from the header (`rt_min`, `RT (s)`) or an `rt_unit` column and is never guessed."
+    },
     "match": {
       "type": "object",
       "required": ["schema", "unit", "tol", "hits"],
@@ -66,7 +70,14 @@
           "pol": {},
           "note": {
             "type": "string"
-          }
+          },
+          "id": {"type": "string"},
+          "rt_min": {"type": ["number", "null"]},
+          "rt_unit": {"type": "string"},
+          "charge": {"type": "integer"},
+          "decision": {"enum": ["", "accepted", "uncertain", "rejected"]},
+          "file": {"type": "string"},
+          "scan": {"type": "string"}
         }
       }
     },
@@ -92,7 +103,8 @@
           },
           "value": {
             "type": "string"
-          }
+          },
+          "id": {"type": "string"}
         }
       }
     }
