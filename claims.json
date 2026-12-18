@@ -23,24 +23,6 @@
     ],
     "seen": 1797588272
   },
-  "LANDING-FORMAT-ROW": {
-    "branch": "claude/landing-format-row",
-    "checkout": "7cba978ae45f470088427d07b139c7df",
-    "created": 1797585813,
-    "expires": 1797600213,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-loading.md",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_inglese_caricamento.py",
-      "tests_e2e/e2e_primo_disegno.py"
-    ],
-    "seen": 1797585813
-  },
   "OPENING-SEASONS": {
     "branch": "codex/seasonal-motion",
     "checkout": "d5272b45117644b8a80f06f41091802c",
