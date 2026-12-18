@@ -120,5 +120,20 @@
       "docs/reader-tolerance.md"
     ],
     "seen": 1797613961
+  },
+  "lib-install-from-file": {
+    "branch": "claude/lib-install-from-file",
+    "created": 1797620560,
+    "expires": 1797634960,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/lang/contesto/libraries.json",
+      "mzlab/web/lang/en/libraries.js",
+      "mzlab/web/libreria-corpo.js",
+      "mzlab/web/libreria-zip.js",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797620560
   }
 }
