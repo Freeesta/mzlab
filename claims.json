@@ -1,6 +1,7 @@
 {
   "DESIGN-RECORD-DRAW": {
     "branch": "claude/design-record-draw",
+    "checkout": "b76f4524cd394c2fa18ce1ee675e413d",
     "created": 1797615626,
     "expires": 1797644426,
     "lease": 28800,
