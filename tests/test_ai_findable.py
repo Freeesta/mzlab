@@ -1,4 +1,6 @@
-"""The one-line summary of mzLab is the same in the page `<meta name="description">`, in every docs page, and the README links the questions page."""
+"""The one-line summary of mzLab is the description of the page and of the docs home, each docs page has its own line and canonical address,
+the site has a sitemap and schema.org data, and the README links the questions page."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -28,3 +30,23 @@ def test_the_readme_links_the_questions_page_and_the_similar_projects_table_is_i
     assert (ROOT / "docs" / "questions.md").is_file()
     rows = [r for r in page.splitlines() if r.startswith("| [")]
     assert rows and all(re.search(r"\]\(https://[^)]+\)", r) for r in rows), "every other project in the table has a link"
+
+
+def test_each_docs_page_has_its_own_description_and_canonical_address():
+    page = (ROOT / "docs" / "manual" / "start" / "open.md").read_text(encoding="utf-8")
+    d = build_manual.describe(page)
+    assert 80 <= len(d) <= 160 and "[" not in d and d != build_manual.SUMMARY
+    html = build_manual.page_html("start/open.md", "Open mzLab", "", [], [], [("Open mzLab", "start/open.md")], d)
+    assert '<link rel="canonical" href="https://mzcommons.github.io/mzlab/docs/start/open.html">' in html
+    assert build_manual.canonical("index.md") == build_manual.SITE + "docs/"
+
+
+def test_the_sitemap_lists_the_page_and_every_docs_page_and_the_json_ld_parses(tmp_path):
+    import build_site
+    build_site.write_sitemap(tmp_path)
+    xml = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
+    pages = [p for _, ps in build_manual.summary() for _, p in ps]
+    assert f"<loc>{build_site.SITE_URL}</loc>" in xml and xml.count("<url>") == len(pages) + 1
+    tag = build_site.json_ld()
+    data = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*)</script>", tag, re.S).group(1))
+    assert data["@type"] == "SoftwareApplication" and data["description"] == build_manual.SUMMARY and len(data["author"]) == 3
