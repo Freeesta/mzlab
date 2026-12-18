@@ -1,4 +1,19 @@
 {
+  "FIND-SITE-META": {
+    "branch": "claude/project-thread-sutgf7",
+    "created": 1797618082,
+    "expires": 1797646882,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "LICENSE",
+      "README.md",
+      "tests/test_ai_findable.py",
+      "tools/build_manual.py",
+      "tools/build_site.py"
+    ],
+    "seen": 1797618082
+  },
   "FUKUI-REFERENCE": {
     "branch": "claude/fukui-reference-seven",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
