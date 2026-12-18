@@ -100,6 +100,7 @@
   },
   "PORTABLE-DATA-DIR": {
     "branch": "claude/portable-data-dir",
+    "checkout": "12e4787eaa4b4b2bb26d0b98242abd6f",
     "created": 1797599494,
     "expires": 1797628294,
     "lease": 28800,
