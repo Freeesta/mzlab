@@ -17,7 +17,7 @@ const unhide = (p, f, t) => { delete p.hid[keyOf(f, t)]; delete p.hid["t" + t.mz
 function sort(p) {
   const tab = p.tab || E.tab, fol = follow(tab), ok = [], skipped = [];
   for (const f of live()) {
-    const why = f.kind === "mrm" ? "xblank.skip.mrm" : f.kind !== tab ? (f.kind === "ms2" ? "xblank.skip.ms2" : "xblank.skip.tab") : !f.vis ? "xblank.skip.hidden" : fol && f.k !== E.cur ? "xblank.skip.follow" : "";
+    const why = !scanFiles([f]).length ? "xblank.skip.mrm" : f.kind !== tab ? (f.kind === ESP.ms2 ? "xblank.skip.ms2" : "xblank.skip.tab") : !f.vis ? "xblank.skip.hidden" : fol && f.k !== E.cur ? "xblank.skip.follow" : "";
     if (why) skipped.push({ f, why }); else ok.push(f);
   }
   return { ok, skipped };
