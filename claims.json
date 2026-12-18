@@ -19,6 +19,18 @@
     ],
     "seen": 1797626314
   },
+  "RULE-UI-CLI-MCP": {
+    "branch": "claude/rule-ui-cli-mcp",
+    "created": 1797626436,
+    "expires": 1797637236,
+    "lease": 10800,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "docs/agenti/mcp.md"
+    ],
+    "seen": 1797626436
+  },
   "cont-ikeys": {
     "branch": "claude/cont-ikeys",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
