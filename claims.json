@@ -90,6 +90,7 @@
   },
   "RAW-ASTMS-ANALYZER": {
     "branch": "claude/project-thread-i5sues",
+    "checkout": "9cb2e7971ef842feb4bc0e9527a94207",
     "created": 1797618593,
     "expires": 1797632993,
     "lease": 14400,
