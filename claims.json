@@ -16,6 +16,7 @@
   },
   "SITE-LOCAL-SERVE": {
     "branch": "claude/site-local-serve",
+    "checkout": "6cc591ccf1064e9a9a9e9222b8a6cc39",
     "created": 1797607051,
     "expires": 1797635851,
     "lease": 28800,
