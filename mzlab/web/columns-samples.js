@@ -12,8 +12,8 @@ window.COLS = (() => {
   const pname = (/** @type {string} */ id) => ({ dil: t("load.cols.p.dil"), vol: t("load.cols.p.vol"), rep: t("load.cols.p.rep"), batch: t("load.cols.p.batch"), vial: t("load.cols.p.vial"), matrix: t("load.cols.p.matrix"), operator: t("load.cols.p.operator"), acq: t("load.cols.p.acq"), instr: t("load.cols.p.instr"), pol: t("load.cols.p.pol"), note: t("load.cols.p.note") })[id] || id;
   const tname = (/** @type {string} */ ty) => ty === "number" ? t("load.cols.type.number") : t("load.cols.type.text");
   /** @typedef {{ id: string, name: string, type: string, unit: string }} Col */
-  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null, dis: Array.isArray(s && s.dis) ? s.dis : [], src: s && s.src && typeof s.src === "object" ? s.src : {} }; };
-  const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null, dis?: string[], src?: Record<string, string[]> }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
+  const st = () => { const s = NB.sampleCols; return { on: Array.isArray(s && s.on) ? s.on : [], custom: Array.isArray(s && s.custom) ? s.custom : [], time: s && typeof s.time === "boolean" ? s.time : null, dis: Array.isArray(s && s.dis) ? s.dis : [], src: s && s.src && typeof s.src === "object" ? s.src : {}, pat: s && typeof s.pat === "string" ? s.pat : "" }; };
+  const save = (/** @type {{ on: string[], custom: Col[], time?: boolean | null, dis?: string[], src?: Record<string, string[]>, pat?: string }} */ s) => { NB.sampleCols = s; if (typeof nbSave === "function") nbSave(); };
   const values = () => (NB.sampleEx && typeof NB.sampleEx === "object" ? NB.sampleEx : {});
   // acquisition time the files state, by file name ("" = none): read once per file from method/1 (api/metodo), never saved in the notebook
   const fromFile = /** @type {Map<string, string>} */ (new Map()), asked = /** @type {Set<string>} */ (new Set());

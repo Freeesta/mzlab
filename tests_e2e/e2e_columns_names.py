@@ -2,7 +2,7 @@
 their coverage and examples (the span marked), writes nothing before «Add column», fills only EMPTY cells (a typed value stays), marks the cells it filled until they are edited,
 hides an offer with «Not now» and brings it back, and one «Undo» takes the last add back. Synthetic files with invented names."""
 # covers: mzlab/web/columns-names.js, mzlab/web/columns-samples.js, mzlab/web/app-dialogs.css
-import sys, os, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, re, shutil, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 lib.AUTO_TIMES = False
 from lib import *
@@ -96,6 +96,43 @@ try:
             assert pg.locator("#colsnames-body .colsname", has_text="Concentration").count() == 1
             assert pg.evaluate("NB.sampleCols.dis.length === 0")
         step("«Not now» hides an offer and «Show» brings it back", dismiss)
+        def pattern():
+            inp = pg.locator("#cn-pat-in")
+            inp.fill("Std_{concentration}{concentration_unit}_{sample_tray}_{well}"); inp.press("Enter")
+            pg.wait_for_function("document.querySelector('#cn-pat-msg') && document.querySelector('#cn-pat-msg').textContent.includes('matches 4 of 8')", timeout=15000)
+            assert "Not matched: X_t000min" in pg.inner_text("#cn-pat-msg"), pg.inner_text("#cn-pat-msg")
+            assert pg.evaluate("NB.sampleCols.pat") == "Std_{concentration}{concentration_unit}_{sample_tray}_{well}"
+            assert pg.evaluate("document.querySelector('#colsdlg').dataset.dirty") is None, "a saved pattern does not ask before closing"
+            tray = pg.locator("#colsnames-body .colsname", has_text="Sample tray")
+            assert tray.count() == 1 and "4 of 8" in tray.inner_text() and tray.locator(".cn-rule").count() == 1, tray.inner_text()
+            assert pg.locator("#colsnames-body .colsname", has_text=re.compile(r"^\s*Plate")).locator(".cn-rule").count() == 0, "a suggestion is not tagged as the pattern"
+            pg.click("[data-cnadd=sample_tray]")
+            wait_for_js(pg, "Object.values(NB.sampleEx).filter(v => v.n_sample_tray !== undefined).length === 4")
+            assert val(pg, "Std_1ppm_Plate1_A02", "n_sample_tray") == "Plate1" and val(pg, "X_t000min", "n_sample_tray") == ""
+            assert "Sample tray" in pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
+        step("a name pattern is read, saved, tagged, and its own group becomes a column", pattern)
+        def pattern_bad_and_clear():
+            inp = pg.locator("#cn-pat-in"); inp.fill("{series}{series}"); inp.press("Enter")
+            pg.wait_for_selector("#cn-pat-msg[role=alert]", timeout=15000)
+            assert pg.locator("#colsnames-body .colsname").count() >= 3, "the suggestions stay when the pattern is bad"
+            pg.locator("#cn-pat-in").fill("Std_{concentration}{concentration_unit}_{sample_tray}_{well}"); pg.locator("#cn-pat-in").press("Enter")
+            pg.wait_for_function("document.querySelector('#cn-pat-msg') && document.querySelector('#cn-pat-msg').textContent.includes('matches 4 of 8')", timeout=15000)
+            pg.click("[data-cnpatclear]")
+            pg.wait_for_function("!document.querySelector('#cn-pat-msg') && !document.querySelector('[data-cnpatclear]')", timeout=15000)
+            assert pg.evaluate("NB.sampleCols.pat") == "" and pg.locator("#colsnames-body .cn-rule").count() == 0
+        step("a pattern that cannot be read says so; clearing it brings the suggestions back", pattern_bad_and_clear)
+        def pattern_kept_and_shots():
+            pg.locator("#cn-pat-in").fill("Std_{concentration}{concentration_unit}_{plate}_{well}"); pg.locator("#cn-pat-in").press("Enter")
+            pg.wait_for_selector("#cn-pat-msg", timeout=15000)
+            pg.click("#colsclose"); pg.click("#colsbtn"); pg.wait_for_selector("#colsdlg[open]")
+            assert pg.locator("#cn-pat-in").input_value() == "Std_{concentration}{concentration_unit}_{plate}_{well}", "the pattern is kept with the project"
+            os.makedirs("/tmp/shots", exist_ok=True)
+            for tag, w, h in (("desktop", 1280, 800), ("tablet-land", 1180, 820), ("tablet-port", 820, 1180)):
+                pg.set_viewport_size({"width": w, "height": h}); wait_for_js(pg, f"document.documentElement.clientWidth === {w}")
+                assert pg.evaluate("(() => { const d = document.querySelector('#colsdlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), tag
+                pg.screenshot(path=f"/tmp/shots/pattern-{tag}.png")
+            pg.set_viewport_size({"width": 1280, "height": 800})
+        step("the pattern is kept with the project and the dialog fits desktop and tablet", pattern_kept_and_shots)
         def keyboard_size():
             n = pg.evaluate("[...document.querySelectorAll('#colsnames-body button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 24 || r.width < 24; }).length")
             assert n == 0, n
