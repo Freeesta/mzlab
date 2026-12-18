@@ -41,7 +41,7 @@ fn write_synthetic_ci_wiff(out: &Path) {
         "dde = bytearray(32) + b''.join(struct.pack('<dddHHi', mz, 0.0, 1540.0, 1, 0, 0) for mz in (413.266, 520.1, 610.2))\n",
         "dad_off = bytearray(dad_hdr); struct.pack_into('<f', dad_off, 54, 210.0)\n",
         "tdc = bytearray(72); struct.pack_into('<d', tdc, 32, 1.0 / 38.4)\n",
-        "tcal = bytearray(32) + struct.pack('<ddII', 0.001, 100.0, 0, 1) + struct.pack('<ddI', 0.001, 100.0, 0)\n",
+        "tcal = bytearray(32) + struct.pack('<ddII', 0.001, 100.0, 0, 2) + struct.pack('<ddI', 0.001, 100.0, 0) + struct.pack('<ddI', float('nan'), 0.0, 0)\n",
         "idx1 = bytearray(32) + struct.pack('<IId', 0, 8, 6000.0) + b'\\x01\\x00' + struct.pack('<dd', 1500.0, 0.0) + bytes(20)\n",
         "tbl = bytearray(32) + b''.join(struct.pack('<II', s, 20) + bytes(8) for s in (1, 2, 3))\n",
         "cfb_write.write({\n",
@@ -169,7 +169,9 @@ fn synthetic_ci_channels_dde_and_tof() {
     let order: Vec<_> = dde.iter().map(|d| (d.cycle, d.experiment)).collect();
     assert_eq!(order, vec![(0, 1), (0, 2), (1, 1)]);
     let tof = TofSampleData::read(&ole, 1).unwrap();
-    assert_eq!(tof.scan_calibration.len(), 1);
+    // a row that is not finite (the scan of a cycle that was never acquired) keeps its place, so the next scan has its own calibration
+    assert_eq!(tof.scan_calibration.len(), 2);
+    assert!(tof.scan_calibration[1].0.is_nan() && tof.scan_calibration[0].0 == 0.001);
     assert_eq!(tof.itc, vec![0.5]);
     let tof_blk = [
         0xff, 0xff, 0xff, 0xff, 100, 0, 0, 0, 0, 5, 0x82, 0x7c, 200, 0xff,

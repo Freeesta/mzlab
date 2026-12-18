@@ -305,6 +305,9 @@ fn read_block_with(
     tally: Option<&mut Tally>,
     keep: bool,
 ) -> Result<Block> {
+    if let Some(t) = &r.tof {
+        return crate::wiff::tof::read_block(scan, scan_len, r, t, keep);
+    }
     // a block is never read past its own length (the last block of a file runs to the end of the file)
     let b = match read_sized(scan, scan_len, r.at, r.data_end(), r.size as usize, keep)? {
         Ok(Some(Scanned::Points(p))) => Block::Scan(p),

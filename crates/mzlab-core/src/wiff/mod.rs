@@ -43,6 +43,7 @@ mod reader_extra;
 mod run;
 #[cfg(not(feature = "estesi"))]
 pub mod scan;
+pub mod tof;
 mod unindexed;
 mod window;
 
@@ -169,6 +170,8 @@ pub struct Record {
     /// The point count of the scan as the index row tells it (0 for an empty scan, NaN when the row is not known or holds none: IDA). On the row of
     /// an MRM or SIM cycle it is 0 or, on newer acquisition software, the highest value of the cycle: never a point count (`losses::cycles`).
     pub points: f64,
+    /// How a TOF (TDC) block turns into m/z, `None` for the other blocks.
+    pub tof: Option<tof::Tof>,
 }
 
 impl Record {
@@ -332,7 +335,8 @@ fn activation(experiments: &mut [Experiment], method: &Option<Method>) {
         _ => None,
     };
     for (i, e) in experiments.iter_mut().enumerate() {
-        if e.level >= 2 {
+        // a TOF MS/MS window is the method's (SWATH: 7.5 to 16 m/z), not the unit default of a quadrupole
+        if e.level >= 2 && e.code != Some(modes::CODE_TOF_MSMS) {
             e.iso_half = Some(UNIT_HALF_WIDTH);
         }
         let Some(methodinfo::Kind::Scan { ce, ces, dp, .. }) =
@@ -387,7 +391,8 @@ fn open_wiff(ole: &Ole, name: &str, scan_len: Option<u64>, sample: u32, with_dad
     one_period(ole, sample)?;
     let ida = dependent_scans(ole, sample, &mut experiments);
     let n_exp = experiments.len().max(1);
-    let (records, unplaced) = idx::place(&entries, section, scan_len, n_exp, ida);
+    let (mut records, unplaced) = idx::place(&entries, section, scan_len, n_exp, ida);
+    tof::mark(ole, sample, &experiments, &mut records)?;
     let no = method_no(ole, sample);
     let no = if ole.has(&format!(
         "MethodSubtree/Method{no}/DeviceMethod0/Period0/Experiment0/ExperimentHeader"

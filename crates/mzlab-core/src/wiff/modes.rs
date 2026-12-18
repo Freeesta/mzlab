@@ -14,6 +14,9 @@ pub const CODE_PRODUCT: u32 = 11;
 /// from its fragments and trapped; the sample of the file seen is named `MS3_237-194` after that chain, which the two stored masses match.
 pub const CODE_MS3: u32 = 13;
 pub const CODE_FULL: u32 = 15;
+/// TOF MS and TOF MS/MS of the SCIEX TOF instruments (TripleTOF, ZenoTOF), read from their TDC blocks (`wiff/tof.rs`).
+pub const CODE_TOF_MS: u32 = 8;
+pub const CODE_TOF_MSMS: u32 = 9;
 /// Selected-ion monitoring on Q1 or Q3 (Q1MI, Q3MI): one value per ion per cycle, like an MRM block. Not yet seen in a real file.
 pub const CODE_Q1MI: u32 = 1;
 pub const CODE_Q3MI: u32 = 3;
@@ -58,8 +61,8 @@ pub const MODI: [Modo; 17] = [
     m(CODE_PRECURSOR_ION, "Prec", 2, Some(("MS:1000341", "precursor ion spectrum")), Spettro, true),
     m(CODE_PRODUCT_ION, "PI", 2, None, Spettro, true),
     m(CODE_NEUTRAL_LOSS, "NL", 2, Some(("MS:1000326", "constant neutral loss spectrum")), Spettro, true),
-    m(8, "TOF MS", 1, None, Spettro, false),
-    m(9, "TOF MS/MS", 2, None, Spettro, false),
+    m(CODE_TOF_MS, "TOF MS", 1, None, Spettro, true),
+    m(CODE_TOF_MSMS, "TOF MS/MS", 2, None, Spettro, true),
     m(10, "?", 1, None, Spettro, false),
     m(CODE_PRODUCT, "EPI", 2, None, Spettro, true),
     m(12, "ER", 1, Some(("MS:1000791", "enhanced resolution scan")), Spettro, false),
@@ -81,6 +84,11 @@ pub fn nativo(code: Option<u32>) -> bool {
         code,
         Some(CODE_MRM | CODE_PRODUCT | CODE_FULL | CODE_Q1 | CODE_Q1MI | CODE_Q3MI)
     )
+}
+
+/// True for the scan types of the TOF instruments.
+pub fn is_tof(code: u32) -> bool {
+    matches!(code, CODE_TOF_MS | CODE_TOF_MSMS)
 }
 
 /// True for the SIM experiments (Q1MI, Q3MI): their blocks are one value per ion and become SIM chromatograms, not SRM ones.
