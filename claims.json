@@ -33,23 +33,6 @@
     ],
     "seen": 1797594033
   },
-  "REACTIVITY-WORKER": {
-    "branch": "claude/fukui-fixed-entry",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797625424,
-    "expires": 1797639824,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-chem-wasm/src/lib.rs",
-      "crates/mzlab-chem/src/fixed.rs",
-      "crates/mzlab-chem/src/lib.rs",
-      "crates/mzlab-chem/tests/fixed.rs",
-      "crates/mzlab-desktop/src/feat_graph.rs",
-      "crates/mzlab-desktop/tests/fukui_fixed.rs"
-    ],
-    "seen": 1797625424
-  },
   "cont-ikeys": {
     "branch": "claude/cont-ikeys",
     "checkout": "740346b46eaf4a1585d209533864b5b8",
