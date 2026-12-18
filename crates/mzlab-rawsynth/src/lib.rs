@@ -14,7 +14,7 @@ pub use checksum::Checksum;
 pub use event::{Event, Precursor};
 pub use event::{EVENT_LEN, PREAMBLE_V64};
 pub use head::{header, HEADER_LEN};
-pub use packet::{FtPacket, Profile, ProfileChunk};
+pub use packet::{FtPacket, Orbitrap, Profile, ProfileChunk, Window, WIDE_MZ};
 pub use writer::{Analog, IndexRow, Instrument, MsTail, MsWriter, RawWriter};
 
 /// An index offset past the end of every synthetic file: an entry that points nowhere.
