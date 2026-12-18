@@ -65,3 +65,4 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 /* the tools row of Data (back, file, undo, + panels, Method) stays in view under the header while the panels scroll; #pbar sticks under it (pbar.js sets --tbh). Above the panels (front() counts up from 10), below the header (6000) and the expanded panel (9000). */
 #tools{overflow-y:hidden}   /* a bar that scrolls sideways must not scroll up and down: with the pointer over it the wheel moved its content and cut it, instead of the page */
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
+.xbl-pop{max-width:min(520px,92%);max-height:70%;overflow:auto}.xbl-pop p{margin:0}.xbl-pop .xbl-h,.xbl-pop .xbl-win,.xbl-pop .xbl-none{color:var(--muted)}.xbl-skip{margin:0;padding-left:16px}.xbl-tab .xbl-ratio{font-weight:600}.xbl-tab .xbl-why{color:var(--muted)}
