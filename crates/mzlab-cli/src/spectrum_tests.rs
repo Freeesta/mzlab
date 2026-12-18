@@ -82,6 +82,8 @@ fn an_unknown_scan_is_exit_5_and_bad_requests_exit_2() {
         vec!["spectrum", "get", &f, "--rt", "1", "--ms-level", "0"],
         vec!["spectrum", "list", &f, "--ms-level", "x"],
         vec!["spectrum", "list"],
+        // the profile is of one scan, never of a window
+        vec!["spectrum", "get", &f, "--rt", "1,2", "--profile"],
     ] {
         assert_eq!(run(&a).code, 2, "{a:?}");
     }
@@ -454,4 +456,20 @@ fn several_levels_without_level_1_name_the_levels_and_suggest_the_flag() {
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stderr.is_empty() && !String::from_utf8_lossy(&o.stdout).contains("level_auto"));
     let _ = (std::fs::remove_dir_all(d), std::fs::remove_dir_all(d1));
+}
+
+#[test]
+fn profile_of_a_file_without_one_is_null_in_the_evidence() {
+    let (d, f) = mzml_file("spec_profile");
+    let o = run(&["spectrum", "get", &f, "--scan", "1", "--profile"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let ev = v.get("evidence").unwrap();
+    assert!(
+        ev.get("profile")
+            .is_some_and(|p| p.str().is_none() && p.arr().is_empty()),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    drop(d);
 }
