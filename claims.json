@@ -10,31 +10,5 @@
       "tests_e2e/e2e_contaminanti.py"
     ],
     "seen": 1797636122
-  },
-  "PUBLIC-SITE": {
-    "branch": "claude/public-site",
-    "checkout": "7bf552dc0788429b8a2c9451c1b0a3bb",
-    "created": 1797636045,
-    "expires": 1797664845,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      "README.md",
-      "docs/agenti/index/public-site.md",
-      "docs/agenti/public-site.md",
-      "docs/public/public.css",
-      "docs/public/public.js",
-      "llms.txt",
-      "tests/test_ai_findable.py",
-      "tests/test_public_site.py",
-      "tests_e2e/e2e_public_site.py",
-      "tools/build_manual.py",
-      "tools/build_public.py",
-      "tools/build_site.py",
-      "tools/indice.py",
-      "tools/llms_txt.py"
-    ],
-    "seen": 1797636045
   }
 }
