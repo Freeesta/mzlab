@@ -20,7 +20,7 @@ try:
     with sync_playwright() as p:
         pg = r.page(p)
         load(pg, [D / "HR_DDA-Exploris-t30.mzML"], 6000, 2); ready(pg)
-        pg.evaluate(f"{S1}.el.scrollIntoView({{block:'center'}})"); pg.wait_for_timeout(500)
+        pg.evaluate(f"{S1}.el.scrollIntoView({{block:'center'}})"); frames(pg, 3)
         def engine():
             hr = {"hr": True, "tol_mda": 3, "tol_ppm": 5, "pol": "+", "z": 1}
             for x, f in [(-18.0106, "H2O"), (43.9898, "CO2"), (79.9568, "SO3"), (35.9767, "HCl")]:
@@ -42,7 +42,7 @@ try:
             t = two_peaks(); assert abs(t["xb"] - t["xa"]) > 8, t
             pg.mouse.move(t["xa"], t["y"]); pg.mouse.down(); pg.mouse.move((t["xa"] + t["xb"]) / 2, t["y"]); pg.mouse.move(t["xb"], t["y"])
             live = pg.evaluate(f"{S1}.rd.textContent"); assert "m/z" in live and ("+" in live or "\u2212" in live), live
-            pg.mouse.up(); pg.wait_for_timeout(600)
+            pg.mouse.up(); wait_for_js(pg, f"!!({S1}.meas && {S1}.meas.list.length)")
             m = pg.evaluate(f"{S1}.meas"); assert m and len(m["list"]) == 1, m
             assert abs((m["list"][0]["b"] - m["list"][0]["a"]) - (t["b"] - t["a"])) < 1e-6, (m, t)
             wait_for_js(pg, f"!!{S1}.leg.querySelector('.sp-loss')", 20000)

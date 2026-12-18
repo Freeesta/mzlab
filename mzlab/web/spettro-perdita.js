@@ -8,7 +8,7 @@
 //  - SPECLOSS.drag(p,x0,x) a drag between two peaks is a measure
 //  - SPECLOSS.related(p,m) the panel of the adducts, dimers and in-source fragments around the ion m
 
-const SPECLOSS = (() => {
+const LOSSU = (() => {
   const T = (/** @type {string} */ k, /** @type {Record<string, any>} */ a = {}) => I18N.t(k, a);
   /** @param {unknown} v */
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
@@ -20,7 +20,11 @@ const SPECLOSS = (() => {
   const decOf = (/** @type {any} */ p) => (hrOf(p) ? Math.min(4, p._a.dec || 4) : 1);
   const polOf = (/** @type {any} */ p) => { const v = typeof specPol === "function" ? specPol(p) : undefined; return v === "negative" || v === -1 ? "-" : "+"; };
   const post = (/** @type {Record<string, any>} */ body) => fetch("api/ricerca", { method: "POST", body: JSON.stringify(body) }).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+  return { T, esc, KIND, sgn, hrOf, decOf, polOf, post };
+})();
+const { T, sgn, hrOf, decOf, polOf } = LOSSU, lossEsc = LOSSU.esc, lossKind = LOSSU.KIND, lossPost = LOSSU.post;
 
+const SPECLOSS = (() => {
   /** the request of a signed difference @param {any} p @param {number} dm */
   const loss = (p, dm) => ({ x: +dm.toFixed(6), hr: hrOf(p), tol_mda: 3, tol_ppm: 5, pol: polOf(p), z: p.lossZ ?? 1 });
   const last = (/** @type {any} */ p) => (p.meas && p.meas.list.length ? p.meas.list[p.meas.list.length - 1] : null);
@@ -41,12 +45,12 @@ const SPECLOSS = (() => {
   function html(p) {
     const q = last(p); if (!q) return { h: "", t: "" };
     const c = p._loss;
-    if (!c || !c.ans) return { h: ` · <span class="sp-loss">${esc(T("spec.loss.dmz", { dm: sgn(q.b - q.a, decOf(p)) }))}</span>`, t: "" };
-    const r = text(c.ans, hrOf(p)), shown = r.hits.slice(0, 3).map((/** @type {any} */ x) => esc(x.text)).join(", ");
-    const amb = r.hits.some((/** @type {any} */ x) => x.amb) ? " " + esc(T("spec.loss.ambiguous")) : "";
+    if (!c || !c.ans) return { h: ` · <span class="sp-loss">${lossEsc(T("spec.loss.dmz", { dm: sgn(q.b - q.a, decOf(p)) }))}</span>`, t: "" };
+    const r = text(c.ans, hrOf(p)), shown = r.hits.slice(0, 3).map((/** @type {any} */ x) => lossEsc(x.text)).join(", ");
+    const amb = r.hits.some((/** @type {any} */ x) => x.amb) ? " " + lossEsc(T("spec.loss.ambiguous")) : "";
     const more = r.hits.length > 3 ? ` +${r.hits.length - 3}` : "";
-    const tail = c.ans.z == null ? "" : r.hits.length ? ": " + shown + more + amb : ": " + esc(T("spec.loss.none"));
-    return { h: ` · <span class="sp-loss">${esc(r.head)}${tail}</span>`, t: r.head + (r.hits.length ? " · " + r.hits.map((/** @type {any} */ x) => x.text).join(", ") : "") };
+    const tail = c.ans.z == null ? "" : r.hits.length ? ": " + shown + more + amb : ": " + lossEsc(T("spec.loss.none"));
+    return { h: ` · <span class="sp-loss">${lossEsc(r.head)}${tail}</span>`, t: r.head + (r.hits.length ? " · " + r.hits.map((/** @type {any} */ x) => x.text).join(", ") : "") };
   }
 
   /** asks the engine for the last measure once per (measure, charge, view) and updates the line when it answers @param {any} p */
@@ -55,7 +59,7 @@ const SPECLOSS = (() => {
     const body = loss(p, q.b - q.a), key = JSON.stringify(body);
     if (p._loss && p._loss.key === key) return;
     p._loss = { key, ans: null };
-    post(body).then(ans => {
+    lossPost(body).then(ans => {
       if (!p._loss || p._loss.key !== key) return;            // another measure, charge or view in the meantime: this answer is stale
       p._loss.ans = ans; paint(p);
     }, () => { if (p._loss && p._loss.key === key) p._loss.err = true; });
@@ -77,7 +81,7 @@ const SPECLOSS = (() => {
     line(p) {
       if (!last(p)) { p._loss = null; return ""; }
       ensure(p); const r = html(p);
-      return r.t ? r.h.replace('class="sp-loss"', `class="sp-loss" title="${esc(r.t)}"`) : r.h;
+      return r.t ? r.h.replace('class="sp-loss"', `class="sp-loss" title="${lossEsc(r.t)}"`) : r.h;
     },
     /** the live readout of a drag: signed Δm/z between the peaks under the two pixels, or null @param {any} p @param {number} x0 @param {number} x */
     live(p, x0, x) {
@@ -92,43 +96,46 @@ const SPECLOSS = (() => {
     },
     /** the charge used for the formulas of the measures of this spectrum (1, 2, 3 or 0 = unknown) @param {any} p @param {number} z */
     setCharge(p, z) { p.lossZ = z; p._loss = null; draw(p); },
-    /** the panel of the related ions of the ion m (MS1 only) @param {any} p @param {number} m */
-    async related(p, m) {
-      const old = p.el.querySelector(".sp-rel"); if (old) old.remove();
-      const a = p._a, x = a && a.data && a.data[0]; if (!x || !x.d) return;
-      const hr = hrOf(p), d = x.d, idx = [];
-      for (let j = 0; j < d.mz.length; j++) if (d.y[j] > 0 && d.mz[j] >= m - 60 && d.mz[j] <= 2 * m + 30) idx.push(j);
-      idx.sort((u, v) => d.y[v] - d.y[u]); idx.length = Math.min(idx.length, 3000);
-      const body = { x: m, hr, tol_mda: 3, tol_ppm: 5, pol: polOf(p), peaks: { mz: idx.map(j => d.mz[j]), i: idx.map(j => d.y[j]) } };
-      const pop = document.createElement("div"); pop.className = "sp-pop sp-rel"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("spec.rel.title", { mz: m.toFixed(decOf(p)) }));
-      pop.innerHTML = `<b>${esc(T("spec.rel.title", { mz: m.toFixed(decOf(p)) }))}</b><div class="sm">${esc(T("spec.rel.note"))}</div><output class="sp-rel-body" aria-live="polite">${esc(T("spec.rel.wait"))}</output>`;
-      p.el.appendChild(pop); pop.style.left = "auto"; pop.style.right = "8px"; pop.style.top = "36px"; pop.style.maxWidth = "min(420px, calc(100% - 16px))";
-      pop.tabIndex = -1; pop.focus({ preventScroll: true });
-      const close = () => { pop.remove(); p.cv.focus({ preventScroll: true }); };
-      window.CLOSABLE?.add(pop, close, p.cv);          // Escape and a click outside close it, as the other popovers
-      const out = /** @type {HTMLElement} */ (pop.querySelector(".sp-rel-body"));
-      /** @type {any} */ let ans;
-      try { ans = await post(body); } catch (_) { out.textContent = T("spec.rel.fail"); return; }
-      const rel = ans.related, rows = (rel && rel.rows) || [];
-      if (!rows.length) { out.textContent = T("spec.rel.none", { ref: rel ? rel.reference : "" }); return; }
-      const traces = await traceEvidence(p, m, rows, hr);
-      if (traces) { try { ans = await post({ ...body, traces }); } catch (_) { /* the rows without time evidence stay */ } }
-      const R = (ans.related && ans.related.rows) || rows;
-      out.innerHTML = `<table class="sp-rel-t"><thead><tr><th>${esc(T("spec.rel.col.kind"))}</th><th>${esc(T("spec.rel.col.ion"))}</th><th>m/z</th><th>${esc(hr ? "ppm" : "Δ")}</th><th>%</th><th>${esc(T("spec.rel.col.apex"))}</th><th>r</th></tr></thead><tbody>` +
-        R.map((/** @type {any} */ r) => `<tr><td>${esc(T(KIND[r.kind] || "spec.rel.col.kind"))}</td><td>${esc(r.id)}</td><td>${r.observed_mz.toFixed(decOf(p))}</td><td>${hr && r.error_ppm != null ? sgn(r.error_ppm, 1) : "\u2013"}</td><td>${r.rel_intensity != null ? (100 * r.rel_intensity).toFixed(r.rel_intensity < 0.1 ? 1 : 0) : "\u2013"}</td><td>${r.apex_diff != null ? sgn(r.apex_diff, 3) : "\u2013"}</td><td>${r.r != null ? r.r.toFixed(2) : "\u2013"}</td></tr>`).join("") +
-        `</tbody></table>`;
-    }
+    related: (/** @type {any} */ p, /** @type {number} */ m) => specRelated(p, m)
   };
-
-  /** the traces of the ion and of the candidates over the same file, for the apex difference and the shape; null when the page has no trace route or no file @param {any} p @param {number} m @param {any[]} rows @param {boolean} hr */
-  async function traceEvidence(p, m, rows, hr) {
-    const f = p._a.data[0].f; if (!f || f.k == null || typeof getXic !== "function") return null;
-    const half = (/** @type {number} */ v) => (hr ? v * (((/** @type {any} */ (window)).UIP || {}).hrPpm || 5) * 1e-6 : 0.5), lv = p.level || 1;
-    try {
-      const sel = await getXic(f.k, +m.toFixed(5), half(m), lv);
-      const ions = await Promise.all(rows.slice(0, 8).map(async r => ({ id: r.id, kind: r.kind, y: (await getXic(f.k, +r.expected_mz.toFixed(5), half(r.expected_mz), lv)).y })));
-      return sel && sel.rt && sel.y ? { rt: sel.rt, sel: sel.y, ions } : null;
-    } catch (_) { return null; }
-  }
 })();
+
+/** the panel of the related ions of the ion m (MS1 only) @param {any} p @param {number} m */
+async function specRelated(p, m) {
+  const old = p.el.querySelector(".sp-rel"); if (old) old.remove();
+  const a = p._a, x = a && a.data && a.data[0]; if (!x || !x.d) return;
+  const hr = hrOf(p), d = x.d, idx = [];
+  for (let j = 0; j < d.mz.length; j++) if (d.y[j] > 0 && d.mz[j] >= m - 60 && d.mz[j] <= 2 * m + 30) idx.push(j);
+  idx.sort((u, v) => d.y[v] - d.y[u]); idx.length = Math.min(idx.length, 3000);
+  const body = { x: m, hr, tol_mda: 3, tol_ppm: 5, pol: polOf(p), peaks: { mz: idx.map(j => d.mz[j]), i: idx.map(j => d.y[j]) } };
+  const pop = document.createElement("div"); pop.className = "sp-pop sp-rel"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", T("spec.rel.title", { mz: m.toFixed(decOf(p)) }));
+  pop.innerHTML = h`<b>${T("spec.rel.title", { mz: m.toFixed(decOf(p)) })}</b><div class="sm">${T("spec.rel.note")}</div><output class="sp-rel-body" aria-live="polite">${T("spec.rel.wait")}</output>`;
+  p.el.appendChild(pop); pop.style.left = "auto"; pop.style.right = "8px"; pop.style.top = "36px"; pop.style.maxWidth = "min(420px, calc(100% - 16px))";
+  pop.tabIndex = -1; pop.focus({ preventScroll: true });
+  const close = () => { pop.remove(); p.cv.focus({ preventScroll: true }); };
+  window.CLOSABLE?.add(pop, close, p.cv);          // Escape and a click outside close it, as the other popovers
+  const out = /** @type {HTMLElement} */ (pop.querySelector(".sp-rel-body"));
+  /** @type {any} */ let ans;
+  try { ans = await lossPost(body); } catch (_) { out.textContent = T("spec.rel.fail"); return; }
+  const rel = ans.related, rows = (rel && rel.rows) || [];
+  if (!rows.length) { out.textContent = T("spec.rel.none", { ref: rel ? rel.reference : "" }); return; }
+  const traces = await traceEvidence(p, m, rows, hr);
+  if (traces) { try { ans = await lossPost({ ...body, traces }); } catch (_) { /* the rows without time evidence stay */ } }
+  const R = (ans.related && ans.related.rows) || rows;
+  const dash = "\u2013", cell = (/** @type {any} */ v) => h`<td>${v}</td>`;
+  const row = (/** @type {any} */ r) => h`<tr>${raw(cell(T(lossKind[r.kind] || "spec.rel.col.kind")) + cell(r.id) + cell(r.observed_mz.toFixed(decOf(p))) + cell(hr && r.error_ppm != null ? sgn(r.error_ppm, 1) : dash) +
+    cell(r.rel_intensity != null ? (100 * r.rel_intensity).toFixed(r.rel_intensity < 0.1 ? 1 : 0) : dash) + cell(r.apex_diff != null ? sgn(r.apex_diff, 3) : dash) + cell(r.r != null ? r.r.toFixed(2) : dash))}</tr>`;
+  out.innerHTML = h`<table class="sp-rel-t"><thead><tr><th>${T("spec.rel.col.kind")}</th><th>${T("spec.rel.col.ion")}</th><th>m/z</th><th>${hr ? "ppm" : "Δ"}</th><th>%</th><th>${T("spec.rel.col.apex")}</th><th>r</th></tr></thead><tbody>${raw(R.map(row).join(""))}</tbody></table>`;
+}
+
+/** the traces of the ion and of the candidates over the same file, for the apex difference and the shape; null when the page has no trace route or no file @param {any} p @param {number} m @param {any[]} rows @param {boolean} hr */
+async function traceEvidence(p, m, rows, hr) {
+  const f = p._a.data[0].f; if (!f || f.k == null || typeof getXic !== "function") return null;
+  const half = (/** @type {number} */ v) => (hr ? v * (((/** @type {any} */ (window)).UIP || {}).hrPpm || 5) * 1e-6 : 0.5), lv = p.level || 1;
+  try {
+    const sel = await getXic(f.k, +m.toFixed(5), half(m), lv);
+    const ions = await Promise.all(rows.slice(0, 8).map(async r => ({ id: r.id, kind: r.kind, y: (await getXic(f.k, +r.expected_mz.toFixed(5), half(r.expected_mz), lv)).y })));
+    return sel && sel.rt && sel.y ? { rt: sel.rt, sel: sel.y, ions } : null;
+  } catch (_) { return null; }
+}
 window.SPECLOSS = SPECLOSS;
