@@ -76,3 +76,11 @@ fn bad_input_is_refused_with_a_key() {
         Some("error.chem.charge".into())
     );
 }
+
+/// The bytes the `.wasm` `chem` must give too (`tests_e2e/e2e_chem_tempo.py`, same file).
+#[test]
+fn water_in_gas_is_the_golden_text() {
+    let (el, xyz, _) = water();
+    let want = include_str!("data/fukui_fixed_water.json");
+    assert_eq!(fukui_fixed_json(&el, &xyz, false).unwrap(), want);
+}
