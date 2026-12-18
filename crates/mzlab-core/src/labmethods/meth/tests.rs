@@ -77,6 +77,10 @@ fn a_meth_keeps_the_polarities_its_experiments_and_transitions_declare() {
     let doc = r#"{"ms":{"periods":[{"experiments":[{"polarity":"Positive","mz":[100,300]},{"transitions":[{"q1":200.1,"q3":90.2,"polarity":"negative"}]},{"polarity":"other"}]}]}}"#;
     let m = from_doc("x.meth", &json::parse(doc.as_bytes()).unwrap()).unwrap();
     assert_eq!(m.polarity, vec!["negative", "positive"]);
-    let none = from_doc("y.meth", &json::parse(br#"{"ms":{"periods":[{"experiments":[{"mz":[1,2]}]}]}}"#).unwrap()).unwrap();
+    let none = from_doc(
+        "y.meth",
+        &json::parse(br#"{"ms":{"periods":[{"experiments":[{"mz":[1,2]}]}]}}"#).unwrap(),
+    )
+    .unwrap();
     assert!(none.polarity.is_empty());
 }
