@@ -22,7 +22,7 @@ pub fn fukui_fixed_json(el: &[u8], xyz: &[[f64; 3]], water: bool) -> Result<Stri
     let c = sys.solve(1, Some(&n.guess))?;
     let a = sys.solve(-1, Some(&n.guess))?;
     if ![n.converged, c.converged, a.converged].iter().all(|&b| b) {
-        return Err(Error::new("error.chem.scc"));
+        return Err(Error::new("error.chem.scc").with("reason", "N, N+1 or N-1 did not converge"));
     }
     let f = Fukui::from_charges(&n.q, &a.q, &c.q);
     let mut o = Out::default();
