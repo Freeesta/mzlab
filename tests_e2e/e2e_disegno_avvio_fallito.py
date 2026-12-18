@@ -46,6 +46,9 @@ try:
             pg.reload(); wait_for_js(pg, FAILED, timeout=10000)
             n = hits[0]
             with pg.expect_request("**/vendor/ketcher/index.html", timeout=10000): pg.click("#kfail-retry")      # the click hides the notice at once and asks for the frame again
+            for _ in range(100):                               # the request event comes before Playwright runs the route handler: the count follows a moment later
+                if hits[0] > n: break
+                pg.wait_for_timeout(50)
             assert hits[0] > n, "«Try again» did not ask for Ketcher's page again"
             wait_for_js(pg, FAILED, timeout=10000)             # ... and that attempt fails too: the notice is back, not an endless «Loading the editor»
             frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and s["inView"] and not s["loading"] and not s["ready"], s

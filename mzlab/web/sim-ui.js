@@ -42,7 +42,7 @@
       if (f.sim !== s) { f.sim = s; changed = true; }
     }));
     // @ts-ignore toolbar() is also window.toolbar (a BarProp) for lib.dom
-    if (changed) { try { renderFiles(); renderFileList(); toolbar(); } catch (e) { /* a screen that is not up yet */ } }
+    if (changed) { try { renderFiles(); renderFileList(); toolbar(); E.panels.forEach((/** @type {any} */ p) => { if (p.type === "mrm" && p.el) ctl(p); }); } catch (e) { /* a screen that is not up yet */ } }      // an MRM panel opened before the ions were counted names itself again
   }
 
   /** the SIM files a panel draws (the MRM-kind ones among the files it shows) @param {any} p */
