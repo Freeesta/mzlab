@@ -1,24 +1,4 @@
 {
-  "LANDING-REMOVE": {
-    "branch": "claude/remove-formats-line",
-    "checkout": "70a95b88eb1d43308d0e20ccaa0d078b",
-    "created": 1797592449,
-    "expires": 1797621249,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-loading.md",
-      "mzlab/web/app-landing.css",
-      "mzlab/web/i18n.js",
-      "mzlab/web/index.html",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_inglese_caricamento.py",
-      "tests_e2e/e2e_primo_disegno.py",
-      "tests_e2e/e2e_scorciatoie.py"
-    ],
-    "seen": 1797592449
-  },
   "LC-MS-REVIEW-4": {
     "branch": "claude/target-list-review",
     "checkout": "7bb3b156a9f44146abdfd5cf2b187f22",
