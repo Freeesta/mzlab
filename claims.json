@@ -62,6 +62,21 @@
     ],
     "seen": 1797593469
   },
+  "OWNER-DECISIONS-LOG": {
+    "branch": "claude/owner-decisions-log",
+    "created": 1797594033,
+    "expires": 1797608433,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "AGENTS.md",
+      "docs/agenti/decisioni-proprietario.md",
+      "docs/agenti/index/decisioni-proprietario.md",
+      "tests/test_owner_guard.py",
+      "tools/controlla.py"
+    ],
+    "seen": 1797594033
+  },
   "READ-REPORT-PARTS": {
     "branch": "claude/p1-readers-parts",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
