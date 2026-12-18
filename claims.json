@@ -1,4 +1,19 @@
 {
+  "METHOD-VENDOR-ROW": {
+    "branch": "claude/method-vendor-row",
+    "created": 1797613357,
+    "expires": 1797627757,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/labmethods/meth.rs",
+      "crates/mzlab-core/src/labmethods/meth/tests.rs",
+      "crates/mzlab-core/src/methodcheck.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "docs/agenti/method.md"
+    ],
+    "seen": 1797613357
+  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
