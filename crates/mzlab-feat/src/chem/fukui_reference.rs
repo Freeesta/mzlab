@@ -81,7 +81,11 @@ fn matches_native_xtb_vertical_fukui_on_seven_geometries() {
         // The sum rules hold for the three-decimal table too, within its rounding.
         for k in 0..3 {
             let total: f64 = rows.iter().map(|r| r[k]).sum();
-            assert!((total - [1.0, 1.0, 1.0][k]).abs() < 1e-6, "{}: sum {total}", case.name);
+            assert!(
+                (total - [1.0, 1.0, 1.0][k]).abs() < 1e-6,
+                "{}: sum {total}",
+                case.name
+            );
         }
         for (row, printed) in rows.iter().zip(&case.printed) {
             for (v, p) in row.iter().zip(printed) {
@@ -128,10 +132,18 @@ fn keeps_the_negative_index_xtb_prints() {
 fn symmetric_atoms_of_benzene_agree() {
     let rows = rows_of("benzene");
     for r in &rows[1..6] {
-        assert!((r[0] - rows[0][0]).abs() < 2e-3, "{r:?} against {:?}", rows[0]);
+        assert!(
+            (r[0] - rows[0][0]).abs() < 2e-3,
+            "{r:?} against {:?}",
+            rows[0]
+        );
     }
     for r in &rows[7..12] {
-        assert!((r[0] - rows[6][0]).abs() < 2e-3, "{r:?} against {:?}", rows[6]);
+        assert!(
+            (r[0] - rows[6][0]).abs() < 2e-3,
+            "{r:?} against {:?}",
+            rows[6]
+        );
     }
 }
 
