@@ -131,5 +131,11 @@ function isoPaint(p, g, list) {
   g.restore(); g.font = fpx(12);
   return notes.map(n => `<span title="${EH(isoT("iso.fit.labels", null))}"><i style="background:${col}"></i><bdi>${n}</bdi></span>`).join("");
 }
-const ISOOVER = { fits: isoFits, set: isoSet, draw: isoPaint, engine: isoEngine, text: isoText, bytes: isoBytes };
+/** Takes the pattern off a panel (one undo step), for a caller whose pattern no longer belongs to what is shown. @param {any} p */
+function isoClear(p) {
+  if (!p.iso) return;
+  COMMANDS.run("spec.isotopes", p, () => { p.iso = null; });
+  isoRedraw(p);
+}
+const ISOOVER = { fits: isoFits, set: isoSet, clear: isoClear, draw: isoPaint, engine: isoEngine, text: isoText, bytes: isoBytes };
 /** @type {any} */ (window).ISOOVER = ISOOVER;
