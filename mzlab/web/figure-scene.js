@@ -102,6 +102,16 @@ function chromLayer(p) {
     if (points.length < 2) return null;
     primitives.push({Polyline:{points, width:line.width*s, color}});
   }
+  // Stacked rows: a thin baseline per row and its number in the colour of the trace. The names stay out.
+  if (a.stk) {
+    const rows = a.chromRows, line = rgb(a.rowLine);
+    if (!Array.isArray(rows) || rows.length !== lines.length || !line) return null;
+    const colors = rows.map(row => rgb(row.color));
+    if (colors.some(c => !c) || rows.some(row => !(row.y >= M.t && row.y <= H - M.b))) return null;
+    // baselines go first so the traces are drawn over them
+    primitives.unshift(...rows.map(row => ({Polyline:{points:[[M.l*s, row.y*s], [right*s, row.y*s]], width:s, color:line}})));
+    rows.forEach((row, i) => primitives.push({Label:{at:[(M.l+4)*s, (row.y-4)*s], text:"#" + (i + 1), size:paint.size*s, color:colors[i]}}));
+  }
   for (const l of a.lbls || []) {
     // Only the numeric RT at the baseline painted by etichette-picchi.js.
     if (!l.etpk || !Number.isFinite(l.rt) || l.text !== l.rt.toFixed(2) ||
@@ -126,7 +136,7 @@ function capturePlot(p, chrom) {
     const a = p._a, { W, H, x0, x1, yticks, figurePaint } = a;
     const s = p.cv.getContext("2d").getTransform().a, z = fz();
     const g = document.createElement("canvas").getContext("2d");
-    if (!g || !Array.isArray(yticks) || !yticks.length || yticks.length > 1024 ||
+    if (!g || !Array.isArray(yticks) || (!yticks.length && !(chrom && a.stk)) || yticks.length > 1024 ||
         !(z > 0 && Math.abs(figurePaint.size - 12*z) <= 0.051) ||
         x1 - x0 < 1e-6 || x0 < -10 || x1 > 1e9) return null;
     g.fillStyle = ecss("--ink");
@@ -152,7 +162,7 @@ function capturePlot(p, chrom) {
     g.fillText(chrom ? I18N.t("axis.rt") : "m/z", (M.l + W - M.r) / 2, H - 6*z);
     if (primitives.length + layer.primitives.length + 1 > MAX_PRIMITIVES ||
         primitives.some(item => !(item.Label || item.Polyline).color)) return null;
-    const title = {at:[M.l*s, extra*0.7], text:I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
+    const title = {at:[M.l*s, extra*0.7], text:chrom && a.stk && typeof a.rowsTitle === "string" ? a.rowsTitle : I18N.t("axis.intensity"), size:figurePaint.size*s, color:ink};
     if (title.at[0] + g.measureText(title.text).width*s > layer.width) return null;
     return { width:layer.width, height, extra, title, primitives:[...primitives, ...layer.primitives] };
   } catch { return null; } // A declined vector scene must never prevent the PNG preview.

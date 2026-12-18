@@ -194,7 +194,7 @@ function control(parent, name, items) {
 }
 
 /** @param {ReturnType<typeof snapshotPanel>} snap */
-function figureDialog(snap, allowSvg = false) {
+function figureDialog(snap, allowSvg = false, vectorOnly = false) {
   const d = document.createElement("dialog");
   d.className = "figure-preview";
   d.setAttribute("aria-labelledby", "figure-title");
@@ -214,7 +214,7 @@ function figureDialog(snap, allowSvg = false) {
   save.textContent = t("save");
   copy.textContent = t("copySvg");
   const options = el(".figure-options"), fields = el(".figure-fields");
-  const formats = [["png", "PNG"], ["svg", "SVG"]];
+  const formats = vectorOnly ? [["svg", "SVG"]] : [["png", "PNG"], ["svg", "SVG"]];
   // Study only until Unicode and embedded font support are validated (#4900).
   if (new URLSearchParams(location.search).get("figurepdf") === "1") formats.push(["pdf", "PDF"]);
   const format = allowSvg ? control(options, "format", formats) : null;
@@ -332,10 +332,11 @@ async function copySvg(d, copy, output, blob) {
 /** @param {Parameters<typeof snapshotPanel>[0]} panel
  * @param {Parameters<typeof snapshotPanel>[1]} labels
  * @param {(blob:Blob, name:string)=>void} saveBlob
- * @param {ReturnType<typeof captureSpectrum>} [source] */
-export function openFigure(panel, labels, saveBlob, source = null) {
+ * @param {ReturnType<typeof captureSpectrum>} [source]
+ * @param {boolean} [vectorOnly] no raster copy: the canvas pixels carry names the vector scene leaves out */
+export function openFigure(panel, labels, saveBlob, source = null, vectorOnly = false) {
   const snap = snapshotPanel(panel, labels);
-  const { d, save, copy, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source);
+  const { d, save, copy, img, paper, fields, scale, bg, actual, disclosure, output, note, format } = figureDialog(snap, !!source, vectorOnly && !!source);
   const encoder = vectorRenderer(!!window.MZLAB_DESKTOP);
   if (format && window.MZLAB_DESKTOP) checkDesktopFormats(format, d);
   let version = 0, timer = 0, url = "";
