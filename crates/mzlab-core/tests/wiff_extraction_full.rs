@@ -15,8 +15,8 @@ use mzlab_core::methodinfo::{method_of_sample, Kind};
 use mzlab_core::mzml::ChromKind;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 use mzlab_core::wiff::dad::{
-    dde_records, decode_tof_block, device_channels, wiff2_sample_info, DadData, DdeEntry,
-    TofSampleData,
+    dde_records, decode_tof_block, device_channels, tof_bin_step, wiff2_sample_info, DadData,
+    DdeEntry, TofSampleData,
 };
 use mzlab_core::wiff::{container, idx, samples, scan, Wiff};
 
@@ -286,7 +286,8 @@ fn tof_sciex_os_ida_streams_and_scan_blocks() {
         let at = section + off + scan::PAYLOAD_SKIP;
         let mut buf = vec![0u8; sz];
         scan_reader.read_at(at, &mut buf).unwrap();
-        let pts = decode_tof_block(&buf).unwrap();
+        let step = tof_bin_step(&ole, s, i % 11).expect("bin step");
+        let pts = decode_tof_block(&buf, step).unwrap();
         let sum_c: u64 = pts.iter().map(|&(_, c)| u64::from(c)).sum();
         assert_eq!(sum_c as f64, tic, "TOF scan {i} TIC exact integer match");
         let mz0 = tof.bin_to_mz(i, pts[0].0);
@@ -305,7 +306,8 @@ fn tof_sciex_os_ida_streams_and_scan_blocks() {
         let at = section + off + scan::PAYLOAD_SKIP;
         let mut buf = vec![0u8; sz];
         scan_reader.read_at(at, &mut buf).unwrap();
-        let pts = decode_tof_block(&buf).unwrap();
+        let step = tof_bin_step(&ole, s, ms1_scan % 11).expect("bin step");
+        let pts = decode_tof_block(&buf, step).unwrap();
         let deps: Vec<_> = (0..5).map(|d| &dde[185 * 10 + d]).collect();
         assert!(verify_precursors_ppm(&pts, &tof, ms1_scan, &deps) >= 3);
     }

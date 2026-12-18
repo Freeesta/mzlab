@@ -372,7 +372,7 @@ pub fn wiff2_sample_info(ole: &Ole, sample: u32) -> Option<Wiff2SampleInfo> {
 /// High-resolution TOF calibration and TDC metadata (`TDCInfo`, `TOFCalibrationData`, `Itc`, `TDCStatistics`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TofSampleData {
-    /// Fundamental TDC tick period in nanoseconds (`0.026041666666666668` ns $= 1 / 38.4\text{ GHz}$).
+    /// TDC tick period in nanoseconds, as `TDCInfo` states it: `0.025` ns on ZenoTOF and TripleTOF 6600 files, `0.0251` on a TripleTOF 5600 (1 / 38.4 GHz on older SCIEX OS runs).
     pub tdc_bin_time_ns: f64,
     pub initial_a: f64,
     pub initial_t0: f64,
@@ -442,55 +442,56 @@ impl TofSampleData {
     }
 }
 
-/// Decodes a `.wiff.scan` TOF `0xffffffff` TDC block (`size` bytes starting at `block`), returning `(bin, count)` pairs.
-/// Verifies the `0xffffffff` marker; every step advances `curr_bin` by multiples of 4 TDC ticks.
-pub fn decode_tof_block(block: &[u8]) -> Result<Vec<(u32, u32)>> {
+/// Ticks per bin of experiment `experiment` (0-based) of `sample`: the u32 at +56 of its `ExperimentHeaderEx` (4, 8, 6 and 80 seen: a method setting,
+/// never a constant); `None` when the stream is missing or holds 0. Found by fitting ProteoWizard's m/z (`docs/agenti/wiff-tof-check.md`).
+pub fn tof_bin_step(ole: &Ole, sample: u32, experiment: usize) -> Option<u32> {
+    let m = super::method_no(ole, sample);
+    let path = format!(
+        "MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{experiment}/ExperimentHeaderEx"
+    );
+    u32_at(&ole.read(&path)?, 56).filter(|&v| v > 0)
+}
+
+/// Decodes a `.wiff.scan` TOF `0xffffffff` TDC block (`size` bytes starting at `block`), returning `(tick, count)` pairs for the non-empty bins.
+/// Verifies the `0xffffffff` marker. A bin is `step` TDC ticks wide (`tof_bin_step`); the point `k` of the block (empty bins counted) sits at
+/// `first_bin + step * (k + 1)` ticks, the time ProteoWizard converts to m/z with `TofSampleData::bin_to_mz`.
+pub fn decode_tof_block(block: &[u8], step: u32) -> Result<Vec<(u32, u32)>> {
     if block.len() < 9 || block.get(..4) != Some(&[0xff; 4][..]) {
         return Err(bad("not a TOF 0xffffffff block"));
     }
-    let mut curr_bin = u32_at(block, 4).unwrap_or(0);
+    let first = u32_at(block, 4).unwrap_or(0);
+    let tick = |k: u32| first.wrapping_add(step.wrapping_mul(k.wrapping_add(1)));
+    let mut k = 0u32;
     let mut pos = 9usize;
     let mut pts = Vec::new();
     while let Some(b) = u8_at(block, pos) {
-        if b == 0xff {
-            break;
-        } else if (0x81..=0xfb).contains(&b) {
-            curr_bin = curr_bin.wrapping_add(4 * u32::from(b - 0x80));
-            pos += 1;
-        } else if b == 0xfc {
-            let z = u32::from(u8_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?);
-            curr_bin = curr_bin.wrapping_add(4 * z);
-            pos += 2;
-        } else if b == 0xfd {
-            let z = u32::from(u16_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?);
-            curr_bin = curr_bin.wrapping_add(4 * z);
-            pos += 3;
-        } else if b == 0xfe {
-            let z = u32_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?;
-            curr_bin = curr_bin.wrapping_add(4 * z);
-            pos += 5;
-        } else if (0x01..=0x7b).contains(&b) {
-            pts.push((curr_bin, u32::from(b)));
-            curr_bin = curr_bin.wrapping_add(4);
-            pos += 1;
-        } else if b == 0x7c {
-            let c = u32::from(u8_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?);
-            pts.push((curr_bin, c));
-            curr_bin = curr_bin.wrapping_add(4);
-            pos += 2;
-        } else if b == 0x7d {
-            let c = u32::from(u16_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?);
-            pts.push((curr_bin, c));
-            curr_bin = curr_bin.wrapping_add(4);
-            pos += 3;
-        } else if b == 0x7e {
-            let c = u32_at(block, pos + 1).ok_or_else(|| bad("truncated TOF token"))?;
-            pts.push((curr_bin, c));
-            curr_bin = curr_bin.wrapping_add(4);
-            pos += 5;
-        } else {
-            return Err(bad("invalid TOF TDC token"));
+        let cut = || bad("truncated TOF token");
+        let (skip, count, len) = match b {
+            0xff => break,
+            0x81..=0xfb => (u32::from(b - 0x80), None, 1),
+            0xfc => (u32::from(u8_at(block, pos + 1).ok_or_else(cut)?), None, 2),
+            0xfd => (u32::from(u16_at(block, pos + 1).ok_or_else(cut)?), None, 3),
+            0xfe => (u32_at(block, pos + 1).ok_or_else(cut)?, None, 5),
+            0x01..=0x7b => (0, Some(u32::from(b)), 1),
+            0x7c => (
+                0,
+                Some(u32::from(u8_at(block, pos + 1).ok_or_else(cut)?)),
+                2,
+            ),
+            0x7d => (
+                0,
+                Some(u32::from(u16_at(block, pos + 1).ok_or_else(cut)?)),
+                3,
+            ),
+            0x7e => (0, Some(u32_at(block, pos + 1).ok_or_else(cut)?), 5),
+            _ => return Err(bad("invalid TOF TDC token")),
+        };
+        k = k.wrapping_add(skip);
+        if let Some(c) = count {
+            pts.push((tick(k), c));
+            k = k.wrapping_add(1);
         }
+        pos += len;
     }
     Ok(pts)
 }
