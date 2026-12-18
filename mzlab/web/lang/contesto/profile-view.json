@@ -1,0 +1,11 @@
+{
+  "spec.pv": "Label of a Display option of a high-resolution spectrum: which points of one scan are drawn; {select} = drop-down menu (HTML).",
+  "spec.pv.title": "Tooltip of the option: some Thermo scans keep a profile beside their centroids.",
+  "spec.pv.centroid": "Choice: draw only the centroids (the peaks of the file).",
+  "spec.pv.profile": "Choice: draw the profile line.",
+  "spec.pv.both": "Choice: draw the profile line with the centroids as sticks over it.",
+  "spec.nz": "Label of a Display check box of a high-resolution spectrum: draw the noise and baseline curves of the scan.",
+  "spec.nz.title": "Tooltip of the check box.",
+  "spec.nz.none": "Reason shown when the box is ticked but the shown scan has no noise curve.",
+  "spec.pv.none": "Reason shown when the option is on but the shown scan keeps no profile."
+}

@@ -17,7 +17,7 @@ const DISP = (() => {
   const redraw = p => { draw(p); if (typeof uiSave === "function") uiSave(); };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // the display options of a graph are one undoable action (commands.js)
-  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr"];
+  const DISPLAY = ["thr", "nlab", "dec", "nrm", "sticks", "sty", "dots", "mk", "noCont", "rel", "gdelay", "pdaDelay", "pdaAlign", "overlay", "etpk", "lblOn", "lblOff", "lblz", "lblr", "pv", "nz"];
   COMMANDS.handler("spec.display", {
     read: p => JSON.stringify(DISPLAY.filter(k => p[k] !== undefined).map(k => [k, p[k]])),
     apply: (p, snap) => { const o = new Map(JSON.parse(snap)); DISPLAY.forEach(k => { if (o.has(k)) p[k] = o.get(k); else delete p[k]; }); AZIONI.refresh({ view: p.type, p }); },
@@ -135,6 +135,12 @@ function openUnitSpectrumOptions(c) {
   popup?.focusFromMenu();
 }
 
+// the profile a .raw keeps beside its centroids (the engine's `profile=1`, profile-view.js): one scan at a time
+DISP.register("spec", { id: "pv", label: "spec.pv", title: "spec.pv.title", kind: "select", when: p => !!(p._a && p._a.hrp && p._a.data && p._a.data.some(x => x.d.sid != null)), note: p => (p.pv && p._pvNone ? I18N.t("spec.pv.none") : ""),
+  opts: () => [["centroid", I18N.t("spec.pv.centroid")], ["profile", I18N.t("spec.pv.profile")], ["both", I18N.t("spec.pv.both")]], get: p => p.pv || "centroid", set: (p, v) => { p.pv = v === "centroid" ? null : v; p._pvNone = false; draw(p); uiSave(); } });
+// the noise and the baseline an FT scan carries (its header, `thermo:noise_function`): two dashed curves over the spectrum
+DISP.register("spec", { id: "nz", label: "spec.nz", title: "spec.nz.title", kind: "check", when: p => !!(p._a && p._a.hrp && p._a.data && p._a.data.some(x => x.d.sid != null)),
+  note: p => (p.nz && p._nzNone ? I18N.t("spec.nz.none") : ""), get: p => !!p.nz, set: (p, v) => { p.nz = !!v || undefined; p._nzNone = false; draw(p); uiSave(); } });
 // Reuse the same display action in both layouts. The marker and contaminant switches stay on the bench.
 if (typeof AZIONI !== "undefined") {
   const bench = () => !!window.BANCO && BANCO.on(), T = I18N.t.bind(I18N);

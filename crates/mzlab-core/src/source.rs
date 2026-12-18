@@ -23,6 +23,11 @@ pub trait Scansioni {
     fn extra_arrays(&mut self, _sc: &Scan) -> Result<Vec<crate::mzml::Extra>> {
         Ok(Vec::new())
     }
+    /// The profile points of the scan when the reader keeps them apart from the peaks it gives as the scan (a Thermo `.raw` with profile data and the
+    /// maker's centroids), `None` for every other source.
+    fn profile_points(&mut self, _sc: &Scan) -> Result<Option<Peaks>> {
+        Ok(None)
+    }
     /// `spettro` and `mobilita` of the same scan; a source that reads bytes overrides it to read and decode them once.
     fn spettro_mobilita(&mut self, sc: &Scan) -> Result<(Peaks, Option<crate::mzml::Mobility>)> {
         Ok((self.spettro(sc)?, self.mobilita(sc)?))
@@ -34,6 +39,13 @@ pub trait Scansioni {
 impl<M: ReadAt> Scansioni for M {
     fn spettro(&mut self, sc: &Scan) -> Result<(Vec<f64>, Vec<f64>)> {
         Ok(self.spettro_mobilita(sc)?.0)
+    }
+
+    fn profile_points(&mut self, sc: &Scan) -> Result<Option<Peaks>> {
+        match (sc.k, self.reader()) {
+            (Some(k), Some((l, c))) => profile_of(l, c, k),
+            _ => Ok(None),
+        }
     }
 
     fn mobilita(&mut self, sc: &Scan) -> Result<Option<crate::mzml::Mobility>> {
@@ -237,6 +249,14 @@ impl<M: ReadAt> Traces for MzmlTraces<'_, M> {
 }
 
 /// Sample `c` of a reader: the rows of its index (vendor-file index) carry `k`, the number of the scan in `Lettore::index(c)`.
+/// The profile points `scan_profile` keeps apart, as m/z and intensity; `None` when the reader has none.
+fn profile_of(l: &mut dyn Reader, c: usize, k: usize) -> Result<Option<Peaks>> {
+    Ok(l.scan_profile(c, k)?.filter(|s| s.profile).map(|s| {
+        let y = (0..s.mz.len()).map(|i| s.intensity_f64(i)).collect();
+        (s.mz, y)
+    }))
+}
+
 pub struct ReaderSource<'a> {
     pub l: &'a mut dyn Reader,
     pub c: usize,
@@ -249,6 +269,11 @@ impl ReaderSource<'_> {
 }
 
 impl Scansioni for ReaderSource<'_> {
+    fn profile_points(&mut self, sc: &Scan) -> Result<Option<Peaks>> {
+        let k = self.k(sc)?;
+        profile_of(&mut *self.l, self.c, k)
+    }
+
     fn spettro(&mut self, sc: &Scan) -> Result<(Vec<f64>, Vec<f64>)> {
         let k = self.k(sc)?;
         let s = crate::mzidx_reader::spettro(&mut *self.l, self.c, k)?;

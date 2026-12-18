@@ -92,6 +92,7 @@ fn an_unknown_mode_is_refused() {
 }
 
 /// `adduct`: a library that holds [M+H]+ finds the sodium ion of the same compound once the query is read as [M+Na]+; without it nothing matches.
+#[cfg(feature = "flow")]
 #[test]
 fn a_sodium_ion_is_found_when_the_query_is_read_as_that_adduct() {
     let s = set();

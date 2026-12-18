@@ -69,6 +69,7 @@
     "../../mzlab/web/ask-suggerisci.js",
     "../../mzlab/web/iso-form.js",
     "../../mzlab/web/iso-overlay.js",
+    "../../mzlab/web/profile-view.js",
     "../../mzlab/web/iso-table.js",
     "../../mzlab/web/spec-deconv.js",
     "../../mzlab/web/xic-nomi.js",

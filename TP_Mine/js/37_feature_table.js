@@ -273,7 +273,8 @@
         q("#ft-why").textContent = rej.length ? "Rejected by each filter, in order: " + rej.map((/** @type {any} */ r) => `${G.PIPEQC.WHY[r.rule] || r.rule} (${r.rows.toLocaleString("en")})`).join(", ") : "";
       } catch (/** @type {any} */ e) { if (mine !== seq) return; q("#ft-n").textContent = ""; q("#ft-why").textContent = o.say ? o.say(e) : String(e.message || e); }
     };
-    box.addEventListener("input", e => { if (!(/** @type {HTMLElement} */ (e.target)).closest("#ft-host")) { clearTimeout(timer); timer = window.setTimeout(update, 250); } });
+    // the file input of «Compare with table» is not a filter: a pick must not redraw the table
+    box.addEventListener("input", e => { const t = /** @type {HTMLInputElement} */ (e.target); if (t.type !== "file" && !t.closest("#ft-host")) { clearTimeout(timer); timer = window.setTimeout(update, 250); } });
     box.addEventListener("change", e => { const t = /** @type {HTMLElement} */ (e.target); if (t.closest("#ft-more") || t.id === "ft-norm" || t.closest("#ft-tagf")) { clearTimeout(timer); timer = window.setTimeout(update, 0); } });
     // with the groups of features.companions: the chip «One row per group» (nothing is removed: the other rows come back when it is off)
     if (o.groups) q(".ft-bar").insertAdjacentHTML("afterbegin", `<button type="button" class="tpt-chip" data-fc="grp" aria-pressed="false" title="${o.gt("flow.grp.chip.title")}">${o.gt("flow.grp.chip")}</button>`);

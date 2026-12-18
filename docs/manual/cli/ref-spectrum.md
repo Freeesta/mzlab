@@ -36,6 +36,7 @@ mzlab-cli spectrum get FILE (--rt MIN | --rt A,B | --scan NO) [--ms-level N] [--
 | `--peak` | string | auto: window apex |
 | `--set` | set | NAME=VALUE |
 | `--precursor` | string | m/z |
+| `--profile` | bool | one scan: add `profile` {mz, intensity}, the profile points a Thermo .raw keeps beside its centroids (null if none) |
 
 Output: JSON, schema `spectrum/1`.
 
@@ -133,6 +134,7 @@ mzlab-cli spectrum match FILE (--rt MIN | --scan NO) --lib PATH... [--set tol=10
 | `--set` | set | NAME=VALUE |
 | `--ms-level` | string | MS level (1) |
 | `--sample` | string | ids: 1,3,5 or 2-4 |
+| `--mode` | exact\|analog | exact (default): the identity window; analog: only spectra of a shifted precursor, ranked by the modified cosine, each with `delta_formula` |
 | `--out` | path | output file |
 | `--spectrum` | path | peaks file |
 

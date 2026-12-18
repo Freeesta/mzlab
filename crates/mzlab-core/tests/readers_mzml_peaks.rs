@@ -280,3 +280,40 @@ fn mzlab_finds_profile_at_unprobed_tail_or_odd_index() {
     assert!((odd_sp[1].mz[0] - CENTRI[0]).abs() / CENTRI[0] * 1e6 < 0.5);
     assert!((odd_sp[0].mz[0] - (CENTRI[0] + 0.01)).abs() < 1e-9);
 }
+
+#[test]
+fn the_source_gives_the_profile_a_reader_keeps_apart() {
+    use mzlab_core::idxread::Scan;
+    use mzlab_core::source::{ReaderSource, Scansioni};
+    let sc = Scan {
+        k: Some(1),
+        ..Scan::default()
+    };
+    let mut thermo = thermo_like();
+    let apart = ReaderSource {
+        l: &mut thermo,
+        c: 0,
+    }
+    .profile_points(&sc)
+    .unwrap()
+    .expect("the profile");
+    assert!(apart.0.len() > CENTRI.len() && apart.0.len() == apart.1.len());
+    // the peaks of the scan stay the maker's centroids
+    let mut thermo = thermo_like();
+    let (mz, _) = ReaderSource {
+        l: &mut thermo,
+        c: 0,
+    }
+    .spettro(&sc)
+    .unwrap();
+    assert_eq!(mz.len(), CENTRI.len());
+    // a reader without profile of its own gives none
+    let mut plain = finto(false);
+    assert!(ReaderSource {
+        l: &mut plain,
+        c: 0
+    }
+    .profile_points(&sc)
+    .unwrap()
+    .is_none());
+}
