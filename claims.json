@@ -19,6 +19,7 @@
   },
   "OPENING-SEASONS": {
     "branch": "codex/seasonal-motion",
+    "checkout": "d5272b45117644b8a80f06f41091802c",
     "created": 1797588087,
     "expires": 1797616887,
     "lease": 28800,
