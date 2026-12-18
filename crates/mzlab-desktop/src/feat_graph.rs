@@ -112,25 +112,24 @@ impl State {
                 };
                 text(mzlab_chem::reactivity_json(s("smiles"), &opts)?)
             }
-            "fukui_fixed" => {
-                let el: Vec<u8> = p["el"]
-                    .as_array()
-                    .map(|a| a.iter().map(|v| v.as_u64().unwrap_or(0) as u8).collect())
-                    .unwrap_or_default();
-                let flat: Vec<f64> = p["xyz"]
-                    .as_array()
-                    .map(|a| a.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect())
-                    .unwrap_or_default();
-                let xyz: Vec<[f64; 3]> = flat.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
-                text(mzlab_chem::fixed::fukui_fixed_json(
-                    &el,
-                    &xyz,
-                    p["water"].as_bool().unwrap_or(false),
-                )?)
-            }
+            "fukui_fixed" => text(fukui_fixed(p)?),
             _ => Err(Error::new("rpc.unknown")),
         }
     }
+}
+
+/// `fukui-fixed/1` of the request: `el`, `xyz` (three numbers per atom, angstrom) and `water`.
+fn fukui_fixed(p: &Value) -> Result<String> {
+    let el: Vec<u8> = p["el"]
+        .as_array()
+        .map(|a| a.iter().map(|v| v.as_u64().unwrap_or(0) as u8).collect())
+        .unwrap_or_default();
+    let flat: Vec<f64> = p["xyz"]
+        .as_array()
+        .map(|a| a.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect())
+        .unwrap_or_default();
+    let xyz: Vec<[f64; 3]> = flat.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
+    mzlab_chem::fixed::fukui_fixed_json(&el, &xyz, p["water"].as_bool().unwrap_or(false))
 }
 
 impl State {
