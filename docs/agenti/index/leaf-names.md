@@ -1,0 +1,1 @@
+| opening specimens: snow crystals drawn as 20 Magono-Lee classes, name tooltip after 700 ms of rest (`leaf-snow.js`, `leaf-names.js`, `lang/en/leaf-names.js`, event `qtip:hide`) | `docs/agenti/leaf-names.md` |
