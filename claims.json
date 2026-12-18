@@ -1,6 +1,7 @@
 {
   "FIND-PAGE-TEXT": {
     "branch": "claude/find-page-text",
+    "checkout": "c858effa90a843fc8ff9f65b162dcf7f",
     "created": 1797623386,
     "expires": 1797637786,
     "lease": 14400,
