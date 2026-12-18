@@ -209,8 +209,7 @@ fn get_one(
     chan: Option<&str>,
     csv: bool,
     minus: &mut Option<minus::Minus>,
-    (sum, peak): (&Option<sum::SumOpt>, &Option<peak::PeakOpt>),
-    profile: bool,
+    (sum, peak, profile): (&Option<sum::SumOpt>, &Option<peak::PeakOpt>, bool),
 ) -> Result<(String, String)> {
     let Asked {
         level,
@@ -434,8 +433,7 @@ pub fn get(args: Vec<String>) -> Outcome {
                 chan.as_deref(),
                 csv,
                 &mut m,
-                (&modes.0, &modes.1),
-                profile,
+                (&modes.0, &modes.1, profile),
             )?;
             Ok((doc, s.note.clone() + &notes))
         }),

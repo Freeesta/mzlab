@@ -79,12 +79,11 @@ impl<R: ReadAt> Routes<R> {
         let m = Binned { mz, y, n: sl.n, sel: sl.sel, in_win: sl.in_win, scan_ids: sl.scan_ids };
         let mut json = binned_json(m, hr.dec + 1, false, false);
         // `profile=1`: the profile points a reader keeps apart from the centroids above, as `pmz` and `py` (a file without them answers as before)
-        if q.get("profile") == Some("1") {
-            if let (Some((pm, py)), Some(end)) = (mzml.profile_points(sc)?, json.rfind('}')) {
-                let mut o = crate::json::Out::default();
-                o.raw(",\"pmz\":").rounded(&pm, hr.dec + 1).raw(",\"py\":").rounded(&py, 1);
-                json.insert_str(end, &o.0);
-            }
+        let apart = if q.get("profile") == Some("1") { mzml.profile_points(sc)? } else { None };
+        if let (Some((pm, py)), Some(end)) = (apart, json.rfind('}')) {
+            let mut o = crate::json::Out::default();
+            o.raw(",\"pmz\":").rounded(&pm, hr.dec + 1).raw(",\"py\":").rounded(&py, 1);
+            json.insert_str(end, &o.0);
         }
         Ok(Some(json))
     }

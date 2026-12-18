@@ -139,10 +139,9 @@ impl<R: ReadAt> Routes<R> {
         };
         o.raw(",\"rt\":").num(round(s.rt, 4)).raw(",\"level\":").int(s.level as i64).raw(",\"mz\":").rounded(&mz, d).raw(",\"y\":").rounded(&y, 1);
         // `profile=1`: the points the reader keeps apart from the peaks above (the profile of a Thermo scan whose peaks are the maker's centroids)
-        if q.get("profile") == Some("1") && !s.profile {
-            if let Some((pm, py)) = mzml.profile_points(s)? {
-                o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").rounded(&py, 1);
-            }
+        let apart = if q.get("profile") == Some("1") && !s.profile { mzml.profile_points(s)? } else { None };
+        if let Some((pm, py)) = apart {
+            o.raw(",\"pmz\":").rounded(&pm, d).raw(",\"py\":").rounded(&py, 1);
         }
         let at = |v: f64| round(v, d);
         let prec = s.precursor.filter(|p| *p != 0.0).map(at).or(s.iso.map(|(a, b)| at((a + b) / 2.0)));
