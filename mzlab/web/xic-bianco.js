@@ -17,7 +17,7 @@ const unhide = (p, f, t) => { delete p.hid[keyOf(f, t)]; delete p.hid["t" + t.mz
 function sort(p) {
   const tab = p.tab || E.tab, fol = follow(tab), ok = [], skipped = [];
   for (const f of live()) {
-    const why = f.kind === "mrm" ? "xblank.skip.mrm" : f.kind !== tab ? (f.kind === "ms2" ? "xblank.skip.ms2" : "xblank.skip.tab") : fol && f.k !== E.cur ? "xblank.skip.follow" : !f.vis ? "xblank.skip.hidden" : "";
+    const why = f.kind === "mrm" ? "xblank.skip.mrm" : f.kind !== tab ? (f.kind === "ms2" ? "xblank.skip.ms2" : "xblank.skip.tab") : !f.vis ? "xblank.skip.hidden" : fol && f.k !== E.cur ? "xblank.skip.follow" : "";
     if (why) skipped.push({ f, why }); else ok.push(f);
   }
   return { ok, skipped };
@@ -33,18 +33,18 @@ function chosen(p, blanks) {
 /** Shows the line of every compatible file for every trace of the panel (one undoable step). */
 function extractAll(p) {
   const { ok } = sort(p);
-  G.COMMANDS.run("series.visibility", p, () => { p.hid = p.hid || {}; for (const f of ok) for (const t of p.traces) unhide(p, f, t); });
-  G.ctl(p); G.draw(p);
+  COMMANDS.run("series.visibility", p, () => { p.hid = p.hid || {}; for (const f of ok) for (const t of p.traces) unhide(p, f, t); });
+  ctl(p); draw(p);
 }
 
 /** One blank overlaid (k) or none (null): the other blanks are hidden, one undoable step. */
 function overlay(p, k) {
   p._blk = k;
-  G.COMMANDS.run("series.visibility", p, () => {
+  COMMANDS.run("series.visibility", p, () => {
     p.hid = p.hid || {};
     for (const f of live().filter(isBlank)) for (const t of p.traces) { if (f.k === k) unhide(p, f, t); else p.hid[keyOf(f, t)] = true; }
   });
-  G.draw(p);
+  draw(p);
 }
 
 /** The baseline of a record as the engine asks it: [mode (1 zero, 2 line), line]; the line between the edges is the engine's own. */
@@ -53,13 +53,13 @@ async function baseOf(s, it) {
   if (it.bm === "line" && it.bl) return [2, it.bl];
   if (it.base && (!it.bm || it.bm === "edges")) return [2, it.base];
   await G.loadScript("integra-base.js");
-  const m = await G.INTBASE.edgesOf(s, it.a, it.b);
+  const m = await INTBASE.edgesOf(s, it.a, it.b);
   return m && m.line ? [2, m.line] : null;
 }
 
 /** The rows of the table: one per integrated window of a sample file, against the blank `bk`. */
 async function rows(p, bk) {
-  const sr = await G.seriesOf(p), out = [];
+  const sr = await seriesOf(p), out = [];
   const recs = (p.ints || []).filter(it => !it.fol && typeof it.key === "string" && it.key.startsWith("x|") && E.files[it.k] && !isBlank(E.files[it.k]));
   for (const it of recs) {
     const s = sr.find(q => q.k === it.k && q.key === it.key), row = { it, file: E.files[it.k].label, a: Math.min(it.a, it.b), b: Math.max(it.a, it.b) };
@@ -99,7 +99,7 @@ function table(list) {
 function close(p) {
   const pop = p._xblPop; if (!pop) return;
   pop.remove(); p._xblPop = null; tok++;
-  G.AZIONI.expanded(p, "xblk", false); G.AZIONI.btn(p, "xblk")?.focus({ preventScroll: true });
+  AZIONI.expanded(p, "xblk", false); AZIONI.btn(p, "xblk")?.focus({ preventScroll: true });
 }
 
 /** Paints (again) the pop-up of panel p. */
@@ -112,21 +112,28 @@ async function paint(p) {
   pop.innerHTML = h`${raw(win)}<div class="xb-row"><button type="button" class="bt" data-f="all">${T("xblank.all")}</button></div>${raw(skip)}
 <label>${T("xblank.blank")} <select data-f="blk" aria-label="${T("xblank.blank.aria")}"${raw(blanks.length ? "" : " disabled")}>${raw(opts)}</select></label>
 ${raw(blanks.length ? "" : h`<p class="xbl-none">${T("xblank.noBlanks")}</p>`)}<div data-f="tab" role="status"></div>`;
+  place(p);
   pop.querySelector('[data-f="all"]').onclick = () => { extractAll(p); paint(p); };
   pop.querySelector('[data-f="blk"]').onchange = e => { overlay(p, e.target.value === "" ? null : +e.target.value); paint(p); };
   const list = await rows(p, bk);
   if (mine !== tok || p._xblPop !== pop) return;
-  pop.querySelector('[data-f="tab"]').innerHTML = table(list);
+  pop.querySelector('[data-f="tab"]').innerHTML = table(list); place(p);
+}
+
+/** The pop-up under its button, kept inside the window (the bar is not in the panel: fixed, called again once the table has its width). */
+function place(p) {
+  const el = p._xblPop; if (!el) return;
+  const br = (AZIONI.btn(p, "xblk") || p.el).getBoundingClientRect(), top = Math.round(br.bottom + 4);
+  el.style.top = top + "px"; el.style.maxHeight = Math.max(160, innerHeight - top - 12) + "px";
+  el.style.left = Math.max(8, Math.min(Math.round(br.left), innerWidth - el.offsetWidth - 8)) + "px";
 }
 
 /** Opens or closes the pop-up under the button. @param {any} p @param {HTMLElement} [b] */
 function pop(p, b) {
   if (p._xblPop) { close(p); return; }
   const el = document.createElement("div"); el.className = "sp-pop xb-pop xbl-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T("xblank.title"));
-  const pr = p.el.getBoundingClientRect(), br = (b || G.AZIONI.btn(p, "xblk") || p.el).getBoundingClientRect();
-  p.el.appendChild(el); p._xblPop = el; G.AZIONI.expanded(p, "xblk", true); G.CLOSABLE?.add(el, () => close(p), G.AZIONI.btn(p, "xblk"));
-  el.style.left = Math.max(4, Math.min(br.left - pr.left, p.el.clientWidth - el.offsetWidth - 6)) + "px"; el.style.top = G.AZIONI.popTop(p, br.bottom) + "px";
-  paint(p);
+  document.body.appendChild(el); p._xblPop = el; AZIONI.expanded(p, "xblk", true); G.CLOSABLE?.add(el, () => close(p), AZIONI.btn(p, "xblk"));
+  place(p); paint(p);
 }
 
 G.XICBIANCO = { pop, sort };

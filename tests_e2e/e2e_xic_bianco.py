@@ -30,13 +30,15 @@ try:
         pg.set_input_files("#pick", [str(D / (n + ".mzML")) for n in names] + [str(D / "Std-mrm.mzML")])
         pg.wait_for_function("E.files.length >= 5 && E.pending.length === 0", timeout=180000)
         pg.evaluate("E.files.forEach(f => { if (f.label.startsWith('Blank')) f.role = 'blank'; })")
-        pg.evaluate("E.files.forEach(f => { if (f.kind === 'full') f.vis = true; })")
+        pg.evaluate("E.files.forEach(f => { if (f.kind === 'full') f.vis = true; }); syncBrowse()")
         pg.evaluate("addPanel('xic',{traces:[{id:E.seq++,mz:364.4,w:0.5,label:'m/z 364'}]})")
-        pg.wait_for_function(f"{XP} && {XP}._a && {XP}._a.sr && {XP}._a.sr.length >= 2", timeout=60000)
+        try: pg.wait_for_function(f"{XP} && {XP}._a && {XP}._a.sr && {XP}._a.sr.length >= 2", timeout=30000)
+        except Exception: print(pg.evaluate("JSON.stringify({tab:E.tab,files:E.files.map(f=>[f.label,f.kind,f.vis]),pn:E.panels.map(p=>[p.type,p.tab,!!p._a,p._a&&p._a.sr&&p._a.sr.length])})")); raise
         # the lines of every file but the first are hidden by hand
         pg.evaluate(f"(()=>{{const p={XP};p.hid=p.hid||{{}};E.files.forEach((f,i)=>{{if(f.kind==='full'&&i>0)p.hid['x|'+f.k+'|364.4']=true}});draw(p)}})()")
         pg.wait_for_function(f"{XP}._a.sr.length === 1", timeout=30000)
         BTN = '[data-a="xblk"]'
+        pg.evaluate(f"setActive({XP})")
         def open_pop():
             pg.locator(BTN).first.click(); pg.wait_for_selector(".xbl-pop", timeout=30000)
             assert pg.locator(".xbl-pop [data-f=all]").count() == 1
@@ -44,7 +46,7 @@ try:
         def all_files():
             pg.click(".xbl-pop [data-f=all]")
             pg.wait_for_function(f"(()=>{{const p={XP};return Object.keys(p.hid||{{}}).filter(k=>p.hid[k]).length===0}})()", timeout=30000)
-            pg.wait_for_function(".xbl-skip li", timeout=30000)
+            pg.wait_for_selector(".xbl-skip li", timeout=30000)
             t = pg.inner_text(".xbl-skip")
             assert "Std-mrm" in t and "MRM" in t, t
             assert pg.locator(".xbl-skip li").count() == 1, t
@@ -85,13 +87,16 @@ try:
             def look(w=w, h=h, tag=tag):
                 pg.set_viewport_size({"width": w, "height": h}); pg.select_option(".xbl-pop [data-f=blk]", str(blanks[0]))
                 pg.wait_for_selector(".xbl-pop .xbl-ratio", timeout=30000)
-                box = pg.evaluate("(()=>{const b=document.querySelector('.xbl-pop').getBoundingClientRect(),p=document.querySelector('.xbl-pop').closest('.pnl').getBoundingClientRect();return [b.left>=p.left-1,b.right<=p.right+1,document.documentElement.scrollWidth<=innerWidth+1]})()")
+                box = pg.evaluate("(()=>{const e=document.querySelector('.xbl-pop'),b=e.getBoundingClientRect();return [b.left>=0,b.right<=innerWidth+1,b.bottom<=innerHeight+1,document.documentElement.scrollWidth<=innerWidth+1]})()")
                 assert all(box), box
                 if SHOT: pg.screenshot(path=os.path.join(SHOT, f"xic-bianco-{tag}.png"))
             step(f"the pop-up fits at {tag}", look)
-        pg.keyboard.press("Escape")
-        pg.wait_for_function("!document.querySelector('.xbl-pop')", timeout=10000)
-        step("Esc closes it and the button has the focus", lambda: None if pg.evaluate("document.activeElement && document.activeElement.dataset.a") == "xblk" else (_ for _ in ()).throw(AssertionError(pg.evaluate("document.activeElement.outerHTML.slice(0,80)"))))
+        def esc():
+            pg.keyboard.press("Escape")
+            pg.wait_for_function("!document.querySelector('.xbl-pop')", timeout=10000)
+            a = pg.evaluate("document.activeElement && document.activeElement.dataset.a")
+            assert a == "xblk", pg.evaluate("document.activeElement.outerHTML.slice(0,80)")
+        step("Esc closes it and the button has the focus", esc)
         bad = [e for e in errs if e[0] in ("pageerror", "console.error")]
         step("no page errors", lambda: (_ for _ in ()).throw(AssertionError(bad[:3])) if bad else None)
 finally:
