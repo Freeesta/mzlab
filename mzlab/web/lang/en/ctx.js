@@ -44,6 +44,7 @@ I18N.add("en", {
   "ctx.spec.copy": "Copy value",
   "ctx.spec.copy.aria": "Copy m/z value {mz} (decimal point)",
   "ctx.spec.xic": "Extract XIC of m/z {mz}",
+  "ctx.spec.nopeak": "Right-click on peaks only",
   "ctx.spec.cont": "Check contaminant",
   "ctx.spec.cont.aria": "Look up m/z {mz} in contaminant lists",
   "ctx.spec.contLists": "Search contaminant lists…",

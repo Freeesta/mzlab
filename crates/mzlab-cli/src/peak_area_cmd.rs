@@ -10,12 +10,14 @@ use crate::Outcome;
 
 pub const HELP: &str = "mzlab-cli peak area: the area of a peak between two boundaries, from zero or from a line you set, as JSON.
 
-usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]
+usage: mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
 
   TRACE.csv    two columns, RT (min) and intensity; - = the standard input
   --from/--to  the boundaries (each taken to the nearest point of the trace)
   --baseline   zero (y = 0, the default: any background under the peak is part of the area), edges (the line between the boundaries, ends
                held at or above 0) or line
+  --blank      a procedural blank, repeated: the same bounds and baseline (zero or line), the ratio to each, no subtraction:
+               {\"schema\":\"blank-ratio/1\",\"sample\",\"blanks\":[{\"name\",\"area\",\"ratio\"|\"reason\"}]}; a missing or zero blank has no ratio
   --set        numbers of a line: base_y0 (counts), base_t0, base_y1, base_t1 (min, counts;
                base_y1 absent = base_y0, a level)
   output       {\"baseline\":MODE,\"area\":COUNTS_S,\"below\":COUNTS_S,\"height\":COUNTS,\"rt\":MIN}: area signed, below = the part under the line;
@@ -59,12 +61,14 @@ fn num(v: Option<String>, flag: &str) -> Result<f64, String> {
 
 pub fn run(args: Vec<String>) -> Outcome {
     let mut it = args.into_iter();
-    let (mut src, mut from, mut to, mut sets) = (None, None, None, Vec::new());
+    let (mut src, mut from, mut to, mut sets, mut blanks) =
+        (None, None, None, Vec::new(), Vec::new());
     let res = (|| -> Result<(), String> {
         while let Some(a) = it.next() {
             match a.as_str() {
                 "--from" => from = Some(num(it.next(), "--from")?),
                 "--to" => to = Some(num(it.next(), "--to")?),
+                "--blank" => blanks.push(it.next().ok_or("--blank needs a trace")?),
                 "--baseline" => sets.push((
                     "baseline".to_string(),
                     it.next().ok_or("--baseline needs a mode")?,
@@ -96,6 +100,9 @@ pub fn run(args: Vec<String>) -> Outcome {
         Ok(b) => b,
         Err(e) => return Outcome::fail(&e),
     };
+    if !blanks.is_empty() {
+        return crate::blank_ratio_cmd::ratio(&src, &blanks, from, to, base);
+    }
     match trace(&src) {
         Err(e) => Outcome::fail(&e),
         Ok((x, y)) => match match base {

@@ -51,6 +51,7 @@ I18N.add("en", {
   "load.phrase.16": "Fouling the source",
   "load.drop": "<b>Drop files here</b> or <u>browse</u>",
   "load.drop.title": "Choose files from this computer",
+  "load.formats": "mzML · .raw · .wiff + .wiff.scan",
   "drop.all.here": "Release to open the files",
   "drop.all.none": "Not data files: use .mzML, .mzXML, .raw or .wiff (with its .wiff.scan), or a library (.msp, .mgf)",
   "drop.lib.loading": "Library: loading…",

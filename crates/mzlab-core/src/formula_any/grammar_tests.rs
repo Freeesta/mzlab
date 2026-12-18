@@ -160,3 +160,21 @@ fn malformed_text_is_an_error_not_a_panic() {
     assert!(formula_mz("[13C]18446744073709551616H4", Some("none")).is_err());
     assert!(formula_mz("H2O·18446744073709551616H2O", None).is_err());
 }
+
+#[test]
+fn a_repeat_count_as_suffix_multiplies_the_formula() {
+    assert_eq!(fmt(&parse_formula_any("C2H4Ox3").unwrap()), "C6H12O3");
+    assert_eq!(fmt(&parse_formula_any("C2H4Ox1").unwrap()), "C2H4O");
+    assert_eq!(fmt(&parse_formula_any("(CH2)2Ox2").unwrap()), "C4H8O2");
+    near(
+        mass(&parse_formula_any("CH2Ox4").unwrap()),
+        4.0 * (C + 2.0 * H + O),
+    );
+}
+
+#[test]
+fn a_repeat_suffix_without_a_formula_is_still_an_error() {
+    for t in ["x3", "C2H4Ox", "Qx3", "C2H4Ox3x"] {
+        assert!(parse_formula_any(t).is_err(), "{t}");
+    }
+}

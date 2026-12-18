@@ -265,6 +265,7 @@
       if (order.length) setMs(p, order);
     });
     ctl(p); draw(p); uiSave();
+    window.PBAR?.sync();   // the chip of the panel bar names what the panel plots now (TIC → Base peak)
   }
   /** «All» of a transition / SIM picker: every channel is plotted @param {any} p */
   function pickAll(p) {
@@ -283,7 +284,7 @@
     if (ESP.mrm(p) || ms2Chrom(p)) { p._canOpen = false; ctl(p); return void loadScript("canali-uv.js").then(() => CANALIUV(p, v)); }
     // a temperature of the status log is the kind «reg» with that series
     COMMANDS.run("panel.source", p, () => { if (v.startsWith("reg:")) { p.kind = "reg"; p.reg = v.slice(4); } else p.kind = v; p.channels = undefined; });
-    p._canOpen = false; ctl(p); draw(p); uiSave();
+    p._canOpen = false; ctl(p); draw(p); uiSave(); window.PBAR?.sync();
     const b = /** @type {HTMLElement | null} */ (p.el.querySelector('[data-o="kind"]')); if (b) b.focus();
   }
   /** the focus moves among the visible rows @param {HTMLElement} row @param {number} d */

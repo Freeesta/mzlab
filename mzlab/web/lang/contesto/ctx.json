@@ -20,6 +20,7 @@
   "ctx.spec.cont.aria": "Accessible name of the \"Check contaminant\" entry of the spectrum menu; {mz} = peak m/z.",
   "ctx.spec.measureFrom": "Ruler command under Losses in the MS² menu. {mz} is the selected reference peak, not a neutral loss.",
   "ctx.spec.copy.aria": "\"Copy value\" entry of the right-click menu on the spectrum; {mz} = peak m/z.",
+  "ctx.spec.nopeak": "Tooltip of the grey \"Copy value\" and \"Extract XIC\" entries of the spectrum menu when the pointer is not on a peak.",
   "ctx.spec.xic": "Right-click menu on the spectrum; {mz} = peak m/z.",
   "ctx.spec.knownMore": "Tail of the \"Known contaminant\" entry; {n} = how many other contaminants match.",
   "ctx.spec.overlay": "Right-click menu on the spectrum; {name} = name of the XIC, {n} = panel number.",

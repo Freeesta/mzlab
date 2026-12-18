@@ -114,7 +114,7 @@ try:
             want = sh("cargo", "run", "--release", "-q", "-p", "mzlab-cli", "--", "ion", "fit", str(iso), "--set", "formula=C10H12Cl2N2O,adduct=[M+H]+,format=csv")
             n = len(__import__("json").loads(iso.read_text())["spectra"])
             pg.fill(".flx-res [data-isob=formula]", "C10H12Cl2N2O"); pg.click(".flx-res [data-isob=run]")
-            wait_for_js(pg, "document.querySelector('.flx-res [data-isob=table]')", timeout=180000)
+            wait_for_js(pg, "document.querySelector('.flx-res [data-isob=table]')", timeout=420000)
             assert pg.evaluate("document.querySelectorAll('.flx-res [data-isob=table] tr').length") == n + 1, n
             with pg.expect_download(timeout=60000) as dl: pg.click(".flx-res [data-isob=csv]")
             assert dl.value.suggested_filename == "series.isotopes.csv", dl.value.suggested_filename

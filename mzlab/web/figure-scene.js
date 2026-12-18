@@ -75,29 +75,33 @@ export function captureCentroidLayer(p) {
 // polyline at the two x boundaries, including the interpolated crossing points.
 /** @param {Bag} p */
 function chromLayer(p) {
-  const a = p._a, {cv} = p, {W, H, figurePaint: paint, chromLine: line} = a;
-  if (p.type !== "chrom" || !a.chromFigure?.() || !line || a.tri?.length || !paint ||
+  const a = p._a, {cv} = p, {W, H, figurePaint: paint, chromLines: lines} = a;
+  if (p.type !== "chrom" || !a.chromFigure?.() || !lines?.length || a.tri?.length || !paint ||
       paint.l !== M.l || paint.r !== M.r || paint.t !== M.t || paint.b !== M.b ||
       W !== cv.clientWidth || H !== cv.clientHeight || !cv.isConnected) return null;
   const range = p.zoom ?? a.full, {width, height} = cv, t = cv.getContext("2d")?.getTransform();
   if (!t || t.a !== t.d || t.b || t.c || t.e || t.f || t.a <= 0 ||
       Math.round(t.a * W) !== width || Math.round(t.a * H) !== height ||
       width > 16384 || range[0] !== a.x0 || range[1] !== a.x1) return null;
-  const s = t.a, color = rgb(line.color), ink = rgb(paint.ink), v = line.v;
-  if (!color || !ink || !(line.width*s >= 0.001 && line.width*s <= 128) ||
-      v.length < 4 || v.length > 131072 || v.length % 2) return null;
-  const left = M.l + 1.5, right = W - M.r, points = [];
-  if (left >= right) return null;
-  for (let i = 0; i < v.length; i += 2) {
-    const x = v[i], y = v[i+1], prev = v[i-2];
-    if (!Number.isFinite(x) || !(y >= M.t && y <= H - M.b) || (i && x < prev)) return null;
-    if (i && prev < left && x > left) points.push([left*s, (v[i-1] + (y-v[i-1])*(left-prev)/(x-prev))*s]);
-    if (x >= left && x <= right) points.push([x*s, y*s]);
-    if (i && prev < right && x > right) points.push([right*s, (v[i-1] + (y-v[i-1])*(right-prev)/(x-prev))*s]);
-  }
-  if (points.length < 2) return null;
+  const s = t.a, ink = rgb(paint.ink), left = M.l + 1.5, right = W - M.r;
+  if (!ink || left >= right) return null;
   /** @type {Bag[]} */
-  const primitives = [{Polyline:{points, width:line.width*s, color}}];
+  const primitives = [];
+  // One polyline per trace in draw order. Every trace must pass the same checks as the single one.
+  for (const line of lines) {
+    const color = rgb(line.color), v = line.v, points = [];
+    if (!color || !(line.width*s >= 0.001 && line.width*s <= 128) ||
+        v.length < 4 || v.length > 131072 || v.length % 2) return null;
+    for (let i = 0; i < v.length; i += 2) {
+      const x = v[i], y = v[i+1], prev = v[i-2];
+      if (!Number.isFinite(x) || !(y >= M.t && y <= H - M.b) || (i && x < prev)) return null;
+      if (i && prev < left && x > left) points.push([left*s, (v[i-1] + (y-v[i-1])*(left-prev)/(x-prev))*s]);
+      if (x >= left && x <= right) points.push([x*s, y*s]);
+      if (i && prev < right && x > right) points.push([right*s, (v[i-1] + (y-v[i-1])*(right-prev)/(x-prev))*s]);
+    }
+    if (points.length < 2) return null;
+    primitives.push({Polyline:{points, width:line.width*s, color}});
+  }
   for (const l of a.lbls || []) {
     // Only the numeric RT at the baseline painted by etichette-picchi.js.
     if (!l.etpk || !Number.isFinite(l.rt) || l.text !== l.rt.toFixed(2) ||
@@ -156,11 +160,11 @@ function capturePlot(p, chrom) {
 
 /** Translate the frozen geometry without reading panel state during editing.
  * @param {NonNullable<ReturnType<typeof captureSpectrum>>} source
- * @param {{scale:number, top:number, lines:string[], pad:number, step:number, font:number, paper:string, transparent:boolean}} layout */
-export function svgScene(source, { scale, top, lines, pad, step, font, paper, transparent }) {
+ * @param {{scale:number, top:number, lines:string[], pad:number, step:number, font:number, paper:string, transparent:boolean, keys?:{text:string, color:number[]|string}[]}} layout */
+export function svgScene(source, { scale, top, lines, pad, step, font, paper, transparent, keys = [] }) {
   const {title, extra} = source, width = scale*source.width, height = scale*(source.height + top);
   if (width > 16384 || height > 16384 || width * height > 16777216 ||
-      source.primitives.length + lines.length + 1 > MAX_PRIMITIVES) throw new RangeError();
+      source.primitives.length + lines.length + keys.length + 1 > MAX_PRIMITIVES) throw new RangeError();
   const background = transparent ? null : rgb(paper.trim());
   if (!transparent && !background) throw new RangeError();
   const primitives = source.primitives.map((/** @type {Bag} */ item) => {
@@ -172,6 +176,12 @@ export function svgScene(source, { scale, top, lines, pad, step, font, paper, tr
   primitives.push({Label:{...title, at:[title.at[0]*scale, (top+title.at[1])*scale], size:title.size*scale}});
   lines.forEach((text, i) => {
     if (text.trim()) primitives.push({Label:{at:[pad*scale, (pad+step*(i+0.5)+font*0.35)*scale], size:font*scale, color:title.color, text}});
+  });
+  // Legend lines: the text takes the colour of its trace, one line per wrapped row.
+  keys.forEach(({text, color}, i) => {
+    const c = typeof color === "string" ? rgb(color) : color;
+    if (!c || !text.trim()) return;
+    primitives.push({Label:{at:[(pad + 2*font)*scale, (pad+step*(lines.length+i+0.5)+font*0.35)*scale], size:font*scale, color:c, text}});
   });
   return {width, height, background, primitives};
 }

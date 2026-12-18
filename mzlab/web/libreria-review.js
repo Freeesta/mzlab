@@ -56,9 +56,10 @@ function rankOf(st, r) {
   const list = st.sel.k === "an" ? st.an?.results : st.res?.results;
   const score = st.sel.k === "an" ? "mcos" : "ent";
   const i = Array.isArray(list) ? list.indexOf(r) : -1;
-  if (i < 0 || typeof r[score] !== "number") return { rank: null, candidates: null, tiedWith: null, scoreName: null };
-  const tied = list.filter((/** @type {any} */ x) => x !== r && typeof x[score] === "number" && x[score].toFixed(3) === r[score].toFixed(3)).length;
-  return { rank: i + 1, candidates: list.length, tiedWith: tied, scoreName: score };
+  if (i < 0 || typeof r[score] !== "number") return { rank: null, candidates: null, tiedWith: null, tiedIds: null, scoreName: null };
+  const same = list.filter((/** @type {any} */ x) => x !== r && typeof x[score] === "number" && x[score].toFixed(3) === r[score].toFixed(3));
+  const tiedIds = same.map((/** @type {any} */ x) => x.accession ?? x.ik ?? x.name ?? null).filter(Boolean).join(";");   // who else scores the same, so a tie stays visible after reopening
+  return { rank: i + 1, candidates: list.length, tiedWith: same.length, tiedIds, scoreName: score };
 }
 
 /** @param {Record<string, any>} record */

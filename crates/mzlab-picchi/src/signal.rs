@@ -113,18 +113,18 @@ pub fn solve3(mut a: [f64; 9], mut b: [f64; 3]) -> Option<[f64; 3]> {
 
 /// Slots per row of the band storage of the AsLS system: two sub-diagonals, the diagonal and four super-diagonals (two of the matrix and two of fill-in
 /// from the row swaps of partial pivoting); the entry (r, k) is at `r * BAND + k + 2 - r`.
-const BAND: usize = 7;
+pub(crate) const BAND: usize = 7;
 
 /// Slot of the entry (r, k) in band storage.
 #[inline]
-fn at(r: usize, k: usize) -> usize {
+pub(crate) fn at(r: usize, k: usize) -> usize {
     r * BAND + k + 2 - r
 }
 
 /// Solves A x = b for the AsLS matrix held in band storage `ab` (n rows of `BAND` slots), overwriting `ab` and `b`. It runs the same operations in the same
 /// order as `solve` on the dense matrix, skipping only the exact zeros outside the band that partial pivoting can reach (lower 2, upper 4), so the
 /// result is bit-identical. None if singular.
-fn solve_band(ab: &mut [f64], b: &mut [f64], n: usize) -> Option<Vec<f64>> {
+pub(crate) fn solve_band(ab: &mut [f64], b: &mut [f64], n: usize) -> Option<Vec<f64>> {
     for c in 0..n {
         let last = (c + 2).min(n - 1);
         let mut p = c;
@@ -166,7 +166,7 @@ fn solve_band(ab: &mut [f64], b: &mut [f64], n: usize) -> Option<Vec<f64>> {
 }
 
 /// The penalty `lam * D2^T D2` (D2 = second differences) in band storage, each entry summed over the rows of D2 in order.
-fn penalty_band(n: usize, lam: f64) -> Vec<f64> {
+pub(crate) fn penalty_band(n: usize, lam: f64) -> Vec<f64> {
     let mut pb = vec![0.0; n * BAND];
     for r in 0..n - 2 {
         let c = [(r, 1.0), (r + 1, -2.0), (r + 2, 1.0)];
@@ -329,7 +329,7 @@ pub fn interp(x: f64, xp: &[f64], fp: &[f64]) -> f64 {
 
 /// `interp` with the segment found by `seg` (the last `j` with `xp[j] <= x`), asked only for an `x` strictly inside `xp`: a caller walking
 /// increasing `x` passes its running index instead of a search, same arithmetic, same bits.
-fn interp_at(x: f64, xp: &[f64], fp: &[f64], seg: impl FnOnce() -> usize) -> f64 {
+pub(crate) fn interp_at(x: f64, xp: &[f64], fp: &[f64], seg: impl FnOnce() -> usize) -> f64 {
     let n = xp.len();
     if x <= xp[0] {
         return fp[0];

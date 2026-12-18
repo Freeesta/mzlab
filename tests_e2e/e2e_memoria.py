@@ -22,9 +22,9 @@ try:
         stage(pg, [mz(f) for f in FILES[:2]]); pg.click("text=Load data"); ready(pg)
         def drawing_back():
             pg.click("#nav [data-v=draw]"); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000)
-            pg.evaluate(f"{KJ}.addFragment('CCO')"); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3")
+            pg.evaluate(f"{KJ}.addFragment('CCO')"); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3", timeout=90000)
             pg.uncheck("#lb-m"); pg.wait_for_function("async()=>{const n=await (await fetch('api/notebook')).json();return n.labM===false}")                   # only the formula stays on
-            pg.reload(); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3 && " + LAB + "===1")
+            pg.reload(); pg.wait_for_function("!!(window.TPDraw && TPDraw.ready())", timeout=60000); pg.wait_for_function(f"{KJ}.editor.struct().atoms.size===3 && " + LAB + "===1", timeout=90000)  # Ketcher boots again in the reloaded page: slow on a shared runner
             assert pg.evaluate("S.view") == "draw" and not pg.evaluate("document.querySelector('#v-draw').hidden")
             assert pg.is_checked("#lb-f") and not pg.is_checked("#lb-m"), "the saved options are applied at start"
             assert pg.evaluate(f"{KJ}.editor.struct().atoms.size") == 3, "the drawing is back"

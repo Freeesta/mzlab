@@ -81,6 +81,27 @@ fn text_kernels_answer_the_core_text() {
     };
     assert_eq!(s, t::peak_area(&rt, &y, 0.5, 0.7, 1, &[]));
     assert!(!s.is_empty());
+    let names = "s\u{1f}b";
+    let Answer::Text(s) = ask(
+        "blank_ratio",
+        json!([rt, y, [0.5, 0.7, 1], rt, y, [rt.len()], names]),
+        0,
+    ) else {
+        panic!()
+    };
+    assert_eq!(
+        s,
+        t::blank_ratio(
+            &rt,
+            &y,
+            &[0.5, 0.7, 1.0],
+            &rt,
+            &y,
+            &[rt.len() as f64],
+            names
+        )
+    );
+    assert!(s.contains("\"ratio\":1"), "{s}");
     let ask_ = [f64::NAN, f64::NAN, 0.5, 0.7];
     let Answer::Text(s) = ask(
         "noise_floor",

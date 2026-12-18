@@ -41,7 +41,7 @@ def exercise(pg):
         if fmt == "JSON":
             data = json.loads(text)
             assert data["scan"] == 7 and data["accession"] == "A" and data["version"] is None
-            assert data["shared"] == 3 and data["thresholds"] == {"entropy": 0.75} and data["proposedLevel"] == "2" and data["decidedLevel"] == "3" and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["note"] == "=1+2\tline\nnext"
+            assert data["shared"] == 3 and data["thresholds"] == {"entropy": 0.75} and data["proposedLevel"] == "2" and data["decidedLevel"] == "3" and data["rank"] == 1 and data["candidates"] == 2 and data["tiedWith"] == 1 and data["tiedIds"] == "B" and data["note"] == "=1+2\tline\nnext"
         else:
             assert len(text.splitlines()) == 2 and "'=1+2 line next" in text
     pg.locator("dialog textarea").fill("Revised")

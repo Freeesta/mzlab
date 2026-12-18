@@ -4,6 +4,7 @@
 
 use mzlab_core::error::Error;
 mod argv;
+mod blank_ratio_cmd;
 mod catalog;
 #[cfg(test)]
 mod catalog_implied_tests;
