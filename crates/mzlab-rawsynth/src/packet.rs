@@ -113,20 +113,7 @@ impl FtPacket {
             put_f32(&mut b, w.high);
         }
         if let Some(p) = &self.profile {
-            put_f64(&mut b, p.first);
-            put_f64(&mut b, p.step);
-            put_u32(&mut b, p.chunks.len() as u32);
-            put_u32(&mut b, p.bins);
-            for c in &p.chunks {
-                put_u32(&mut b, c.first);
-                put_u32(&mut b, c.values.len() as u32);
-                if p.layout & 0xFF != 0 {
-                    put_f32(&mut b, c.fudge);
-                }
-                for &v in &c.values {
-                    put_f32(&mut b, v);
-                }
-            }
+            p.put(&mut b);
         }
         if self.header_only {
             return b;
@@ -226,6 +213,24 @@ impl Orbitrap {
 }
 
 impl Profile {
+    /// The profile block: grid, chunk count, bins, then each chunk (its first bin, its length, the correction when the layout has one, the values).
+    fn put(&self, b: &mut Vec<u8>) {
+        put_f64(b, self.first);
+        put_f64(b, self.step);
+        put_u32(b, self.chunks.len() as u32);
+        put_u32(b, self.bins);
+        for c in &self.chunks {
+            put_u32(b, c.first);
+            put_u32(b, c.values.len() as u32);
+            if self.layout & 0xFF != 0 {
+                put_f32(b, c.fudge);
+            }
+            for &v in &c.values {
+                put_f32(b, v);
+            }
+        }
+    }
+
     /// A chunk of `values` whose point `apex` lands exactly on `mz`: the grid bin nearest the frequency of `mz`, then the m/z correction of the chunk
     /// for the rest (the profile layout must carry corrections: `layout & 0xFF != 0`).
     pub fn chunk_at(&self, cal: &Orbitrap, mz: f64, apex: usize, values: Vec<f32>) -> ProfileChunk {
