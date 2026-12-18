@@ -6,6 +6,7 @@
 //! molecule  = part { dot part }            dot = "·" | "." | "*"
 //! part      = [ count ] group { group }    (CuSO4·5H2O: the count 5 multiplies the part)
 //! group     = element [ count ] | "(" group { group } ")" [ count ] | "[" mass-number element "]" [ count ]   ([13C]6, [2H]3; D and T as elements)
+//! text      = ... | molecule "x" count     (a repeat count as suffix, as the lists write it: C2H4Ox3 is C6H12O3)
 //! bracketed = "[" molecule "]" charge       ([C8H11N4O2]+)
 //! adduct    = "[" [ k ] "M" { label } { sign [ count ] formula } "]" [ n ] sign    ([2M+Na]+, [M+2H]2+, [M+H-H2O]+, [M]2+)
 //! label     = count element mass-number    (Skyline: [M6C13+H]+ is M with six 13C)
@@ -74,6 +75,22 @@ pub(crate) fn hydrate(s: &str, known: &dyn Fn(&str) -> bool) -> Option<Result<Fo
         }
     }
     Some(Ok(out))
+}
+
+/// A repeat count written as a suffix, as the contaminant lists do («C2H4Ox3» is C6H12O3): the formula before `x` times the digits after it. `None` when the text has
+/// no such suffix or the part before it is no formula, so the old reading keeps its error (`X` is no element, nothing that read before changes).
+pub(crate) fn repeat(s: &str, known: &dyn Fn(&str) -> bool) -> Option<Result<Formula>> {
+    let d = s.len() - s.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+    let head = s[..s.len() - d].strip_suffix(['x', 'X'])?;
+    if d == 0 || head.is_empty() {
+        return None;
+    }
+    let k: u64 = s[s.len() - d..].parse().ok()?;
+    let f = crate::elements::parse_with(head, known).ok()?;
+    Some(Ok(f
+        .into_iter()
+        .map(|(e, n)| (e, n.saturating_mul(k)))
+        .collect()))
 }
 
 /// An isotope in brackets at `c[*i]` («[13C]6» gives `("13C", 6)`): moves `i` past it. `None` leaves `i` where it was.

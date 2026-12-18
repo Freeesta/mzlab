@@ -162,6 +162,9 @@ pub(crate) fn parse_with(s: &str, known: &dyn Fn(&str) -> bool) -> Result<Formul
     if let Some(r) = crate::formula_any::grammar::hydrate(&s, known) {
         return r;
     }
+    if let Some(r) = crate::formula_any::grammar::repeat(&s, known) {
+        return r;
+    }
     let c: Vec<char> = s.chars().collect();
     let unreadable = || Error::new("err.formula.unreadable").with("formula", &s);
     let mut stack: Vec<Formula> = vec![vec![]];
