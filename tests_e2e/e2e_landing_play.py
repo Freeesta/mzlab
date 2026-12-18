@@ -22,10 +22,10 @@ try:
                     if (LEAFWIND.state().active || getComputedStyle(svg).overflow !== 'visible')
                         return kind;
                 }
-                LEAFWIND.replay('electron');
-                const orbit = svg.querySelector('path');
-                orbit.style.transformOrigin = '36px 24px';
-                orbit.style.transform = 'rotate(90deg)';
+                LEAFWIND.replay('seed-13');
+                const blade = svg.querySelector('path');
+                blade.style.transformOrigin = '36px 24px';
+                blade.style.transform = 'rotate(90deg)';
                 return pane.scrollWidth === before && document.activeElement === focus;
             }""")
             assert result is True, (width, result)
