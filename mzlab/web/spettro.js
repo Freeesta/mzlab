@@ -342,12 +342,12 @@ function ms2Subcommand(item, lab) {
     reg({ id, iconKey, group: "gen", order: -1, visible: (/** @type {CtxSpec} */ c) => c.p.level === 2 && !c.p.uv && !!window.MENUSUB,
       rows: (/** @type {CtxSpec} */ c) => ms2Annotations?.commands(c, id) || [] });
   }
-  reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has,
+  reg({ id: "spec.copy", group: "value", available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"),
     name: () => T("ctx.spec.copy"), aria: /** @param {any} c */ c => T("ctx.spec.copy.aria", { mz: c.lab }), run: /** @param {any} c */ c => { clipboardCopy({ "text/plain": c.lab }).catch(() => { /* clipboard unavailable */ }); } });
   // low resolution: the product-ion spectrum of a precursor peak of the Full Scan
   reg({ id: "spec.extractMs2", group: "xic", visible: /** @param {any} c */ c => c.p.level === 1 && !c.a?.hrp, needs: "ms2lr", available: /** @param {any} c */ c => c.has && !!ms2OfPeak(c.p, c.m), name: () => T("ctx.spec.extractMs2"), aria: /** @param {any} c */ c => T("ctx.spec.extractMs2.aria", { mz: c.lab }),
     run: /** @param {any} c */ c => { const e2 = ms2OfPeak(c.p, c.m); if (e2) extractMs2(c.p, e2); } });
-  reg({ id: "spec.xic", group: "xic", shortcut: { key: "x", where: "chart", label: "scorc.xic" }, available: /** @param {any} c */ c => c.has, name: /** @param {any} c */ c => T("ctx.spec.xic", { mz: c.lab }), run: /** @param {any} c */ c => xicDirect(c.m, c.p) });
+  reg({ id: "spec.xic", group: "xic", shortcut: { key: "x", where: "chart", label: "scorc.xic" }, available: /** @param {any} c */ c => c.has, tip: /** @param {any} c */ c => c.has ? "" : T("ctx.spec.nopeak"), name: /** @param {any} c */ c => T("ctx.spec.xic", { mz: c.lab }), run: /** @param {any} c */ c => xicDirect(c.m, c.p) });
   // the double click on a peak: its MS2 when a scan of that precursor exists (tolerance of the Banco in HR, 0.6 in unit resolution), otherwise its XIC (not a menu entry)
   reg({ id: "spec.peak", group: "xic", menu: false, shortcut: { key: "Enter", where: "chart", label: "scorc.picco" }, available: /** @param {any} c */ c => !!c.has, doubleClick: /** @param {any} c */ c => !!c.has, doubleClickOrder: 6, run: /** @param {any} c */ c => {
     const id = c.a?.hrp ? "spec.ms2" : "spec.extractMs2", a = AZIONI.get(id);
