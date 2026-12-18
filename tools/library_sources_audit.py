@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Reads two outside sources for the libraries work of issue #5238 on a GitHub runner (the cloud container cannot reach them). Changes nothing; prints a
+Markdown report and, for the contaminants, writes a CSV of the InChIKey skeletons for the spot check against Keller 2008 (CONT-IKEYS).
+
+    python tools/library_sources_audit.py --msdial-kit            # LIB-CATALOG-VS19: which MS-DIAL kit version is the newest, its files, sizes, MD5
+    python tools/library_sources_audit.py --contaminants OUT.csv   # CONT-IKEYS: the open LC-MS contaminant compendium (CC BY 4.0 data)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ZENODO = "https://zenodo.org/api/records"
+CONTAMINANTS_REPO = "https://github.com/aquachdb/lcms-contaminants"
+IKEY = re.compile(r"^[A-Z]{14}-[A-Z]{10}-[A-Z]$")
+
+
+def get_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers={"User-Agent": "mzlab-ci", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def msdial_kit() -> str:
+    q = urllib.parse.urlencode({"q": '"MS-DIAL" AND (VS19 OR VS18 OR VS17)', "sort": "mostrecent", "size": 10})
+    out = ["### MS-DIAL kit versions on Zenodo\n"]
+    try:
+        hits = get_json(f"{ZENODO}?{q}").get("hits", {}).get("hits", [])
+        cur = get_json(f"{ZENODO}/10951913")
+    except OSError as e:
+        return f"### MS-DIAL kit\n\nNot read: {e}\n"
+    out.append(f"Record 10951913 (the catalogue's source): `{cur['metadata'].get('title')}`, version `{cur['metadata'].get('version')}`, DOI {cur.get('doi')}, "
+               f"concept DOI {cur.get('conceptdoi')}, licence {(cur['metadata'].get('license') or {}).get('id')}.\n")
+    latest = (cur.get("links") or {}).get("latest")
+    if latest:
+        try:
+            hits = [get_json(latest)] + hits
+        except OSError as e:
+            out.append(f"The latest-version link failed: {e}\n")
+    seen = set()
+    for h in hits:
+        if h["id"] in seen:
+            continue
+        seen.add(h["id"])
+        m = h["metadata"]
+        out.append(f"- record {h['id']}: `{m.get('title')}`, version `{m.get('version')}`, published {m.get('publication_date')}, licence {(m.get('license') or {}).get('id')}, "
+                   f"{len(h.get('files', []))} files, link {h['links'].get('self_html')}")
+        for f in h.get("files", []):
+            out.append(f"  - `{f.get('key')}` {f.get('size')} B {f.get('checksum')}")
+    return "\n".join(out) + "\n"
+
+
+def contaminants(dest: Path) -> str:
+    with tempfile.TemporaryDirectory(prefix="mzlab-cont-") as tmp:
+        r = subprocess.run(["git", "clone", "--depth", "1", CONTAMINANTS_REPO, tmp], capture_output=True, text=True)
+        if r.returncode:
+            return f"### Contaminant compendium\n\nNot read: `git clone` failed: {r.stderr.strip()[:300]}\n"
+        root = Path(tmp)
+        out = ["### Contaminant compendium (aquachdb/lcms-contaminants)\n", "Files: " + ", ".join(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts))[:1500] + "\n"]
+        for p in sorted(root.glob("LICEN*")):
+            out.append(f"{p.name}: `{p.read_text(errors='replace')[:200]!r}`\n")
+        rows, skel = [], set()
+        for p in sorted(root.rglob("*")):
+            if p.suffix.lower() not in (".csv", ".tsv") or ".git" in p.parts:
+                continue
+            with p.open(newline="", encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            dialect = csv.excel_tab if p.suffix.lower() == ".tsv" else csv.excel
+            rd = list(csv.DictReader(text.splitlines(), dialect=dialect))
+            cols = list(rd[0].keys()) if rd else []
+            key_col = next((c for c in cols if "inchikey" in c.lower().replace("_", "")), None)
+            out.append(f"- `{p.relative_to(root)}`: {len(rd)} rows, columns {cols}, key column `{key_col}`")
+            if not key_col:
+                continue
+            name_col = next((c for c in cols if c.lower() in ("name", "compound", "compound_name")), None)
+            for row in rd:
+                k = (row.get(key_col) or "").strip()
+                if IKEY.match(k):
+                    skel.add(k[:14])
+                    rows.append((k[:14], k, row.get(name_col, "") if name_col else "", str(p.relative_to(root))))
+        with dest.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["skeleton", "inchikey", "name", "file"])
+            w.writerows(sorted(set(rows)))
+        out.append(f"\n{len(rows)} rows with a full InChIKey, {len(skel)} distinct skeletons; written to `{dest}` for the spot check against Keller 2008.\n")
+        return "\n".join(out) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--msdial-kit", action="store_true")
+    ap.add_argument("--contaminants", type=Path, metavar="OUT.csv")
+    a = ap.parse_args()
+    if not (a.msdial_kit or a.contaminants):
+        ap.error("name a source")
+    parts = []
+    if a.msdial_kit:
+        parts.append(msdial_kit())
+    if a.contaminants:
+        parts.append(contaminants(a.contaminants))
+    print("# Sources of the libraries work (#5238)\n\n" + "\n".join(parts))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
