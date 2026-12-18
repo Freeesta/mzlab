@@ -140,11 +140,11 @@ fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
 
 /// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
 fn all_distinct(masses: &[Option<f64>]) -> bool {
-    let mut v: Vec<f64> = masses.iter().flatten().copied().collect();
-    let n = v.len();
-    v.sort_by(f64::total_cmp);
-    v.dedup();
-    n == masses.len() && v.len() == n
+    masses.iter().all(Option::is_some)
+        && masses
+            .iter()
+            .enumerate()
+            .all(|(k, a)| masses.iter().skip(k + 1).all(|b| a != b))
 }
 
 /// The mass of the header of experiment `i` of method `m`, when it is a plausible m/z.
