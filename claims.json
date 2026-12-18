@@ -97,6 +97,7 @@
   },
   "QUEUE-DRIFT-5712": {
     "branch": "claude/queue-drift-5712",
+    "checkout": "1c5a6dab12e04fc1a9cd7007513fe1ca",
     "created": 1797618480,
     "expires": 1797632880,
     "lease": 14400,
