@@ -125,6 +125,15 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     // 0 or 1: a higher value would cut the shortlist after it is ranked, not choose the best spectra that qualify
     p.min_shared = num(&v, "min_shared", 1.0)?.clamp(0.0, 1.0) as usize;
     p.analogs = v.get("analogs").and_then(Value::as_bool).unwrap_or(false);
+    // `mode`: "exact" (the identity window, the default) or "analog" (only the shifted spectra, ranked by the modified cosine)
+    match v.get("mode").and_then(Value::as_str) {
+        None | Some("exact") => {}
+        Some("analog") => {
+            p.identity = false;
+            p.analogs = true;
+        }
+        Some(_) => return Err(bad("mode")),
+    }
     p.lib_names = lib_names(&v);
     let Some(q) = Query::new(prec, pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());

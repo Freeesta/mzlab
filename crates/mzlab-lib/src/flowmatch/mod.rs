@@ -2,7 +2,6 @@
 //! the engine of this crate (`search::identity`, `search::analogs`, `scores`), as the Library tab does. The `candidates` file it writes is JSON. One implementation
 //! for `flow run` (`mzlab-cli`, which wraps it with files and a `Job`) and for the browser (`mzlab-lib-wasm`); behind the feature `flow` (it needs `mzlab-core`).
 
-mod delta;
 mod evidence;
 mod filter;
 mod json;
@@ -21,6 +20,7 @@ use crate::decoy::{
     DEFAULT_SEED,
 };
 use crate::frag_tol::FragTol;
+use crate::matchres::delta;
 use crate::parse::{detect, parse_all};
 use crate::read::{Library, CACHE_BYTES};
 use crate::scores::modified_cosine;

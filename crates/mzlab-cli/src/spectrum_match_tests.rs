@@ -233,3 +233,59 @@ fn a_zero_scan_time_is_sent_as_absent() {
     assert!(!has_rt("0"));
     assert!(has_rt("5.5"));
 }
+
+#[test]
+fn the_analog_mode_names_the_shift_and_a_wrong_mode_is_refused() {
+    let d = std::env::temp_dir().join(format!("mzlab-match-mode-{}", std::process::id()));
+    std::fs::remove_dir_all(&d).ok();
+    std::fs::create_dir_all(&d).unwrap();
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    let lib = d.join("alpha.mzlib").to_string_lossy().into_owned();
+    // the peaks above 150 carry the oxygen of the precursor
+    let mz: Vec<f64> = MZ
+        .iter()
+        .map(|m| if *m > 140.0 { m + 15.9949 } else { *m })
+        .collect();
+    let doc = format!(
+        r#"{{"mz":{mz:?},"it":{IT:?},"prec":{},"polarity":1}}"#,
+        200.0 + 15.9949
+    );
+    let spec = d.join("s.json");
+    std::fs::write(&spec, doc).unwrap();
+    let spec = spec.to_string_lossy().into_owned();
+    let go = |mode: &str| {
+        run(&[
+            "spectrum",
+            "match",
+            "--spectrum",
+            &spec,
+            "--lib",
+            &lib,
+            "--mode",
+            mode,
+            "--set",
+            "frag_da=0.05",
+        ])
+    };
+    let a = go("analog");
+    assert_eq!(a.code, 0, "{}", a.stderr);
+    let v = parse(&a.stdout).unwrap();
+    let s = &v.get("compounds").unwrap().arr()[0]
+        .get("spectra")
+        .unwrap()
+        .arr()[0];
+    assert_eq!(s.get("delta_formula").and_then(Value::str), Some("+O"));
+    assert_eq!(
+        s.get("score_kind").and_then(Value::str),
+        Some("modified_cosine")
+    );
+    let e = go("exact");
+    assert_eq!(e.code, 0);
+    assert!(parse(&e.stdout)
+        .unwrap()
+        .get("compounds")
+        .unwrap()
+        .arr()
+        .is_empty());
+    assert_ne!(go("open").code, 0);
+}
