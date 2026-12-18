@@ -16,6 +16,7 @@
   },
   "READ-REPORT-ONE": {
     "branch": "claude/p1-readers",
+    "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
     "created": 1797580022,
     "expires": 1797594422,
     "lease": 14400,
