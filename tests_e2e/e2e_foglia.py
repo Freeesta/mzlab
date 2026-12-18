@@ -139,7 +139,7 @@ try:
             wait_for_js(pg, "!LEAFWIND.state().active", 5000)
             assert pg.evaluate("LEAFWIND.state().x === 0 && LEAFWIND.state().y === 0"), pg.evaluate("LEAFWIND.state()")
             # A held pointer that stays still does not pull it back or drag it.
-            pg.evaluate("_moveLeaf(0,0); _moveLeaf(0,0)")
+            pg.evaluate("_moveLeaf(15,-5); _moveLeaf(15,-5)")
             assert pg.evaluate("!LEAFWIND.state().active")
             pg.emulate_media(reduced_motion="reduce")
             wait_for_js(pg, "!LEAFWIND.state().active && !document.querySelector('#fl-hint svg.leaf').style.touchAction")
