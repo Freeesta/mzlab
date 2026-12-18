@@ -42,7 +42,16 @@ def zip_listing(url: str) -> list[str]:
             with urllib.request.urlopen(req, timeout=600) as r, z.open("wb") as f:
                 shutil.copyfileobj(r, f, 1 << 20)
             with zipfile.ZipFile(z) as zf:
-                return [f"    - inside: `{i.filename}` {i.file_size} B" for i in zf.infolist()[:80]]
+                rows = []
+                for i in zf.infolist()[:80]:
+                    rows.append(f"    - inside: `{i.filename}` {i.file_size} B")
+                    if i.filename.lower().endswith(".msp"):
+                        with zf.open(i) as f:                                # the first records say the kit version, the licence and the fields
+                            head = f.read(6000).decode("utf-8", "replace")
+                            rows.append("      head: " + repr(head[:2500]))
+                            tail = [ln for ln in head.splitlines() if re.search(r"VS\d+|version|licen|MSMS-Public|source", ln, re.I)]
+                            rows.append("      lines naming a version, licence or source: " + repr(tail[:12]))
+                return rows
         except (OSError, zipfile.BadZipFile) as e:
             return [f"    (not listed: {e})"]
 
@@ -84,7 +93,8 @@ def contaminants(dest: Path) -> str:
         if r.returncode:
             return f"### Contaminant compendium\n\nNot read: `git clone` failed: {r.stderr.strip()[:300]}\n"
         root = Path(tmp)
-        out = ["### Contaminant compendium (aquachdb/lcms-contaminants)\n", "Files: " + ", ".join(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts))[:1500] + "\n"]
+        sha = subprocess.run(["git", "-C", tmp, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        out = [f"### Contaminant compendium (aquachdb/lcms-contaminants) at commit `{sha}`\n", "Files: " + ", ".join(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts))[:1500] + "\n"]
         for p in sorted(root.glob("LICEN*")):
             out.append(f"{p.name}: `{p.read_text(errors='replace')[:200]!r}`\n")
         out.append("LICENSE-DATA.md: " + repr((root / "LICENSE-DATA.md").read_text(errors="replace")[:2500]) + "\n" if (root / "LICENSE-DATA.md").exists() else "")
