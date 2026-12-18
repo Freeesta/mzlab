@@ -26,6 +26,7 @@
   },
   "WIFF-TOF-MRMHR": {
     "branch": "claude/wiff-mrmhr",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797635997,
     "expires": 1797664797,
     "lease": 28800,
