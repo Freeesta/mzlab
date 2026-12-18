@@ -102,6 +102,7 @@ pub(crate) fn ms1(o: &Opt, rng: &mut Rng) -> Scan {
             })
             .collect(),
         centroids: cents,
+        ..FtPacket::default()
     };
     let (tic, bi, bm) = p.stats();
     Scan {

@@ -1,4 +1,5 @@
-//! A scan packet of an FT analyzer (Orbitrap): a header of 8 words, the scan range, the profile, the centroid list, the resolutions and the noise nodes.
+//! A scan packet of an FT analyzer (Orbitrap, Astral): a header of 8 words, the scan range (and the range of every other SIM window), the profile, the
+//! centroid list of each window, the resolutions and the noise nodes. Also the Orbitrap calibration and its inverse, to put a profile peak at an exact m/z.
 use crate::bytes::{put_f32, put_f64, put_u32};
 
 /// One chunk of profile bins: its first bin, its m/z correction and its values.
@@ -20,6 +21,17 @@ pub struct Profile {
     pub chunks: Vec<ProfileChunk>,
 }
 
+/// A SIM window after the first: its range and its centroids.
+#[derive(Clone, Debug, Default)]
+pub struct Window {
+    pub low: f32,
+    pub high: f32,
+    pub centroids: Vec<(f32, f32)>,
+}
+
+/// The layout bit of centroids with `f64` m/z.
+pub const WIDE_MZ: u32 = 0x1_0000;
+
 /// What a packet holds.
 #[derive(Clone, Debug, Default)]
 pub struct FtPacket {
@@ -28,15 +40,42 @@ pub struct FtPacket {
     pub profile: Option<Profile>,
     /// (m/z, intensity), narrow (`f32` m/z).
     pub centroids: Vec<(f32, f32)>,
+    /// (m/z, intensity) with `f64` m/z: when not empty, the packet is wide and these replace `centroids`.
+    pub wide_centroids: Vec<(f64, f32)>,
+    /// The windows after the first (a SIM scan of several ranges).
+    pub windows: Vec<Window>,
+    /// Only the header: peak-list size 0, no peak list, no resolutions, no noise (an MS2 without peaks of an Astral DIA file).
+    pub header_only: bool,
     pub resolutions: Vec<f32>,
     /// (m/z, noise, baseline).
     pub noise: Vec<[f32; 3]>,
 }
 
 impl FtPacket {
+    fn wide(&self) -> bool {
+        !self.wide_centroids.is_empty()
+    }
+
+    /// Words of the peak list: per window, a count and 2 (narrow) or 3 (wide) words a peak.
+    fn peak_words(&self) -> u32 {
+        if self.header_only {
+            return 0;
+        }
+        let first = if self.wide() {
+            1 + 3 * self.wide_centroids.len()
+        } else {
+            1 + 2 * self.centroids.len()
+        };
+        (first
+            + self
+                .windows
+                .iter()
+                .map(|w| 1 + 2 * w.centroids.len())
+                .sum::<usize>()) as u32
+    }
+
     /// The packet bytes.
     pub fn bytes(&self) -> Vec<u8> {
-        let n = self.centroids.len() as u32;
         let prof_words = self.profile.as_ref().map_or(0, |p| {
             6 + p
                 .chunks
@@ -44,17 +83,35 @@ impl FtPacket {
                 .map(|c| 3 + c.values.len() as u32)
                 .sum::<u32>()
         });
+        let layout =
+            self.profile.as_ref().map_or(0, |p| p.layout) | if self.wide() { WIDE_MZ } else { 0 };
+        let (res_words, noise_words) = if self.header_only {
+            (0, 0)
+        } else {
+            (
+                1 + self.resolutions.len() as u32,
+                3 * self.noise.len() as u32,
+            )
+        };
         let mut b = Vec::new();
-        put_u32(&mut b, 1); // windows
-        put_u32(&mut b, prof_words);
-        put_u32(&mut b, 1 + 2 * n);
-        put_u32(&mut b, self.profile.as_ref().map_or(0, |p| p.layout));
-        put_u32(&mut b, 0); // descriptors
-        put_u32(&mut b, 1 + self.resolutions.len() as u32);
-        put_u32(&mut b, 3 * self.noise.len() as u32);
-        put_u32(&mut b, 0);
+        for x in [
+            1 + self.windows.len() as u32,
+            prof_words,
+            self.peak_words(),
+            layout,
+            0,
+            res_words,
+            noise_words,
+            0,
+        ] {
+            put_u32(&mut b, x); // windows, profile, peak list, layout, descriptors, resolutions, noise, unused
+        }
         put_f32(&mut b, self.low);
         put_f32(&mut b, self.high);
+        for w in &self.windows {
+            put_f32(&mut b, w.low);
+            put_f32(&mut b, w.high);
+        }
         if let Some(p) = &self.profile {
             put_f64(&mut b, p.first);
             put_f64(&mut b, p.step);
@@ -63,16 +120,28 @@ impl FtPacket {
             for c in &p.chunks {
                 put_u32(&mut b, c.first);
                 put_u32(&mut b, c.values.len() as u32);
-                put_f32(&mut b, c.fudge);
+                if p.layout & 0xFF != 0 {
+                    put_f32(&mut b, c.fudge);
+                }
                 for &v in &c.values {
                     put_f32(&mut b, v);
                 }
             }
         }
-        put_u32(&mut b, n);
-        for &(m, i) in &self.centroids {
-            put_f32(&mut b, m);
-            put_f32(&mut b, i);
+        if self.header_only {
+            return b;
+        }
+        if self.wide() {
+            put_u32(&mut b, self.wide_centroids.len() as u32);
+            for &(m, i) in &self.wide_centroids {
+                put_f64(&mut b, m);
+                put_f32(&mut b, i);
+            }
+        } else {
+            put_cents(&mut b, &self.centroids);
+        }
+        for w in &self.windows {
+            put_cents(&mut b, &w.centroids);
         }
         put_u32(&mut b, self.resolutions.len() as u32);
         for &r in &self.resolutions {
@@ -86,16 +155,90 @@ impl FtPacket {
         b
     }
 
-    /// The TIC, the base peak intensity and its m/z, from the centroids (the first of equal peaks).
+    /// The TIC, the base peak intensity and its m/z, from the centroids of every window (the first of equal peaks).
     pub fn stats(&self) -> (f64, f64, f64) {
+        let wide = self.wide_centroids.iter().map(|&(m, i)| (m, i));
+        let narrow = self
+            .centroids
+            .iter()
+            .chain(self.windows.iter().flat_map(|w| &w.centroids))
+            .map(|&(m, i)| (f64::from(m), i));
         let (mut tic, mut bi, mut bm) = (0f64, 0f64, 0f64);
-        for &(m, i) in &self.centroids {
+        for (m, i) in wide.chain(narrow) {
             tic += f64::from(i);
             if f64::from(i) > bi {
                 bi = f64::from(i);
-                bm = f64::from(m);
+                bm = m;
             }
         }
         (tic, bi, bm)
+    }
+}
+
+fn put_cents(b: &mut Vec<u8>, cents: &[(f32, f32)]) {
+    put_u32(b, cents.len() as u32);
+    for &(m, i) in cents {
+        put_f32(b, m);
+        put_f32(b, i);
+    }
+}
+
+/// The Orbitrap calibration of an event (coefficients 2 to 4): `m/z = a + b / f² + c / f⁴`, `f` in Hz.
+#[derive(Clone, Copy, Debug)]
+pub struct Orbitrap {
+    pub a: f64,
+    pub b: f64,
+    pub c: f64,
+}
+
+impl Orbitrap {
+    /// The 5 coefficients a scan event stores.
+    pub fn coefficients(&self) -> Vec<f64> {
+        vec![0.0, 0.0, self.a, self.b, self.c]
+    }
+
+    /// The m/z of frequency `f`, computed as the reader computes it.
+    pub fn mz(&self, f: f64) -> f64 {
+        let f2 = f * f;
+        self.a + self.b / f2 + self.c / (f2 * f2)
+    }
+
+    /// The frequency of `mz`: with `u = 1/f²` the calibration is `c u² + b u + a - mz = 0`; of its two roots, the one nearest the first-order
+    /// solution `u = (mz - a) / b`.
+    pub fn freq(&self, mz: f64) -> f64 {
+        let first = (mz - self.a) / self.b;
+        let u = if self.c == 0.0 {
+            first
+        } else {
+            let d = (self.b * self.b - 4.0 * self.c * (self.a - mz)).sqrt();
+            let (r1, r2) = (
+                (-self.b + d) / (2.0 * self.c),
+                (-self.b - d) / (2.0 * self.c),
+            );
+            if (r1 - first).abs() <= (r2 - first).abs() {
+                r1
+            } else {
+                r2
+            }
+        };
+        1.0 / u.sqrt()
+    }
+}
+
+impl Profile {
+    /// A chunk of `values` whose point `apex` lands exactly on `mz`: the grid bin nearest the frequency of `mz`, then the m/z correction of the chunk
+    /// for the rest (the profile layout must carry corrections: `layout & 0xFF != 0`).
+    pub fn chunk_at(&self, cal: &Orbitrap, mz: f64, apex: usize, values: Vec<f32>) -> ProfileChunk {
+        let bin = ((cal.freq(mz) - self.first) / self.step).round();
+        assert!(
+            bin >= apex as f64,
+            "m/z {mz} is before the start of the profile grid"
+        );
+        let grid = self.first + bin * self.step;
+        ProfileChunk {
+            first: bin as u32 - apex as u32,
+            fudge: (mz - cal.mz(grid)) as f32,
+            values,
+        }
     }
 }
