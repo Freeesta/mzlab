@@ -1,4 +1,25 @@
 {
+  "5715": {
+    "branch": "claude/blank-xic-compare",
+    "created": 1797582001,
+    "expires": 1797610801,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/blank_ratio_cmd.rs",
+      "crates/mzlab-cli/src/blank_ratio_cmd_tests.rs",
+      "crates/mzlab-cli/src/catalog.rs",
+      "crates/mzlab-cli/src/cmd/docs.rs",
+      "crates/mzlab-cli/src/cmd/peak.rs",
+      "crates/mzlab-cli/src/lib.rs",
+      "crates/mzlab-cli/src/peak_area_cmd.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/blank_ratio.rs",
+      "crates/mzlab-core/src/blank_ratio_tests.rs",
+      "crates/mzlab-core/src/lib.rs"
+    ],
+    "seen": 1797582001
+  },
   "READ-REPORT-PCT": {
     "branch": "claude/p1-readers-pct",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
