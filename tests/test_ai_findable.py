@@ -50,3 +50,10 @@ def test_the_sitemap_lists_the_page_and_every_docs_page_and_the_json_ld_parses(t
     tag = build_site.json_ld()
     data = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*)</script>", tag, re.S).group(1))
     assert data["@type"] == "SoftwareApplication" and data["description"] == build_manual.SUMMARY and len(data["author"]) == 3
+
+
+def test_the_phone_about_text_is_the_summary():
+    """The only descriptive paragraph in the static page (the phone «What is mzLab» block) says the same as the summary."""
+    cat = (ROOT / "mzlab" / "web" / "lang" / "en" / "phone.js").read_text(encoding="utf-8")
+    text = re.search(r'"phone\.about\.text": "([^"]+)"', cat).group(1)
+    assert text == build_manual.SUMMARY.replace("mzLab is free", "Free", 1)
