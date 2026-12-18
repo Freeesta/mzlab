@@ -1,9 +1,10 @@
 // @ts-nocheck
-// Name tooltip of the landing specimen: snow crystals carry their Magono and Lee class (leaf-snow.js), leaves and flowers their species (leaf-leaves.js, leaf-flowers.js).
+// Name tooltip of the landing specimen: snow crystals carry their Magono and Lee class (leaf-snow.js), leaves, flowers and fruits their species (leaf-leaves.js, leaf-flowers.js, leaf-seeds.js).
 // The label is armed only while the object rests and is removed when it moves, so a pending or visible tooltip never follows a flying object.
 import { SNOW } from "./leaf-snow.js";
 import { LEAVES } from "./leaf-leaves.js";
 import { FLOWERS } from "./leaf-flowers.js";
+import { SEEDS } from "./leaf-seeds.js";
 
 // Literal keys, so the catalog check sees every name in use.
 const KEY = {
@@ -50,6 +51,28 @@ const FLOWER = {
   whiteDeadNettle: "leaf.flower.whiteDeadNettle",
   columbine: "leaf.flower.columbine",
 };
+const SEED = {
+  dandelion: "leaf.seed.dandelion",
+  goatsBeard: "leaf.seed.goatsBeard",
+  creepingThistle: "leaf.seed.creepingThistle",
+  fireweed: "leaf.seed.fireweed",
+  whiteWillow: "leaf.seed.whiteWillow",
+  commonMilkweed: "leaf.seed.commonMilkweed",
+  broadleafCattail: "leaf.seed.broadleafCattail",
+  travellersJoy: "leaf.seed.travellersJoy",
+  silverBirch: "leaf.seed.silverBirch",
+  sycamore: "leaf.seed.sycamore",
+  fieldMaple: "leaf.seed.fieldMaple",
+  commonAsh: "leaf.seed.commonAsh",
+  wychElm: "leaf.seed.wychElm",
+  hornbeam: "leaf.seed.hornbeam",
+  smallLeavedLime: "leaf.seed.smallLeavedLime",
+  scotsPine: "leaf.seed.scotsPine",
+  norwaySpruce: "leaf.seed.norwaySpruce",
+  treeOfHeaven: "leaf.seed.treeOfHeaven",
+  tuliptree: "leaf.seed.tuliptree",
+  northernCatalpa: "leaf.seed.northernCatalpa",
+};
 const TREE = {
   ginkgo: "leaf.tree.ginkgo",
   norwayMaple: "leaf.tree.norwayMaple",
@@ -82,6 +105,10 @@ export function nameOf(id) {
   if (id.startsWith("flower-")) {
     const f = FLOWERS[Number(id.slice(7))];
     return f ? window.I18N.t(FLOWER[f[2]]) + " · " + f[0] : "";
+  }
+  if (id.startsWith("seed-")) {
+    const f = SEEDS[Number(id.slice(5))];
+    return f ? window.I18N.t(SEED[f[2]]) + " · " + f[0] : "";
   }
   if (id.startsWith("leaf-")) {
     const t = LEAVES[Number(id.slice(5))];
