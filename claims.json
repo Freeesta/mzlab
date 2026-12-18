@@ -28,20 +28,6 @@
     ],
     "seen": 1797630716
   },
-  "RAW-SYNTH-ONE": {
-    "branch": "claude/project-thread-at6325",
-    "checkout": "b790d444d28d45c4b8acc8b511e6b453",
-    "created": 1797631174,
-    "expires": 1797645574,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-lettori/tests/thermo_synthetic_events.rs",
-      "crates/mzlab-lettori/tests/thermo_truncated_events.rs",
-      "crates/mzlab-rawsynth/src/event.rs"
-    ],
-    "seen": 1797631174
-  },
   "REACTIVITY-WORKER": {
     "branch": "claude/mol-fukui",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
