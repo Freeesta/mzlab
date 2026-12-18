@@ -85,5 +85,19 @@
       "mzlab/web/lang/en/errors-a-m.js"
     ],
     "seen": 1797629758
+  },
+  "WIFF-TOF-SWATH": {
+    "branch": "claude/wiff-tof-swath",
+    "created": 1797630974,
+    "expires": 1797659774,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/tof.rs",
+      "crates/mzlab-core/tests/wiff_tof_reference.rs",
+      "docs/agenti/wiff-tof-check.md"
+    ],
+    "seen": 1797630974
   }
 }
