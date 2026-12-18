@@ -61,6 +61,9 @@ def xml_counts(path):
         tag = el.tag.rsplit("}", 1)[-1]
         if tag == ("scan" if path.suffix == ".mzXML" else "spectrum"):   # mzXML scans (flat in the samples), else mzML and mzData spectra
             terms = {c.get("accession"): c.get("value") for c in el.iter() if c.tag.rsplit("}", 1)[-1] == "cvParam"}
+            if {"MS:1000804", "MS:1000805", "MS:1000806"} & terms.keys():   # an optical spectrum is not a scan
+                el.clear()
+                continue
             lv = terms.get("MS:1000511") or el.get("msLevel") or next((c.get("msLevel") for c in el.iter() if c.get("msLevel")), None) or "1"
             levels[lv] = levels.get(lv, 0) + 1
             el.clear()
