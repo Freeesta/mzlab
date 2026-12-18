@@ -1,6 +1,8 @@
 # `mzlab-cli mcp`: mzLab as MCP tools for Claude Desktop and other clients
 
-A stdio server inside the CLI binary, for assistants that have no shell. Rule: each function of the site or app behaves the same in the CLI (`--json`) and in MCP. The tools come from the CLI catalog, so a function with no CLI command is incomplete for MCP too. Declared exceptions: `--root` and `--share` (set at start), vendor files that `read_output` cannot read, `--events`. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit). The desktop app has it: its program is also the CLI (`mzlab cli ...`).
+A stdio server inside the CLI binary, for assistants that have no shell. It runs the same commands as the shell (`crate::execute`, same JSON and exit codes). It opens no network, deletes nothing and writes only inside its root. The site keeps its built-in assistant: a stdio server cannot run in a browser page (technical limit). The desktop app has it: its program is also the CLI (`mzlab cli ...`).
+
+**Rule.** Each function of the site or app behaves the same in the CLI (`--json`) and in MCP. The tools come from the CLI catalog, so a function with no CLI command is incomplete for MCP too. Declared exceptions: `--root` and `--share` (set at start), vendor files that `read_output` cannot read, `--events`.
 
 ## Start it
 `mzlab-cli mcp --root FOLDER [--share none|summary|tables]`. Claude Desktop (`claude_desktop_config.json`, Settings, Developer, Edit config):
