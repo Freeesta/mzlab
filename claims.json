@@ -67,6 +67,7 @@
   },
   "RAW-ATTACHSTUB-OPFS": {
     "branch": "claude/raw-attachstub-opfs",
+    "checkout": "5be9bab695c5411e9253bd3450e9342e",
     "created": 1797615237,
     "expires": 1797644037,
     "lease": 28800,
