@@ -55,16 +55,6 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
         return Err(Error::new("err.file.wiffPeriods").with("periods", p));
     }
     let base = format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment");
-    let mut windows = super::tof::swath_windows(ole, m);
-    let tof_ms2 = ex
-        .iter()
-        .filter(|e| e.code == Some(modes::CODE_TOF_MSMS))
-        .count();
-    // the windows belong to the experiments only when there is one for each
-    if windows.len() != tof_ms2 {
-        windows.clear();
-    }
-    let mut swath = 0;
     for (i, e) in ex.iter_mut().enumerate() {
         match e.code {
             Some(c) if super::modes::nativo(Some(c)) => {}
@@ -82,18 +72,8 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                     e.precursor = mass;
                 }
             }
-            // a TOF MS/MS scan: the header mass is not the isolated m/z (a SWATH window centre differs), so the precursor is the one the survey picked (`precursor_of`),
-            // the window of the SWATH method when it lists one window for each TOF MS/MS experiment, or none
-            Some(modes::CODE_TOF_MSMS) => {
-                e.level = 2;
-                if let Some(&(lo, hi)) = windows.get(swath) {
-                    // rounded to a micro-m/z so that 98.0 - 49.5 does not give 48.5000000001
-                    let round = |x: f64| (x * 1e6).round() / 1e6;
-                    (e.precursor, e.iso_half) =
-                        (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
-                }
-                swath += 1;
-            }
+            // a TOF MS/MS scan: its precursor and window come from `tof_msms`
+            Some(modes::CODE_TOF_MSMS) => e.level = 2,
             Some(CODE_MS3) => {
                 let first = f64_at(
                     ole,
@@ -121,7 +101,60 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
             None => return Err(bad(&format!("no scan type code (experiment {})", i + 1))),
         }
     }
+    tof_msms(ole, m, &mut ex);
     Ok(ex)
+}
+
+/// The selected ion and isolation window of the TOF MS/MS experiments of method `m`. The header mass is not the isolated m/z of a SWATH window (its centre
+/// differs), so a SWATH method gives each experiment its own window, when it lists one for each of them. Otherwise a targeted method (MRM-HR) gives every
+/// experiment a mass of its own in the header, the selected ion as ProteoWizard states it; equal masses are a placeholder (IDA, DDA: the survey picks the
+/// precursor, `precursor_of`) and are left out.
+fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
+    let which: Vec<usize> = (0..ex.len())
+        .filter(|&i| {
+            ex.get(i)
+                .is_some_and(|e| e.code == Some(modes::CODE_TOF_MSMS))
+        })
+        .collect();
+    let windows = super::tof::swath_windows(ole, m);
+    if !windows.is_empty() && windows.len() == which.len() {
+        // rounded to a micro-m/z so that 98.0 - 49.5 does not give 48.5000000001
+        let round = |x: f64| (x * 1e6).round() / 1e6;
+        for (&i, &(lo, hi)) in which.iter().zip(&windows) {
+            if let Some(e) = ex.get_mut(i) {
+                (e.precursor, e.iso_half) =
+                    (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
+            }
+        }
+        return;
+    }
+    let masses: Vec<Option<f64>> = which.iter().map(|&i| header_mass(ole, m, i)).collect();
+    if !masses.is_empty() && all_distinct(&masses) {
+        for (&i, &mass) in which.iter().zip(&masses) {
+            if let Some(e) = ex.get_mut(i) {
+                e.precursor = mass;
+            }
+        }
+    }
+}
+
+/// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
+fn all_distinct(masses: &[Option<f64>]) -> bool {
+    masses.iter().all(Option::is_some)
+        && masses
+            .iter()
+            .enumerate()
+            .all(|(k, a)| masses.iter().skip(k + 1).all(|b| a != b))
+}
+
+/// The mass of the header of experiment `i` of method `m`, when it is a plausible m/z.
+fn header_mass(ole: &Ole, m: u32, i: usize) -> Option<f64> {
+    f64_at(
+        ole,
+        &format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment{i}/ExperimentHeader"),
+        HEADER_PRECURSOR,
+    )
+    .filter(|v| v.is_finite() && *v > 0.0)
 }
 
 impl Wiff {
@@ -286,5 +319,18 @@ mod tests {
     fn a_model_without_a_term_is_not_given_one() {
         assert_eq!(instrument_cv("qtrap7500"), None);
         assert_eq!(instrument_cv("sciex7500+"), None);
+    }
+}
+
+#[cfg(test)]
+mod tof_mass_tests {
+    use super::all_distinct;
+
+    #[test]
+    fn a_targeted_method_has_a_mass_for_each_experiment_and_a_placeholder_one_mass_for_all() {
+        assert!(all_distinct(&[Some(75.0), Some(76.0), Some(174.1)]));
+        assert!(!all_distinct(&[Some(829.5), Some(829.5), Some(829.5)]));
+        assert!(!all_distinct(&[Some(75.0), None]));
+        assert!(all_distinct(&[]));
     }
 }
