@@ -66,5 +66,17 @@
       "tools/controlla.py"
     ],
     "seen": 1797594033
+  },
+  "UI-DESIGN-AUDIT": {
+    "branch": "claude/ui-design-audit",
+    "created": 1797613541,
+    "expires": 1797642341,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/studies/UI_COHERENCE.md",
+      "mzlab/web/app-panels.css"
+    ],
+    "seen": 1797613541
   }
 }
