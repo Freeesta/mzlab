@@ -58,22 +58,22 @@ fn bad_input_is_refused_with_a_key() {
     let key = |r: mzlab_core::error::Result<String>| r.err().map(|e| e.key);
     assert_eq!(
         key(fukui_fixed_json(&el, &xyz[..2], false)),
-        Some("error.chem.opts".into())
+        Some("error.chem.opts")
     );
     assert_eq!(
         key(fukui_fixed_json(&[], &[], false)),
-        Some("error.chem.opts".into())
+        Some("error.chem.opts")
     );
     let mut nan = xyz.clone();
     nan[1][0] = f64::NAN;
     assert_eq!(
         key(fukui_fixed_json(&el, &nan, false)),
-        Some("error.chem.opts".into())
+        Some("error.chem.opts")
     );
     // one hydrogen atom: an odd number of electrons, not a closed shell
     assert_eq!(
         key(fukui_fixed_json(&[1], &[[0.0; 3]], false)),
-        Some("error.chem.charge".into())
+        Some("error.chem.charge")
     );
 }
 

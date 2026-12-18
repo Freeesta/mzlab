@@ -31,10 +31,10 @@ pub fn fukui_fixed_json(el: &[u8], xyz: &[[f64; 3]], water: bool) -> Result<Stri
         .raw(",\"method\":\"GFN2-xTB\",\"solvent\":")
         .str(if water { "water" } else { "none" })
         .raw(",\"atoms\":[");
-    for i in 0..el.len() {
+    for (i, &z) in el.iter().enumerate() {
         o.raw(if i > 0 { "," } else { "" })
             .raw(&format!("{{\"i\":{i},\"el\":"))
-            .str(symbol(el[i]))
+            .str(symbol(z))
             .raw(",\"q\":[")
             .num(round(n.q[i], 6))
             .raw(",")
