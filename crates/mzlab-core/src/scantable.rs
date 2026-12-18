@@ -494,7 +494,10 @@ pub(crate) use rows::Rows;
 
 /// A spectrum of the optical detector (`MS:1000804` or its children emission `MS:1000805` and absorption `MS:1000806`) is not a scan: the DAD reader of `mzml_dad` takes it.
 fn push(rows: &mut Rows, a: u64, b: u64, h: &[u8]) {
-    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"].iter().any(|t| find(h, t).is_some()) {
+    if [&b"MS:1000804"[..], b"MS:1000805", b"MS:1000806"]
+        .iter()
+        .any(|t| find(h, t).is_some())
+    {
         rows.optical_spectrum();
         return;
     }

@@ -29,7 +29,9 @@ const OPTICAL: [&[u8]; 3] = [b"MS:1000804", b"MS:1000805", b"MS:1000806"];
 
 /// Whether a spectrum header says it is an optical spectrum and not a scan.
 pub(crate) fn is_optical(terms: &crate::spechead::Terms) -> bool {
-    OPTICAL.iter().any(|t| std::str::from_utf8(t).is_ok_and(|t| terms.has(t)))
+    OPTICAL
+        .iter()
+        .any(|t| std::str::from_utf8(t).is_ok_and(|t| terms.has(t)))
 }
 
 /// The matrices already read, by fingerprint of the file; `None` = the file has none (a file without a DAD is not walked again).
