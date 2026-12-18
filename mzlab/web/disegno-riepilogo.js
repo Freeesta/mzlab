@@ -98,6 +98,12 @@ export function mountSummary(editor, pieces, pieceMolfile, precision, convertOf)
     el("draw-summary").hidden = el("ds-ions").hidden = el("ds-status").hidden = true;
   };
   precisionControl(() => repaint());
+  // A check run from the Drawing check card (or after each change) also marks the summary that is on screen.
+  document.addEventListener("mzlab-check-done", e => {
+    if (!current) return;
+    const n = /** @type {CustomEvent<{n:number}>} */ (e).detail.n;
+    status(n ? "warn" : "ok", n ? I18N.t("draw.check.found", { n }) : I18N.t("draw.check.ok"));
+  });
   const refresh = async () => {
     const piece = snapshot();
     if (!piece) { invalidate(); return; }
