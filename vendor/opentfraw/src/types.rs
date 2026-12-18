@@ -10,6 +10,8 @@ pub enum Analyzer {
     TOFMS = 3,
     FTMS = 4,
     Sector = 5,
+    /// The asymmetric-track time-of-flight analyzer of the Orbitrap Astral (its MS2 scans; the MS1 are FTMS). The filter word msconvert writes is `ASTMS`.
+    ASTMS = 7,
 }
 
 /// Polarity from ScanEventPreamble byte 4.
@@ -143,6 +145,7 @@ impl Analyzer {
             3 => Some(Self::TOFMS),
             4 => Some(Self::FTMS),
             5 => Some(Self::Sector),
+            7 => Some(Self::ASTMS),
             _ => None,
         }
     }
@@ -155,6 +158,7 @@ impl Analyzer {
             Self::TOFMS => "TOFMS",
             Self::FTMS => "FTMS",
             Self::Sector => "Sector",
+            Self::ASTMS => "ASTMS",
         }
     }
 }
