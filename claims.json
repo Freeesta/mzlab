@@ -1,6 +1,7 @@
 {
   "cont-ms2-tag": {
     "branch": "claude/cont-ms2-tag",
+    "checkout": "740346b46eaf4a1585d209533864b5b8",
     "created": 1797626871,
     "expires": 1797641271,
     "lease": 14400,
