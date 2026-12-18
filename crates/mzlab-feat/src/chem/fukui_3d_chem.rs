@@ -8,8 +8,8 @@ use mzlab_mol::{Mol, Site};
 const SUPPORTED: [u8; 11] = [1, 6, 7, 8, 9, 14, 15, 16, 17, 35, 53];
 /// A centre whose first three neighbour unit vectors have a triple product below this is flat (a tetrahedron gives about 0.77).
 const FLAT_CENTRE: f64 = 0.1;
-/// A double bond whose substituents are further than this (degrees) from cis or trans is twisted.
-const TWIST: f64 = 25.0;
+/// A double bond whose substituents are more than 25 degrees from cis or trans is twisted: cos(25 degrees).
+const TWIST_COS: f64 = 0.906_307_787;
 
 /// Valences of the neutral element (bond order sum, hydrogens explicit).
 fn valences(z: u8) -> &'static [i32] {
@@ -109,8 +109,8 @@ pub(super) fn check(mol: &Mol, xyz: &[[f64; 3]]) -> Result<(), Error> {
                     ])
                 };
                 let (u, w) = (perp(a, p), perp(b, q));
-                let angle = dot(u, w).clamp(-1.0, 1.0).acos().to_degrees();
-                if angle > TWIST && angle < 180.0 - TWIST {
+                // Cis and trans have |cos| near 1; a twist of more than TWIST degrees from either lowers it below the limit.
+                if dot(u, w).abs() < TWIST_COS {
                     return Err(Error::StereoAmbiguous(a as u32 + 1));
                 }
             }

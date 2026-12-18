@@ -15,6 +15,6 @@
 `chem/fukui_3d.rs` (shape, bonds, charges) and `chem/fukui_3d_chem.rs` (chemistry) turn a 3D molfile into the kernel atom list or refuse with a named error. Nothing is repaired.
 - **Elements**: H, C, N, O, F, Si, P, S, Cl, Br, I. Others give `UnsupportedElement`.
 - **Protonation**: every atom must have the valence of a neutral closed-shell form (hydrogens explicit). A charge is allowed only on N, O, P, S next to the opposite charge (nitro, N-oxide). A zwitterion with separated charges, or an uncharged N with four bonds, gives `Protonation`.
-- **Stereo**: a stereogenic centre needs a non-flat arrangement of its neighbours; a stereogenic double bond needs its substituents within 25 degrees of cis or trans. Otherwise `StereoAmbiguous`. Stereo is not read from wedges: the coordinates are the configuration.
+- **Stereo**: a stereogenic centre needs a non-flat arrangement of its neighbours; a stereogenic double bond needs its substituents within 25 degrees (cosine limit) of cis or trans. Otherwise `StereoAmbiguous`. Stereo is not read from wedges: the coordinates are the configuration.
 - **Source**: one record only; an SDF with several records gives `SeveralRecords`. A validated 3D source (a fetched or computed record) is still open: the gate checks any record, it does not vouch for where it came from.
 - **Gas phase**: the indices describe the isolated molecule at the given geometry. Solvent, conformers and the pH are not modelled.
