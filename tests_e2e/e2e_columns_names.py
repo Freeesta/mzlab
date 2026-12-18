@@ -13,8 +13,8 @@ def step(name, fn):
     except Exception as e:
         import traceback; ln = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename.endswith("e2e_columns_names.py")][-1]
         steps.append((name, f"FAIL line {ln}: " + str(e).split("\n")[0][:240]))
-# two series of two timed files (one replicate written as (2) in the first), four standards with a concentration
-NAMES = ["X_t000min", "X_t005min(2)", "Y_t000min", "Y_t005min", "Std_0.5ppm", "Std_1ppm", "Std_2ppm", "Std_5ppm"]
+# two series of two timed files (one replicate written as (2) in the first), four standards with a concentration, a plate and a well
+NAMES = ["X_t000min", "X_t005min(2)", "Y_t000min", "Y_t005min", "Std_0.5ppm_Plate1_A01", "Std_1ppm_Plate1_A02", "Std_2ppm_Plate1_A03", "Std_5ppm_Plate1_A04"]
 tmp = Path(tempfile.mkdtemp(prefix="cn_"))
 paths = []
 for k, n in enumerate(NAMES):
@@ -37,11 +37,13 @@ try:
             pg.wait_for_selector("#colsnames-body .colsname", timeout=30000)
             rows = pg.locator("#colsnames-body .colsname")
             txt = [rows.nth(i).inner_text() for i in range(rows.count())]
-            assert len(txt) == 3, txt
-            ser, conc, rep = [rows.nth(i) for i in range(3)]        # the offers a column can take first, then the field too rare for a column
+            assert len(txt) == 5, txt
+            ser, conc, plate, well, rep = [rows.nth(i) for i in range(5)]        # the offers a column can take first, then the field too rare for a column
             assert "Series" in txt[0] and "4 of 8" in txt[0] and ser.locator("[data-cnadd]").count() == 1, txt[0]
             assert "Concentration (ppm)" in txt[1] and "4 of 8" in txt[1] and conc.locator("[data-cnadd]").count() == 1, txt[1]
-            assert "Replicate" in txt[2] and "1 of 8" in txt[2] and rep.locator("[data-cnadd]").count() == 0, txt[2]
+            assert "Plate" in txt[2] and "4 of 8" in txt[2] and plate.locator("[data-cnadd]").count() == 1, txt[2]
+            assert "Well" in txt[3] and "4 of 8" in txt[3] and well.locator("[data-cnadd]").count() == 1, txt[3]
+            assert "Replicate" in txt[4] and "1 of 8" in txt[4] and rep.locator("[data-cnadd]").count() == 0, txt[4]
             marks = pg.evaluate("[...document.querySelectorAll('#colsnames-body mark')].map(m => m.textContent)")
             assert "X" in marks and any("ppm" in m for m in marks), marks
             assert pg.evaluate("!NB.sampleEx || Object.keys(NB.sampleEx).length === 0"), "asking writes nothing"
@@ -50,7 +52,7 @@ try:
             pg.click("[data-cnadd=series]")
             wait_for_js(pg, "Object.keys(NB.sampleEx || {}).length === 4")
             assert val(pg, "X_t000min", "n_series") == "X" and val(pg, "Y_t005min", "n_series") == "Y"
-            assert cell(pg, "Std_1ppm", "n_series").input_value() == ""
+            assert cell(pg, "Std_1ppm_Plate1_A02", "n_series").input_value() == ""
             assert "guess" in (cell(pg, "X_t000min", "n_series").get_attribute("class") or ""), "a filled cell is marked"
             heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
             assert "Series" in heads, heads
@@ -58,10 +60,16 @@ try:
         def add_conc():
             pg.click("[data-cnadd=concentration]")
             wait_for_js(pg, "Object.values(NB.sampleEx).filter(v => v.n_conc !== undefined).length === 4")
-            assert val(pg, "Std_0.5ppm", "n_conc") == "0.5" and val(pg, "Std_2ppm", "n_conc") == "2"
+            assert val(pg, "Std_0.5ppm_Plate1_A01", "n_conc") == "0.5" and val(pg, "Std_2ppm_Plate1_A03", "n_conc") == "2"
             heads = pg.eval_on_selector_all("#flist thead th", "e => e.map(x => x.textContent.replace(/×$/, '').trim())")
             assert "Concentration (ppm)" in heads, heads
         step("a concentration column takes the number and the unit", add_conc)
+        def add_plate():
+            pg.click("[data-cnadd=plate]"); wait_for_js(pg, "Object.values(NB.sampleEx).filter(v => v.n_plate !== undefined).length === 4")
+            pg.click("[data-cnadd=well]"); wait_for_js(pg, "Object.values(NB.sampleEx).filter(v => v.n_well !== undefined).length === 4")
+            assert val(pg, "Std_1ppm_Plate1_A02", "n_plate") == "1" and val(pg, "Std_1ppm_Plate1_A02", "n_well") == "A02"
+            assert pg.locator("#flist tr:has(:text-is('X_t000min')) input[data-xk=n_well]").input_value() == ""
+        step("a plate and a well column are filled from the names that say the word", add_plate)
         def typed_stays():
             pg.click("#colsclose")        # the dialog is modal: cells are edited with it closed
             c = cell(pg, "X_t000min", "n_series"); c.fill("mine"); c.dispatch_event("change")
@@ -77,7 +85,7 @@ try:
         def undo():
             pg.click("[data-cnundo]")
             wait_for_js(pg, "!NB.sampleEx['Y_t005min.mzML'] || !NB.sampleEx['Y_t005min.mzML'].n_series")
-            assert val(pg, "X_t000min", "n_series") == "mine" and val(pg, "Std_2ppm", "n_conc") == "2"
+            assert val(pg, "X_t000min", "n_series") == "mine" and val(pg, "Std_2ppm_Plate1_A03", "n_conc") == "2"
             assert pg.locator("[data-cnundo]").count() == 0
         step("Undo takes the last add back", undo)
         def dismiss():

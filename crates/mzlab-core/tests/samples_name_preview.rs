@@ -83,3 +83,51 @@ fn a_replicate_word_with_a_number_is_read_and_a_bare_r2_is_not() {
         "{out}"
     );
 }
+
+/// An identifier is read only when a word labels it; a bare number, a date, a sample code and a unit are left alone. A well needs a plate or a well word.
+#[test]
+fn a_labelled_identifier_is_read_and_a_bare_code_is_not() {
+    let get = |name: &str, field: &str| {
+        fields(name)
+            .into_iter()
+            .find(|(k, _)| k == field)
+            .map(|(_, v)| v)
+    };
+    assert_eq!(get("Plate02_A01", "plate").as_deref(), Some("02"));
+    assert_eq!(get("Plate02_A01", "well").as_deref(), Some("A01"));
+    assert_eq!(get("20261213_Run_5", "run").as_deref(), Some("5"));
+    assert_eq!(get("S_batch_3", "batch").as_deref(), Some("3"));
+    assert_eq!(get("S_Lot-A12", "batch").as_deref(), Some("A12"));
+    assert_eq!(get("S_vial7", "vial").as_deref(), Some("7"));
+    assert_eq!(get("S_well_B04", "well").as_deref(), Some("B04"));
+    for name in [
+        "BT02_S07_t0_rep2",
+        "STD_5_ng-mL",
+        "S 5mM",
+        "H2O2",
+        "1_10",
+        "S_A01",
+        "S_runs",
+        "S_lotus2",
+        "S_plateau5",
+        "S_batch",
+        "S_run_x",
+    ] {
+        let f = fields(name);
+        assert!(
+            f.iter()
+                .all(|(k, _)| !matches!(k.as_str(), "batch" | "plate" | "well" | "vial" | "run")),
+            "{name}: {f:?}"
+        );
+    }
+    // the span is the word with its value, in characters of the whole name
+    let out = route_app("name_preview", r#"{"names":["x/Plate02_A01.mzML"]}"#).unwrap();
+    assert!(
+        out.contains("\"field\":\"plate\",\"rule\":\"names/labelled_id\",\"span\":[2,9]"),
+        "{out}"
+    );
+    assert!(
+        out.contains("\"field\":\"well\",\"rule\":\"names/labelled_id\",\"span\":[10,13]"),
+        "{out}"
+    );
+}

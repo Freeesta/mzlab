@@ -18,6 +18,7 @@ mod import;
 mod injections;
 mod json;
 mod json3;
+mod labelled_ids;
 mod model;
 mod name_preview;
 mod names;

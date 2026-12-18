@@ -1,6 +1,6 @@
 // @ts-check
 // «From file names» in the Columns dialog (columns-samples.js, COLS): the `name_preview` op (docs/agenti/role-lexicon.md; the Rust of samples/name_preview.rs, on the site the lazy .wasm `rolewords`)
-// says which fields of the file names it can read with the span that decided each. Only replicate, series and concentration are offered here: role and time have their own place in the table.
+// says which fields of the file names it can read with the span that decided each. Only replicate, series, concentration and the identifiers a word labels (batch, plate, well, vial, run) are offered here: role and time have their own place in the table.
 // A field is a column offer with its coverage and two examples. «Add column» fills the EMPTY cells of the files that matched (a value typed by hand is never replaced); the cells filled are
 // dashed until edited (NB.sampleCols.src); «Not now» hides an offer (NB.sampleCols.dis) and «Show» brings it back; one «Undo» takes the last add back. No second parser. Lazy (loadScript("m:columns-names.js")).
 // RUOLI, EH, NB, ST... are `const`s of classic scripts: global bindings read by name, not properties of window
@@ -8,11 +8,12 @@ const t = (/** @type {string} */ k, /** @type {any} */ p) => I18N.t(k, p);
 const eh = (/** @type {any} */ s) => EH(s == null ? "" : s);
 /** @typedef {{ field: string, rule: string, span: [number, number] | null, status: string, unit: string | null, value: string }} Field */
 /** @typedef {{ key: string, id: string, hits: { file: string, f: Field }[], unit: string, left: number }} Offer */
-/** the column each offered field goes to: the preset «Replicate», or a custom column of this module (the id keeps the column through renames) */
-const COLID = /** @type {Record<string, string>} */ ({ replicate: "rep", series: "n_series", concentration: "n_conc" });
-const ORDER = ["replicate", "series", "concentration"];
+/** the column each offered field goes to: a preset (Replicate, Batch, Vial / position) or a custom column of this module (the id keeps the column through renames) */
+const COLID = /** @type {Record<string, string>} */ ({ replicate: "rep", batch: "batch", vial: "vial", series: "n_series", concentration: "n_conc", plate: "n_plate", well: "n_well", run: "n_run" });
+const PRESET = new Set(["rep", "batch", "vial"]);
+const ORDER = ["series", "concentration", "replicate", "batch", "plate", "well", "vial", "run"];
 // keys are literal for the i18n check
-const fname = (/** @type {string} */ k) => ({ replicate: t("load.cols.n.f.replicate"), series: t("load.cols.n.f.series"), concentration: t("load.cols.n.f.concentration") })[k] || k;
+const fname = (/** @type {string} */ k) => ({ replicate: t("load.cols.n.f.replicate"), series: t("load.cols.n.f.series"), concentration: t("load.cols.n.f.concentration"), batch: t("load.cols.n.f.batch"), plate: t("load.cols.n.f.plate"), well: t("load.cols.n.f.well"), vial: t("load.cols.n.f.vial"), run: t("load.cols.n.f.run") })[k] || k;
 /** @type {{ file: string, fields: Field[] }[] | null} the last answer (null: none yet) */
 let pv = null;
 /** @type {string | null} the notebook as it was before the last add (the one undo step) */
@@ -87,7 +88,7 @@ function add(body, key) {
   if (!o) return;
   const s = api().st(), snap = JSON.stringify([NB.sampleCols, NB.sampleEx]);
   const isNum = key === "concentration";
-  const custom = o.id === "rep" || s.custom.some((/** @type {{ id: string }} */ c) => c.id === o.id) ? s.custom : [...s.custom, { id: o.id, name: fname(key), type: isNum ? "number" : "text", unit: o.unit }];
+  const custom = PRESET.has(o.id) || s.custom.some((/** @type {{ id: string }} */ c) => c.id === o.id) ? s.custom : [...s.custom, { id: o.id, name: fname(key), type: isNum ? "number" : "text", unit: o.unit }];
   const on = s.on.includes(o.id) ? s.on : [...s.on, o.id];
   const all = { ...api().values() }, src = { ...s.src }, mine = new Set(src[o.id] || []);
   let n = 0;
