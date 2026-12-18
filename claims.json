@@ -23,5 +23,19 @@
       "tools/indice.py"
     ],
     "seen": 1797635693
+  },
+  "WIFF-TOF-MRMHR": {
+    "branch": "claude/wiff-mrmhr",
+    "created": 1797635997,
+    "expires": 1797664797,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/extended.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/src/wiff/tof.rs",
+      "docs/agenti/wiff-tof-check.md"
+    ],
+    "seen": 1797635997
   }
 }
