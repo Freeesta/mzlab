@@ -84,7 +84,7 @@ fn text_kernels_answer_the_core_text() {
     let names = "s\u{1f}b";
     let Answer::Text(s) = ask(
         "blank_ratio",
-        json!([rt, y, 0.5, 0.7, 1, [], rt, y, [rt.len()], names]),
+        json!([rt, y, [0.5, 0.7, 1], rt, y, [rt.len()], names]),
         0,
     ) else {
         panic!()
@@ -94,10 +94,7 @@ fn text_kernels_answer_the_core_text() {
         t::blank_ratio(
             &rt,
             &y,
-            0.5,
-            0.7,
-            1,
-            &[],
+            &[0.5, 0.7, 1.0],
             &rt,
             &y,
             &[rt.len() as f64],
