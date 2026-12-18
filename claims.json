@@ -61,6 +61,7 @@
   },
   "WIFF-TOF-SWATH": {
     "branch": "claude/wiff-tof-swath",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797631585,
     "expires": 1797660385,
     "lease": 28800,
