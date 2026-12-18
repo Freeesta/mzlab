@@ -88,6 +88,13 @@ window.QUALITA = {
   /** Area of the peak between the times a and b (min) from zero (mode 1) or from the line `line` = [t0, y0, t1, y1] (mode 2), by the engine (baseline.rs):
    * the JSON text { baseline, area (signed, counts x s), below (the part under the line), height, rt }, the bytes of `mzlab-cli peak area`; null without the engine. */
   peakArea(x, y, a, b, mode, line) { return call({ op: "area", rt: f64(x), y: f64(y), a, b, mode, line: f64(line || []) }); },
+  /** The sample (x, y) against procedural blanks over the same bounds a..b (min) and baseline (mode 1 zero, 2 line as in peakArea), by the engine (blank_ratio.rs):
+   * `blanks` = [{ name, x, y }]; the JSON text { schema: "blank-ratio/1", sample, blanks: [{ name, area, ratio | reason }] }, the bytes of `mzlab-cli peak area --blank`;
+   * null without the engine or for traces that do not add up. No subtraction: the traces and their integration stay as they are. */
+  blankRatio(name, x, y, a, b, mode, line, blanks) {
+    const cat = k => { const o = []; for (const t of blanks) o.push(...t[k]); return o; };
+    return call({ op: "blankratio", rt: f64(x), y: f64(y), ask: f64([a, b, mode, ...(line || [])]), brt: f64(cat("x")), by: f64(cat("y")), lens: f64(blanks.map(t => t.x.length)), names: [name, ...blanks.map(t => t.name)].join("\u001f") });
+  },
   /** Where the end `cur` of a window (other end `other`) goes, by the engine (intwin.rs): onto a point of the trace, before/after the other end, between the neighbours'
    * borders lo/hi (null: none); `at` = the pointer (null: move `step` points). The JSON text { t, i }, the bytes of `mzlab-cli peak window`; null without the engine or no free point. */
   windowEnd(x, cur, other, at, step, lo, hi) { const n = v => (v == null ? NaN : v); return call({ op: "wend", rt: f64(x), cur, other, at: n(at), step: step | 0, lo: n(lo), hi: n(hi) }); },

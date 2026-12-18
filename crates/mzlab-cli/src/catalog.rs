@@ -184,7 +184,7 @@ const FLAG_HELP: &[(&str, &str)] = &[
     ("--against", "sources to compare"),
     ("--params", "Pipeline numbers"),
     ("--ref", "reference columns"),
-    ("--blank", "blank columns"),
+    ("--blank", "blank columns or trace"),
     ("--quantity", "area or height"),
     ("--factor", "ratio threshold"),
     ("--pseudocount", "rule or number"),

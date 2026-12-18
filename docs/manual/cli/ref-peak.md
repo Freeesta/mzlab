@@ -131,10 +131,10 @@ See also: [`peak area`](#peak-area), [`peak auto-lr`](#peak-auto-lr), [`peak tab
 
 ## `peak area`
 
-One peak from zero or a line.
+One peak; blanks ratio.
 
 ```
-mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--set NAME=VALUE...]
+mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line] [--blank B.csv...] [--set NAME=VALUE...]
 ```
 
 | Argument | Kind | Required |
@@ -146,6 +146,7 @@ mzlab-cli peak area TRACE.csv|- --from MIN --to MIN [--baseline zero|edges|line]
 | `--from` | number | window start, min |
 | `--to` | number | window end, min |
 | `--baseline` | zero\|edges\|line | baseline mode |
+| `--blank` | string | blank columns or trace |
 | `--set` | set | NAME=VALUE |
 
 Output: JSON.
