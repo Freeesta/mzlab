@@ -43,7 +43,7 @@ try:
         step("a faint tint of the accent token and the muted line, in the light and the dark theme", tokens)
         def guests():
             kinds = pg.evaluate("LEAFWIND.guests")
-            assert len(set(kinds)) == 57
+            assert len(set(kinds)) == 73
             for kind in kinds:
                 pg.evaluate("k => LEAFWIND.replay(k)", kind)
                 state = pg.evaluate("LEAFWIND.state()")
@@ -54,18 +54,19 @@ try:
                 }"""), kind
             pg.evaluate("LEAFWIND.replay('maple')")
             assert pg.locator(S + " .lf").count() == 1
-        step("all guest silhouettes fit, stay still and switch back to a leaf", guests)
+        step("all seasonal silhouettes fit, stay still and switch back to a leaf", guests)
         def cycles():
             offset, draws = pg.evaluate("""() => {
-              if (!sessionStorage.getItem('mzlab.home.deck64')) LEAFWIND.replay();      // a still page (reduced motion) keeps the leaf of index.html and draws nothing at start
-              const remaining = sessionStorage.getItem('mzlab.home.deck64').length - 1;
+              const key = 'mzlab.home.season.' + Math.floor(((new Date().getMonth()+1)%12)/3);
+              if (!sessionStorage.getItem(key)) LEAFWIND.replay();
+              const remaining = sessionStorage.getItem(key).length - 1;
               return [remaining, Array.from({length: 192}, () => { LEAFWIND.replay(); return LEAFWIND.state().kind; })];
             }""")
             assert all(a != b for a,b in zip(draws, draws[1:]))
-            assert all(len(set(draws[i:i+64])) == 64 for i in range(offset, offset+128, 64))
-        step("all 64 drawings per shuffle, no consecutive repeats", cycles)
+            assert all(len(set(draws[i:i+20])) == 20 for i in range(offset, offset+160, 20))
+        step("all 20 seasonal drawings per shuffle, no consecutive repeats", cycles)
         def interactions():
-            pg.evaluate("LEAFWIND.replay('ball')")
+            pg.evaluate("LEAFWIND.replay('flower-4')")
             svg = pg.locator(S)
             svg.click()
             assert not pg.evaluate("LEAFWIND.state().active"), "reduced motion"
@@ -84,9 +85,9 @@ try:
             pg.emulate_media(reduced_motion="reduce")
             wait_for_js(pg, "!LEAFWIND.state().active", 2000)
             assert pg.evaluate("LEAFWIND.state().y === 0")
-        step("direct click and tablet tap lift the ball, respecting reduced motion", interactions)
+        step("direct click and tablet tap lift the flower, respecting reduced motion", interactions)
         def pass_over():
-            pg.evaluate("LEAFWIND.replay('pear')")
+            pg.evaluate("LEAFWIND.replay('flower-4')")
             pg.emulate_media(reduced_motion="no-preference")
             wait_for_js(pg, "document.querySelector('#fl-hint svg.leaf').style.touchAction === 'none'")
             result = pg.evaluate("""() => {
@@ -107,12 +108,14 @@ try:
               return [quiet, LEAFWIND.state().active];
             }""")
             assert result == [True, True], result
+            wait_for_js(pg, "LEAFWIND.state().active && 0 < LEAFWIND.state().x && LEAFWIND.state().x < 150 && LEAFWIND.state().y < 0", 2000)
             wait_for_js(pg, "!LEAFWIND.state().active", 5000)
-            assert pg.evaluate("0 < LEAFWIND.state().x && LEAFWIND.state().x < 150"), pg.evaluate("LEAFWIND.state()")
-        step("a close stroke pushes the pear, distant motion, jitter and drags do not", pass_over)
+            assert pg.evaluate("LEAFWIND.state().x === 0 && LEAFWIND.state().y === 0"), pg.evaluate("LEAFWIND.state()")
+        step("a close stroke pushes the flower and it recenters, distant motion, jitter and drags do not", pass_over)
         def carry():
             pg.emulate_media(reduced_motion="reduce")
-            pg.evaluate("LEAFWIND.replay('electron')")
+            wait_for_js(pg, "!document.querySelector('#fl-hint svg.leaf').style.touchAction")
+            pg.evaluate("LEAFWIND.replay('snow-18')")
             pg.emulate_media(reduced_motion="no-preference")
             wait_for_js(pg, "document.querySelector('#fl-hint svg.leaf').style.touchAction === 'none'")
             pg.evaluate("""() => {

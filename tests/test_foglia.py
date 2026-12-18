@@ -79,3 +79,8 @@ def test_home_leaf_css_only_hides_pre_mount_when_motion_allowed():
     outside = re.sub(r"@media \(prefers-reduced-motion:no-preference\)\{.*?\}\}\n", "", CSS, flags=re.S)
     assert "opacity:0" not in outside or "#fl-hint" not in outside.split("opacity:0")[0].splitlines()[-1]
 
+
+
+def test_seasonal_drawings_and_decks():
+    import subprocess
+    subprocess.run(["node", str(Path(__file__).with_name("leaf_seasons_node.mjs"))], check=True)
