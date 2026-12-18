@@ -504,6 +504,30 @@ mod tests {
         );
     }
 
+    /// The MS2 of an Orbitrap Astral carry analyzer code 7: the filter names it `ASTMS`, as msconvert does (values invented).
+    #[test]
+    fn astral_ms2_code_7_is_astms() {
+        let mut pre = make_preamble(1, 0, 2, 0);
+        pre.bytes[24] = 1; // HCD (code 1)
+        pre.bytes[40] = 7;
+        let ev = ScanEvent {
+            preamble: pre,
+            reactions: vec![],
+            fraction_collectors: vec![FractionCollector {
+                low_mz: 120.0,
+                high_mz: 1800.0,
+            }],
+            coefficients: vec![],
+            voltages: Vec::new(),
+        };
+        let idx = make_index(120.0, 1800.0);
+        let s = build_filter(&ev, &idx, Some(512.3456), Some(27.0), None);
+        assert_eq!(
+            s,
+            "ASTMS + c NSI Full ms2 512.3456@hcd27.00 [120.0000-1800.0000]"
+        );
+    }
+
     #[test]
     fn the_first_lcq_events_have_no_analyzer_byte_and_the_filter_no_analyzer_word() {
         let mut pre = make_preamble(1, 0, 1, 0);

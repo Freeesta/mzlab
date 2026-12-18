@@ -19,11 +19,12 @@ fn source_term(kind: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-/// The detector that goes with an analyzer of a Thermo instrument: image current for the Orbitrap, an electron multiplier for traps and quadrupoles.
+/// The detector that goes with an analyzer of a Thermo instrument: image current for the Orbitrap, an electron multiplier for traps, quadrupoles
+/// and the Astral analyzer (as msconvert writes it).
 fn detector_term(analyzer: &str) -> Option<(&'static str, &'static str)> {
     match analyzer {
         "MS:1000484" => Some(("MS:1000624", "inductive detector")),
-        "MS:1000264" | "MS:1000081" => Some(("MS:1000253", "electron multiplier")),
+        "MS:1000264" | "MS:1000081" | "MS:1003379" => Some(("MS:1000253", "electron multiplier")),
         _ => None,
     }
 }

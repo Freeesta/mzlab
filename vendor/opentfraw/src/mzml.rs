@@ -853,14 +853,16 @@ fn convert_scan_mode(m: Option<crate::ScanMode>) -> Option<msc::ScanMode> {
     })
 }
 
+/// None for ASTMS: `openmassspec-core` has no such analyzer (its PSI-MS term is given by [`run_terms`]).
 fn convert_analyzer(a: Option<crate::Analyzer>) -> Option<msc::Analyzer> {
-    a.map(|a| match a {
+    Some(match a? {
         crate::Analyzer::ITMS => msc::Analyzer::ITMS,
         crate::Analyzer::TQMS => msc::Analyzer::TQMS,
         crate::Analyzer::SQMS => msc::Analyzer::SQMS,
         crate::Analyzer::TOFMS => msc::Analyzer::TOFMS,
         crate::Analyzer::FTMS => msc::Analyzer::FTMS,
         crate::Analyzer::Sector => msc::Analyzer::Sector,
+        crate::Analyzer::ASTMS => return None,
     })
 }
 
@@ -1190,16 +1192,24 @@ impl<'a, R: Read + Seek> OpenTfRawSource<'a, R> {
 }
 
 /// Distinct analyzers across the file's scan events, in first-seen order.
-fn run_analyzers(raw: &RawFileReader) -> Vec<msc::Analyzer> {
+fn run_analyzer_kinds(raw: &RawFileReader) -> Vec<crate::Analyzer> {
     let mut out = Vec::new();
     for event in raw.scan_events.iter() {
-        if let Some(a) = convert_analyzer(event.preamble.analyzer()) {
+        if let Some(a) = event.preamble.analyzer() {
             if !out.contains(&a) {
                 out.push(a);
             }
         }
     }
     out
+}
+
+/// [`run_analyzer_kinds`] as `openmassspec-core` analyzers (the ones it has).
+fn run_analyzers(raw: &RawFileReader) -> Vec<msc::Analyzer> {
+    run_analyzer_kinds(raw)
+        .into_iter()
+        .filter_map(|a| convert_analyzer(Some(a)))
+        .collect()
 }
 
 /// The run-level `opentfraw.*` values (file version, sequence row, injection, labels) that go into the `<run>` of the mzML.
@@ -1297,16 +1307,24 @@ pub struct RunTerms {
 /// The run terms of `raw`: what `write_mzml` puts in the header of the file.
 pub fn run_terms(raw: &RawFileReader) -> RunTerms {
     let cv = instrument_cv(raw);
-    let analyzers = run_analyzers(raw)
-        .into_iter()
-        .map(|a| match a {
-            msc::Analyzer::ITMS => ("MS:1000264", "ion trap"),
-            msc::Analyzer::TQMS | msc::Analyzer::SQMS => ("MS:1000081", "quadrupole"),
-            msc::Analyzer::TOFMS => ("MS:1000084", "time-of-flight"),
-            msc::Analyzer::FTMS => ("MS:1000484", "orbitrap"),
-            msc::Analyzer::Sector => ("MS:1000080", "magnetic sector"),
-        })
-        .collect();
+    let mut analyzers: Vec<(&'static str, &'static str)> = Vec::new();
+    for a in run_analyzer_kinds(raw) {
+        let t = match a {
+            crate::Analyzer::ITMS => ("MS:1000264", "ion trap"),
+            crate::Analyzer::TQMS | crate::Analyzer::SQMS => ("MS:1000081", "quadrupole"),
+            crate::Analyzer::TOFMS => ("MS:1000084", "time-of-flight"),
+            crate::Analyzer::FTMS => ("MS:1000484", "orbitrap"),
+            crate::Analyzer::Sector => ("MS:1000080", "magnetic sector"),
+            crate::Analyzer::ASTMS => (
+                "MS:1003379",
+                "asymmetric track lossless time-of-flight analyzer",
+            ),
+        };
+        // TQMS and SQMS share the quadrupole term
+        if !analyzers.contains(&t) {
+            analyzers.push(t);
+        }
+    }
     RunTerms {
         instrument: (cv.accession.to_string(), cv.name),
         start_timestamp: start_timestamp(raw),
