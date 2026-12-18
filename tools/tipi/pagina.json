@@ -196,6 +196,7 @@
     "../../mzlab/web/tables.js",
     "../../mzlab/web/barra.js",
     "../../mzlab/web/ricerca.js",
+    "../../mzlab/web/ricerca-frammento-marche.js",
     "../../mzlab/web/ricerca-frammento.js",
     "../../mzlab/web/ricerca-dove.js",
     "../../mzlab/web/ricerca-aiuto.js",

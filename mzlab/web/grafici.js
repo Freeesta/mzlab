@@ -307,7 +307,7 @@ function zeroMarks(g, sr, X, Y, W, H, band) {
 }
 // Offer only a plain TIC/BPC. A change of mode cannot redact names already drawn on a stack.
 const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type === "chrom" && p.title === PT.chrom && (p.kind === "tic" || p.kind === "bpc") &&
-  !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.stk && !a.cas && p.mode === "ovl" &&
+  !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.cas && (p.mode === "ovl" ? !a.stk : p.mode === "stk" && a.stk && !p.ranges?.length && a.sr.every((/** @type {Bag} */ s) => s.grp == null)) &&
   a.sr.length >= 1 && a.sr.length <= 8 && !a.sr.some((/** @type {Bag} */ s) => s.tid_label) && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
 async function drawLines(p) {
   const ticket = p.type === "chrom" ? (p._chromDraw = {}) : null;  // invalidate the previous preview before the first await
@@ -403,7 +403,7 @@ async function drawLines(p) {
       Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });
     g.stroke(); g.globalAlpha = 1;
   }
-  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null;      // one ineligible trace declines the whole vector scene
+  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null; else if (stk) Object.assign(frame, { rowsTitle: yt, rowLine: ecss("--line").toLowerCase(), chromRows: sr.map((/** @type {Bag} */ s) => ({ y: Y(s.off), color: s.color })) });      // one ineligible trace declines the whole vector scene
   p._a.tri = [];
   if (p.ms2tri && p.tab === "full") for (const s of sr) {              // MS2 events of the same physical file: a small triangle at the top at every MS2 scan
     const base = (E.files[s.k] || {}).file; if (!base) continue;
@@ -440,7 +440,7 @@ async function drawLines(p) {
     let top = 0; sr.forEach(s => { const i = nearIdx(s.x, a.x); top = Math.max(top, U(s, s.ys[i])); });
     drawAnn(p, g, a, X(a.x), Math.max(M.t + 1, Math.min(H - M.b, Y(top))), W, 26);
   }
-  if (window.GRADIENTE) { GRADIENTE.ensure(p); if (p.overlay) GRADIENTE.draw(p, g, p._a); } if (window.ETPK && !cas) ETPK.draw(p, g, sr, { X, Y, U, x0, x1, W });      if (amp) AMPLI.marks(p, g, X, x0, x1);      // the gradient over the traces (PNG included); then RT + m/z or nm of the main peaks (etichette-picchi.js)
+  if (window.GRADIENTE) { GRADIENTE.ensure(p); if (p.overlay) GRADIENTE.draw(p, g, p._a); } if (window.ETPK && !cas) ETPK.draw(p, g, sr, { X, Y, U, x0, x1, W });      if (amp) AMPLI.marks(p, g, X, x0, x1); if (window.RICMARCHE && !cas) RICMARCHE.draw(p, g, sr, { X, x0, x1, H });      // the gradient over the traces (PNG included); then RT + m/z or nm of the main peaks (etichette-picchi.js)
   if (eligible && p._a === frame && plainChrom(p, frame)) frame.chromFigure = () => p._chromDraw === ticket && plainChrom(p, frame) &&
     sr.every((/** @type {Bag} */ t) => { const f = E.files[t.k]; return t.key === `c|${t.k}|${p.kind}` && f && !f.gone && (sr.length > 1 || t.name === f.label); }) && sr.map((/** @type {Bag} */ t) => E.files[t.k]);
   p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = nearIdx(s.x, x); return { s, i, v: s.ym[i], raw: s.yraw ? s.yraw[i] : null }; }).sort((a, b) => b.v - a.v), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line

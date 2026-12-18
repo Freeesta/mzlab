@@ -229,6 +229,7 @@
     "../../mzlab/web/integrazioni-manuali.js",
     "../../mzlab/web/integrazioni-tracce.js",
     "../../mzlab/web/carryover.js",
+    "../../mzlab/web/xic-bianco.js",
     "../../mzlab/web/sequence-window.js",
     "../../mzlab/web/view-layout.js",
     "../../mzlab/web/rust-nativo.js",

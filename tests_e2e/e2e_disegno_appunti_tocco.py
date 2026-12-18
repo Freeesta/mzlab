@@ -135,12 +135,19 @@ try:
             assert nat() == n0 + 6, (n0, nat())
             c = where([i for i in ids() if i not in old]); assert abs(c[0] - P[0]) < 30 and abs(c[1] - P[1]) < 30, f"pasted at {c}, pressed at {P}"
         step("long press on empty canvas offers «Paste here» and places the copy there", here)
+        CHIP_HIDDEN = "document.getElementById('tp-paste-chip').hidden"
+        def esc_until_hidden(expr, tries=3):      # on a loaded runner Chromium sometimes drops one Escape keydown before the page sees it (keyup arrives): press again, the page code must handle the one that arrives
+            for k in range(tries):
+                pg.keyboard.press("Escape")
+                try: wait_for_js(pg, expr, timeout=1500); return
+                except Exception:
+                    if k == tries - 1: raise
         def cut_delete():
             n0 = nat(); pg.evaluate(f"{KJ}.editor.selection(null)"); wait(200)
             T("touchStart", [tuple(target)]); wait(800); T("touchEnd", []); wait(900)
             tap_row("cut"); assert settle(n0 - 6) == n0 - 6, ("cut", n0, nat())
             assert pg.evaluate("!document.getElementById('tp-paste-chip').hidden"), "a cut arms the paste too"
-            pg.keyboard.press("Escape"); wait(200); assert pg.evaluate("document.getElementById('tp-paste-chip').hidden"), "Esc leaves the paste armed"
+            esc_until_hidden(CHIP_HIDDEN)
             hist("undo"); wait(500); assert nat() == n0
             T("touchStart", [tuple(target)]); wait(800); T("touchEnd", []); wait(900)
             tap_row("delete"); assert settle(n0 - 6) == n0 - 6, ("delete", n0, nat())

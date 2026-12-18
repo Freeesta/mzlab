@@ -189,6 +189,8 @@ try:
             n = int(li.get_attribute("data-cvmiss")); assert 15 <= n <= 25, n
             chip = pg.locator('#dfiles abbr[data-partial]')
             assert chip.count() == 1 and int(chip.get_attribute('data-partial')) == n, pg.inner_text('#dfiles')
+            assert 'Read' in chip.inner_text() and '%' in chip.inner_text(), chip.inner_text()
+            assert 'file-offer' in (chip.get_attribute('href') or ''), chip.get_attribute('href')
         step("an mzXML cut in half opens with the scans it holds and its row says how many are missing", mzxml_truncated)
         def cdf_opens():
             r = one("cdf"); assert r["files"] == ["c.mzML"], r["files"]
