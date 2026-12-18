@@ -24,5 +24,13 @@ I18N.add("en", {
   "load.cols.n.left": "{n} files with a unit other than {unit} are left out.",
   "load.cols.n.none": "No replicate, series or concentration found in these file names.",
   "load.cols.n.fail": "The file names could not be read.",
+  "load.cols.n.rule": "from your pattern",
+  "load.cols.n.pat.label": "Name pattern",
+  "load.cols.n.pat.read": "Read names",
+  "load.cols.n.pat.clear": "Clear pattern",
+  "load.cols.n.pat.hint": "Optional. Put each part your lab writes in the file name between curly brackets, for example {example}. Other names become their own column. The pattern is saved with the project and wins over the suggestions for the files it matches.",
+  "load.cols.n.pat.matched": "The pattern matches {n} of {total} files.",
+  "load.cols.n.pat.miss": "Not matched: {names}",
+  "load.cols.n.pat.bad": "This pattern cannot be read. Put each part between curly brackets and keep the other text as it is in the file names.",
   "load.cols.n.from": "Read from the file name. Edit it to keep your own value."
 });
