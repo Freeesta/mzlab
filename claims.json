@@ -115,6 +115,7 @@
   },
   "lib-sources-audit": {
     "branch": "claude/lib-sources-audit",
+    "checkout": "740346b46eaf4a1585d209533864b5b8",
     "created": 1797615866,
     "expires": 1797630266,
     "lease": 14400,
