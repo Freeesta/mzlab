@@ -273,6 +273,11 @@ def check_against(data: dict, lab: dict) -> list[dict]:
     pda = (lab.get("lc") or {}).get("pda")
     if pda:
         add(message("chk.pda"), message("chk.pdaOn"), message("chk.pdaSignal") if data.get("pda") else message("chk.pdaNone"), "ok" if data.get("pda") else "diff")
+    declared = sorted(set(lab.get("polarity") or []))  # a .dam holds none: no row
+    if declared and data.get("polarity") in ("positive", "negative", "mixed"):
+        word = lambda p: message("chk.pol." + p)
+        mp = "mixed" if len(declared) > 1 else declared[0]
+        add(message("chk.polarity"), word(mp), word(data["polarity"]), "ok" if mp == data["polarity"] else "diff")
     inst = data.get("instrument") if isinstance(data.get("instrument"), str) else ""
     if inst.strip():
         sciex = ("sciex", "applied biosystems", "mds", "api ", "qtrap", "q trap", "triple tof", "tripletof", "qstar")
