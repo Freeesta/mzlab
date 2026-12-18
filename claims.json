@@ -21,6 +21,7 @@
   },
   "RULE-UI-CLI-MCP": {
     "branch": "claude/rule-ui-cli-mcp",
+    "checkout": "094fc30de5d7493a96af6a54bd5badc3",
     "created": 1797626436,
     "expires": 1797637236,
     "lease": 10800,
