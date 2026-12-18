@@ -26,6 +26,7 @@
   },
   "BLANK-XIC-UI": {
     "branch": "claude/blank-xic-ui",
+    "checkout": "a5661eb4ec964db1a0018389c1e5a303",
     "created": 1797588617,
     "expires": 1797617417,
     "lease": 28800,
