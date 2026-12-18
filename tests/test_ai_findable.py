@@ -17,6 +17,15 @@ def test_the_site_description_is_the_summary_and_the_page_has_no_second_tag():
     assert 'name="description"' not in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
 
 
+def test_each_search_console_code_is_one_meta_tag_on_the_page():
+    """Google reads the ownership tag only in the head of the start page; a code typed in index.html too would give two tags."""
+    import build_site
+    tags = build_site.preview_tags()
+    for name, code in build_site.SEARCH_VERIFY:
+        assert tags.count(f'<meta name="{name}" content="{code}">') == 1
+        assert name not in (ROOT / "mzlab" / "web" / "index.html").read_text(encoding="utf-8")
+
+
 def test_the_summary_is_one_short_plain_sentence_pair():
     s = build_manual.SUMMARY
     assert len(s) < 200 and s.count(". ") == 1 and "—" not in s

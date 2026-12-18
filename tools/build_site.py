@@ -35,6 +35,10 @@ TITLE_TAG = "MS Analysis"      # tagline of the static <title>; same as index.ht
 DESCRIPTION = "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer."      # same text as SUMMARY of tools/build_manual.py (tests/test_ai_findable.py)
 
 
+# Site ownership codes from the search consoles (public by design: they only prove who runs the site).
+SEARCH_VERIFY = [("google-site-verification", "j4QhzLh8xrfDuTJVqSAkw7reJSc01uQqCVX6PSPzjM8")]
+
+
 def preview_tags() -> str:
     """Open Graph + Twitter card + description: what a chat app reads (without running any JavaScript) to build the preview of a shared link."""
     a = lambda t: t.replace("&", "&amp;").replace('"', "&quot;")
@@ -43,7 +47,7 @@ def preview_tags() -> str:
     meta = [("name", "description", DESCRIPTION), ("property", "og:type", "website"), ("property", "og:site_name", APP_NAME), ("property", "og:locale", "en_US"), ("property", "og:url", SITE_URL),
             ("property", "og:title", title), ("property", "og:description", DESCRIPTION), ("property", "og:image", img), ("property", "og:image:type", "image/png"),
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"), ("property", "og:image:alt", f"Logo and name of {APP_NAME}"),
-            ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", title), ("name", "twitter:description", DESCRIPTION), ("name", "twitter:image", img)]
+            ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", title), ("name", "twitter:description", DESCRIPTION), ("name", "twitter:image", img)] + [("name", n, v) for n, v in SEARCH_VERIFY]
     return "\n".join(f'<meta {k}="{n}" content="{a(v)}">' for k, n, v in meta) + f'\n<link rel="canonical" href="{SITE_URL}">'
 
 
