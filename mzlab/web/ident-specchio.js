@@ -7,10 +7,10 @@ const t = (/** @type {string} */ k, /** @type {any} */ a = undefined) => W.I18N.
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
 const ELEMENTS = "C:0-12,H:0-24,N:0-4,O:0-6,S:0-2";   // the same small set «What is it?» uses for a mass difference
 
-/** The row of buttons under the mirror (empty string without a candidate): loss labels switch, enlarge, PNG, SVG, copy row. */
+/** The row of buttons under the mirror (empty string without a candidate): loss labels switch, enlarge, PNG, SVG, copy SVG, copy row. */
 export function toolsHtml(/** @type {boolean} */ lossOn) {
   const btn = (/** @type {string} */ id, /** @type {string} */ key) => `<button type="button" id="idn-${id}" title="${EH(t(`bn.idn.mx.${key}Tip`))}">${EH(t(`bn.idn.mx.${key}`))}</button>`;
-  return `<div class="idn-row sm idn-mt" id="idn-mt"><label class="idn-sw" title="${EH(t("bn.idn.mx.lossTip"))}"><input type="checkbox" role="switch" id="idn-loss"${lossOn ? " checked" : ""}> ${EH(t("bn.idn.mx.loss"))}</label>${btn("big", "big")}${btn("png", "png")}${btn("svg", "svg")}${btn("row", "row")}</div>`;
+  return `<div class="idn-row sm idn-mt" id="idn-mt"><label class="idn-sw" title="${EH(t("bn.idn.mx.lossTip"))}"><input type="checkbox" role="switch" id="idn-loss"${lossOn ? " checked" : ""}> ${EH(t("bn.idn.mx.loss"))}</label>${btn("big", "big")}${btn("png", "png")}${btn("svg", "svg")}${btn("svgc", "svgCopy")}${btn("row", "row")}</div>`;
 }
 
 /** The matched peaks of the experimental side with their loss from the precursor; a loss under 0.5 is the precursor itself and gets no label. */
@@ -103,6 +103,11 @@ function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ line
 }
 
 const slug = (/** @type {string} */ s) => String(s || "").normalize("NFKD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "x";
+/** Copies the SVG of the mirror as text (what vector editors take on paste); the toast says when the clipboard is not there. */
+async function copySvg(/** @type {HTMLCanvasElement} */ cv, /** @type {any} */ r, /** @type {string} */ unit, /** @type {string} */ bare, /** @type {boolean} */ withLoss) {
+  const m = /** @type {any} */ (cv)._mg; if (!m) return;
+  try { await W.clipboardCopy({ "text/plain": svgOf(cv, caption(r, m, unit, bare), withLoss) }); W.toast?.(t("bn.idn.mx.svgCopied")); } catch (_) { W.toast?.(t("bn.idn.mx.noCopy")); }
+}
 /** Saves the mirror of the chosen candidate as `png` or `svg`. */
 async function saveFigure(/** @type {HTMLCanvasElement} */ cv, /** @type {"png" | "svg"} */ kind, /** @type {any} */ r, /** @type {string} */ unit, /** @type {string} */ bare, /** @type {boolean} */ withLoss) {
   const m = /** @type {any} */ (cv)._mg; if (!m) return;
@@ -130,6 +135,7 @@ export function wireTools(/** @type {HTMLElement} */ b, /** @type {{ lossOn: () 
   const sw = /** @type {HTMLInputElement | null} */ (q("#idn-loss")); if (sw) sw.onchange = () => { if (sw.checked) retryFormulas(); o.setLoss(sw.checked); o.redraw(); };
   const big = q("#idn-big"); if (big) big.onclick = () => o.enlarge();
   for (const kind of /** @type {const} */ (["png", "svg"])) { const el = q(`#idn-${kind}`); if (el) el.onclick = () => { const c = cv(), p = o.pick(); if (c && p) saveFigure(c, kind, p.r, p.unit, p.bare, o.lossOn()); }; }
+  const sc = q("#idn-svgc"); if (sc) sc.onclick = () => { const c = cv(), p = o.pick(); if (c && p) copySvg(c, p.r, p.unit, p.bare, o.lossOn()); };
   const row = q("#idn-row"); if (row) row.onclick = async () => {
     const p = o.pick(); if (!p) return; const txt = rowOf(p.r, p.nq, p.unit, p.bare);
     // the provenance line is added by the engine; the shared formatter gives the bare row back when it cannot, and the toast says which one was copied
