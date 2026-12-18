@@ -237,6 +237,8 @@ export async function promote(/** @type {string} */ kind, /** @type {string} */ 
 /** @typedef {{ kind: string, name: string, ah: FileSystemSyncAccessHandle | null, fh: FileSystemFileHandle | null, dh: FileSystemDirectoryHandle | null, timer: number, last: number, open: Promise<void> | null, dead: boolean }} Lease */
 const LEASE_IDLE = 2000, leases = /** @type {Map<string, Lease>} */ (new Map());   // a lease keeps the FileSystemFileHandle (`fh`) of its file between two openings
 const lkey = (/** @type {string} */ kind, /** @type {string} */ name) => kind + "/" + name;
+// a source file of a maker (files/) is only read: its handle is shared with the builders' (a browser that ignores the mode gives an exclusive one, parked with the others)
+const MODE = /** @type {Record<string, { mode: "read-only" } | undefined>} */ ({ files: { mode: "read-only" } }), sah = (/** @type {FileSystemFileHandle} */ fh, /** @type {string} */ kind) => /** @type {any} */ (fh).createSyncAccessHandle(MODE[kind]);
 function park(/** @type {Lease} */ l) { clearTimeout(l.timer); l.timer = 0; if (l.ah) { try { l.ah.close(); } catch (_) { /* already closed */ } l.ah = null; } }
 function arm(/** @type {Lease} */ l) { l.timer = setTimeout(() => { const rest = l.last + LEASE_IDLE - performance.now(); if (rest > 0) { arm(l); } else park(l); }, LEASE_IDLE); }
 async function openLease(/** @type {Lease} */ l) {
@@ -245,10 +247,10 @@ async function openLease(/** @type {Lease} */ l) {
     try {
       // the handle of the file (and of its directory) is kept between two openings: a request that wakes the lease does not walk the tree again; any failure looks the file up afresh
       let ah;
-      try { ah = await (l.fh || (l.fh = await (await (l.dh || (l.dh = await dir(l.kind)))).getFileHandle(l.name))).createSyncAccessHandle(); }
+      try { ah = await sah(l.fh || (l.fh = await (await (l.dh || (l.dh = await dir(l.kind)))).getFileHandle(l.name)), l.kind); }
       catch (e_) { const e = /** @type {Lanciato} */ (e_);
         if (!l.fh || (e && e.name === "NoModificationAllowedError")) { l.fh = l.dh = null; throw e; }
-        l.fh = l.dh = null; l.dh = await dir(l.kind); ah = await (l.fh = await l.dh.getFileHandle(l.name)).createSyncAccessHandle();
+        l.fh = l.dh = null; l.dh = await dir(l.kind); ah = await sah(l.fh = await l.dh.getFileHandle(l.name), l.kind);
       }
       // dropped while it was opening: never keep a handle nobody owns
       if (l.dead) { try { ah.close(); } catch (_) { /* already closed */ } return; }
@@ -269,10 +271,10 @@ export async function lease(/** @type {string} */ kind, /** @type {string} */ na
 // bumped by every wake(): a parkAll() that was waiting on an opening when a request woke the leases must not close the handles that request is about to read
 let wakeGen = 0;
 export async function parkAll() { const g = wakeGen; for (const l of leases.values()) { await l.open; if (g !== wakeGen) return; park(l); } }
-// `only`: files of idx/ the request will read (undefined = every lease); parkAll closes whatever is open, so a lease the request opens itself (lease()) is released too
-export async function wake(/** @type {string[] | undefined} */ only) {
+// `only`: files of idx/ the request will read, `files`: those of files/ (undefined = every lease); parkAll closes whatever is open, so a lease the request opens itself (lease()) is released too
+export async function wake(/** @type {string[] | undefined} */ only, /** @type {string[]} */ files = []) {
   wakeGen++;
-  const want = only && new Set(only.map(n => lkey("idx", n)));
+  const want = only && new Set([...only.map(n => lkey("idx", n)), ...files.map(n => lkey("files", n))]);
   await Promise.all([...leases.entries()].filter(([k]) => !want || want.has(k)).map(([, l]) => (l.ah ? (l.last = performance.now(), 0) : openLease(l))));
 }
 /** bytes read into `buf` at `at` (the number read), or -1 when there is no handle */
