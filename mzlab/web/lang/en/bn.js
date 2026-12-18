@@ -138,7 +138,7 @@ I18N.add("en", {
   "bn.idn.asg.go": "Assign",
   "bn.idn.asg.goTip": "Record this candidate as your decision for this spectrum, with the level shown. Nothing is assigned until you press it",
   "bn.idn.asg.level": "Level",
-  "bn.idn.asg.levelTip": "The level the rules of the level scale propose from the evidence; you can change it",
+  "bn.idn.asg.levelTip": "The level the rules of the level scale propose from the evidence. Pick another level in the list to change it",
   "bn.idn.asg.none": "No level",
   "bn.idn.asg.notBest": "The proposed level belongs to the best candidate of the list; choose a level yourself for this one.",
   "bn.idn.asg.done": "Assigned: {name} · {lvl}",
