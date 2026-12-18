@@ -13,7 +13,10 @@ def step(name, fn):
 SPEC = "E.panels.find(p => p.type === 'spec')"
 # the stand-in of the engine: a small bell of five points around every centroid (the first call can be switched to "no profile")
 STAND_IN = """(none) => { window.__pv = { calls: [], none }; const f = window.fetch;
-  window.fetch = (u, o) => { const s = String(u); if (!/api\\/scan\\?/.test(s) || !/profile=1/.test(s)) return f(u, o); window.__pv.calls.push(s);
+  window.fetch = (u, o) => { const s = String(u);
+    if (/api\\/scaninfo\\?/.test(s)) { window.__pv.info = (window.__pv.info || 0) + 1; const pairs = window.__pv.nonz ? [] : [{ name: "thermo:noise_function", value: "100,3000000,-5;500,1000000,-5;900,2000000,-5", unit: "" }];
+      return Promise.resolve(new Response(JSON.stringify({ pairs }), { status: 200, headers: { "Content-Type": "application/json" } })); }
+    if (!/api\\/scan\\?/.test(s) || !/profile=1/.test(s)) return f(u, o); window.__pv.calls.push(s);
     const sp = E.panels.find(p => p.type === 'spec')._a.data[0].d, pmz = [], py = [];
     if (!window.__pv.none) sp.mz.forEach((m, i) => { for (let j = -2; j <= 2; j++) { pmz.push(m + j * 0.001); py.push(sp.y[i] * (1 - 0.2 * Math.abs(j))); } });
     return Promise.resolve(new Response(JSON.stringify(window.__pv.none ? { sid: 0 } : { sid: 0, pmz, py }), { status: 200, headers: { "Content-Type": "application/json" } })); }; }"""
@@ -61,8 +64,23 @@ try:
             pg.evaluate(f"DISP.open({SPEC})"); wait_for_js(pg, "() => /no profile/.test(document.querySelector('#dfiles').innerText)")
             assert "no profile" in pg.inner_text("#dfiles"), pg.inner_text("#dfiles")[:300]
         step("a scan without profile stays centroid and says why", without_profile)
+        def noise():
+            pg.evaluate("() => { PROFVIEW.forget(); __pv.nonz = false; __pv.info = 0; }")
+            pg.evaluate(f"() => {{ const it = DISP.items.spec.find(i => i.id === 'nz'); COMMANDS.run('spec.display', {SPEC}, () => it.set({SPEC}, true)); }}")
+            wait_for_js(pg, f"() => !!({SPEC})._a.data[0].d.nz"); assert pg.evaluate(f"({SPEC})._a.data[0].d.nz.length") == 3
+            assert pg.evaluate("__pv.info") == 1, "the header is asked once"
+            assert pg.evaluate(f"({SPEC}).nz") is True
+        step("noise and baseline: the nodes of the scan header reach the spectrum", noise)
+        def noise_none():
+            pg.evaluate("() => { PROFVIEW.forget(); __pv.nonz = true; }"); choose(pg, "both", f"() => ({SPEC})._nzNone === true")
+            pg.evaluate(f"DISP.open({SPEC})"); wait_for_js(pg, "() => /no noise curve/.test(document.querySelector('#dfiles').innerText)")
+        step("a scan without noise curve says why", noise_none)
+        def resolving_power():
+            pg.evaluate("() => { PROFVIEW.forget(); __pv.nonz = false; __pv.none = false; }"); choose(pg, "profile", f"() => !!({SPEC})._a.data[0].d.pmz")
+            assert pg.evaluate("DISP.items.spec.find(i => i.id === 'lblr').off(" + SPEC + ")") == "", "the profile switches the resolving power label on"
+        step("with the profile shown, the resolving power label is available", resolving_power)
         def fits():
-            pg.evaluate(f"() => {{ __pv.none = false; }}"); choose(pg, "both")
+            pg.evaluate("() => { PROFVIEW.forget(); __pv.none = false; __pv.nonz = false; }"); choose(pg, "both", f"() => !!({SPEC})._a.data[0].d.nz")
             for w, h in ((1280, 800), (1440, 900), (1180, 820), (820, 1180)):
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
                 assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), f"horizontal overflow at {w}"
