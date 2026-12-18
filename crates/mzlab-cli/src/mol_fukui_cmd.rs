@@ -21,7 +21,10 @@ f_plus, f_zero and f_minus; \"energy_eh\" and \"scc\" give the three energies an
 fn answer(text: &str) -> Result<String, Error> {
     let bad = || Error::new("error.fukui.request");
     let v = json::parse(text.as_bytes()).map_err(|_| bad())?;
-    let molfile = v.get("molfile").and_then(json::Value::str).ok_or_else(bad)?;
+    let molfile = v
+        .get("molfile")
+        .and_then(json::Value::str)
+        .ok_or_else(bad)?;
     let water = match v.get("water") {
         None => false,
         Some(w) if w.is_null() => false,

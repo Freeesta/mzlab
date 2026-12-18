@@ -5,7 +5,11 @@ use crate::execute;
 /// Invented water geometry (angstrom) as a V2000 molfile, four decimals as the format keeps them.
 const WATER: &str = "w\n  x\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.1193 O   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000    0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n    0.0000   -0.7632   -0.4770 H   0  0  0  0  0  0  0  0  0  0  0  0\n  1  2  1  0\n  1  3  1  0\nM  END\n";
 const EL: [u8; 3] = [8, 1, 1];
-const XYZ: [[f64; 3]; 3] = [[0.0, 0.0, 0.1193], [0.0, 0.7632, -0.4770], [0.0, -0.7632, -0.4770]];
+const XYZ: [[f64; 3]; 3] = [
+    [0.0, 0.0, 0.1193],
+    [0.0, 0.7632, -0.4770],
+    [0.0, -0.7632, -0.4770],
+];
 
 fn run(a: &[&str]) -> crate::Outcome {
     execute(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>())
@@ -50,7 +54,12 @@ fn the_answer_opens_with_its_schema_and_the_sum_rules_hold() {
     assert!(text.starts_with("{\"schema\":\"fukui-fixed/1\""));
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();
     for key in ["f_plus", "f_zero", "f_minus"] {
-        let sum: f64 = v["atoms"].as_array().unwrap().iter().map(|a| a[key].as_f64().unwrap()).sum();
+        let sum: f64 = v["atoms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a[key].as_f64().unwrap())
+            .sum();
         assert!((sum - 1.0).abs() < 1e-4, "{key} sums to {sum}");
     }
 }
@@ -65,12 +74,17 @@ fn the_answer_goes_to_out() {
     assert!(o.stdout.is_empty());
     let got = std::fs::read_to_string(&dest).unwrap();
     std::fs::remove_file(&dest).ok();
-    assert_eq!(got.trim_end(), mzlab_chem::fixed::fukui_fixed_json(&EL, &XYZ, false).unwrap());
+    assert_eq!(
+        got.trim_end(),
+        mzlab_chem::fixed::fukui_fixed_json(&EL, &XYZ, false).unwrap()
+    );
 }
 
 #[test]
 fn the_gate_refusals_are_data_with_the_atom_to_look_at() {
-    let flat = WATER.replace("0.1193", "0.0000").replace("-0.4770", " 0.0000");
+    let flat = WATER
+        .replace("0.1193", "0.0000")
+        .replace("-0.4770", " 0.0000");
     assert_eq!(refusal(&flat)["error_key"], "error.fukui.notThreeD");
     let stretched = WATER.replace("0.7632   -0.4770 H", "5.7632   -0.4770 H");
     let v = refusal(&stretched);
@@ -82,7 +96,12 @@ fn the_gate_refusals_are_data_with_the_atom_to_look_at() {
 
 #[test]
 fn a_request_that_is_not_valid_is_input_exit_4() {
-    for text in ["not json", "{}", "{\"molfile\":5}", "{\"molfile\":\"x\",\"water\":\"yes\"}"] {
+    for text in [
+        "not json",
+        "{}",
+        "{\"molfile\":5}",
+        "{\"molfile\":\"x\",\"water\":\"yes\"}",
+    ] {
         let p = request("bad", text);
         let o = run(&["mol", "fukui", &p, "--json"]);
         std::fs::remove_file(&p).ok();
@@ -98,7 +117,11 @@ fn a_request_that_is_not_valid_is_input_exit_4() {
 
 #[test]
 fn usage_errors_exit_2() {
-    for a in [vec!["mol", "fukui"], vec!["mol", "fukui", "a", "b"], vec!["mol", "fukui", "a", "--nope"]] {
+    for a in [
+        vec!["mol", "fukui"],
+        vec!["mol", "fukui", "a", "b"],
+        vec!["mol", "fukui", "a", "--nope"],
+    ] {
         assert_eq!(run(&a).code, 2, "{a:?}");
     }
 }
