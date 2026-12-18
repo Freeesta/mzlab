@@ -19,6 +19,20 @@
     ],
     "seen": 1797627582
   },
+  "RAW-SYNTH-ONE": {
+    "branch": "claude/project-thread-at6325",
+    "created": 1797627880,
+    "expires": 1797642280,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lettori/examples/thermo_synthetic/packets.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_variants.rs",
+      "crates/mzlab-rawsynth/src/lib.rs",
+      "crates/mzlab-rawsynth/src/packet.rs"
+    ],
+    "seen": 1797627880
+  },
   "WIFF-TOF-CHROM": {
     "branch": "claude/wiff-tof-chrom",
     "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
