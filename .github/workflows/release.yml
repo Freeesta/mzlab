@@ -586,6 +586,8 @@ jobs:
             echo "::warning::no updater signatures: the installers of this release cannot install new versions by themselves"
           fi
           (cd pezzi && zip -qr "../dist/${p}sicurezza-SBOM.zip" sbom sito/sbom-js.cdx.json)
+          # one MCP bundle per CLI binary (mzlab-mcp-<v>-<os>-<arch>.mcpb): one-click install in Claude Desktop, the packages of the MCP registry entry
+          python3 tools/package_indexes.py mcpb --version "$v" --dist dist
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - name: Draft release (download table on top, then the notes of CHANGELOG.md)
         env:
@@ -611,6 +613,19 @@ jobs:
         run: |
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,publishedAt
+
+  # Package indexes (MCP registry, Homebrew, winget; packaging.yml): only when this run published the draft. A release published by hand is
+  # caught by packaging.yml itself (event `release: published`); each index stays off until the owner turns it on.
+  packaging:
+    needs: [controllo, bozza]
+    if: needs.bozza.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.pubblica
+    uses: ./.github/workflows/packaging.yml
+    with:
+      tag: ${{ needs.controllo.outputs.tag }}
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
 
   # Software Heritage archive (SWHID beside the Zenodo DOI): a real request only when this run published the draft; otherwise a dry run that
   # shows the request. A release published by hand is caught by swh.yml itself (event `release: published`). It never fails the release.
