@@ -60,6 +60,8 @@ const BARRA = (() => {
   const defaultW = () => (isHrMode() ? 340 : MIN_W);
   const inData = () => typeof S !== "undefined" && S.view === "data" && !!S.sess && !S.adding;
   // the side panel and its toolbar button have their place also while the files are being opened (skeleton, no session yet: nothing moves when the session arrives) and while «+» shows the drop area (S.adding)
+  // the groups of the bar that depend on the files (Scan, Bench, Identification) stay in place while «+» shows the drop area: «Back to work!» moves nothing in the bar
+  const inSession = () => inData() || typeof S !== "undefined" && S.view === "data" && !!S.sess && !!S.adding;
   const inDataOrOpening = () => inData() || typeof S !== "undefined" && S.view === "data" && (!!S.opening && !S.sess || !!S.sess && !!S.adding);
   /** A text field (or an open dialog) keeps its own keys: Alt+Shift+arrows select words there, like Ctrl/Cmd+Z undoes text. @param {EventTarget | null} t */
   const inTextField = t => !!document.querySelector("dialog[open]") || !!(t instanceof Element && t.closest("input,textarea,select,[contenteditable='true'],[contenteditable='']"));
@@ -172,9 +174,9 @@ const BARRA = (() => {
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
   const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && !!(e.offsetParent || e.closest("#g-add.deck") && Q1("#g-add")?.offsetParent); };
   const isoSpec = () => (E.active && E.active.type === "spec" && E.panels.includes(E.active) ? E.active : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"));
-  const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inData() && c.lr();
+  const lrOk = (/** @type {Bag} */ c) => !!c.lr && !isHrMode() && inSession() && c.lr();
   /** @param {Bag} c @returns {boolean} */
-  const visible = (c, any = false) => lrOk(c) || (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inData())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
+  const visible = (c, any = false) => lrOk(c) || (!c.feature || !!/** @type {Record<string, boolean>} */ (FEATURES)[c.feature]) && (c.visible ? !!c.visible() : true) && (!c.hr || ((any || isHrMode()) && inSession())) && (!c.hrOnly || any || isHrMode()) && (!c.item || visible(byId(c.item), any));      // any (Search): a high-resolution command is found with low-resolution data too, grey (why); the bar keeps it out
   const why = (/** @type {Bag} */ c) => (!lrOk(c) && (c.hr || c.hrOnly || (c.item && byId(c.item).hr)) && !isHrMode() ? t("why.hr") : "") || (c.needs && typeof NEEDS !== "undefined" ? NEEDS.lacks(c.needs) : "");      // the reason the open files cannot run it (`needs`), "" when they can
   const lastOk = (/** @type {Bag} */ g) => { const l = byId(_last[g.id]); return l && visible(l) && !why(l) ? l : byId(g.items.find((/** @type {string} */ id) => visible(byId(id)) && !why(byId(id)))) || l; };
   // onBar: the button is in the bar (the palette still finds a command whose button is off the bar, e.g. the calculator in Dati)
