@@ -55,17 +55,6 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
         return Err(Error::new("err.file.wiffPeriods").with("periods", p));
     }
     let base = format!("MethodSubtree/Method{m}/DeviceMethod0/Period0/Experiment");
-    let mut windows = super::tof::swath_windows(ole, m);
-    let tof_ms2 = ex
-        .iter()
-        .filter(|e| e.code == Some(modes::CODE_TOF_MSMS))
-        .count();
-    // the windows belong to the experiments only when there is one for each
-    if windows.len() != tof_ms2 {
-        windows.clear();
-    }
-    let mut swath = 0;
-    let mut tof_mass: Vec<(usize, Option<f64>)> = Vec::new();
     for (i, e) in ex.iter_mut().enumerate() {
         match e.code {
             Some(c) if super::modes::nativo(Some(c)) => {}
@@ -83,21 +72,8 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                     e.precursor = mass;
                 }
             }
-            // a TOF MS/MS scan: the header mass is not the isolated m/z (a SWATH window centre differs), so the precursor is the one the survey picked (`precursor_of`),
-            // the window of the SWATH method when it lists one window for each TOF MS/MS experiment, or none
-            Some(modes::CODE_TOF_MSMS) => {
-                e.level = 2;
-                if let Some(&(lo, hi)) = windows.get(swath) {
-                    // rounded to a micro-m/z so that 98.0 - 49.5 does not give 48.5000000001
-                    let round = |x: f64| (x * 1e6).round() / 1e6;
-                    (e.precursor, e.iso_half) =
-                        (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
-                }
-                if e.precursor.is_none() {
-                    tof_mass.push((i, header_mass(ole, m, i)));
-                }
-                swath += 1;
-            }
+            // a TOF MS/MS scan: its precursor and window come from `tof_msms`
+            Some(modes::CODE_TOF_MSMS) => e.level = 2,
             Some(CODE_MS3) => {
                 let first = f64_at(
                     ole,
@@ -125,16 +101,41 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
             None => return Err(bad(&format!("no scan type code (experiment {})", i + 1))),
         }
     }
-    // a targeted TOF MS/MS sample (MRM-HR) gives each experiment its own mass in the header: the selected ion, as ProteoWizard states it. When the
-    // experiments share one mass it is a placeholder (IDA, DDA: the survey picks the precursor, `precursor_of`) and is left out.
-    if all_distinct(&tof_mass.iter().map(|x| x.1).collect::<Vec<_>>()) {
-        for (i, m) in tof_mass {
-            if let Some(x) = ex.get_mut(i) {
-                x.precursor = m;
+    tof_msms(ole, m, &mut ex);
+    Ok(ex)
+}
+
+/// The selected ion and isolation window of the TOF MS/MS experiments of method `m`. The header mass is not the isolated m/z of a SWATH window (its centre
+/// differs), so a SWATH method gives each experiment its own window, when it lists one for each of them. Otherwise a targeted method (MRM-HR) gives every
+/// experiment a mass of its own in the header, the selected ion as ProteoWizard states it; equal masses are a placeholder (IDA, DDA: the survey picks the
+/// precursor, `precursor_of`) and are left out.
+fn tof_msms(ole: &Ole, m: u32, ex: &mut [Experiment]) {
+    let which: Vec<usize> = (0..ex.len())
+        .filter(|&i| {
+            ex.get(i)
+                .is_some_and(|e| e.code == Some(modes::CODE_TOF_MSMS))
+        })
+        .collect();
+    let windows = super::tof::swath_windows(ole, m);
+    if !windows.is_empty() && windows.len() == which.len() {
+        // rounded to a micro-m/z so that 98.0 - 49.5 does not give 48.5000000001
+        let round = |x: f64| (x * 1e6).round() / 1e6;
+        for (&i, &(lo, hi)) in which.iter().zip(&windows) {
+            if let Some(e) = ex.get_mut(i) {
+                (e.precursor, e.iso_half) =
+                    (Some(round((lo + hi) / 2.0)), Some(round((hi - lo) / 2.0)));
+            }
+        }
+        return;
+    }
+    let masses: Vec<Option<f64>> = which.iter().map(|&i| header_mass(ole, m, i)).collect();
+    if !masses.is_empty() && all_distinct(&masses) {
+        for (&i, &mass) in which.iter().zip(&masses) {
+            if let Some(e) = ex.get_mut(i) {
+                e.precursor = mass;
             }
         }
     }
-    Ok(ex)
 }
 
 /// True when every experiment has a mass and no two are equal (a targeted method); equal masses are a placeholder.
