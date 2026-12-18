@@ -266,7 +266,11 @@ fn get_one(
     let tail = format!(
         "{minus_ev}{extra}{}{}",
         extra_arrays(s, sid, minus.is_none() && sum.is_none())?,
-        if profile { profile_member(&text) } else { String::new() }
+        if profile {
+            profile_member(&text)
+        } else {
+            String::new()
+        }
     );
     // the scan member also carries `level_auto` when the file's only level was chosen
     let scan = format!(
@@ -279,7 +283,11 @@ fn get_one(
 /// `,"profile":{"mz":[..],"intensity":[..]}`: the profile points the route kept apart from the centroids of the scan (`profile=1`), `null` when the file has none.
 fn profile_member(text: &str) -> String {
     match (extract::tokens(text, "pmz"), extract::tokens(text, "py")) {
-        (Some(x), Some(y)) => format!(",\"profile\":{{\"mz\":[{}],\"intensity\":[{}]}}", x.join(","), y.join(",")),
+        (Some(x), Some(y)) => format!(
+            ",\"profile\":{{\"mz\":[{}],\"intensity\":[{}]}}",
+            x.join(","),
+            y.join(",")
+        ),
         _ => ",\"profile\":null".into(),
     }
 }
@@ -349,7 +357,8 @@ fn at_of(p: &Parsed) -> std::result::Result<At, String> {
 
 pub fn get(args: Vec<String>) -> Outcome {
     let go = || -> std::result::Result<_, String> {
-        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])? else {
+        let Some(p) = extract::parse(args, GET_VALUES, &["--sum", "--deconvolve", "--profile"])?
+        else {
             return Ok(Err(HELP_GET));
         };
         let file = one_file(&p, "spectrum get")?;
@@ -366,7 +375,14 @@ pub fn get(args: Vec<String>) -> Outcome {
         let (peak, sum) = peak::modes(&p, &at, flags)?;
         let bin = bins::options(&p, peak.is_some())?;
         let profile = p.flag("--profile");
-        if profile && (blank.is_some() || sum.is_some() || peak.is_some() || bin.is_some() || matches!(at, At::Window(..)) || p.get("--id").is_some()) {
+        if profile
+            && (blank.is_some()
+                || sum.is_some()
+                || peak.is_some()
+                || bin.is_some()
+                || matches!(at, At::Window(..))
+                || p.get("--id").is_some())
+        {
             return Err("--profile is for one scan (--rt T or --scan N), not with --minus, --sum, --peak, --bin, a window or --id".into());
         }
         Ok(Ok(Ok((
