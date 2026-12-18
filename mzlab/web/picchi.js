@@ -348,7 +348,7 @@ async function drawSpec(p, snapped) {
   const relScale = (/** @type {Bag} */ d, /** @type {number} */ mx) => { const k = 100 / mx; return { ...d, y0: d.y, y: d.y.map((/** @type {number} */ v) => v === mx ? 100 : v * k), py: d.py ? d.py.map((/** @type {number} */ v) => v === mx ? 100 : v * k) : d.py }; };
   const reqs = spectrumRequests(files, figureSelection);
   const data = await Promise.all(reqs.map(q => (isDda ? DDA.scanData(p) : one ? scData({ ...figureSelection, _dir: p._dir }, q.f.k) : getSpec(q.f.k, p.r0, p.r1, p.level, prk(q.prec, p.filt), bgOf(q.f))).then((/** @type {Bag} */ d) => ({ f: q.f, prec: q.prec, multi: q.multi, idx: q.idx, d }))));
-  if (tok !== p._tok) return false;                      // a newer request is on its way: this one is dropped
+  if (p.pv && hrp) await loadScript("profile-view.js").then(() => PROFVIEW.attach(p, data)); if (tok !== p._tok) return false;   // the profile kept beside the centroids (before the scaling); a newer request is on its way: this one is dropped
   if (rel) { const all = p.nrm === "all" ? data.reduce((/** @type {number} */ m, /** @type {Bag} */ x) => Math.max(m, x.d.diff ? 0 : topOf(x.d, false)), 1e-9) : 0; for (const x of data) if (!x.d.diff) x.d = relScale(x.d, p.nrm === "all" ? all : topOf(x.d, p.nrm === "view")); }
   if (p.iso && p.iso.only && hrp && window.QQQRef) for (const x of data) { try { x.d = await HR.isoAsSpectrum(p, x.f, x.d); } catch (e) { /* the observed spectrum stays */ } }      // «Sostituisci»: the simulation takes the place of the spectrum
   // the pattern over the spectrum: the engine's comparison (iso-overlay.js), asked before the (synchronous) painting; a charge distribution is still the simulation of hr.js
@@ -447,7 +447,7 @@ async function drawSpec(p, snapped) {
       }
       flush(curX);
       g.stroke(); if (on) { g.save(); g.lineTo(X(Math.min(x1 + 0.5, pm[pm.length - 1])), Y(0)); g.lineTo(X(Math.max(x0 - 0.5, pm[0])), Y(0)); g.closePath(); g.globalAlpha = sty === "line" ? 0 : sty === "fill" ? 0.3 : 0.12; g.fillStyle = color; g.fill(); g.restore(); }
-      g.beginPath();
+      g.beginPath(); if (p.pv === "both" && window.PROFVIEW) PROFVIEW.sticks(g, x, X, Y, x0, x1, color);
     } else if (x.d.diff) {                                             // difference: orange up (higher in the sample), blue down (higher in the reference)
       [[1, ecss("--diff-pos")], [-1, ecss("--diff-neg")]].forEach(([sg, col]) => { g.strokeStyle = col; g.beginPath(); for (let j = vis0; j < vis1; j++) { const m = x.d.mz[j]; if (m < x0 || m > x1 || x.d.y[j] * sg <= 0) continue; g.moveTo(X(m), Y(0)); g.lineTo(X(m), Y(x.d.y[j])); } g.stroke(); });
       g.strokeStyle = ecss("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(M.l, Math.round(Y(0)) + 0.5); g.lineTo(W - M.r, Math.round(Y(0)) + 0.5); g.stroke();      // the zero line
