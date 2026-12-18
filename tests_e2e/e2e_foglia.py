@@ -147,6 +147,8 @@ try:
             assert pg.evaluate("LEAFWIND.state().regime === 'idle'")
         step("slow touch only nudges the icon, never attaches, and reduced motion stops tracking", slow_touch)
         def snow_name():
+            def idle(ms):   # a wait on the clock of the page, not a fixed pause
+                pg.evaluate("window._t0 = performance.now()"); wait_for_js(pg, f"performance.now() - window._t0 > {ms}", ms + 8000)
             pg.emulate_media(reduced_motion="no-preference")
             pg.evaluate("LEAFWIND.replay('snow-4')")
             wait_for_js(pg, "!LEAFWIND.state().active", 8000)
@@ -154,11 +156,11 @@ try:
             box = pg.locator("#fl-hint svg.leaf").bounding_box()
             cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             # short pass: in and out before the delay, no tooltip
-            pg.mouse.move(cx, cy - 80); pg.wait_for_timeout(150); pg.mouse.move(cx, cy); pg.wait_for_timeout(300); pg.mouse.move(cx, cy - 80)
-            pg.wait_for_timeout(2500)
+            pg.mouse.move(cx, cy - 80); idle(150); pg.mouse.move(cx, cy); idle(300); pg.mouse.move(cx, cy - 80)
+            idle(2500)
             assert pg.evaluate("document.getElementById('qtip').hidden")
             # dwell: shown after about 700 ms, with the class code
-            pg.mouse.move(cx, cy - 80); pg.wait_for_timeout(150); pg.mouse.move(cx, cy)
+            pg.mouse.move(cx, cy - 80); idle(150); pg.mouse.move(cx, cy)
             assert pg.evaluate("document.getElementById('qtip').hidden")   # not at once: the delay comes first
             wait_for_js(pg, "!document.getElementById('qtip').hidden", 8000)
             assert "Ordinary dendritic crystal" in pg.evaluate("document.getElementById('qtip').textContent")
