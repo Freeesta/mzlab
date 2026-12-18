@@ -72,5 +72,26 @@
       "tools/controlla.py"
     ],
     "seen": 1797594033
+  },
+  "PROFILE-CENTROID-UI": {
+    "branch": "claude/profile-centroid-ui",
+    "created": 1797606394,
+    "expires": 1797635194,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/commands.js",
+      "mzlab/web/explore.js",
+      "mzlab/web/lang/contesto/profile-view.json",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/profile-view.js",
+      "mzlab/web/pannelli.js",
+      "mzlab/web/picchi.js",
+      "mzlab/web/profile-view.js",
+      "mzlab/web/visualizza.js",
+      "tests_e2e/e2e_profile_centroid.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797606394
   }
 }
