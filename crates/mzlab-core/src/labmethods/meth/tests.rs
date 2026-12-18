@@ -71,3 +71,16 @@ fn a_document_handed_over_by_the_site_loads_like_the_bytes() {
     assert_eq!(m.experiments.len(), 1);
     assert!(Lab::read_doc("s.meth", b"{").res.is_err());
 }
+
+#[test]
+fn a_meth_keeps_the_polarities_its_experiments_and_transitions_declare() {
+    let doc = r#"{"ms":{"periods":[{"experiments":[{"polarity":"Positive","mz":[100,300]},{"transitions":[{"q1":200.1,"q3":90.2,"polarity":"negative"}]},{"polarity":"other"}]}]}}"#;
+    let m = from_doc("x.meth", &json::parse(doc.as_bytes()).unwrap()).unwrap();
+    assert_eq!(m.polarity, vec!["negative", "positive"]);
+    let none = from_doc(
+        "y.meth",
+        &json::parse(br#"{"ms":{"periods":[{"experiments":[{"mz":[1,2]}]}]}}"#).unwrap(),
+    )
+    .unwrap();
+    assert!(none.polarity.is_empty());
+}
