@@ -1,5 +1,6 @@
 """tools/pre_pr.py: fast round by default in the cloud, documents-only round, exit code of the fast round."""
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -146,3 +147,15 @@ def test_ui_keeps_web_smoke_and_falls_back_without_coverage(monkeypatch, tmp_pat
     assert not m.ui_selection(["--ui"])
     monkeypatch.setattr(m.verifica_aree, "covers", lambda: [(path, "e2e_tooltip")])
     assert m.ui_selection(["--ui"]) == ["e2e3", "e2e_tooltip"]
+
+
+def test_steps_run_without_the_git_location_variables_and_core_bare_is_watched(monkeypatch, tmp_path):
+    pre_pr = load()
+    monkeypatch.setenv("GIT_DIR", str(tmp_path))
+    env = pre_pr.clean_env()
+    assert "GIT_DIR" not in env and env["PATH"] == os.environ["PATH"]
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)
+    monkeypatch.setattr(pre_pr, "ROOT", tmp_path)
+    assert pre_pr.bare_flag() == "false"
+    subprocess.run(["git", "config", "core.bare", "true"], cwd=tmp_path, check=True, env=env)
+    assert pre_pr.bare_flag() == "true"

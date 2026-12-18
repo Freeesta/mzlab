@@ -3,6 +3,11 @@ import os
 import tempfile
 from pathlib import Path
 
+# A git hook run from a worktree hands GIT_DIR (the worktree's git folder) to everything below it. A test that runs `git init` in a temporary folder then
+# re-initialises that real folder and flips `core.bare` to true in the shared config (GIT-BARE-FLIP). Same list as tools/pre_pr.py GIT_LOCATION.
+for _v in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"):
+    os.environ.pop(_v, None)
+
 # the .mzidx files the tests build go to a folder of their own, not to ~/.cache/mzlab
 os.environ.setdefault("MZLAB_CACHE", tempfile.mkdtemp(prefix="mzlab-cache-"))
 

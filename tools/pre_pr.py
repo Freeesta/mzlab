@@ -43,6 +43,21 @@ def changed(*prefixes: str) -> bool:
     return r.returncode != 0 or bool(r.stdout.strip())
 
 
+# the variables that tell git which repository to use: a hook run from a worktree sets GIT_DIR, and a `git init` of a test then re-initialises the real one (GIT-BARE-FLIP)
+GIT_LOCATION = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
+
+
+def clean_env() -> dict[str, str]:
+    """The environment of the steps, without the git location variables."""
+    return {k: v for k, v in os.environ.items() if k not in GIT_LOCATION}
+
+
+def bare_flag() -> str:
+    """The `core.bare` of the shared config ('' when unset), read with a clean environment."""
+    r = subprocess.run(["git", "config", "--get", "core.bare"], cwd=ROOT, capture_output=True, text=True, env=clean_env())
+    return r.stdout.strip()
+
+
 def in_cloud() -> bool:
     """True in a cloud container or wherever Playwright is missing: there the e2e cannot run and the CI does them."""
     return os.environ.get("CLAUDE_CODE_REMOTE") == "true" or importlib.util.find_spec("playwright") is None
@@ -161,6 +176,7 @@ def main() -> int:
     info = agent_checkpoint.snapshot()
     agent_checkpoint.record(info, "started")
     skipped = False
+    bare = bare_flag()
     veloce = "--fast" in sys.argv or (in_cloud() and "--full" not in sys.argv)
     ui = ui_selection(sys.argv[1:])
     if "--ui" in sys.argv:
@@ -172,8 +188,12 @@ def main() -> int:
     for i, (name, cmd) in enumerate(listing, 1):
         print(f"...  [{i}/{len(listing)}] {name}", flush=True)
         t0 = time.time()
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=clean_env())
         dt = time.time() - t0
+        if bare_flag() != bare:
+            print(f"FAIL {name}: core.bare changed from '{bare}' to '{bare_flag()}' during the step. Repair it with: git config core.bare {bare or 'false'}")
+            agent_checkpoint.record(info, "core.bare changed " + name)
+            return 1
         if r.returncode:
             print(f"FAIL {name} ({dt:.0f} s): {' '.join(cmd)}")
             print((r.stdout + r.stderr)[-3000:])
