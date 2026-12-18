@@ -53,7 +53,7 @@ Tool and AI-agent users: `mzlab-cli --version` and `--help` print the same citat
 
 If you use mzLab in a publication or a report, cite the software with the data of [`CITATION.cff`](CITATION.cff) (GitHub's «Cite this repository» button formats it):
 
-> Cristaudo, F., Calza, P., Fabbri, D. *mzLab: an open-source platform for mass spectrometry data analysis*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
+> Cristaudo, F. *mzLab: an open-source platform for mass spectrometry data analysis*. https://mzcommons.github.io/mzlab/ (code: https://github.com/mzCommons/mzlab, MIT licence). DOI: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) (concept DOI, all versions; version 1.0.0: [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753)).
 
 ## Known limits
 

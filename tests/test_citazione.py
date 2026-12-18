@@ -31,7 +31,7 @@ def test_authors_and_their_order_are_the_same():
         giv = re.search(r"given-names:\s*(.+)", item).group(1).strip()
         names.append(f"{fam}, {giv}")
     assert names == [c["name"] for c in ZEN["creators"]]
-    assert names[-1] == "Fabbri, Debora"
+    assert names == ["Cristaudo, Federico"]
 
 
 def test_affiliation_and_orcid_are_in_both_or_in_neither():
