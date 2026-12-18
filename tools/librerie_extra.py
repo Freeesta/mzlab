@@ -8,6 +8,8 @@ Only spectra whose licence allows adapting and sharing go in, each package with 
 Each kept record gets a `LICENSE=` line when it has none, so the licence travels with every spectrum. A record whose own LICENSE/LICENCE
 terms differ from the package licence (other, empty, unknown or conflicting values, either spelling) is refused and counted as `refused_terms`. Repeats are merged by the Rust builder
 (`--dedup`). The filtered files are kept in a cache folder with `provenance.json` (file names, checksums, counts), so CI downloads once.
+The counts follow one chain per source and per file: `raw` records read = `kept` + `skipped` (`skipped_polarity` + `skipped_filter`) + `refused_terms`;
+repeats left out and the final count of each package come later from the Rust builder (`repeats_left_out`, `spectra` in the catalog).
 """
 from __future__ import annotations
 
@@ -193,9 +195,15 @@ def filter_file(src: Path, outs: dict, keep, licence: str, pol: str | None, coun
     with open(src, "rb") as fh:
         for rec in records(decode_line(one) for raw in fh for one in raw.splitlines()):   # LF, CRLF and CR-only files
             f = fields(rec)
+            counts["raw"] = counts.get("raw", 0) + 1
             p = pol or polarity(f)
-            if p not in outs or not keep(f, rec):
+            if p not in outs:                              # polarity neither positive nor negative
                 counts["skipped"] = counts.get("skipped", 0) + 1
+                counts["skipped_polarity"] = counts.get("skipped_polarity", 0) + 1
+                continue
+            if not keep(f, rec):                           # not MS2, other spectrum type or quality, no precursor, no peaks
+                counts["skipped"] = counts.get("skipped", 0) + 1
+                counts["skipped_filter"] = counts.get("skipped_filter", 0) + 1
                 continue
             if not terms_ok(rec, licence):                 # counted apart from the technical filter and from repeats
                 counts["refused_terms"] = counts.get("refused_terms", 0) + 1
@@ -311,8 +319,9 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
             else:
                 sha = hashlib.sha256(path.read_bytes()).hexdigest()
             m = MSNLIB_FILE.search(name) if kind == "msnlib" else None
+            before = dict(counts)
             n = filter_file(path, outs, keep, licence, m.group(1) if m else None, counts)
-            files.append({"file": name, "sha256": sha, "kept": n})
+            files.append({"file": name, "sha256": sha, "kept": n, **{k: counts.get(k, 0) - before.get(k, 0) for k in COUNT_KEYS}})
             if path == tmp:
                 tmp.unlink()
     finally:
@@ -326,14 +335,17 @@ def _prepare_one(kind: str, cache: Path, local: list[Path] | None) -> tuple[dict
     top = dict(sorted(counts.get("fields", {}).items(), key=lambda kv: -kv[1])[:40])
     if counts.get("refused_terms"):
         print(f"::warning::{kind}: {counts['refused_terms']} records refused for their own licence terms (not {licence})")
+    chain = {k: counts.get(k, 0) for k in COUNT_KEYS}
+    print(f"{kind}: {chain['raw']} records read = {kept} kept + {chain['skipped_polarity']} without a polarity + {chain['skipped_filter']} filtered out + {chain['refused_terms']} refused for their terms")
     print(f"{kind}: {kept} records kept; with an InChIKey {counts.get('with_key', 0)}, an InChI {counts.get('with_inchi', 0)}, a SMILES {counts.get('with_smiles', 0)}; fields: {', '.join(top)}")
     if kept and not (counts.get("with_key", 0) or counts.get("with_inchi", 0)):
         print(f"::warning::{kind}: no record gives an InChIKey or an InChI, so the library cannot be grouped by compound; check the field names above")
-    info = {"kept": kept, "with_key": counts.get("with_key", 0), "with_inchi": counts.get("with_inchi", 0), "with_smiles": counts.get("with_smiles", 0), "fields": top}
+    info = {**chain, "kept": kept, "with_key": counts.get("with_key", 0), "with_inchi": counts.get("with_inchi", 0), "with_smiles": counts.get("with_smiles", 0), "fields": top}
     return out, info
 
 
-CACHE_SCHEMA = "fields-v2"                         # bump when the saved summary changes: an older cache lacks the field statistics
+COUNT_KEYS = ("raw", "skipped", "skipped_polarity", "skipped_filter", "refused_terms")
+CACHE_SCHEMA = "fields-v3"                         # bump when the saved summary changes: an older cache lacks the field statistics and the read-to-kept counts
 
 
 def pin() -> str:
