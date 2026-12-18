@@ -279,3 +279,38 @@ fn zero_baseline_distinguishes_unavailable_from_signed_measurements() {
     // Triangle of height -2 over two minutes, expressed in intensity seconds.
     assert!(area(&rt, &[0.0, -2.0, 0.0]).contains(r#""area":-120,"#));
 }
+
+#[test]
+fn blank_ratio_is_the_core_text_and_refuses_lengths_that_do_not_add_up() {
+    let (rt, y) = (vec![0.0, 0.5, 1.0, 1.5], vec![1.0, 9.0, 3.0, 1.0]);
+    let (brt, by) = (
+        vec![0.0, 0.5, 1.0, 1.5, 0.0, 1.0],
+        vec![1.0, 1.0, 1.0, 1.0, 0.0, 0.0],
+    );
+    let names = "s\u{1f}b1\u{1f}b2";
+    let got = super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 2.0], names);
+    assert!(got.contains("\"ratio\""), "{got}");
+    assert!(got.contains("blank area is zero or below"), "{got}");
+    assert_eq!(
+        got,
+        mzlab_core::peakq::page_kernels_text::blank_ratio(
+            &rt,
+            &y,
+            0.0,
+            1.5,
+            1,
+            &[],
+            &brt,
+            &by,
+            &[4.0, 2.0],
+            names
+        )
+    );
+    assert!(
+        super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 3.0], names).is_empty()
+    );
+    assert!(
+        super::blank_ratio(&rt, &y, 0.0, 1.5, 3, &[], &brt, &by, &[4.0, 2.0], names).is_empty()
+    );
+    assert!(super::blank_ratio(&rt, &y, 0.0, 1.5, 1, &[], &brt, &by, &[4.0, 2.0], "s").is_empty());
+}

@@ -13,6 +13,25 @@ pub fn peak_area(rt: &[f64], y: &[f64], a: f64, b: f64, mode: u32, line: &[f64])
     k::peak_area(rt, y, a, b, mode, line)
 }
 
+/// The sample against procedural blanks (`peak_area` modes 1 and 2): the JSON of `blank_ratio::blank_ratio_json`, the bytes `mzlab-cli peak area --blank`
+/// prints. The blanks are laid end to end in `brt`/`by`, `lens` = the points of each, `names` = the names joined by U+001F (the sample's first); empty when
+/// they do not add up.
+#[wasm_bindgen]
+pub fn blank_ratio(
+    rt: &[f64],
+    y: &[f64],
+    a: f64,
+    b: f64,
+    mode: u32,
+    line: &[f64],
+    brt: &[f64],
+    by: &[f64],
+    lens: &[f64],
+    names: &str,
+) -> String {
+    k::blank_ratio(rt, y, a, b, mode, line, brt, by, lens, names)
+}
+
 /// The point one end of the window goes to (`intwin::move_end_json`): `cur` that end, `other` the other one, `at` the pointer (NaN: move `step`
 /// points, the keyboard), `lo`/`hi` the borders of the neighbouring integrations (NaN: none). Empty when no point is free.
 #[wasm_bindgen]

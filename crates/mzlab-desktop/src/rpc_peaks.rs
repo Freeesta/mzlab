@@ -67,6 +67,20 @@ pub(crate) fn run(p: &Value) -> Result<Answer> {
         "trace_fondo" => k::trace_fondo(&f(0), &f(1), &f(2), &mut out),
         "fondo_front" => return bytes(k::fondo_front(&f(0), &f(1)), &[]),
         "peak_area" => return text(t::peak_area(&f(0), &f(1), n(2), n(3), u(a(4)), &f(5))),
+        "blank_ratio" => {
+            return text(t::blank_ratio(
+                &f(0),
+                &f(1),
+                n(2),
+                n(3),
+                u(a(4)),
+                &f(5),
+                &f(6),
+                &f(7),
+                &f(8),
+                a(9).as_str().unwrap_or(""),
+            ))
+        }
         "window_end" => {
             return text(t::window_end(
                 &f(0),
