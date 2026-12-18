@@ -23,6 +23,7 @@
   },
   "JS-MASS-CLEANUP-2": {
     "branch": "claude/js-mass-cleanup-2",
+    "checkout": "f28930b95e2d4b95b8f005831640c35a",
     "created": 1797582347,
     "expires": 1797596747,
     "lease": 14400,
