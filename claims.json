@@ -17,6 +17,7 @@
   },
   "REACTIVITY-WORKER": {
     "branch": "claude/fukui-worker",
+    "checkout": "2234e009e2e64973aaa7ef350c883533",
     "created": 1797636939,
     "expires": 1797665739,
     "lease": 28800,
