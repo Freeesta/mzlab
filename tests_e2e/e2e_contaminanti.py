@@ -159,10 +159,11 @@ try:
             pg.click("#np-set"); pg.wait_for_selector("#uipset", timeout=5000)
             assert pg.locator("#uip-lab").count() == 0 and "aboratorio" not in pg.inner_text("#uipset"), "the laboratory contaminants are not in the settings"
             pg.keyboard.press("Escape")   # the settings dialog covers the gear: Escape closes it
-            pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", timeout=5000); pg.fill("#pal-in", "contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Laboratory contaminants')", timeout=5000)
-            pg.fill("#pal-in", "lab contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Laboratory contaminants')", timeout=5000)
-            pg.keyboard.press("Enter"); pg.wait_for_selector("#bigdlg[open] #lab-add", timeout=5000); pg.evaluate("document.querySelector('#bigdlg').close()")
-        step("laboratory contaminants: not in the settings, found by the search bar (it and en words)", gear_lab)
+            pg.keyboard.press("Control+k"); pg.wait_for_selector("#pal-in", timeout=5000); pg.fill("#pal-in", "contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
+            pg.fill("#pal-in", "lab contaminants"); pg.wait_for_function("document.querySelector('#pal-l').innerText.includes('Contaminants')", timeout=5000)
+            assert "Laboratory contaminants" not in pg.inner_text("#pal-l"), "one entry only: the old laboratory command is gone"
+            pg.keyboard.press("Enter"); pg.wait_for_selector("#sb-panel-lists #lst-lab", timeout=5000)
+        step("laboratory contaminants: not in the settings, found by the search bar as the one Contaminants entry", gear_lab)
         def gear_fresh():
             pg.evaluate("localStorage.removeItem('mzlab.contaminants.on'); window.__L=window.LISTE; window.LISTE=undefined")
             assert pg.evaluate("uipContOn()") is False, "uipContOn is off for a new user"
@@ -191,10 +192,10 @@ try:
         step("laboratory contaminants: added from the menu, seen in the box, saved as CSV", lab)
 
         def win_lab():
-            pg.evaluate("LISTE.openLab()"); pg.wait_for_selector("#lab-xl", timeout=5000)
-            assert pg.locator("#bigbody [data-c=name]").count() == 1
-            pg.evaluate("document.querySelector('#bigdlg').close()")
-        step("window of the laboratory contaminants", win_lab)
+            pg.evaluate("LISTE.openLab()"); pg.wait_for_selector("#lst-lab-box #lab-xl", timeout=5000)
+            assert pg.locator("#lst-lab-box [data-c=name]").count() == 1 and pg.evaluate("document.querySelector('#lst-lab').open")
+            assert pg.evaluate("BARRA.curTab") == "lists" and not pg.is_visible("#bigdlg"), "My lab is a section of the Contaminants window, no dialog of its own"
+        step("«My lab» section of the Contaminants window", win_lab)
 
         def header_btn():
             pg.evaluate("BARRA.close(false)")                      # an earlier step may have left the panel docked: the button would hide it

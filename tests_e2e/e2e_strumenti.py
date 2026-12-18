@@ -252,7 +252,7 @@ try:
             rows = pg.locator("#stmenu [role^=menuitem]")
             ids = rows.evaluate_all("bs => bs.map(b => b.dataset.cmd)")
             assert len(ids) == len(set(ids)) and {"hdr", "lst", "alb", "gra"}.issubset(ids), ids
-            assert "libs" not in ids and "lists" not in ids and "labcont" not in ids, ids
+            assert "libs" not in ids and "lists" not in ids, ids
             assert rows.evaluate_all("bs => bs.every(b => b.innerText.includes(BARRA.name(BARRA.byId(b.dataset.cmd))))"), ids
             assert pg.get_attribute("#stmenu [data-cmd=gra]", "aria-disabled") == "true"
             pg.keyboard.press("Home"); pg.keyboard.press("ArrowDown")

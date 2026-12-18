@@ -1,6 +1,6 @@
-"""The «Contaminant lists» section of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: one row per built-in list with its
-tooltip (source, licence, version), the checkbox that is the panel's own switch (the stored map `lists.active`, or LISTE.toggleListActive when the panel is loaded),
-the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo. A screenshot goes to $MZLAB_SHOTS when set."""
+"""The «Contaminants» tab of the Library window (mzlab/web/libreria-contaminanti.js) on the shipped contaminanti.json: the button that opens the one Contaminants
+window (the built-in lists are filters there, not switches here), the candidate note, the link-only tables, keyboard and axe-core clean. No site build, no cargo.
+A screenshot goes to $MZLAB_SHOTS when set."""
 # covers: mzlab/web/liste.js, mzlab/web/libreria-contaminanti.js, mzlab/web/lang/en/libraries.js, mzlab/web/contaminanti.json
 import sys, os, json, tempfile, shutil, threading; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
@@ -68,42 +68,21 @@ try:
                     continue
                 q.wait_for_function("window.reads === 1")
                 q.evaluate("async () => (await import('./libreria-contaminanti.js')).mount(document.querySelector('#lib-cont'))")
-                assert q.locator("#lib-cont input[data-cont]").count() == len(DOC["lists"])
+                assert q.locator("#lib-cont-open").count() == 1
                 assert q.evaluate("window.reads") == 2
                 assert len(modules) == 1 and not errors, (modules, errors)
             q.close()
         step("idle respects connection, light mode and navigation, failed read retries on open", idle)
-        def rows():
-            ids = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.map(x => x.dataset.cont)")
-            assert ids == [l["id"] for l in DOC["lists"]], ids
-            assert "additives" in ids and "environment" in ids and "keller" in ids
-            on = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.every(x => x.checked)")
-            assert on, "every list starts on"
-        step("one row per built-in list, all on at first", rows)
-        def batch():
+        def shared():
             assert pg.evaluate("performance.getEntriesByType('resource').filter(r => r.name.endsWith('/contaminanti.json')).length") == 1
-            pg.get_by_role("button", name="Disable all").click()
-            assert pg.locator("input[data-cont]:checked").count() == 0
-            pg.get_by_role("button", name="Enable all").click()
-            assert pg.locator("input[data-cont]:checked").count() == len(DOC["lists"])
-            pg.evaluate("localStorage.removeItem('mzlab.lists.active')")
-        step("idle and open share the request, bulk switch works", batch)
-        def tooltip():
-            tip = pg.get_attribute("#lib-cont td[title*='Plastics']", "title")
-            assert "Licence: chemical data" in tip and "Version: mzLab 2026-12" in tip and "never an identification" in tip, tip
-        step("the tooltip names source, licence and version", tooltip)
-        def toggle():
-            pg.focus("input[data-cont=additives]"); pg.keyboard.press("Space")
-            assert pg.evaluate("JSON.parse(localStorage.getItem('mzlab.lists.active'))") == {"additives": False}
-            pg.evaluate("window.LISTE = { toggleListActive: (id, on) => { window.TOG = [id, on]; } }")
-            pg.check("input[data-cont=additives]")
-            assert pg.evaluate("window.TOG") == ["additives", True]
-        step("the checkbox is the panel switch (keyboard too; the panel's own function when it is loaded)", toggle)
-        def kept():
-            pg.evaluate("localStorage.setItem('mzlab.lists.active', JSON.stringify({environment: false}))"); pg.reload(); pg.wait_for_function("window.LC_READY === 1")
-            off = pg.eval_on_selector_all("#lib-cont input[data-cont]", "e => e.filter(x => !x.checked).map(x => x.dataset.cont)")
-            assert off == ["environment"], off
-        step("a list switched off stays off after a reload", kept)
+            assert pg.locator("#lib-cont input[data-cont]").count() == 0, "the sources are filters of the Contaminants window, no switch here"
+        step("idle and open share the request; the tab holds no per-list switch", shared)
+        def opens():
+            pg.evaluate("window.LISTE = { open: () => { window.OPENED = (window.OPENED || 0) + 1; } }")
+            pg.focus("#lib-cont-open"); pg.keyboard.press("Enter")
+            assert pg.evaluate("window.OPENED") == 1
+            assert pg.get_attribute("#lib-cont-open", "type") == "button"
+        step("the button opens the Contaminants window (keyboard too)", opens)
         def links():
             a = pg.eval_on_selector_all("#lib-cont a", "e => e.map(x => [x.href, x.rel])")
             assert len(a) == len(DOC["links"]) and all(h.startswith("https://") and "noopener" in r for h, r in a), a

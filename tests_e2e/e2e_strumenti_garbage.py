@@ -33,10 +33,9 @@ try:
         step("peak parameters: every number refuses garbage; «2,5» is taken", peaks)
         def lab():
             pg.evaluate("localStorage.setItem(NOMI.KEY('contaminants'), JSON.stringify([{mz: 100, name: 'x'}])); document.querySelectorAll('dialog[open]').forEach(d => d.close()); LISTE.openLab()")
-            pg.wait_for_selector("#bigdlg[open] [data-c=mz]", timeout=5000)
-            sweep(pg, "#bigbody", "localStorage.getItem(NOMI.KEY('contaminants'))")
-            typed(pg, "#bigbody [data-c=mz]", "150,25"); wait_for_js(pg, "JSON.parse(localStorage.getItem(NOMI.KEY('contaminants')))[0].mz === 150.25", 5000)
-            pg.evaluate("document.querySelector('#bigdlg').close()")
+            pg.wait_for_selector("#lst-lab-box [data-c=mz]", timeout=5000)
+            sweep(pg, "#lst-lab-box", "localStorage.getItem(NOMI.KEY('contaminants'))")
+            typed(pg, "#lst-lab-box [data-c=mz]", "150,25"); wait_for_js(pg, "JSON.parse(localStorage.getItem(NOMI.KEY('contaminants')))[0].mz === 150.25", 5000)
         step("lab contaminants: the m/z of a row refuses garbage; «150,25» is taken", lab)
         def lists():
             pg.evaluate("BARRA.close(false)"); click_lists(pg); pg.wait_for_selector("#sb-panel-lists #lst-tol", timeout=5000)

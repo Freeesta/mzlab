@@ -154,6 +154,7 @@
     "../../mzlab/web/lr-sessione.js",
     "../../mzlab/web/lr.js",
     "../../mzlab/web/liste-target-core.js",
+    "../../mzlab/web/liste-lab.js",
     "../../mzlab/web/liste-target.js",
     "../../mzlab/web/manifesto.js",
     "../../mzlab/web/mappa-estrai.js",

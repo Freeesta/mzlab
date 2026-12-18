@@ -23,7 +23,8 @@ const BARRA = (() => {
   const MAIN = new Set(["file", "libraries", "idn"]);
   const LEVELS = ["all", "main", "none"];
   const HYST = 8;                   // px of slack before labels return
-  const LIBRARIES = ["libs", "lists", "labcont"];
+  const LIBRARIES = ["libs", "lists"];
+  const OLD_IDS = /** @type {Record<string, string>} */ ({ labcont: "lists" });      // the laboratory list is a section of the one Contaminants window: the old command id still opens it
 
   let _tab = "file";
   let _prev = "";                   // the tool shown before the current one while the panel stayed open: a second click on the current one goes back to it
@@ -154,7 +155,6 @@ const BARRA = (() => {
     // search: true = found only by the search (palette, Ctrl/⌘ K): never a button of the bar, never in the bar; link: true = external links, kept out of Search
     { id: "stat", search: true, group: "tools", ic: () => ICONS.stat, panel: "stat", visible: () => inData(), run: () => toggle("stat") },
     { id: "libs", bar: false, group: "tools", ic: () => ICONS.libraries, run: () => window.LIB && LIB.open() },      // load, download and manage the spectral libraries: any file, or none
-    { id: "labcont", feature: "lists", bar: false, group: "tools", ic: () => QI("liste"), visible: () => inData(), run: () => window.LISTE && LISTE.openLab() },
     { id: "pubchem", bar: false, link: true, ic: () => ICONS.ext, run: () => window.open("https://pubchem.ncbi.nlm.nih.gov/", "_blank", "noopener") },
     { id: "bio", bar: false, link: true, ic: () => ICONS.ext, run: () => window.openBT && window.openBT() }
   ];
@@ -170,7 +170,7 @@ const BARRA = (() => {
   // the two clean slates (reset.js): a short question says what is lost; also in the gear
   CMD.forEach(c => { if (c.search) c.bar = false; });      // a command found only by the search lives in no bar
   /** @type {(id: any) => any} */
-  const byId = id => CMD.find(c => c.id === id);
+  const byId = id => CMD.find(c => c.id === (OLD_IDS[id] || id));
   const clickEl = (/** @type {string} */ sel) => { const e = Q1(sel); if (e) e.click(); };
   const shown = (/** @type {string} */ sel) => { const e = Q1(sel); return !!e && !e.hidden && !!(e.offsetParent || e.closest("#g-add.deck") && Q1("#g-add")?.offsetParent); };
   const isoSpec = () => (E.active && E.active.type === "spec" && E.panels.includes(E.active) ? E.active : E.panels.find((/** @type {Bag} */ q) => q.type === "spec"));
