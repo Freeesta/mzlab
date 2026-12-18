@@ -14,27 +14,5 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
-  },
-  "REACTIVITY-WORKER": {
-    "branch": "claude/fukui-worker",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797636939,
-    "expires": 1797665739,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/schema_cmd.rs",
-      "crates/mzlab-desktop/src/feat_graph.rs",
-      "crates/mzlab-desktop/tests/fukui_fixed.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d.rs",
-      "crates/mzlab-feat/src/chem/fukui_3d_tests.rs",
-      "crates/mzlab-mol-wasm/src/lib.rs",
-      "docs/agenti/reactivity.md",
-      "docs/schemi/fukui-gate-1.json",
-      "tests/dati/fukui_gate.json",
-      "tests/molkit_wasm_node.js",
-      "tests/test_molkit_wasm.py"
-    ],
-    "seen": 1797636939
   }
 }
