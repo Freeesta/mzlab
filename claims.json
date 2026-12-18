@@ -1,4 +1,15 @@
 {
+  "LIB-PACK-CHECK": {
+    "branch": "claude/lib-pack-check",
+    "created": 1797602544,
+    "expires": 1797616944,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/libraries.md"
+    ],
+    "seen": 1797602544
+  },
   "MULTI-PRESSURE": {
     "branch": "claude/p1-multidet",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
