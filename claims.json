@@ -1,18 +1,4 @@
 {
-  "CONT-LEVEL-PAGE": {
-    "branch": "claude/cont-level-page",
-    "checkout": "79b5d248bf114eef986a5606aa1fef6f",
-    "created": 1797634034,
-    "expires": 1797662834,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/spectral-match.md",
-      "mzlab/web/ident-pannello.js",
-      "mzlab/web/libreria-match.js"
-    ],
-    "seen": 1797634034
-  },
   "CONT-ONE-MENU": {
     "branch": "claude/cont-one-menu",
     "checkout": "d33316654e3f452ca6d5f2e8161b15c8",
