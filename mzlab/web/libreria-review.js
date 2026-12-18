@@ -42,12 +42,16 @@ export function reviewButton(host, view, r) {
       const evidence = { entropy: r.ent ?? null, cosine: r.cos ?? null, modifiedCosine: r.mcos ?? null,
         shared: r.shared ?? r.matched ?? null, authors: r.authors ?? null, license: r.license ?? null };
       const levels = { proposedLevel: st.lv?.proposed ?? null, decidedLevel: st.lv?.decided || st.decided || null };   // the winner's level and the analyst's own, never merged
-      editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels });
+      editReview({ id, ...ref, ...evidence, ...rankOf(st, r), ...levels, ...isoOf(st) });
     } catch {
       view.msg(t("lw.review.error"));
     } finally { trigger.disabled = false; }
   };
 }
+
+// How much of the isolation window lay on the precursor (unknown stays null): part of the uncertainty a saved decision carries.
+/** @param {any} st */
+const isoOf = st => ({ isolationShare: null, isolationScans: null, isolationChimeric: null, isolationWindowAssumed: null, ...(st.iso || {}) });
 
 // Where the candidate stands in the list and whether others score the same: the saved
 // decision must show that the ranking left room for doubt. Unknown stays null.

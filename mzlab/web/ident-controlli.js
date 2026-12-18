@@ -7,7 +7,7 @@
 const ADDUCTS = new Set(["[M+H]+", "[M+NH4]+", "[M+Na]+", "[M+K]+", "[M-H]-", "[M+Cl]-", "[M+HCOO]-", "M+.", "M-.", "[M]+", "[M]-"]);
 /** Half of the RT window around the spectrum (min): the MS2 scans of the precursor read for the checks. */
 const HALF_RT = 0.1;
-/** @typedef {{ purity: number | null, n_purity: number, n_chimeric: number, n_ms2: number, isotope_status: string, isotope: { formula: string, score: number | null, n_missing: number | null }[] }} Checks */
+/** @typedef {{ purity: number | null, n_purity: number, n_chimeric: number, n_ms2: number, window_assumed?: boolean, isotope_status: string, isotope: { formula: string, score: number | null, n_missing: number | null }[] }} Checks */
 /** @type {Map<string, Promise<Checks | null>>} */
 const memo = new Map();
 /** Each file object of the session gets a number: a replaced session reuses the slot `k`, not the object, so its answers are not reused. */
@@ -35,11 +35,12 @@ export function ask(/** @type {any} */ q, /** @type {boolean} */ hr, /** @type {
 /** The item of `formula=` of a candidate: its neutral formula with the adduct; `null` without a usable one. */
 export const itemOf = (/** @type {any} */ r) => (r && r.formula && ADDUCTS.has(String(r.type)) && /^[A-Za-z0-9()]+$/.test(String(r.formula)) ? `${r.formula}@${r.type}` : null);
 
-/** The purity chip: «Purity 94 %», amber and «chimeric» under 80 %; empty without a purity. */
-export function purityHtml(/** @type {Checks | null} */ c) {
+/** The purity chip: «Purity 94 %», amber and «chimeric» under 80 %; empty without a purity. A window the file does not give is said in the tooltip. */
+export function purityHtml(/** @type {Checks | null} */ c, /** @type {string} */ id = "idn-pur") {
   if (!c || c.purity == null || !(c.n_purity > 0)) return "";
   const low = c.purity < 0.8, txt = I18N.t("bn.idn.purity", { p: Math.round(c.purity * 100) }) + (low ? " · " + I18N.t("bn.idn.chim") : "");
-  return h`<span class="chip${low ? " warn" : ""}" id="idn-pur" title="${I18N.t("bn.idn.purityTip", { n: c.n_purity })}">${txt}</span>`;
+  const tip = I18N.t("bn.idn.purityTip", { n: c.n_purity }) + (c.window_assumed ? " " + I18N.t("lw.iso.assumed") : "");
+  return h`<span class="chip${low ? " warn" : ""}" id="${id}" title="${tip}">${txt}</span>`;
 }
 
 /** The isotope badge of a candidate from the engine's rows (`isotope[i]` is the i-th item asked); empty when the fit was not made. */
