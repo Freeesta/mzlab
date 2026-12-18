@@ -117,7 +117,7 @@ jobs:
         run: |
           linux='{"name":"Linux","os":"ubuntu-22.04","args":"--bundles appimage,deb","artifact":"target/desktop/bundle/appimage/*.AppImage\ntarget/desktop/bundle/appimage/*.AppImage.sig\ntarget/desktop/bundle/deb/*.deb"}'
           mac='{"name":"macOS universal","os":"macos-latest","args":"--target universal-apple-darwin --bundles app,dmg","artifact":"target/universal-apple-darwin/desktop/bundle/dmg/*.dmg\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz\ntarget/universal-apple-darwin/desktop/bundle/macos/*.app.tar.gz.sig"}'
-          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
+          win='{"name":"Windows","os":"windows-latest","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig\ntarget/desktop/mzlab-portable.zip"}'
           # Windows on ARM: built natively on its own runner (windows-11-arm, free for public repositories, a pool apart from the x64 one), so the ARM app is a real
           # ARM64 program and its start check runs on ARM. Not built in pull requests unless this workflow changes.
           winarm='{"name":"Windows ARM64","os":"windows-11-arm","suffix":"Windows-arm64","args":"--bundles nsis","artifact":"target/desktop/bundle/nsis/*.exe\ntarget/desktop/bundle/nsis/*.exe.sig"}'
@@ -290,6 +290,15 @@ jobs:
           "$app" cli --mcp-config --root work | grep -q '"mcpServers"'
           # the app as the MCP server Claude Desktop starts: initialize and tools/list over stdio, nothing else on stdout, the same tools as --list-tools
           mkdir -p work && python tools/mcp_stdio_check.py "$app" cli --root work
+      # Windows zip without installer (PORTABLE-WIN-ZIP): the program and the `portable` marker, no administrator rights. A fixed WebView2 runtime
+      # for a PC without one is added by hand in a `webview2` folder (docs/users/usb.md); not tried on a real stick
+      - name: Portable zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          rm -rf pz && mkdir -p pz/mzLab && cp target/desktop/mzlab.exe pz/mzLab/ && : > pz/mzLab/portable
+          (cd pz && python -c "import shutil; shutil.make_archive('../target/desktop/mzlab-portable', 'zip', '.', 'mzLab')")
+          python -c "import zipfile; n=zipfile.ZipFile('target/desktop/mzlab-portable.zip').namelist(); print(n); assert 'mzLab/portable' in n and 'mzLab/mzlab.exe' in n"
       # the Microsoft Store package of the same mzlab.exe (tools/store_msix.py, makeappx of the runner's Windows SDK): it must pack, here with a
       # placeholder identity; store.yml packs it again with the Partner Center identity when a release is published (docs/agenti/microsoft-store.md)
       - name: Microsoft Store package packs (Windows, MSIX)
