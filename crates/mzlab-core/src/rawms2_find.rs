@@ -4,7 +4,7 @@
 
 use crate::error::Result;
 use crate::json::{round, Out};
-use crate::rawms2::{bad, members_head, tol_used, Ask, Groups, LEVEL};
+use crate::rawms2::{bad, members_head, tol_used, Ask, Groups, Tol, LEVEL};
 use crate::rawscan::ScanOut;
 use crate::routes::{Query, Routes};
 
@@ -19,6 +19,41 @@ pub struct Find {
     pub loss: Vec<f64>,
     pub min_rel: f64,
     pub limit: usize,
+    /// A tolerance written in the text form (`tol 5ppm`, `tol 0.01`); the route's `tol`/`ppm` keys win over it.
+    pub tol: Option<Tol>,
+}
+
+/// What the text form holds: the targets and, when written, the tolerance and the least share of the base peak.
+#[derive(Debug, Default, PartialEq)]
+pub struct Text {
+    pub frag: Vec<f64>,
+    pub loss: Vec<f64>,
+    pub tol: Option<Tol>,
+    pub min_rel: Option<f64>,
+}
+
+/// `5ppm`, `0.01da` or `0.01` (Da): the tolerance word of the text form, in the ranges of the `tol` and `ppm` keys.
+fn tol_of(t: &str) -> Result<Tol> {
+    let w = t.to_ascii_lowercase().replace(',', ".");
+    let (num, ppm) = match w.strip_suffix("ppm") {
+        Some(n) => (n, true),
+        None => (w.strip_suffix("da").unwrap_or(&w), false),
+    };
+    match num.trim().parse::<f64>() {
+        Ok(x) if ppm && (1e-3..=1e4).contains(&x) => Ok(Tol::Ppm(x)),
+        Ok(x) if !ppm && (1e-6..=5.0).contains(&x) => Ok(Tol::Da(x)),
+        _ => Err(bad("tol", t)),
+    }
+}
+
+/// `10` or `10%`: the least share of the base peak in the text form.
+fn rel_of(t: &str) -> Result<f64> {
+    t.trim_end_matches('%')
+        .replace(',', ".")
+        .parse::<f64>()
+        .ok()
+        .filter(|x| (0.0..=100.0).contains(x))
+        .ok_or_else(|| bad("min_rel", t))
 }
 
 /// A comma list of positive finite numbers.
@@ -53,9 +88,10 @@ fn loss_of(t: &str) -> Result<f64> {
     }
 }
 
-/// `frag 91.0542 65.0386 nl 43.99`: the words after `frag`/`fragment`/`product` are fragments, after `nl`/`loss` neutral losses; a text with no keyword is refused.
-pub fn read_text(text: &str) -> Result<(Vec<f64>, Vec<f64>)> {
-    let (mut frag, mut loss) = (Vec::new(), Vec::new());
+/// `frag 91.0542 65.0386 nl 43.99 tol 5ppm min 10`: the words after `frag`/`fragment`/`product` are fragments, after `nl`/`loss` neutral losses, after
+/// `tol` the tolerance and after `min`/`rel` the least share of the base peak (%); a text with no target is refused.
+pub fn read_text(text: &str) -> Result<Text> {
+    let mut o = Text::default();
     let mut mode = 0u8;
     for w in text
         .split(|c: char| c.is_whitespace() || c == ';')
@@ -64,26 +100,34 @@ pub fn read_text(text: &str) -> Result<(Vec<f64>, Vec<f64>)> {
         match w.to_ascii_lowercase().as_str() {
             "frag" | "fragment" | "product" | "fragments" => mode = 1,
             "nl" | "loss" | "losses" => mode = 2,
-            _ if mode == 1 => frag.push(frag_of(w)?),
-            _ if mode == 2 => loss.push(loss_of(w)?),
+            "tol" | "tolerance" => mode = 3,
+            "min" | "rel" => mode = 4,
+            _ if mode == 1 => o.frag.push(frag_of(w)?),
+            _ if mode == 2 => o.loss.push(loss_of(w)?),
+            _ if mode == 3 && o.tol.is_none() => o.tol = Some(tol_of(w)?),
+            _ if mode == 4 && o.min_rel.is_none() => o.min_rel = Some(rel_of(w)?),
             _ => return Err(bad("q", text)),
         }
     }
-    if frag.is_empty() && loss.is_empty() {
+    // a `tol` or `min` with no value after it is a typo, not a default
+    let dangling = (mode == 3 && o.tol.is_none()) || (mode == 4 && o.min_rel.is_none());
+    if (o.frag.is_empty() && o.loss.is_empty()) || dangling {
         return Err(bad("q", text));
     }
-    Ok((frag, loss))
+    Ok(o)
 }
 
 impl Find {
     /// `frag=A,B` and/or `loss=X`, or the text `q=frag 91.05 nl 43.99`; `min_rel=P` (0..100, default 5) and `limit=N` (default 200, 0 keeps every scan).
     pub fn of(q: &Query) -> Result<Find> {
         let (mut frag, mut loss) = (Vec::new(), Vec::new());
+        let (mut tol, mut text_rel) = (None, None);
         if let Some(t) = q.some("q") {
             if q.some("frag").is_some() || q.some("loss").is_some() {
                 return Err(bad("q", t));
             }
-            (frag, loss) = read_text(t)?;
+            let x = read_text(t)?;
+            (frag, loss, tol, text_rel) = (x.frag, x.loss, x.tol, x.min_rel);
         }
         if let Some(v) = q.some("frag") {
             frag = list("frag", v, frag_of)?;
@@ -95,7 +139,7 @@ impl Find {
             return Err(bad("frag", ""));
         }
         let min_rel = match q.some("min_rel") {
-            None => MIN_REL,
+            None => text_rel.unwrap_or(MIN_REL),
             Some(v) => v
                 .trim()
                 .parse::<f64>()
@@ -112,6 +156,7 @@ impl Find {
             loss,
             min_rel,
             limit,
+            tol,
         })
     }
 
@@ -139,7 +184,16 @@ struct Hit {
     ce: Option<f64>,
     peaks: Vec<(f64, f64)>,
     rel_min: f64,
+    /// Another product-ion scan within `NEAR_MIN` has its precursor inside this scan's isolation window: the fragments may come from either ion.
+    mixed: bool,
 }
+
+/// Minutes either side of a hit searched for a scan whose precursor lies in its isolation window.
+const NEAR_MIN: f64 = 0.05;
+/// Two precursors this close (Da) are the same ion fragmented twice, not a second ion.
+const SAME_ION: f64 = 0.02;
+/// The isolation half-width assumed (Da) for a scan whose file gives none; the same as `rawms2_checks`.
+const ASSUMED_HALF: f64 = crate::rawms2_checks::ASSUMED_HALF;
 
 impl<R: crate::idxread::ReadAt> Routes<R> {
     /// `op=find`: the product-ion scans of the sample (inside `rt`) that hold every fragment and loss asked.
@@ -169,6 +223,10 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
         } else {
             fd.limit.min(n_match)
         };
+        // every match in time order, whatever `limit` keeps: the page marks each one on the chromatogram
+        let mut rts: Vec<f64> = hits.iter().map(|h| round(h.rt, 4)).collect();
+        crate::sortc::slice_by(&mut rts, |a, b| a.total_cmp(b));
+        let n_mixed = hits.iter().filter(|h| h.mixed).count();
         let targets: Vec<(bool, f64)> = fd.targets().collect();
         let rows: Vec<String> = hits[..keep].iter().map(|h| row(h, &targets)).collect();
         let mut m = Out::default();
@@ -185,7 +243,11 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             .int(keep as i64)
             .raw(",\"limit\":")
             .int(fd.limit as i64)
-            .raw("}");
+            .raw(",\"n_mixed\":")
+            .int(n_mixed as i64)
+            .raw(",\"matched_rt\":");
+        s.floats(&rts);
+        s.raw("}");
         Ok(ScanOut {
             members: m.0,
             summary: s.0,
@@ -244,6 +306,15 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
             })?;
         }
         let (ar, scans) = self.idx.arrays_scans(si)?;
+        let (precs, iso): (Vec<f64>, Vec<Option<(f64, f64)>>) = (0..ar.rt.len())
+            .map(|j| scans.get(ar.scan_ids[j] as usize))
+            .map(|s| {
+                (
+                    s.map_or(f64::NAN, |s| s.prec(f64::NAN)),
+                    s.and_then(|s| s.iso),
+                )
+            })
+            .unzip();
         let mut hits = Vec::new();
         for (c, &j) in pos.iter().enumerate() {
             let rel = |b: Best| 100.0 * b.y / base[c];
@@ -261,10 +332,25 @@ impl<R: crate::idxread::ReadAt> Routes<R> {
                     .and_then(crate::rawms2::ce_of),
                 peaks: found.iter().map(|b| (b.mz, rel(*b))).collect(),
                 rel_min: found.iter().map(|b| rel(*b)).fold(f64::INFINITY, f64::min),
+                mixed: prec[c].is_finite() && is_mixed(&ar.rt, &precs, &iso, j),
             });
         }
         Ok((hits, pos.len()))
     }
+}
+
+/// Whether scan `j` (retention times `rt`, precursors `precs`, isolation windows `iso`, in time order) shares its isolation window with another ion: a scan
+/// within `NEAR_MIN` whose precursor is more than `SAME_ION` away and inside the window (the file's, else the precursor +-`ASSUMED_HALF`).
+fn is_mixed(rt: &[f64], precs: &[f64], iso: &[Option<(f64, f64)>], j: usize) -> bool {
+    let p = precs[j];
+    let w = iso[j].unwrap_or((p - ASSUMED_HALF, p + ASSUMED_HALF));
+    let near = |k: &usize| (rt[*k] - rt[j]).abs() <= NEAR_MIN;
+    let before = (0..j).rev().take_while(near);
+    let after = (j + 1..rt.len()).take_while(near);
+    before.chain(after).any(|k| {
+        let q = precs[k];
+        q.is_finite() && (q - p).abs() > SAME_ION && q >= w.0 && q <= w.1
+    })
 }
 
 /// One row: the scan, its precursor and, for each target, the peak found with its error and its share of the base peak.
@@ -279,6 +365,8 @@ fn row(h: &Hit, targets: &[(bool, f64)]) -> String {
         .raw(",\"ce\":")
         .opt(h.ce.map(|c| round(c, 2)));
     o.raw(",\"rel_min\":").num(round(h.rel_min, 2));
+    o.raw(",\"mixed\":")
+        .raw(if h.mixed { "true" } else { "false" });
     o.raw(",\"hits\":[");
     for (i, (&(is_loss, v), &(mz, rel))) in targets.iter().zip(&h.peaks).enumerate() {
         let err = if is_loss { (h.prec - mz) - v } else { mz - v };

@@ -161,6 +161,8 @@ impl Ask {
         let checks = (op == Op::Checks)
             .then(|| crate::rawms2_checks::Checks::of(q))
             .transpose()?;
+        // the tolerance written in the text form of `find` stands when neither `tol` nor `ppm` is given
+        let tol = tol.or(find.as_ref().and_then(|f| f.tol));
         Ok(Ask {
             op,
             rt: q.some("rt").map(|v| pair("rt", v)).transpose()?,
