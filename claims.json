@@ -36,20 +36,5 @@
       "tools/llms_txt.py"
     ],
     "seen": 1797636045
-  },
-  "WIFF-TOF-MRMHR": {
-    "branch": "claude/wiff-mrmhr",
-    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
-    "created": 1797635997,
-    "expires": 1797664797,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/extended.rs",
-      "crates/mzlab-core/src/wiff/mod.rs",
-      "crates/mzlab-core/src/wiff/tof.rs",
-      "docs/agenti/wiff-tof-check.md"
-    ],
-    "seen": 1797635997
   }
 }
