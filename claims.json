@@ -1,6 +1,7 @@
 {
   "5839": {
     "branch": "claude/git-bare-flip",
+    "checkout": "5bc38519bdba4fd1b9c32b030d0d430e",
     "created": 1797613674,
     "expires": 1797642474,
     "lease": 28800,
