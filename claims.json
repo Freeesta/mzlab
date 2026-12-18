@@ -17,6 +17,25 @@
     ],
     "seen": 1797613674
   },
+  "LIB-EI-DAMAGED": {
+    "branch": "claude/lib-free-5283",
+    "created": 1797614292,
+    "expires": 1797643092,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/spectrum_match.rs",
+      "crates/mzlab-lib/src/error.rs",
+      "crates/mzlab-lib/src/libset/search.rs",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/src/matchres/ei.rs",
+      "crates/mzlab-lib/src/matchres/json.rs",
+      "crates/mzlab-lib/tests/damaged_search.rs",
+      "docs/agenti/spectral-match.md",
+      "docs/schemi/libmatch-1.json"
+    ],
+    "seen": 1797614292
+  },
   "METHOD-VENDOR-ROW": {
     "branch": "claude/method-vendor-row",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
