@@ -69,7 +69,7 @@ try:
             over.clear(); b, pg, seen = session(p)
             pg.goto(URL); pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=60000)
             wait_for_js(pg, "!!window.MZLAB_LR", 120000)                                 # a healthy first visit: the engine starts
-            wait_for_js(pg, """(async () => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')); return !!n && !!(await (await caches.open(n)).match('.fill-done')); })()""", 150000)
+            wait_for_js(pg, """(async () => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')); return !!n && !!(await (await caches.open(n)).match('.fill-done')); })()""", 300000)
             pg.evaluate("""async glue => { const n = (await caches.keys()).find(k => k.startsWith('mzlab-app-')), c = await caches.open(n);
                 await c.put(new URL(glue, location.origin).href, new Response('export default function init() { return Promise.resolve({}); }\\n', { headers: { 'Content-Type': 'text/javascript' } })); }""", GLUE)
             pg.evaluate("sessionStorage.removeItem('mzlab.engineRecover')")

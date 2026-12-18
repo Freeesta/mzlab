@@ -193,8 +193,8 @@ try:
         def chip_stays():
             pg.evaluate("localStorage.removeItem('mzlab.rel.seen'); localStorage.removeItem('mzlab.rel.box.seen')"); lite(True)
             su({"status": "newer", "version": "8.1.0"}); pg.wait_for_selector("#relbox")
-            assert pg.query_selector("#updchip") is None
-            pg.click("#relbox button:last-child"); assert pg.query_selector("#relbox") is None
+            wait_for_js(pg, "!document.querySelector('#updchip')", timeout=10000)   # the chip of the step before goes away a moment after the new box shows
+            pg.click("#relbox button:last-child"); wait_for_js(pg, "!document.querySelector('#relbox')", timeout=10000)
             c = pg.wait_for_selector("#updchip"); assert c.get_attribute("aria-label") and "New version available" in c.inner_text()
             assert pg.evaluate("localStorage.getItem('mzlab.rel.pending')") == "8.1.0"
             pg.focus("#updchip")  # the chip can be drawn again after the wait above
