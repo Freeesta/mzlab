@@ -26,9 +26,9 @@ export function open() {
       if (hrTrace(s)) { out.textContent = I18N.t("pk.preview.hr"); return; }
       const v = { ...PK }; document.querySelectorAll("#bigbody [data-pk]").forEach(i => { const n = numIt(i.value); if (n >= 0) v[i.dataset.pk] = n; });
       v.lrSmooth = v.lrSmooth ? Math.max(3, Math.round(v.lrSmooth) | 1) : 0;
-      const { engineParams } = await import("./integra-tutti.js"), my = ++prev, txt = await QUALITA.lrAuto(s.x, s.y, a.x0, a.x1, engineParams(v));
+      const { engineParams, engErr } = await import("./integra-tutti.js"), my = ++prev, txt = await QUALITA.lrAuto(s.x, s.y, a.x0, a.x1, engineParams(v));
       if (my !== prev) return;      // a setting changed meanwhile: this answer is for old values
-      if (txt == null || txt[0] === "E") { out.textContent = I18N.t("int.autoOff"); return; }
+      if (txt == null || txt[0] === "E") { out.textContent = txt ? engErr(txt) : I18N.t("int.autoOff"); return; }      // the engine's words for a refusal (a gate out of range), else the generic line
       const r = JSON.parse(txt);
       out.textContent = ((E.files[s.k] || {}).file ? (E.files[s.k].file + ": ") : "") + I18N.t("pk.preview.out", { n: r.peaks.length, rts: r.peaks.map(k => I18N.num(k.rt, 2)).join(", ") || "-", noise: I18N.sciE(r.params.noise) });
     };

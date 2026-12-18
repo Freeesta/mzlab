@@ -14,7 +14,7 @@ const gatesOf = pk => (pk.lrMinHalf || pk.lrMaxFwhm || pk.lrMaxAsym ? { min_half
 /** The engine numbers of the dialog: lr_half is half the window (0 = from the peaks), the shape gates only when one is on. @param {Bag} pk */
 export const engineParams = pk => ({ lrHalf: pk.lrSmooth ? (pk.lrSmooth - 1) / 2 : 0, lrValley: pk.lrValley, lrSn: pk.lrSn, lrSplit: pk.lrSplit, ...(gatesOf(pk) ? { gates: gatesOf(pk) } : {}) });
 /** The words of an engine refusal (`{ error_key, params }`, "E" first or not), e.g. a gate out of range. @param {string} txt */
-const engErr = txt => { try { const e = JSON.parse(txt.replace(/^E/, "")); if (e.error_key) return T(e.error_key, e.params || {}); } catch (_) { /* not an engine error */ } return T("int.autoOff"); };
+export const engErr = txt => { try { const e = JSON.parse(txt.replace(/^E/, "")); if (e.error_key) return T(e.error_key, e.params || {}); } catch (_) { /* not an engine error */ } return T("int.autoOff"); };
 /** A peak that missed a shape gate (`state` forced): its failed checks in words, else "". @param {Bag} k the engine's peak or window */
 const missed = k => (k.state === "forced" && k.shape_checks ? /** @type {Bag[]} */ (k.shape_checks).filter(c => !c.pass).map(c => I18N.t(`int.gate.${c.name}`, { v: c.value, lim: c.limit })).join(", ") : "");
 /** The tail of a notice that names every forced peak with its failed checks ("" when none). @param {string[]} lines */
