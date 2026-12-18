@@ -1,4 +1,15 @@
 {
+  "INT-EDIT-CARRY": {
+    "branch": "claude/int-carry-committed",
+    "created": 1797599158,
+    "expires": 1797613558,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "mzlab/web/integra-base.js"
+    ],
+    "seen": 1797599158
+  },
   "MULTI-PRESSURE": {
     "branch": "claude/p1-multidet",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
