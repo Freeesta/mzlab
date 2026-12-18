@@ -351,8 +351,8 @@ try:
                 assert q.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1, "the page does not scroll sideways"
                 q.evaluate("Q('#stbar').style.maxWidth = '180px'; BARRA.fit()")
                 vis = q.evaluate("[...document.querySelectorAll('#stbar > button[data-cmd],#stbar [data-cmd-main]')].filter(b=>!b.hidden&&b.offsetParent).map(b=>b.dataset.cmd||b.dataset.cmdMain)")
-                assert vis == ["file", "libraries", "chemistry", "search"], vis
-                q.tap("#stbar [data-cmd=chemistry]"); shown("#stmenu", q)
+                assert vis == ["file", "libraries", "more", "search"], vis      # the Scan menu of a scanned file joins Adducts and Periodic table in «More»
+                q.tap("#stbar [data-cmd=more]"); shown("#stmenu", q)
                 q.tap("#stmenu [data-cmd=ptable]"); shown("#refdlg[open]", q)
                 q.keyboard.press("Escape"); gone("#refdlg", q)
                 t = open_search(q); assert "Adducts & losses" in t and "Periodic table" in t and "PubChem" not in t, t

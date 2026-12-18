@@ -1,0 +1,30 @@
+# Running mzLab from a USB stick
+
+Portable mode keeps the settings, the recent files list and the cache on the stick. Nothing is left on the PC. It needs a release newer than 1.2.0, no internet and no administrator rights.
+
+## How it works
+Put an empty file named `portable` next to the program. Start the program. mzLab makes a folder `data` next to it and uses it for everything it saves. Your data files stay where they are.
+
+You can also set `MZLAB_PORTABLE=1` for one run. `MZLAB_PORTABLE=0` turns portable mode off, even with the file present.
+
+In portable mode the app does not update itself, because an update would replace the program on the stick. To update, copy the new version over the old one and keep the `data` folder.
+
+If the stick is read-only, mzLab uses the normal folders of the PC.
+
+## Linux
+1. Copy the `.AppImage` from the [Releases](https://github.com/mzCommons/mzlab/releases) page to the stick.
+2. Make an empty file `portable` in the same folder.
+3. Run the AppImage. It needs a recent system (glibc 2.35, WebKitGTK 4.1); see the requirements page.
+
+## macOS
+1. Copy `mzLab.app` to the stick.
+2. Make an empty file `portable` in the same folder as the `.app`, not inside it.
+3. Open the app. If it is unsigned, hold Ctrl, click the icon and choose **Open**.
+
+## Windows
+Not available yet. The installer cannot run from a stick. A zip without installer, with the web view inside, is planned.
+
+## Older PCs
+Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](https://mzcommons.github.io/mzlab/) in a browser, or the command line program, which has no dependencies.
+
+Not tested on a real stick yet. If something is written outside the stick, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose).

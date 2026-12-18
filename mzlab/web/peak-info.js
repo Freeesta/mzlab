@@ -124,7 +124,13 @@
   function onKey(p, e) {
     const a = p._a; if (e.ctrlKey || e.metaKey || e.altKey || e.target !== p.cv || !a || !a.tipOf || !a.data[0].d.mz.length) return;
     if (e.key === "Escape") { if (p._pk) { p._pk = null; hideHover(p); if (p._pklive) p._pklive.textContent = ""; } return; }
-    if (e.key === "Enter" || e.key === " ") { if (!p._pk) return; e.preventDefault(); toggle(p, p._pk.m); return; }
+    if (e.key === "Enter" || e.key === " ") {
+      if (!p._pk) return; e.preventDefault();
+      if (p.rul || (p.meas && p.meas.ref != null)) measClick(p, p._pk.m);                     // the ruler is on: the key is the click on that peak
+      else toggle(p, p._pk.m);
+      return;
+    }
+    if (e.key === "p" && !e.shiftKey && p.level > 1 && p.prec != null) { e.preventDefault(); measSet(p, p.prec); return; }          // P: the ruler starts from the precursor
     const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
@@ -138,7 +144,7 @@
   /** wires the keys and the screen reader text of a spectrum card (once) @param {any} p */
   function attach(p) {
     const cv = p.cv; if (!cv || cv._pkOn) return; cv._pkOn = true;
-    cv.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Enter");
+    cv.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight Enter P");
     cv.setAttribute("aria-description", T("pk.keys"));
     const live = p._pklive = document.createElement("div"); live.className = "sr-only"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); p.el.appendChild(live);
     cv.addEventListener("keydown", e => onKey(p, e));

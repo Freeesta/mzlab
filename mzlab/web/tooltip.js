@@ -69,9 +69,10 @@
     moveTitle(t);
     const txt = t.dataset.tip, html = t.dataset.tiph; if (!txt && !html) return;
     cur = t;
-    const delay = t.closest(".fl") ? 700 : TIP_DELAY;
+    const delay = t.closest(".fl, #fl-hint") ? 700 : TIP_DELAY;
     timer = setTimeout(() => show(t), delay);
   });
+  document.addEventListener("qtip:hide", hide);   // the landing specimen leaves its place: a pending or visible name must go (leaf-names.js)
   document.addEventListener("mouseout", e => { if (cur && !(e.relatedTarget && cur.contains(e.relatedTarget))) hide(); });
   // Esc with a tooltip up puts away only the tooltip (WCAG 1.4.13: dismissible without moving focus), never the panel under it
   addEventListener("keydown", e => { if (e.key === "Escape" && !tip.hidden) { hide(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
