@@ -67,3 +67,5 @@ html.sito-nodocs #docslink,html.sito-nodl #dlrow{display:none}   /* set by sito.
 #v-workspace[data-work=panels] #tools{position:sticky;top:var(--hh,40px);z-index:5600;background:var(--bg);box-shadow:0 4px 0 var(--bg)}
 .xbl-pop{position:fixed;z-index:60;max-width:min(520px,calc(100vw - 16px));overflow:auto}.xbl-pop p{margin:0}.xbl-pop .xbl-h,.xbl-pop .xbl-win,.xbl-pop .xbl-none{color:var(--muted)}.xbl-skip{margin:0;padding-left:16px}.xbl-tab .xbl-ratio{font-weight:600}.xbl-tab .xbl-why{color:var(--muted)}
 .xbl-tab th,.xbl-tab td{white-space:nowrap}.xbl-pop .xb-row{justify-content:flex-start}
+.xbl-pop{overscroll-behavior:contain;touch-action:manipulation}.xbl-tab td,.xbl-tab th{font-variant-numeric:tabular-nums}.xbl-pop select{min-height:24px}@media (pointer:coarse){.xbl-pop select{min-height:40px}}
+.xbl-body{display:flex;flex-direction:column;gap:6px;padding-right:20px}

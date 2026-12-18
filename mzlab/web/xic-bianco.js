@@ -98,26 +98,26 @@ function table(list) {
 
 function close(p) {
   const pop = p._xblPop; if (!pop) return;
-  pop.remove(); p._xblPop = null; tok++;
+  pop.remove(); p._xblPop = p._xblBody = null; tok++;
   AZIONI.expanded(p, "xblk", false); AZIONI.btn(p, "xblk")?.focus({ preventScroll: true });
 }
 
 /** Paints (again) the pop-up of panel p. */
 async function paint(p) {
-  const pop = p._xblPop; if (!pop) return;
+  const pop = p._xblBody; if (!pop) return;
   const mine = ++tok, blanks = live().filter(isBlank), { ok, skipped } = sort(p), bk = chosen(p, blanks), t0 = p.traces[p._xt || 0];
   const opts = `<option value=""${bk == null ? " selected" : ""}>${EH(T("xblank.none"))}</option>` + blanks.map(f => `<option value="${f.k}"${f.k === bk ? " selected" : ""}>${EH(f.label)}</option>`).join("");
   const skip = skipped.length ? h`<p class="xbl-h">${T("xblank.skipped", { n: skipped.length })}</p><ul class="xbl-skip">${raw(skipped.map(s => h`<li><b>${s.f.label}</b> ${T(s.why)}</li>`).join(""))}</ul>` : "";
   const win = t0 ? h`<p class="xbl-win"><i>m/z</i> ${I18N.fix(t0.mz - (t0.w ?? p.tol), 2)}\u2013${I18N.fix(t0.mz + (t0.w ?? p.tol), 2)} \u00b7 ${T("xblank.files", { n: ok.length })}</p>` : "";
   pop.innerHTML = h`${raw(win)}<div class="xb-row"><button type="button" class="bt" data-f="all">${T("xblank.all")}</button></div>${raw(skip)}
 <label>${T("xblank.blank")} <select data-f="blk" aria-label="${T("xblank.blank.aria")}"${raw(blanks.length ? "" : " disabled")}>${raw(opts)}</select></label>
-${raw(blanks.length ? "" : h`<p class="xbl-none">${T("xblank.noBlanks")}</p>`)}<div data-f="tab" role="status"></div>`;
+${raw(blanks.length ? "" : h`<p class="xbl-none">${T("xblank.noBlanks")}</p>`)}<div data-f="tab" role="status" aria-busy="true"></div>`;
   place(p);
   pop.querySelector('[data-f="all"]').onclick = () => { extractAll(p); paint(p); };
   pop.querySelector('[data-f="blk"]').onchange = e => { overlay(p, e.target.value === "" ? null : +e.target.value); paint(p); };
   const list = await rows(p, bk);
-  if (mine !== tok || p._xblPop !== pop) return;
-  pop.querySelector('[data-f="tab"]').innerHTML = table(list); place(p);
+  if (mine !== tok || p._xblBody !== pop) return;
+  const tb = pop.querySelector('[data-f="tab"]'); tb.innerHTML = table(list); tb.removeAttribute("aria-busy"); place(p);
 }
 
 /** The pop-up under its button, kept inside the window (the bar is not in the panel: fixed, called again once the table has its width). */
@@ -132,8 +132,9 @@ function place(p) {
 function pop(p, b) {
   if (p._xblPop) { close(p); return; }
   const el = document.createElement("div"); el.className = "sp-pop xb-pop xbl-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T("xblank.title"));
+  const body = document.createElement("div"); body.className = "xbl-body"; el.append(body); p._xblBody = body;
   document.body.appendChild(el); p._xblPop = el; AZIONI.expanded(p, "xblk", true); G.CLOSABLE?.add(el, () => close(p), AZIONI.btn(p, "xblk"));
-  place(p); paint(p);
+  place(p); paint(p).then(() => { if (p._xblPop === el && !el.contains(document.activeElement)) el.querySelector('[data-f="all"]')?.focus({ preventScroll: true }); });
 }
 
 G.XICBIANCO = { pop, sort };

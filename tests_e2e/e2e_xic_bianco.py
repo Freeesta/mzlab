@@ -42,6 +42,7 @@ try:
         def open_pop():
             pg.locator(BTN).first.click(); pg.wait_for_selector(".xbl-pop", timeout=30000)
             assert pg.locator(".xbl-pop [data-f=all]").count() == 1
+            pg.wait_for_function("document.activeElement && document.activeElement.dataset.f === 'all'", timeout=10000)      # the keyboard lands in the pop-up
         step("the button opens the pop-up", open_pop)
         def all_files():
             pg.click(".xbl-pop [data-f=all]")
@@ -65,6 +66,7 @@ try:
             t = ratio(blanks[0]); assert t.startswith("\u00d7"), t
             vis = pg.evaluate(f"{XP}._a.sr.filter(s=>E.files[s.k].role==='blank').map(s=>s.k)")
             assert vis == [blanks[0]], vis
+            assert pg.locator(".xbl-pop .cl-x").count() == 1      # the X for touch survives a repaint
         step("a blank is overlaid and the ratio is shown", with_a)
         def same_as_areas():
             got = pg.evaluate(f"""(async()=>{{const p={XP},it=p.ints[0],sr=await seriesOf(p);const s=sr.find(q=>q.k===it.k&&q.key===it.key),b=sr.find(q=>q.k==={blanks[0]}&&q.tid===s.tid);
