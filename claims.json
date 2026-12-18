@@ -28,33 +28,6 @@
     ],
     "seen": 1797630716
   },
-  "LIB-UPDATE-AUTO": {
-    "branch": "claude/lib-update-auto",
-    "checkout": "b2cb56266a0d4cc68ff554246b0ad460",
-    "created": 1797630236,
-    "expires": 1797659036,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-desktop/src/download.rs",
-      "crates/mzlab-desktop/src/download/auto.rs",
-      "crates/mzlab-desktop/src/lib_auto_cmd.rs",
-      "crates/mzlab-desktop/src/main.rs",
-      "crates/mzlab-desktop/tests/download_auto.rs",
-      "docs/agenti/index/library-update.md",
-      "docs/agenti/library-update.md",
-      "mzlab/web/lang/contesto/library-auto.json",
-      "mzlab/web/lang/en.js",
-      "mzlab/web/lang/en/library-auto.js",
-      "mzlab/web/libreria-cartella.js",
-      "mzlab/web/libreria-corpo.js",
-      "mzlab/web/libreria-scarica.js",
-      "mzlab/web/libreria-worker.js",
-      "tests/test_libreria_scarica.py",
-      "tests_e2e/e2e_libreria_scarica.py"
-    ],
-    "seen": 1797630236
-  },
   "REACTIVITY-WORKER": {
     "branch": "claude/mol-fukui",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
