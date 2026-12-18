@@ -17,6 +17,7 @@
   },
   "UI-SIDEBAR-ALIGN": {
     "branch": "claude/ui-sidebar-align",
+    "checkout": "61ecc339667a4343836b4d1f5ba62e50",
     "created": 1797637378,
     "expires": 1797666178,
     "lease": 28800,
