@@ -1,4 +1,17 @@
 {
+  "FUKUI-REFERENCE": {
+    "branch": "claude/fukui-unrounded",
+    "created": 1797620958,
+    "expires": 1797635358,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-feat/src/chem/fukui.rs",
+      "crates/mzlab-feat/src/chem/fukui_reference.rs",
+      "docs/agenti/fukui-xtb-reference.md"
+    ],
+    "seen": 1797620958
+  },
   "METHOD-POLARITY": {
     "branch": "claude/method-polarity",
     "checkout": "764cc53e877945f19d3f19a556a03b1b",
