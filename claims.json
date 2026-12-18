@@ -1,4 +1,17 @@
 {
+  "CONT-LEVEL-PAGE": {
+    "branch": "claude/cont-level-page",
+    "created": 1797634034,
+    "expires": 1797662834,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/spectral-match.md",
+      "mzlab/web/ident-pannello.js",
+      "mzlab/web/libreria-match.js"
+    ],
+    "seen": 1797634034
+  },
   "RAW-SYNTH-ONE": {
     "branch": "claude/project-thread-at6325",
     "checkout": "b790d444d28d45c4b8acc8b511e6b453",
