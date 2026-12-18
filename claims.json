@@ -1,16 +1,4 @@
 {
-  "CONT-ONE-MENU-TEST": {
-    "branch": "claude/cont-menu-test-fix",
-    "checkout": "d33316654e3f452ca6d5f2e8161b15c8",
-    "created": 1797634568,
-    "expires": 1797648968,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tests_e2e/e2e_contaminanti.py"
-    ],
-    "seen": 1797634568
-  },
   "WIFF-TOF-MRMHR": {
     "branch": "claude/wiff-mrmhr",
     "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
