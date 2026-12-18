@@ -2,6 +2,7 @@
 
 pub mod eht;
 pub mod embed;
+pub mod fixed;
 pub mod flow;
 mod fm;
 pub mod fukui;

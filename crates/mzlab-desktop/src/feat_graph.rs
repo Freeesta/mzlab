@@ -10,6 +10,7 @@
 //! of a mechanism (`mzlab-cli mol mech`); `kind: "sel"` the `selection/1` of a selection (`mzlab-cli mol sel`); `kind: "link"` the `link/1` URLs of
 //! the outside lookups of the right-click menu (`mzlab-cli mol link`);
 //! `kind: "reactivity"` (`smiles`, `opts` as a JSON object or text) gives the `reatt/1` of `mzlab_chem::reactivity_json` (the same function as the `.wasm` `chem`).
+//! `kind: "fukui_fixed"` (`el` atomic numbers, `xyz` three numbers in angstrom per atom, `water` bool) gives the `fukui-fixed/1` of `mzlab_chem::fixed::fukui_fixed_json` (the same function as the `.wasm` `chem`, `fukui_fixed`).
 //! An error keeps its key (`error.grafo.ring`, `error.grafo.delta.neg`, ...) as the `.wasm` throws it.
 
 use mzlab_core::{Error, Result};
@@ -111,9 +112,24 @@ impl State {
                 };
                 text(mzlab_chem::reactivity_json(s("smiles"), &opts)?)
             }
+            "fukui_fixed" => text(fukui_fixed(p)?),
             _ => Err(Error::new("rpc.unknown")),
         }
     }
+}
+
+/// `fukui-fixed/1` of the request: `el`, `xyz` (three numbers per atom, angstrom) and `water`.
+fn fukui_fixed(p: &Value) -> Result<String> {
+    let el: Vec<u8> = p["el"]
+        .as_array()
+        .map(|a| a.iter().map(|v| v.as_u64().unwrap_or(0) as u8).collect())
+        .unwrap_or_default();
+    let flat: Vec<f64> = p["xyz"]
+        .as_array()
+        .map(|a| a.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect())
+        .unwrap_or_default();
+    let xyz: Vec<[f64; 3]> = flat.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
+    mzlab_chem::fixed::fukui_fixed_json(&el, &xyz, p["water"].as_bool().unwrap_or(false))
 }
 
 impl State {

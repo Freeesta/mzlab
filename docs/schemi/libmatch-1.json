@@ -62,6 +62,13 @@
      "badge": {"enum": ["exact", "analog", "in_silico"]},
      "experimental": {"type": "boolean"},
      "confidence": {"type": "null"},
+     "contaminant": {
+      "description": "Only when the request carried `contaminants` and the compound's inchikey14 is in that set: the classes of the set entry. A flag only: the compound is neither hidden nor ranked differently.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classes"],
+      "properties": {"classes": {"type": "array", "items": {"type": "string"}}}
+     },
      "envelope": {
       "description": "Only when the spectra that share the adduct of the best one were measured at two or more energies: per fragment the lowest and highest relative intensity (maximum 1; a spectrum without the fragment counts as 0) and the energies used.",
       "type": "object",

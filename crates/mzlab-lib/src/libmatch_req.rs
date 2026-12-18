@@ -127,7 +127,11 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
             m.top_compounds = p.top_compounds;
             return Ok(MatchResult::empty(&m).to_json());
         };
-        return Ok(match_ei(set, &q, &p)?.to_json());
+        let mut r = match_ei(set, &q, &p)?;
+        if let Some(c) = crate::matchres::contam::parse(&v) {
+            crate::matchres::contam::tag(&mut r, &c);
+        }
+        return Ok(r.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
     p.pol = pol;
@@ -153,7 +157,11 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     let Some(q) = Query::new(prec, pol, &mz, &it) else {
         return Ok(crate::matchres::MatchResult::empty(&p).to_json());
     };
-    Ok(match_query(set, &q, &p)?.to_json())
+    let mut r = match_query(set, &q, &p)?;
+    if let Some(c) = crate::matchres::contam::parse(&v) {
+        crate::matchres::contam::tag(&mut r, &c);
+    }
+    Ok(r.to_json())
 }
 
 /// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. At most 16 (`libset::MAX_LIBS`) are kept by the set itself.

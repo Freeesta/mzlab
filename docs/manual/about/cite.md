@@ -2,7 +2,7 @@
 
 If you use mzLab in a publication or a report, please cite the software:
 
-> Cristaudo, F., Calza, P., Fabbri, D. mzLab: an open-source platform for mass spectrometry data analysis. Zenodo, 2026. https://doi.org/10.5281/zenodo.24946752
+> Cristaudo, F. mzLab: an open-source platform for mass spectrometry data analysis. Zenodo, 2026. https://doi.org/10.5281/zenodo.24946752
 
 The DOI [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752) is the concept DOI: it covers all versions. Each release has its own DOI on Zenodo, and version 1.0.0 is [10.5281/zenodo.24946753](https://doi.org/10.5281/zenodo.24946753).
 

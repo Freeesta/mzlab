@@ -36,16 +36,6 @@
       "@id": "https://orcid.org/0009-0008-0718-6561",
       "givenName": "Federico",
       "familyName": "Cristaudo"
-    },
-    {
-      "@type": "Person",
-      "givenName": "Paola",
-      "familyName": "Calza"
-    },
-    {
-      "@type": "Person",
-      "givenName": "Debora",
-      "familyName": "Fabbri"
     }
   ]
 }

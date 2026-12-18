@@ -135,7 +135,11 @@ impl Wiff {
                     continue;
                 }
                 if self.has_tic(r.experiment) {
-                    blocks.add_tic(r, p.intensity.iter().copied().reduce(f64::max));
+                    blocks.add_tic(
+                        self.slot(r.experiment),
+                        r,
+                        p.intensity.iter().copied().reduce(f64::max),
+                    );
                 }
                 on(self.spectrum_of(n, r, p))?;
                 n += 1;
@@ -222,7 +226,7 @@ impl Wiff {
             };
             if let Some(count) = count {
                 if count > 0 && self.has_tic(r.experiment) {
-                    blocks.add_tic(r, None);
+                    blocks.add_tic(self.slot(r.experiment), r, None);
                 }
                 continue;
             }

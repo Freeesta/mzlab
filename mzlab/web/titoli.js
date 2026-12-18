@@ -39,7 +39,7 @@
     }
     if (p.type === "xic") return (p.traces || []).length === 1 ? T("panel.title.xicOne", { label: p.traces[0].label }) : T("panel.title.xic");
     if (isMrm(p)) {
-      const sim = t === "@sim", trs = Array.isArray(p.tr) ? p.tr : p.tr ? [p.tr] : [];
+      const sim = t === "@sim" || t === "@mrm" && !!window.SIMUI && typeof shownFor === "function" && SIMUI.panelSim(p), trs = Array.isArray(p.tr) ? p.tr : p.tr ? [p.tr] : [];
       // a SIM ion is named as in its menu (m/z or «ion N» from 1), never by key
       return trs.length === 1 ? T(sim ? "panel.title.simOne" : "panel.title.mrmOne", { tr: sim ? SIMUI.label(trs[0]) : trs[0] }) : T(sim ? "panel.title.sim" : "panel.title.mrm");
     }

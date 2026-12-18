@@ -29,6 +29,7 @@ try:
         pg.wait_for_function("document.querySelectorAll('#flist input[data-k=use]').length >= 1", timeout=120000)
         pg.click("#opbtn"); pg.wait_for_selector(".pnl.chrom canvas", timeout=120000)
         pg.wait_for_function("E.files.length >= 1 && E.pending.length === 0", timeout=120000)
+        wait_for_js(pg, f"!!({CP}._a && {CP}._a.sr && {CP}._a.sr.length)", timeout=60000)      # the menu is used on a trace the engine has analysed (not seen red here: a precaution against a slow runner)
         def entry():
             pg.locator(f"{PANEL} [data-o=corr]").click()
             pg.wait_for_selector(f"{PANEL} .corrm [data-c=poly]", state="visible")      # the entry is in the background group
