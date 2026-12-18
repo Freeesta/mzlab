@@ -53,6 +53,7 @@
   },
   "MIRROR-SETTINGS": {
     "branch": "claude/mirror-settings",
+    "checkout": "70a95b88eb1d43308d0e20ccaa0d078b",
     "created": 1797585736,
     "expires": 1797614536,
     "lease": 28800,
