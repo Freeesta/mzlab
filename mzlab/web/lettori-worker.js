@@ -28,16 +28,16 @@ async function run(m) {
     if (m.op === "probe") return post({ info: JSON.parse(w.probe(names, sizes, read)) });
     sink = await rawSink(/** @type {string} */ (m.dest), m.cap || 0);
     const s = sink;
-    let written = 0, last = 0;
+    let written = 0, last = 0, done = 0;
     const sinkOf = (/** @type {Uint8Array} */ p) => { written += p.length; s.write(p); }, tell = (/** @type {number} */ scans, /** @type {number} */ scansTotal) => {
-      const t = performance.now(); if (t - last < 100 && scans < scansTotal) return; last = t;
+      done = scans; const t = performance.now(); if (t - last < 100 && scans < scansTotal) return; last = t;
       post({ progress: { scans, scansTotal, written } });
     };
     // with a compression: «Download .mzML» (`to_mzml_with`); without: the form of the loading
     const missing = m.compression ? w.to_mzml_with(names, sizes, read, m.c || 0, !!m.dad, m.compression, m.dadDelay || "", sinkOf, tell) : w.to_mzml(names, sizes, read, m.c || 0, sinkOf, tell);
     const q = s.error(); if (q) throw q;
     const r = await s.finish(); sink = null;
-    post(r.file ? { file: r.file, missing } : { parts: r.parts, missing });
+    post(r.file ? { file: r.file, missing, done } : { parts: r.parts, missing, done });
   } catch (e) {
     if (sink) await sink.abort().catch(() => {});
     forgetIfTrapped(m.fam, e);                            // a trapped module is not used again: the next message loads a fresh one
