@@ -108,7 +108,8 @@ def contaminants(dest: Path) -> str:
             rd = list(csv.DictReader(text.splitlines(), dialect=dialect))
             cols = list(rd[0].keys()) if rd else []
             key_col = next((c for c in cols if "inchikey" in c.lower().replace("_", "")), None)
-            out.append(f"- `{p.relative_to(root)}`: {len(rd)} rows, columns {cols}, key column `{key_col}`")
+            import hashlib
+            out.append(f"- `{p.relative_to(root)}`: SHA-256 `{hashlib.sha256(p.read_bytes()).hexdigest()}`, {len(rd)} rows, columns {cols}, key column `{key_col}`")
             if not key_col:
                 continue
             extra = [c for c in ("contaminant_name", "neutral_formula", "category", "pubchem_cid", "n_ms2_spectra", "ms2_license_tier", "confidence") if c in cols]
