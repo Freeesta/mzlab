@@ -89,6 +89,7 @@
   },
   "OPENING-SEASONS-PUSH": {
     "branch": "claude/leaf-push-only",
+    "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
     "created": 1797588893,
     "expires": 1797603293,
     "lease": 14400,
