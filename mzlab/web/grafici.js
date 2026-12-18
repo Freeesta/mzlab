@@ -307,7 +307,7 @@ function zeroMarks(g, sr, X, Y, W, H, band) {
 }
 // Offer only a plain TIC/BPC. A change of mode cannot redact names already drawn on a stack.
 const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type === "chrom" && p.title === PT.chrom && (p.kind === "tic" || p.kind === "bpc") &&
-  !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.stk && !a.cas && p.mode === "ovl" &&
+  !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.cas && (p.mode === "ovl" ? !a.stk : p.mode === "stk" && a.stk && !p.ranges?.length && a.sr.every((/** @type {Bag} */ s) => s.grp == null)) &&
   a.sr.length >= 1 && a.sr.length <= 8 && !a.sr.some((/** @type {Bag} */ s) => s.tid_label) && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
 async function drawLines(p) {
   const ticket = p.type === "chrom" ? (p._chromDraw = {}) : null;  // invalidate the previous preview before the first await
@@ -403,7 +403,7 @@ async function drawLines(p) {
       Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });
     g.stroke(); g.globalAlpha = 1;
   }
-  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null;      // one ineligible trace declines the whole vector scene
+  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null; else if (stk) Object.assign(frame, { rowsTitle: yt, rowLine: ecss("--line").toLowerCase(), chromRows: sr.map((/** @type {Bag} */ s) => ({ y: Y(s.off), color: s.color })) });      // one ineligible trace declines the whole vector scene
   p._a.tri = [];
   if (p.ms2tri && p.tab === "full") for (const s of sr) {              // MS2 events of the same physical file: a small triangle at the top at every MS2 scan
     const base = (E.files[s.k] || {}).file; if (!base) continue;
