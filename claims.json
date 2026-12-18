@@ -1,6 +1,7 @@
 {
   "FIND-SITE-META": {
     "branch": "claude/project-thread-sutgf7",
+    "checkout": "c858effa90a843fc8ff9f65b162dcf7f",
     "created": 1797618082,
     "expires": 1797646882,
     "lease": 28800,
