@@ -36,6 +36,34 @@
     ],
     "seen": 1797588285
   },
+  "LC-MS-REVIEW-3A": {
+    "branch": "claude/neutral-loss",
+    "created": 1797588523,
+    "expires": 1797631723,
+    "lease": 43200,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/match_mz_cmd.rs",
+      "crates/mzlab-cli/src/match_mz_tests.rs",
+      "crates/mzlab-cli/tests/data/help/help_snapshot.txt",
+      "crates/mzlab-core/src/search.rs",
+      "crates/mzlab-core/src/search/tests.rs",
+      "crates/mzlab-core/src/search_related.rs",
+      "docs/agenti/index/ion-related.md",
+      "docs/agenti/ion-related.md",
+      "docs/manual/cli/ref-ion.md",
+      "docs/schemi/mz-match-1.json",
+      "mzlab/web/eventi.js",
+      "mzlab/web/lang/contesto/more-press-xic.json",
+      "mzlab/web/lang/en/more-press-xic.js",
+      "mzlab/web/peak-info.js",
+      "mzlab/web/spettro-perdita.js",
+      "mzlab/web/spettro.js",
+      "tests_e2e/e2e_spettro_perdita.py",
+      "tools/tipi/pagina.json"
+    ],
+    "seen": 1797588523
+  },
   "OPENING-SEASONS": {
     "branch": "codex/seasonal-motion",
     "checkout": "d5272b45117644b8a80f06f41091802c",
