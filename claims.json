@@ -13,21 +13,5 @@
       "tests_e2e/e2e_figure_chrom.py"
     ],
     "seen": 1797581627
-  },
-  "READ-REPORT-ONE": {
-    "branch": "claude/p1-readers",
-    "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
-    "created": 1797581429,
-    "expires": 1797595829,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "mzlab/web/explore.js",
-      "mzlab/web/lang/contesto/more-feat-lst.json",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/lista-file.js",
-      "tests_e2e/e2e_lettori_modulo.py"
-    ],
-    "seen": 1797581429
   }
 }
