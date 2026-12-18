@@ -29,6 +29,7 @@
   },
   "LR-SCAN-INSPECT": {
     "branch": "claude/project-thread-8dz9ua",
+    "checkout": "7578cc9b79b848acb6188f5b985325d4",
     "created": 1797598577,
     "expires": 1797627377,
     "lease": 28800,
