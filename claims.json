@@ -54,17 +54,5 @@
       "crates/mzlab-rawsynth/src/tsq.rs"
     ],
     "seen": 1797623151
-  },
-  "lib-sources-audit-3": {
-    "branch": "claude/lib-sources-audit-3",
-    "checkout": "740346b46eaf4a1585d209533864b5b8",
-    "created": 1797621108,
-    "expires": 1797635508,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "tools/library_sources_audit.py"
-    ],
-    "seen": 1797621108
   }
 }
