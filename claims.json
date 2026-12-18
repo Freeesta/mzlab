@@ -47,6 +47,23 @@
     ],
     "seen": 1797592533
   },
+  "NIGHT-RED-15DEC": {
+    "branch": "claude/night-rossi-18-dic",
+    "created": 1797604245,
+    "expires": 1797633045,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "TP_Mine/files/feat-worker.js",
+      "TP_Mine/js/37_feature_table.js",
+      "crates/mzlab-feat/src/massacc/refs.rs",
+      "crates/mzlab-feat/tests/massacc.rs",
+      "flow/lazy/flow-meta-grid.js",
+      "tests_e2e/e2e_motore_recupero.py",
+      "tests_e2e/e2e_scorciatoie.py"
+    ],
+    "seen": 1797604245
+  },
   "OPENING-FIRSTPAINT": {
     "branch": "claude/leaf-first-paint",
     "checkout": "738128c6b7ad49b2bdf067446eb8fae0",
