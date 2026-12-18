@@ -16,6 +16,7 @@
   },
   "REMOVE-CALZA-FABBRI": {
     "branch": "claude/remove-calza-fabbri-authors",
+    "checkout": "0d4bb9e1195e4b2c9c4ae59c0defcb11",
     "created": 1797624065,
     "expires": 1797638465,
     "lease": 14400,
