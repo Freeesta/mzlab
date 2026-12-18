@@ -9,6 +9,7 @@ use crate::libinfo::Kind;
 use crate::libset::LibSet;
 use crate::search::{AnalogHit, AnalogOpts, Hit, IdentityOpts, Query, Tol};
 use crate::spec::Meta;
+use analog::{analog_match, analog_opts};
 use mzlab_picchi::sortc::SortC;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -288,55 +289,6 @@ fn identity_match(q: &Query, h: &Hit, mut m: SpectrumMatch) -> SpectrumMatch {
     m
 }
 
-/// Tolerance (mDa) for naming the precursor shift of an analogue, the same as the Flow's default.
-const DELTA_TOL_MDA: f64 = 5.0;
-
-fn analog_match(q: &Query, h: &AnalogHit, mut m: SpectrumMatch) -> SpectrumMatch {
-    let mc = &h.mc;
-    let (na, nb): (f64, f64) = (mc.a_top.it.iter().sum(), mc.b_top.it.iter().sum());
-    let dot: f64 = mc
-        .pairs
-        .iter()
-        .map(|&(i, j, _)| (mc.a_top.it[i] * mc.b_top.it[j]).sqrt())
-        .sum();
-    let na_m: f64 = mc.pairs.iter().map(|&(i, _, _)| mc.a_top.it[i]).sum();
-    m.score = mc.cosine;
-    m.entropy = h.hybrid;
-    m.cosine = mc.cosine;
-    m.library_prec = h.prec;
-    m.library_mz = h.spec.mz.clone();
-    m.library_it = h.spec.it.clone();
-    m.score_kind = "modified_cosine";
-    m.reverse = if na_m > 0.0 && nb > 0.0 {
-        dot / (na_m * nb).sqrt()
-    } else {
-        0.0
-    };
-    m.explained = if na > 0.0 { na_m / na } else { 0.0 };
-    m.matched = mc.matched;
-    m.of = mc.a_top.mz.len();
-    m.shifted = mc.shifted;
-    m.direct = mc.matched - mc.shifted;
-    m.delta_mz = q.prec - h.prec;
-    m.delta_ppm = m.delta_mz / h.prec * 1e6;
-    m.delta_formula =
-        delta::annotate_delta(m.delta_mz, DELTA_TOL_MDA).map_or_else(String::new, |d| d.formula);
-    m.pairs = mc
-        .pairs
-        .iter()
-        .map(|&(i, j, sh)| PeakPair {
-            query_mz: mc.a_top.mz[i],
-            library_mz: mc.b_top.mz[j],
-            kind: if sh {
-                PairKind::Shifted
-            } else {
-                PairKind::Direct
-            },
-        })
-        .collect();
-    m
-}
-
 fn lib_kind<S: Source>(set: &LibSet<S>, k: u16) -> Kind {
     set.lib(k as usize)
         .and_then(|l| l.info().kind)
@@ -395,20 +347,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         })?;
     }
     if p.analogs {
-        let window = p.exact.window(q.prec).max(0.5);
-        let ao = AnalogOpts {
-            pol,
-            max_delta: p.analog_max_delta,
-            min_delta: window,
-            min_matched: p.min_matched,
-            top: per,
-            ..AnalogOpts::default()
-        };
-        let ao = AnalogOpts {
-            frag_da: p.frag.da,
-            frag_ppm: p.frag.ppm,
-            ..ao
-        };
+        let ao = analog_opts(p, q, pol, per);
         for h in set.analogs(q, &ao, p.mask)? {
             add(set, h.lib, h.index, h.libs, true, &|m| {
                 analog_match(q, &h.hit, m)
@@ -517,6 +456,7 @@ fn group_by_compound<S: Source>(
     compounds
 }
 
+mod analog;
 pub(crate) mod delta;
 mod ei;
 mod json;
