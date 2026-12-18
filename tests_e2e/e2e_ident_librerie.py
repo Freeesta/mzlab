@@ -92,7 +92,7 @@ try:
                 return labelsAt(m).map(r => [r.y, r.loss]);
             }""")
             ys = sorted(y for y, _ in got)
-            assert 1 <= len(got) < 10 and all(y >= 12 for y in ys) and all(b - a >= 12 for a, b in zip(ys, ys[1:])), got      # no two labels closer than a row
+            assert 1 <= len(got) < 10 and all(y >= 12 for y in ys) and all(b - a >= 13 for a, b in zip(ys, ys[1:])), got      # no two labels closer than a row
             assert any(abs(loss - 200) < 1e-6 and y == 33 for y, loss in got), got      # the strongest peak (index 0, loss 200) keeps its own row
         step("label room: a loss label that finds no free row is left out, the strongest keep theirs", label_room)
         def folder():

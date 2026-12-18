@@ -5,6 +5,8 @@
 const W = /** @type {any} */ (window);
 const t = (/** @type {string} */ k, /** @type {any} */ a = undefined) => W.I18N.t(k, a);
 const SUB = "₀₁₂₃₄₅₆₇₈₉";
+const ROW = 13;   // vertical pitch of the loss labels: an 11 px label and a hair of air
+const HALO = 'stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"';   // a white edge keeps a label readable where a bar of a neighbour crosses it
 const ELEMENTS = "C:0-12,H:0-24,N:0-4,O:0-6,S:0-2";   // the same small set «What is it?» uses for a mass difference
 
 /** The row of buttons under the mirror (empty string without a candidate): loss labels switch, enlarge, PNG, SVG, copy SVG, copy row. */
@@ -42,22 +44,25 @@ const labelOf = (/** @type {number} */ loss, /** @type {boolean} */ hr) => { con
 
 /** Where the loss labels go: above the m/z of each matched peak, one row up for as long as the label would touch another label (the m/z of any peak or a loss label
  * already placed). The mirror leaves 36 px of room above the tallest peak when `loss` is set. Coordinates are those of the mirror; the SVG adds its caption offset. */
-export function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6) {
+export function labelsAt(/** @type {any} */ m, /** @type {(s: string) => number} */ width = s => s.length * 6, /** @type {{ x: number, y: number, w: number }[]} */ avoid = []) {
   const dec = m.r.prec > 0 && m.q.hr ? 4 : 2, hr = !!m.q.hr;
-  const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([]);
+  const boxes = /** @type {{ x: number, y: number, w: number }[]} */ ([...avoid]);
   m.q.mz.forEach((/** @type {number} */ v, /** @type {number} */ i) => { if (m.lblq.has(i)) boxes.push({ x: m.X(v), y: m.mid - m.q.it[i] * m.half - 4, w: v.toFixed(dec).length * 6.5 }); });
   // The strongest peaks place first. A label that finds no free row up to the top of the plot is left out, never drawn over another one;
   // a zoom spreads the peaks apart and brings it back.
   const placed = new Map(lossesOf(m).sort((a, b) => m.q.it[b.i] - m.q.it[a.i] || a.i - b.i).flatMap(({ i, loss }) => {
     const x = m.X(m.q.mz[i]), w = width(labelOf(loss, hr)); let y = m.mid - m.q.it[i] * m.half - 17;
-    const busy = (/** @type {number} */ yy) => boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - yy) < 12);
-    while (y > 12 && busy(y)) y -= 12;
+    const busy = (/** @type {number} */ yy) => boxes.some(b => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - yy) < ROW);
+    while (y > 12 && busy(y)) y -= ROW;
     if (y < 12 || busy(y)) return [];
     boxes.push({ x, y, w });
     return [[i, { x, y, loss }]];
   }));
   return [...placed.keys()].sort((a, b) => a - b).map(i => /** @type {any} */ (placed.get(i)));
 }
+
+/** The box of the «Experimental» caption at baseline `y` of the figure it is drawn in, so a loss label never lands on it. */
+const captionBox = (/** @type {any} */ m, /** @type {number} */ w, /** @type {number} */ y) => ({ x: m.X(m.lo) + 4 + w / 2, y, w });
 
 /** Writes the loss on every matched peak of the mirror `cv`. In high resolution the formulas the engine finds arrive later: `again()` redraws the mirror once they are in. */
 /** Forgets the formulas that could not be asked, so switching the labels on again retries them. */
@@ -66,7 +71,7 @@ export function retryFormulas() { FAILED.clear(); }
 export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => void} */ again) {
   const m = /** @type {any} */ (cv)._mg, g = cv.getContext("2d"); if (!g) return;
   g.save(); g.font = typeof fpx === "function" ? fpx(11) : "11px system-ui";
-  const rows = labelsAt(m, s => g.measureText(s).width); if (!rows.length) { g.restore(); return; }
+  const rows = labelsAt(m, s => g.measureText(s).width, [captionBox(m, g.measureText(t("lib.plot.exp")).width, m.mid - m.half + 4)]); if (!rows.length) { g.restore(); return; }
   const hr = !!m.q.hr; cv.dataset.loss = JSON.stringify(rows.map(r => labelOf(r.loss, hr))); g.fillStyle = getComputedStyle(cv).getPropertyValue("--ink") || "#222"; g.textAlign = "center";
   for (const r of rows) g.fillText(labelOf(r.loss, hr), r.x, r.y);
   g.restore();
@@ -75,7 +80,7 @@ export function paintLoss(/** @type {HTMLCanvasElement} */ cv, /** @type {() => 
   if (todo.length) Promise.all(todo.map(r => ask(r.loss))).then(() => { if (cv.isConnected) again(); });
 }
 
-const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
+export const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} */ unit, /** @type {string} */ bare) => {
   const d = r.dprec != null ? (unit === "ppm" ? r.dprec.toFixed(1) : (r.dprec >= 0 ? "+" : "") + r.dprec.toFixed(4)) + " " + unit : "–";
   return [
     [bare, r.formula, r.type, r.lib].filter(Boolean).join(" · "),
@@ -84,7 +89,7 @@ const caption = (/** @type {any} */ r, /** @type {any} */ m, /** @type {string} 
 };
 
 /** The mirror as an SVG string on white, with the two caption lines on top; the colours are fixed so a figure made on a dark theme still prints. */
-function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ lines, /** @type {boolean} */ withLoss) {
+export function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ lines, /** @type {boolean} */ withLoss) {
   const m = /** @type {any} */ (cv)._mg, w = m.W, hh = m.H, top = 12 + lines.length * 18, ml = m.X(m.lo), mr = w - m.X(m.hi), base = top + hh;
   const pairs = /** @type {number[][]} */ (m.r.pairs || []), qm = new Set(pairs.map(p => p[0])), lm = new Set(pairs.map(p => p[1])), sh = new Set(pairs.filter(p => p[2]).map(p => p[0]));
   const col = (/** @type {Set<number>} */ set, /** @type {number} */ i, /** @type {boolean} */ shifted) => (shifted ? "#009E73" : set.has(i) ? "#0072B2" : "#8a8f98");
@@ -94,12 +99,12 @@ function svgOf(/** @type {HTMLCanvasElement} */ cv, /** @type {string[]} */ line
   const bars = (/** @type {number[]} */ mz, /** @type {number[]} */ it, /** @type {Set<number>} */ set, /** @type {number} */ dir, /** @type {Set<number>} */ shifted) => mz.forEach((x, i) => {
     const px = f(m.X(x)), len = it[i] * m.half, c = col(set, i, shifted.has(i));
     out.push(`<line x1="${px}" y1="${f(top + m.mid)}" x2="${px}" y2="${f(top + m.mid - dir * len)}" stroke="${c}" stroke-width="${set.has(i) ? 2 : 1.3}"/>`);
-    if ((dir > 0 ? m.lblq : m.lbll).has(i)) out.push(`<text x="${px}" y="${f(top + m.mid - dir * len - (dir > 0 ? 4 : -13))}" font-size="11" text-anchor="middle" fill="${c}">${x.toFixed(dec)}</text>`);
+    if ((dir > 0 ? m.lblq : m.lbll).has(i)) out.push(`<text x="${px}" y="${f(top + m.mid - dir * len - (dir > 0 ? 4 : -13))}" font-size="11" text-anchor="middle" fill="${c}" ${HALO}>${x.toFixed(dec)}</text>`);
   });
   const lsh = new Set(pairs.filter(p => p[2]).map(p => p[1]));
   bars(m.q.mz, m.q.it, qm, 1, sh); bars(m.r.mz, m.r.it, lm, -1, lsh);
   out.push(`<line x1="${f(ml)}" y1="${f(top + m.mid)}" x2="${f(w - mr)}" y2="${f(top + m.mid)}" stroke="#bbb"/>`);
-  if (withLoss) for (const r of labelsAt(m)) out.push(`<text x="${f(r.x)}" y="${f(top + r.y)}" font-size="11" text-anchor="middle" fill="#222">${EH(labelOf(r.loss, !!m.q.hr))}</text>`);
+  if (withLoss) for (const r of labelsAt(m, undefined, [captionBox(m, t("lib.plot.exp").length * 6.6, 24)])) out.push(`<text x="${f(r.x)}" y="${f(top + r.y)}" font-size="11" text-anchor="middle" fill="#222" ${HALO}>${EH(labelOf(r.loss, !!m.q.hr))}</text>`);
   const ax = top + hh - 28, step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(v => (m.hi - m.lo) / v <= 9) || 500;
   out.push(`<line x1="${f(ml)}" y1="${f(ax)}" x2="${f(w - mr)}" y2="${f(ax)}" stroke="#777"/>`);
   for (let v = Math.ceil(m.lo / step) * step; v <= m.hi; v += step) out.push(`<line x1="${f(m.X(v))}" y1="${f(ax)}" x2="${f(m.X(v))}" y2="${f(ax + 4)}" stroke="#777"/><text x="${f(m.X(v))}" y="${f(ax + 16)}" font-size="11" text-anchor="middle" fill="#555">${v}</text>`);
