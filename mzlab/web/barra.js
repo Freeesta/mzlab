@@ -15,6 +15,8 @@ const BARRA = (() => {
   const K_HR = NOMI.KEY("bar.hr");
   const K_SIDE = NOMI.KEY("bar.side");
   const HR_PANELS = ["hdr", "lst", "alb", "gra", "cmp", "iso", "idn", "disp"];
+  const LR_PANELS = ["hdr", "lst"];      // scan header and scan list also open low-resolution files: their scans carry the method, event and trailer text too
+  const scanFiles = () => typeof E !== "undefined" && E.files.some((/** @type {FileAperto} */ f) => f && !f.gone && f.vis !== false && !!ESP.voce(f.kind)?.spettri);
   const MIN_W = 280, MAX_W = 560;
   const SHEET = 900;                // below this width the panel is a sheet that replaces the workspace
   const AUTO_W = 1100;              // below this width the panel hides by itself (the first thing to go, before the charts); a tool button brings it back
@@ -69,7 +71,7 @@ const BARRA = (() => {
   const byNames = () => typeof namesWidth === "function" && seen();                 // the landing width stays unless the names need more room (the panel never narrows by itself)
   const maxW = () => Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth / 2)));
   const effW = () => Math.max(MIN_W, Math.min(maxW(), _wUser ? _w : byNames() ? Math.max(defaultW(), namesWidth(defaultW())) : defaultW()));
-  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && isHrMode());
+  const validTab = (/** @type {string} */ id) => (["file", "addloss", "stat"].includes(id) || id === "lists" && FEATURES.lists) || (id === "qaqc" && FEATURES.qaqc) || (HR_PANELS.includes(id) && (isHrMode() || LR_PANELS.includes(id) && scanFiles())) ;
 
   // ---------------------------------------------------------------- icons
   const IC = (/** @type {string} */ d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
@@ -109,15 +111,15 @@ const BARRA = (() => {
     
     { id: "ptable", dom: "np-pt", ic: () => QI("pt"), run: () => window.QQQRef && QQQRef.open("pt") },
     // HR only (after a separator): two menus and one direct button
-    { id: "scan", hr: true, items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
+    { id: "scan", hr: true, lr: () => scanFiles(), items: ["hdr", "lst", "alb", "gra"], ic: () => ICONS[_last.scan] },
     { id: "form", hr: true, items: ["cmp", "iso"], ic: () => ICONS[_last.form] },
     { id: "idn", hr: true, ic: () => ICONS.idn, panel: "idn", run: () => toggle("idn") },
     // items of the HR menus (panels of the drawer, bodies in banco.js)
-    { id: "hdr", item: "scan", ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
-    { id: "lst", item: "scan", ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
+    { id: "hdr", item: "scan", lr: () => scanFiles(), ic: () => ICONS.hdr, panel: "hdr", run: () => pick("scan", "hdr") },
+    { id: "lst", item: "scan", lr: () => scanFiles(), ic: () => ICONS.lst, panel: "lst", run: () => pick("scan", "lst") },
     { id: "fil", bar: false, group: "hr", hrOnly: true, visible: () => inData(), ic: () => ICONS.fil, run: () => clickEl("#np-method") },      // palette only: the file and instrument section lives in the Method window
-    { id: "alb", item: "scan", ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
-    { id: "gra", item: "scan", ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
+    { id: "alb", item: "scan", hrOnly: true, ic: () => ICONS.alb, panel: "alb", needs: "msn", run: () => pick("scan", "alb") },
+    { id: "gra", item: "scan", hrOnly: true, ic: () => ICONS.gra, panel: "gra", needs: "infOne", run: () => pick("scan", "gra") },
     { id: "cmp", item: "form", ic: () => ICONS.cmp, panel: "cmp", run: () => pick("form", "cmp") },
     // lr: without high-resolution data the palette command still opens the isotope form, as a small window on a spectrum (the other Bench tools stay out)
     { id: "iso", item: "form", lr: () => !!isoSpec(), ic: () => ICONS.iso, panel: "iso", run: () => { const p = isoSpec(); if (isHrMode() || !p) pick("form", "iso"); else /** @type {any} */ (window).isoAsk(p); } },

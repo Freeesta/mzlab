@@ -38,20 +38,24 @@ try:
                 pg.set_viewport_size({"width": w, "height": h}); frames(pg, 3)
                 # Exercise a constrained bar even if the browser frees a whole row at 500 px.
                 pg.evaluate("w => { Q('#stbar').style.maxWidth = w === 500 ? '156px' : ''; BARRA.fit(); }", w)
-                ids = pg.locator("#stbar button:visible").evaluate_all("""bs => bs
+                # the Scan menu of a scanned file is a split button (data-cmd-main/-car, covered by e2e_barra_split): the order below is of the plain buttons, the arrow keys also visit its two parts
+                ids = pg.locator("#stbar button[data-cmd]:visible").evaluate_all("""bs => bs
                     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
                     .map(b => b.dataset.cmd)""")
                 wide = ["file", "libraries", "addloss", "ptable", "search"]
                 compact = ["file", "libraries", "chemistry", "search"]
                 assert ids[:2] == ["file", "libraries"] and ids[-1] == "search", (w, ids)
-                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"]), (w, ids)
+                assert ids[2:-1] in (wide[2:-1], ["addloss", "ptable"], ["chemistry"], ["more"]), (w, ids)
                 if w >= 1180: assert ids == wide, (w, ids)
-                if w == 500: assert ids == compact, (w, ids)
+                if w == 500: assert ids in (compact, ["file", "libraries", "more", "search"]), (w, ids)      # a scanned file adds the Scan menu: it folds into «More» with the rest
                 assert gear.locator("svg").is_visible() and not gear.inner_text().strip() and gear.get_attribute("aria-label") == "Settings", w
                 pg.keyboard.press("Alt+0")
-                for i, cmd in enumerate(ids):
+                walk = pg.locator("#stbar button:visible").evaluate_all("""bs => bs
+                    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+                    .map(b => b.dataset.cmd || b.dataset.cmdMain || b.dataset.cmdCar)""")
+                for i, cmd in enumerate(walk):
                     pg.keyboard.press("ArrowRight" if i else "Home")
-                    focused = stops.evaluate_all("bs => bs.map(b => b === document.activeElement && b.dataset.cmd)")
+                    focused = stops.evaluate_all("bs => bs.map(b => b === document.activeElement && (b.dataset.cmd || b.dataset.cmdMain || b.dataset.cmdCar))")
                     assert focused == [cmd], (w, cmd, focused)
                     if cmd in ("libraries", "chemistry"):
                         pg.keyboard.press("Enter")
@@ -68,7 +72,7 @@ try:
                     pg.keyboard.press("Enter"); pg.wait_for_selector("#pal-in:focus")
                     pg.keyboard.press("Escape"); pg.wait_for_selector("#tb-search:focus")
                     pg.keyboard.press("Enter"); pg.wait_for_selector("#pal-in:focus")
-                    pg.keyboard.press("ArrowUp")
+                    for _ in range(3): pg.keyboard.press("ArrowUp")      # wraps past the two scan commands that a scanned file adds at the end of the list
                     assert pg.inner_text('#pal-l [aria-selected=true] .pal-t') == "Periodic table"
                     pg.keyboard.press("Enter")
                     pg.wait_for_selector("#refdlg[open]")
