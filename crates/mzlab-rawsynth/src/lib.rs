@@ -7,11 +7,12 @@ pub mod checksum;
 mod event;
 mod head;
 mod packet;
+pub mod tsq;
 mod writer;
 
 pub use checksum::Checksum;
-pub use event::EVENT_LEN;
 pub use event::{Event, Precursor};
+pub use event::{EVENT_LEN, PREAMBLE_V64};
 pub use head::{header, HEADER_LEN};
 pub use packet::{FtPacket, Profile, ProfileChunk};
 pub use writer::{Analog, IndexRow, Instrument, MsTail, MsWriter, RawWriter};

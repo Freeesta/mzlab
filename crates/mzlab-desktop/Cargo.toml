@@ -63,6 +63,8 @@ webkit2gtk = { version = "2.0.2", optional = true }
 tauri-build = { version = "2", optional = true , features = [] }
 
 [dev-dependencies]
+# the synthetic Thermo `.raw` files of the tests (tests/common/thermo.rs of mzlab-lettori)
+mzlab-rawsynth = { path = "../mzlab-rawsynth" }
 tempfile = "3"
 libm = "0.2"
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
