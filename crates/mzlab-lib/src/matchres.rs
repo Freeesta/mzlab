@@ -456,9 +456,9 @@ fn group_by_compound<S: Source>(
     compounds
 }
 
-mod analog;
 #[cfg(feature = "flow")]
 pub mod adduct;
+mod analog;
 pub(crate) mod delta;
 mod ei;
 mod json;

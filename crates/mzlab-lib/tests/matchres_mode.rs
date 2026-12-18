@@ -104,6 +104,9 @@ fn a_sodium_ion_is_found_when_the_query_is_read_as_that_adduct() {
         r.to_string()
     };
     assert!(spectra(&match_text(&s, &req(None)).unwrap()).is_empty());
-    assert_eq!(spectra(&match_text(&s, &req(Some("[M+Na]+"))).unwrap()).len(), 1);
+    assert_eq!(
+        spectra(&match_text(&s, &req(Some("[M+Na]+"))).unwrap()).len(),
+        1
+    );
     assert!(match_text(&s, &req(Some("[M-H]-"))).is_err());
 }
