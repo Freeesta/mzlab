@@ -1,4 +1,21 @@
 {
+  "METHOD-POLARITY": {
+    "branch": "claude/method-polarity",
+    "created": 1797616248,
+    "expires": 1797630648,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/labmethods/meth.rs",
+      "crates/mzlab-core/src/labmethods/meth/tests.rs",
+      "crates/mzlab-core/src/methodcheck.rs",
+      "crates/mzlab-core/src/methodinfo.rs",
+      "docs/agenti/method.md",
+      "mzlab/reader/methodinfo.py",
+      "mzlab/web/lang/en/more-a11y-fair.js"
+    ],
+    "seen": 1797616248
+  },
   "MIRROR-BASE-LABEL": {
     "branch": "claude/mirror-base-label",
     "checkout": "a1436a219bfc4c8aacc35f862fff4781",
