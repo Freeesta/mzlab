@@ -221,14 +221,19 @@ fn v64_cut_events_raw() -> Vec<u8> {
             ionization: 3,
             activation: if ms2 { 4 } else { 0 },
             analyzer: 4,
-            precursor: ms2.then_some(Precursor {
-                mz,
-                width: 0.0,
-                energy: 30.0,
-            }),
+            precursors: ms2
+                .then_some(Precursor {
+                    mz,
+                    width: 0.0,
+                    energy: 30.0,
+                    flag: 0,
+                })
+                .into_iter()
+                .collect(),
             low: 100.0,
             high: 1500.0,
             coefficients: Vec::new(),
+            voltages: Vec::new(),
         };
         let mut b = e.v64();
         if cut {
