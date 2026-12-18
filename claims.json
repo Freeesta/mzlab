@@ -98,6 +98,25 @@
     ],
     "seen": 1797594033
   },
+  "PORTABLE-DATA-DIR": {
+    "branch": "claude/portable-data-dir",
+    "created": 1797599494,
+    "expires": 1797628294,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-desktop/src/lib.rs",
+      "crates/mzlab-desktop/src/main.rs",
+      "crates/mzlab-desktop/src/portable.rs",
+      "crates/mzlab-desktop/src/portable_tests.rs",
+      "crates/mzlab-desktop/src/selfupdate_app.rs",
+      "crates/mzlab-desktop/src/startup.rs",
+      "crates/mzlab-desktop/src/window_look_cmd.rs",
+      "docs/agenti/index/portable.md",
+      "docs/agenti/portable.md"
+    ],
+    "seen": 1797599494
+  },
   "PROFILE-CENTROID-ENGINE": {
     "branch": "claude/profile-centroid",
     "checkout": "7578cc9b79b848acb6188f5b985325d4",
