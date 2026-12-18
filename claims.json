@@ -27,6 +27,7 @@
   },
   "REACTIVITY-WORKER": {
     "branch": "claude/mol-fukui",
+    "checkout": "2234e009e2e64973aaa7ef350c883533",
     "created": 1797629758,
     "expires": 1797658558,
     "lease": 28800,
