@@ -1,4 +1,17 @@
 {
+  "4763": {
+    "branch": "claude/name-heldout",
+    "created": 1797629629,
+    "expires": 1797658429,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/tests/samples_name_preview_heldout.rs",
+      "docs/agenti/role-lexicon.md",
+      "tests/dati/name_preview_labels.json"
+    ],
+    "seen": 1797629629
+  },
   "CONT-BADGE": {
     "branch": "claude/cont-badge",
     "checkout": "79b5d248bf114eef986a5606aa1fef6f",
