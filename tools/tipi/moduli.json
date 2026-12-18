@@ -115,6 +115,7 @@
     "../../mzlab/web/libreria-isolamento.js",
     "../../mzlab/web/libreria-trova.js",
     "../../mzlab/web/libreria-pick.js",
+    "../../mzlab/web/libreria-zip.js",
     "../../mzlab/web/libreria-finestra.js",
     "../../mzlab/web/libreria-tutti.js",
     "../../mzlab/web/spettro-confronto.js",
