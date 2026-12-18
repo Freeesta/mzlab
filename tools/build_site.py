@@ -32,7 +32,7 @@ APP_NAME = re.search(r'APP_NAME\s*=\s*"([^"]+)"', (ROOT / "mzlab" / "web" / "app
 SITE_URL = "https://mzcommons.github.io/mzlab/"
 TAGLINE = "MS Analysis"        # tagline of the link previews
 TITLE_TAG = "MS Analysis"      # tagline of the static <title>; same as index.html and as the catalog key app.title in English
-DESCRIPTION = "mzLab is free LC-MS analysis software for triple-quadrupole and high-resolution data. It runs in the browser and as a desktop and command-line app, and your files stay on your computer."      # same text as SUMMARY of tools/build_manual.py (tests/test_ai_findable.py)
+DESCRIPTION = "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer."      # same text as SUMMARY of tools/build_manual.py (tests/test_ai_findable.py)
 
 
 def preview_tags() -> str:
@@ -47,6 +47,29 @@ def preview_tags() -> str:
     return "\n".join(f'<meta {k}="{n}" content="{a(v)}">' for k, n, v in meta) + f'\n<link rel="canonical" href="{SITE_URL}">'
 
 
+def json_ld() -> str:
+    """schema.org SoftwareApplication for search engines (a data block, never run, so the CSP does not apply); version, DOI and authors come from CITATION.cff."""
+    cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    one = lambda k: re.search(rf'^{k}:\s*"([^"]+)"', cff, re.M).group(1)
+    people = re.findall(r"- family-names: (.+)\n\s+given-names: (.+)", cff)
+    data = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": APP_NAME, "description": DESCRIPTION, "url": SITE_URL,
+            "applicationCategory": "ScientificApplication", "applicationSubCategory": "Mass spectrometry", "operatingSystem": "Web browser, Windows, macOS, Linux",
+            "softwareVersion": one("version"), "license": "https://spdx.org/licenses/MIT", "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "identifier": "https://doi.org/" + one("doi"),
+            "downloadUrl": "https://github.com/mzCommons/mzlab/releases/latest", "softwareHelp": SITE_URL + "docs/",
+            "sameAs": ["https://github.com/mzCommons/mzlab", "https://doi.org/" + one("doi")],
+            "author": [{"@type": "Person", "givenName": g.strip(), "familyName": f.strip()} for f, g in people]}
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def write_sitemap(out: Path) -> None:
+    """sitemap.xml at the site root: the page and every documentation page (SUMMARY.md order), so search engines find the docs that the app does not link."""
+    import build_manual
+    urls = [SITE_URL] + [build_manual.canonical(p) for _, pages in build_manual.summary() for _, p in pages]
+    rows = "".join(f"<url><loc>{u}</loc></url>" for u in dict.fromkeys(urls))
+    (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>\n', encoding="utf-8")
+
+
 # The installed web app is «<name> Web» (its icon carries a «web» badge, tools/generate_icons.py) so it is told apart from the desktop app «<name>»;
 # the tab title stays «<Page> · <name>». An already installed PWA may keep the old name until it is reinstalled.
 WEB_APP_NAME = f"{APP_NAME} Web"
@@ -54,7 +77,7 @@ WEB_APP_NAME = f"{APP_NAME} Web"
 # Web app manifest (PWA). Paths are relative to the manifest, which sits in the site root, so it works under /QqQ-lab/.
 MANIFEST = {
     "name": WEB_APP_NAME, "short_name": WEB_APP_NAME, "lang": "en", "dir": "ltr",
-    "description": "Esplora i dati LC-MS/MS del triplo quadrupolo (Full Scan, Product ion, MRM) direttamente nel browser.",
+    "description": DESCRIPTION,
     "start_url": "./", "scope": "./", "id": "./", "display": "standalone",
     "background_color": "#ffffff", "theme_color": "#ffffff", "categories": ["education", "science"],
     "icons": [
@@ -308,7 +331,7 @@ def main() -> None:
     html = html.replace(pre, pre + '<link rel="preload" as="script" href="static/browser.js">', 1)
     # the name in the title is written here, not by appname.js: the apps that build link previews do not run JavaScript
     html = re.sub(r"<title>[^<]*\{APP\}[^<]*</title>", lambda m: f"<title>{TITLE_TAG} · {APP_NAME}</title>", html, count=1)
-    html = html.replace("</head>", preview_tags() + "\n</head>", 1)
+    html = html.replace("</head>", preview_tags() + "\n" + json_ld() + "\n</head>", 1)
     # installable app (PWA): manifest at the site root + theme colour; the local program does not use it
     html = html.replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="' + WEB_APP_NAME + '"></head>', 1)
     (out / "manifest.webmanifest").write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -316,6 +339,7 @@ def main() -> None:
     (static / "index.html").unlink()
     print("app style sheet: %d parts joined in static/app.css" % css_join.join_app_css(out))   # one render-blocking request, as before the split
     (out / ".nojekyll").write_text("", encoding="utf-8")
+    write_sitemap(out)
     ver, commit = write_version_js(static, a.release)
     pack_mzfinder(static)
     # the catalog of assistant tools beside its page (the module `llm/` reads it on first use)

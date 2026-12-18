@@ -23,7 +23,7 @@ import manual_search  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "manual"
-SUMMARY = "mzLab is free LC-MS analysis software for triple-quadrupole and high-resolution data. It runs in the browser and as a desktop and command-line app, and your files stay on your computer."      # the one-line summary of the site, the docs and llms.txt (tests/test_ai_findable.py)
+SUMMARY = "mzLab is free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer."      # the one-line summary of the site, the docs and llms.txt (tests/test_ai_findable.py)
 SITE = "https://mzcommons.github.io/mzlab/"
 REPO = "https://github.com/mzCommons/mzlab"
 # Never in the public documentation: the hidden Flow interface, refused or private names, comparisons with other software.
@@ -71,7 +71,27 @@ def toc(heads) -> str:
     return f'<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul>{"".join(rows)}</ul></nav>' if len(rows) > 1 else ""
 
 
-def page_html(page: str, title: str, body: str, heads, sections, order: list[tuple[str, str]]) -> str:
+def describe(text: str) -> str:
+    """The search-result line of a page: its first plain paragraphs as text, about 80-160 characters, cut at a word."""
+    out = ""
+    for block in re.split(r"\n\s*\n", text):
+        b = block.strip()
+        if not b or b[0] in "#|`-*>!<" or b[0].isdigit():
+            continue
+        b = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", b)
+        out = (out + " " + re.sub(r"\s+", " ", re.sub(r"[`*_]", "", b))).strip()
+        if len(out) >= 80:
+            break
+    if len(out) > 160:
+        out = out[:157].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return out or SUMMARY
+
+
+def canonical(page: str) -> str:
+    return SITE + "docs/" + ("" if page == "index.md" else page[:-3] + ".html")
+
+
+def page_html(page: str, title: str, body: str, heads, sections, order: list[tuple[str, str]], desc: str = SUMMARY) -> str:
     idx = [p for _, p in order].index(page)
     prev = order[idx - 1] if idx > 0 else None
     nxt = order[idx + 1] if idx + 1 < len(order) else None
@@ -86,7 +106,8 @@ def page_html(page: str, title: str, body: str, heads, sections, order: list[tup
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="{SUMMARY}">
+<meta name="description" content="{html.escape(desc)}">
+<link rel="canonical" href="{canonical(page)}">
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <title>{html.escape(head_title)}</title>
 <link rel="stylesheet" href="{rel(page, 'manual.css')}">
@@ -184,7 +205,8 @@ def build(out: Path | None) -> list[str]:
     for p, (title, body, heads, _) in rendered.items():
         dest = out / (p[:-3] + ".html")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(page_html(p, title, body, heads, sections, [o for o in order if o[1] in rendered]), encoding="utf-8")
+        desc = SUMMARY if p == "index.md" else describe((SRC / p).read_text(encoding="utf-8"))
+        dest.write_text(page_html(p, title, body, heads, sections, [o for o in order if o[1] in rendered], desc), encoding="utf-8")
     return []
 
 

@@ -1,10 +1,14 @@
 # mzLab
 
-mzLab is free LC-MS analysis software. It runs in the web browser and as a desktop and command-line app, and your files stay on your computer. It reads mzML, Thermo `.raw`, SCIEX `.wiff`/`.wiff.scan`, Agilent `.D`, Waters, Shimadzu and Bruker files directly; what was tried for each format is in [`docs/reader-coverage.md`](docs/reader-coverage.md). It integrates triple-quadrupole (MRM) peaks and builds calibration curves, and it screens high-resolution data without a target list (feature tables, transformation products), with reproducible reports. The program shows the evidence (scores, errors, parameters), logs every automatic choice and leaves the decision to the user. Common questions: [`docs/questions.md`](docs/questions.md).
+mzLab is free, open-source software (MIT licence) for mass spectrometry data, made for research and teaching. It opens mzML files and the raw LC-MS and GC-MS files of Thermo, SCIEX, Agilent, Waters, Shimadzu and Bruker instruments without any vendor software or library. One engine, written in Rust, does all the calculation on your computer, and your files never leave it. The same engine runs in the web browser (WebAssembly, nothing to install), in a desktop app for macOS, Windows and Linux, and in the command-line tool `mzlab-cli`. Scripts call `mzlab-cli` directly, and AI assistants reach the same commands through its MCP server.
+
+You can integrate MRM peaks and build calibration curves on triple-quadrupole data, screen high-resolution data without a target list, and search MS² spectra in free public spectral libraries, which mzLab filters and repacks, or in your own. The Ketcher editor built into mzLab draws molecules and transformation pathways, with the formula and mass under each structure and the Δm above each arrow. Each result shows its parameters, scores and errors, and each automatic choice is logged, so you can check it and decide.
+
+Open it: <https://mzcommons.github.io/mzlab/> · Download: [`DOWNLOAD.md`](DOWNLOAD.md) · Common questions: [`docs/questions.md`](docs/questions.md) · Cite: [10.5281/zenodo.24946752](https://doi.org/10.5281/zenodo.24946752)
+
+What was tried for each file format, and what was compared with an independent converter, is in [`docs/reader-coverage.md`](docs/reader-coverage.md).
 
 ## Use
-
-Downloads (desktop app, command line): [`DOWNLOAD.md`](DOWNLOAD.md).
 
 Open https://mzcommons.github.io/mzlab/ in a recent browser (Chrome, Edge, Firefox, Safari) on a computer or tablet. Nothing to install: the calculation runs inside the browser. The first time about 10-15 MB are downloaded; after that it also works without internet and it can be installed as an app (Chrome/Edge: «Install» in the address bar; Safari: Add to Dock or to the Home screen).
 
