@@ -1,22 +1,4 @@
 {
-  "5836": {
-    "branch": "claude/mzml-optical-types-5836",
-    "checkout": "a2b3babbae614e0f8136b9571fb58773",
-    "created": 1797596320,
-    "expires": 1797625120,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/mzml/build.rs",
-      "crates/mzlab-core/src/mzml_dad.rs",
-      "crates/mzlab-core/src/scantable.rs",
-      "crates/mzlab-core/src/scantable/tests_variants.rs",
-      "docs/agenti/mzml-matrix.md",
-      "tests/data/mzml_official/manifest.json",
-      "tests/test_mzml_official_wasm.py"
-    ],
-    "seen": 1797596320
-  },
   "LC-MS-REVIEW-4": {
     "branch": "claude/target-list-review",
     "checkout": "7bb3b156a9f44146abdfd5cf2b187f22",
