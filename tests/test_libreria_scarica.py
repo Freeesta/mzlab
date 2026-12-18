@@ -177,3 +177,66 @@ try { await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", fetchFn: sv
 return { key, installed: Array.from(dir.files["massbank-pos.mzlib"]), pieces: Object.keys(dir.files).filter(k => k.endsWith(".piece")).length, assembled: !!dir.files[".mzlab/massbank-pos.new"] };
 """)
     assert r["key"] == "lib.dl.err.cancelled" and r["installed"] == [1, 2, 3] and r["pieces"] == 3 and r["assembled"] is False, r
+
+
+# the weekly update (LIB-UPDATE-AUTO): same cases as crates/mzlab-desktop/tests/download_auto.rs
+AUTO = SETUP + """
+const NOW = 1.8e12, DAY = 864e5, st = (dir) => JSON.parse(new TextDecoder().decode(dir.files[".mzlab/autoupdate.json"]));
+const have = async (dir, pk, ver) => { await S.downloadPackage({ dir, pkg: pk.pkg, base: "http://x/", fetchFn: server(pk).fetchFn }); };
+let HITS = 0; const catalog = (...pks) => async () => { HITS++; return { format: "libraries/2", libraries: pks.map(p => p.pkg) }; };
+"""
+
+
+def test_one_check_a_week_names_only_the_installed_packages_that_changed():
+    r = run(AUTO + """
+const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(); await have(dir, v1);
+const other = mk(3, "1"); other.pkg.id = "gnps-pos";
+const c = catalog(v2, { pkg: other.pkg });
+const p1 = await S.auto.plan(dir, c, NOW, S.READER), s1 = st(dir);
+const p2 = await S.auto.plan(dir, c, NOW + DAY, S.READER), p3 = await S.auto.plan(dir, c, NOW + 6 * DAY, S.READER), hitsInside = HITS;
+const p4 = await S.auto.plan(dir, c, NOW + 7 * DAY, S.READER);
+await have(dir, v2);
+const p5 = await S.auto.plan(dir, c, NOW + 14 * DAY, S.READER);
+return { p1, s1, p2: p2.skipped, p3: p3.skipped, hitsInside, p4: p4.ids, p5, hits: HITS };""")
+    assert r["p1"]["ids"] == ["massbank-pos"] and r["p1"]["skipped"] == "" and r["s1"] == {"v": 1, "on": True, "checked": 1.8e12}
+    assert (r["p2"], r["p3"], r["hitsInside"]) == ("recent", "recent", 1)
+    assert r["p4"] == ["massbank-pos"] and r["p5"]["ids"] == [] and r["p5"]["skipped"] == "" and r["hits"] == 3
+
+
+def test_the_switch_off_an_empty_folder_and_a_dead_connection_make_no_catalog_request():
+    r = run(AUTO + """
+const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(), c = catalog(v2);
+const none = await S.auto.plan(dir, c, NOW, S.READER), noneFile = !!dir.files[".mzlab/autoupdate.json"];
+await have(dir, v1);
+await S.auto.setOn(dir, false);
+const off = await S.auto.plan(dir, c, NOW, S.READER), hitsOff = HITS;
+await S.auto.setOn(dir, true);
+const down = async () => { throw Object.assign(new Error("offline"), { key: "lib.dl.err.offline" }); };
+const offline = await S.auto.plan(dir, down, NOW, S.READER), checkedAfterOffline = st(dir).checked;
+const broken = async () => { throw Object.assign(new Error("http"), { key: "lib.dl.err.http" }); };
+const bad = await S.auto.plan(dir, broken, NOW, S.READER);
+return { none: none.skipped, noneFile, off, hitsOff, offline: offline.skipped, checkedAfterOffline, bad: [bad.skipped, bad.ids], checked: st(dir).checked };""")
+    assert r["none"] == "none" and not r["noneFile"]
+    assert (r["off"]["skipped"], r["off"]["on"], r["hitsOff"]) == ("off", False, 0)
+    assert (r["offline"], r["checkedAfterOffline"]) == ("offline", 0) and r["bad"] == ["error", []] and r["checked"] == 1.8e12
+
+
+def test_a_failed_update_keeps_the_old_file_and_is_not_tried_again_inside_the_week():
+    r = run(AUTO + """
+const v1 = mk(1, "1"), v2 = mk(9, "2"), dir = dirMem(); await have(dir, v1);
+const before = hex(dir.files["massbank-pos.mzlib"]);
+const plan = await S.auto.plan(dir, catalog(v2), NOW, S.READER);
+let e = null; try { await S.downloadPackage({ dir, pkg: v2.pkg, base: "http://x/", fetchFn: server(v2, k => (k.endsWith("001.bin") ? "drop" : "ok")).fetchFn }); } catch (x) { e = x.key; }
+const again = await S.auto.plan(dir, catalog(v2), NOW + DAY, S.READER);
+return { ids: plan.ids, e, kept: hex(dir.files["massbank-pos.mzlib"]) === before, again: again.skipped };""")
+    assert r["ids"] == ["massbank-pos"] and r["e"] == "lib.dl.err.offline" and r["kept"] and r["again"] == "recent"
+
+
+def test_leftovers_older_than_a_week_are_swept_and_nothing_else():
+    r = run(AUTO + """
+const dir = dirMem(), age = { "a.000.piece": 8, "a.new": 8, "b.mgf.part": 8, "c.msp.import.tmp": 8, "a.001.piece": 2, "a.mzlib": 30, "a.mzlib.pkg.json": 30, "autoupdate.json": 30 };
+for (const k of Object.keys(age)) dir.files[".mzlab/" + k] = new Uint8Array(1);
+dir.list = async () => Object.keys(age).map(k => ({ name: k, size: 1, mtime: NOW - age[k] * DAY }));
+const n = await S.auto.sweep(dir, NOW);
+return { n, left: Object.keys(dir.files).map(k => k.slice(7)).sort() };""")
+    assert r["n"] == 4 and r["left"] == ["a.001.piece", "a.mzlib", "a.mzlib.pkg.json", "autoupdate.json"]

@@ -51,10 +51,15 @@ JS = """
 window.T = {
   wipe: async () => { const root = await navigator.storage.getDirectory(); try { await root.removeEntry("librerie", { recursive: true }); } catch (e) {} },
   names: async () => { const out = []; const walk = async (d, pre) => { for await (const [n, h] of d.entries()) { out.push(pre + n); if (h.kind === "directory") await walk(h, pre + n + "/"); } }; try { await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie"), ""); } catch (e) {} return out.sort(); },
+  stamp: async ([on, checked]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie", { create: true }); const m = await d.getDirectoryHandle(".mzlab", { create: true }); const w = await (await m.getFileHandle("autoupdate.json", { create: true })).createWritable(); await w.write(JSON.stringify({ v: 1, on, checked })); await w.close(); },
+  autoState: async () => { try { return JSON.parse(await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie")).getDirectoryHandle(".mzlab")).getFileHandle("autoupdate.json")).getFile().then(f => f.text())); } catch (e) { return null; } },
   states: async () => (await LIB.call("list")).voci.map(v => [v.nome, v.tipo, v.stato, v.versione || null]),
   search: async ([q, prec]) => { const r = await LIB.call("search", { peaks: q, prec: prec || 300.1, pol: 1, tol: { v: 10, unit: "ppm" }, frag: 0.01 }); return r.results.map(x => x.name); },
   b64: async (path) => { const parts = path.split("/"); let d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie"); for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p); const b = new Uint8Array(await (await (await d.getFileHandle(parts[parts.length - 1])).getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); },
 };"""
+RESTORE = """async ([a, b, c]) => { const w = async (p, s) => { const parts = p.split("/"); let d = await (await navigator.storage.getDirectory()).getDirectoryHandle("librerie", { create: true }); for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
+    const f = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable(); await f.write(Uint8Array.from(atob(s), ch => ch.charCodeAt(0))); await f.close(); };
+  await w("prova-pos.mzlib", a); await w(".mzlab/prova-pos.mzlib.pkg.json", b); await w(".mzlab/catalogo.json", c); }"""
 hits, plan, held = {}, {}, []
 def handler(route):
     u = route.request.url; k = u.split("/static/librerie/")[1]; hits[k] = hits.get(k, 0) + 1
@@ -86,8 +91,9 @@ try:
         reqs = []
         pg.on("request", lambda r: reqs.append(r.url) if "/static/librerie/" in r.url else None)
         pg.route("**/static/librerie/**/*.bin", handler)
-        def boot():
+        def boot(stamp=True):
             pg.goto(URL); pg.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000); pg.evaluate(JS)
+            if stamp: pg.evaluate("T.stamp", [True, int(time.time() * 1000)])      # «checked just now»: the weekly update stays out of the steps that drive the downloads by hand
         boot()
         e1 = publish(MSP1, "1"); assert len(e1["pieces"]) >= 3, len(e1["pieces"])
         boot()
@@ -214,6 +220,45 @@ try:
             pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.length > 0 && !document.querySelector('#libdlg [data-one]')", timeout=60000)
             s = pg.evaluate("T.states()"); assert sorted(x[0] for x in s) == ["prova-due.mzlib", "prova-pos.mzlib"], s
         step("other rows stay usable while a package downloads: they queue and run after it", queue_others)
+        def auto_update():
+            # LIB-UPDATE-AUTO: version 1 installed, version 2 on the site, the last check older than a week -> the window updates by itself, once, and says so
+            pg.evaluate("T.wipe()"); plan.clear(); hits.clear(); held.clear()
+            e1 = publish(MSP1, "1"); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg [data-one='prova-pos']"); pg.click("#libdlg [data-one='prova-pos']")
+            pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=30000)
+            keep, side, cat = pg.evaluate("T.b64", "prova-pos.mzlib"), pg.evaluate("T.b64", ".mzlab/prova-pos.mzlib.pkg.json"), pg.evaluate("T.b64", ".mzlab/catalogo.json")
+            e2 = publish(MSP2, "2")
+            pg.evaluate("T.wipe()"); pg.evaluate(RESTORE, [keep, side, cat]); boot(False)                      # v1 installed, no check recorded yet, v2 on the site
+            assert pg.evaluate("T.autoState()") is None and pg.evaluate("T.states()")[0][3] == "1"
+            n_bins = len([u for u in reqs if u.endswith(".bin")])
+            pg.evaluate("LIB.open()")
+            pg.wait_for_function("document.querySelector('#lib-avail-st').innerText.includes('Downloaded and verified: 1')", timeout=60000)
+            assert "Weekly update of the libraries" in pg.inner_text("#lib-avail-st"), pg.inner_text("#lib-avail-st")
+            s = pg.evaluate("T.states()"); assert s == [["prova-pos.mzlib", "pacchetto", "pronta", "2"]], s
+            assert "SoloNellaV2" in pg.evaluate("T.search", [QPEAKS, 300.1])
+            st = pg.evaluate("T.autoState()"); assert st["on"] is True and abs(st["checked"] - time.time() * 1000) < 120000, st
+            assert len([u for u in reqs if u.endswith(".bin")]) > n_bins
+            # the window sums up the space and the browser's answer about keeping the data is one calm line (hidden when it was granted)
+            assert " MB" in pg.inner_text("#libdlg .lib-sum"), pg.inner_text("#libdlg .lib-sum")
+            assert pg.is_hidden("#lib-fpersist") == pg.evaluate("navigator.storage.persisted()")
+            if not pg.is_hidden("#lib-fpersist"): assert "does not guarantee" in pg.inner_text("#lib-fpersist")
+            shots = os.environ.get("MZLAB_SHOTS")
+            if shots:      # the window as the user sees it: libraries installed, switch on, the browser's answer about keeping the data
+                Path(shots).mkdir(parents=True, exist_ok=True)
+                for name, w, h in (("desktop-1440", 1440, 900), ("tablet-landscape", 1180, 820), ("tablet-portrait", 820, 1180)):
+                    pg.set_viewport_size({"width": w, "height": h}); pg.screenshot(path=str(Path(shots) / f"finestra-{name}.png"))
+                pg.set_viewport_size({"width": 1400, "height": 1000})
+            # version 3 appears: the check was made a moment ago, so nothing is downloaded by itself and the row says «Update available»
+            e3 = json.loads((OUT / "catalogo.json").read_text(encoding="utf-8"))["libraries"][0]; e3["version"] = "3"; e3["sha256"] = "1" * 64
+            (OUT / "catalogo.json").write_text(json.dumps({"format": "libraries/2", "piece": lp.PIECE, "libraries": [e3], "external": []}), encoding="utf-8")
+            n_bins = len([u for u in reqs if u.endswith(".bin")]); pg.evaluate("LIB.open()"); pg.wait_for_function("document.querySelector('#lib-avail-list').innerText.includes('Update available')", timeout=20000)
+            pg.wait_for_selector("#libdlg[data-auto='recent']", timeout=20000); assert len([u for u in reqs if u.endswith(".bin")]) == n_bins, "no automatic download inside the week"
+            # the switch off keeps it off even when the week is over; on again, the next open updates
+            assert pg.is_checked("#lib-auto"); pg.click("#lib-auto")
+            pg.wait_for_function("T.autoState().then(s => s && s.on === false)", timeout=10000)
+            pg.evaluate("T.stamp", [False, 0]); boot(False); pg.evaluate("LIB.open()"); pg.wait_for_selector("#libdlg #lib-auto", timeout=20000)
+            pg.wait_for_selector("#libdlg[data-auto='off']", timeout=20000)
+            assert not pg.is_checked("#lib-auto") and len([u for u in reqs if u.endswith(".bin")]) == n_bins, "off: nothing by itself"
+        step("the weekly update installs the newer package once, stays quiet inside the week and with the switch off", auto_update)
         step("no page errors", lambda: [(_ for _ in ()).throw(AssertionError(str(errs[:3]))) for _ in [0] if errs])
         b.close()
 finally:

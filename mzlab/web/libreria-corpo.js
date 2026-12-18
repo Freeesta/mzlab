@@ -180,6 +180,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     <div id="lib-ff"></div><div id="lib-zip" class="lib-row"></div><div id="lib-avail-list" aria-live="polite" aria-label="${I18N.t("lib.avail")}" ></div><div class="lib-row"><button id="lib-avail-cancel" hidden>${I18N.t("lib.avail.cancel")}</button></div><div id="lib-avail-st" class="sm" aria-live="polite"></div><p id="lib-about" class="sm">${I18N.t("lib.about")} <a href="https://mzcommons.github.io/mzlab/docs/hr/library-build.html" target="_blank" rel="noopener noreferrer">${I18N.t("lib.about.link")}</a></p>
     </section><section class="lib-more" id="lib-cont-more" hidden role="tabpanel" aria-labelledby="lib-tab-cont"><fieldset class="lib-reg" id="lib-cont" aria-label="${I18N.t("lib.cont.title")}"></fieldset></section>
     <section class="lib-more" id="lib-reg-more" hidden role="tabpanel" aria-labelledby="lib-tab-reg"><fieldset class="lib-reg" id="lib-reg" aria-label="${I18N.t("normative.lib.title")}"></fieldset></section>
+    <p class="sm muted" id="lib-fpersist" role="note" hidden>${I18N.t("lib.folder.persistNo")}</p>
     <details class="lib-more lib-folder" id="lib-fmore"><summary id="lib-fsum">${I18N.t("lib.folder")}: <span id="lib-fwhere"></span> <span class="sm muted" id="lib-space"></span></summary>
       <div class="sm lib-row"><button id="lib-fchoose" hidden></button> <button id="lib-fgrant" hidden>${I18N.t("lib.folder.grant")}</button> <button id="lib-fbrowser" hidden>${I18N.t("lib.folder.browser")}</button> <button id="lib-fscan">${I18N.t("lib.folder.scan")}</button></div>
       </details>`;
@@ -212,7 +213,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     }
     if (!d.open) d.showModal();
     import("./libreria-contaminanti.js").then(m => m.mount(d.querySelector("#lib-cont"))).catch(e => { d.querySelector("#lib-cont").textContent = String(e && e.message || e); });      // on every open: the switches may have changed in the Known contaminants panel
-    refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog(); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
+    delete d.dataset.auto; refresh(); if (/** @type {any} */ (globalThis).MZLAB_DESKTOP || /** @type {any} */ (globalThis).MZLAB_AUTO_CATALOGS === true || !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)) loadCatalog().then(autoUpdate); else showLinksOnly();      // the list of ready libraries comes by itself (the site's own catalogue)
   }
   /** @type {string[]} */ let toIndex = [];
   async function refresh() {
@@ -224,7 +225,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
       d.querySelector("#lib-fwhere").innerHTML = `<b>${EHt(f.mode === "native" ? I18N.t("lib.folder.native", { name: f.name }) : f.mode === "fs" ? I18N.t("lib.folder.fs", { name: folderInfo.name || f.name }) : I18N.t("lib.folder.opfs"))}</b>${r.folderError ? ` · <span class="err">${EHt(I18N.t("lib.folder.error", { name: r.folderError }))}</span>` : ""}`;
       const bc = d.querySelector("#lib-fchoose"); bc.hidden = false; if (!T() && !folderOk()) CAPACITA.serve("cartella", bc); bc.textContent = I18N.t(T() ? "lib.folder.change" : "lib.folder.choose");
       d.querySelector("#lib-fgrant").hidden = !folderInfo.needsGrant; d.querySelector("#lib-fbrowser").hidden = !(folderOk() && !T() && (folderInfo.mode === "fs" || folderInfo.needsGrant));
-      d.querySelector("#lib-fsum").title = f.mode === "opfs" ? I18N.t("lib.folder.noteOpfs") : "";
+      d.querySelector("#lib-fsum").title = f.mode === "opfs" ? I18N.t("lib.folder.noteOpfs") : ""; d.querySelector("#lib-fpersist").hidden = true;
       if (folderInfo.needsGrant || r.folderError) d.querySelector("#lib-fmore").open = true;     // a folder that needs a click must not hide behind the fold
       toIndex = V.filter((/** @type {Bag} */ v) => v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata")).map((/** @type {Bag} */ v) => v.nome);
       d.querySelector("#lib-fall").hidden = toIndex.length < 2;
@@ -236,12 +237,13 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
         v.tipo === "sorgente" && (v.stato === "da_indicizzare" || v.stato === "danneggiata") ? `<button data-idx="${EHt(v.nome)}">${I18N.t("lib.index")}</button> ` : "", v.stato === "danneggiata" ? I18N.t("lib.st.damagedHint") : "", v.info && v.info.dropped));
       const legacy = L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).map((/** @type {Bag} */ l) => row(l.name, l.file, l.n, l.size, polOf(l), l.legacyError ? "danneggiata" : "pronta", l.legacyError ? ` <span class="sm err">${EHt(I18N.t("lib.st.notConverted", { detail: l.legacyError.detail }))}</span>` : "", `<button data-rm="${EHt(l.id)}">${I18N.t("lib.remove")}</button>`, "", I18N.t("lib.droppedTitle", { prec: l.noPrec, peaks: l.noPeaks, broken: l.broken }), l.dropped));
       const nSp = V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + ((v.info && v.info.n) || 0), 0) + legacy.reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.n || 0), 0);
-      box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum">${I18N.t("lib.sum", { n: rows.length + legacy.length, spectra: fmtN(nSp) })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
+      const nMb = fmtN(Math.round((V.reduce((/** @type {number} */ a, /** @type {Bag} */ v) => a + (v.size || 0), 0) + L.filter((/** @type {Bag} */ l) => !inV.has(l.id) && !l.cartella).reduce((/** @type {number} */ a, /** @type {Bag} */ l) => a + (l.size || 0), 0)) / 1e5) / 10);      // the Size column added up
+      box.innerHTML = rows.length + legacy.length ? `<p class="lib-sum">${I18N.t("lib.sum", { n: rows.length + legacy.length, spectra: fmtN(nSp) })} ${I18N.t("lib.auto.space", { mb: nMb })}</p><table><tr><th>${I18N.t("lib.col.library")}</th><th class="num">${I18N.t("lib.col.spectra")}</th><th class="num">${I18N.t("lib.col.size")}</th><th>${I18N.t("lib.col.polarity")}</th><th class="num">${I18N.t("lib.col.dropped")}</th><th>${I18N.t("lib.col.state")}</th><th></th></tr>${rows.join("")}${legacy.join("")}</table>` : `<p class="muted sm">${I18N.t("lib.none")}</p>`;
       box.querySelectorAll("[data-rm]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = async () => { b.disabled = true; await call("remove", { id: b.dataset.rm }); refresh(); });
       box.querySelectorAll("[data-idx]").forEach((/** @type {HTMLButtonElement} */ b) => b.onclick = () => indexOne(/** @type {string} */ (b.dataset.idx)));
       if (avail && !busy) { try { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } catch (_) { /* the list stays as it was */ } }     // a removed package becomes selectable again
       if (navigator.storage && navigator.storage.estimate) { const s = await navigator.storage.estimate(); d.querySelector("#lib-space").textContent = f.mode === "opfs" || f.mode == null ? I18N.t("lib.space", { mb: Math.round((s.usage || 0) / 1e6) }) + (r.opfs ? "" : " " + I18N.t("lib.noOpfs")) : ""; }
-      if (f.mode === "opfs" && navigator.storage && /** @type {any} */ (navigator.storage).persist) { await (await import("./archivio.js")).persistOnce(); const p = await navigator.storage.persisted(); d.querySelector("#lib-fsum").title = I18N.t("lib.folder.noteOpfs") + (p ? "" : " " + I18N.t("lib.folder.persistNo")); }
+      if (f.mode === "opfs" && navigator.storage && /** @type {any} */ (navigator.storage).persist) { await (await import("./archivio.js")).persistOnce(); const p = await navigator.storage.persisted(); d.querySelector("#lib-fsum").title = I18N.t("lib.folder.noteOpfs"); d.querySelector("#lib-fpersist").hidden = p; }      // refused: one calm line, always in view
     } catch (e_) { const e = /** @type {Lanciato} */ (e_); box.innerHTML = h`<p class="err">${e.message}</p>`; }
   }
   const CARTELLA_stem = (/** @type {string} */ n) => String(n).replace(/\.(msp|mgf|json|jsonl|ndjson|txt|mzlib)$/i, "");
@@ -261,6 +263,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
   // ------------------------------------------------------------ the public packages («Disponibili»): the list comes from the site (or, in the app, from the native side) only when the user asks
   /** @type {Bag[]} */ let webLinks = [];
   let /** @type {any} */ avail = null, busy = false;
+  let autoOn = true;       // the switch of the weekly update (LIB-UPDATE-AUTO), kept in the folder
   const active = new Set(), pending = new Set();   // ids being downloaded now / waiting for their turn   // the catalog from the worker: null until first loaded
   const mb = (/** @type {number} */ n) => fmtN(Math.round(n / 1e5) / 10);
   const avLabel = (/** @type {string} */ st) => ({ new: I18N.t("lib.avail.st.new"), update: I18N.t("lib.avail.st.update"), installed: I18N.t("lib.avail.st.installed"), damaged: I18N.t("lib.avail.st.damaged") })[st] || st;
@@ -293,6 +296,15 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const box = /** @type {any} */ (document.getElementById("libdlg")).querySelector("#lib-avail-list");
     await loadLinks([]); const rows = webLinks.map(linkRow); box.innerHTML = rows.length ? `<table>${rows.join("")}</table>` : "";
   }
+  // the weekly update of the libraries already installed: the plan only names the changed ones (once a week, never with the switch off), the download is the one of a click
+  async function autoUpdate() {
+    if (busy || !avail) return;
+    let r; try { r = T() ? await nativeJson("lib_auto_plan") : await call("autoplan", { cached: true }); } catch (_) { return; }      // a failed check says nothing: the list above shows what can be updated
+    if (autoOn !== r.on) { autoOn = r.on; renderAvail(); }
+    /** @type {any} */ (document.getElementById("libdlg")).dataset.auto = r.skipped || (r.ids.length ? "update" : "current");      // what the check decided (the tests wait on it)
+    const ids = (r.ids || []).filter((/** @type {string} */ id) => avail.cat.libraries.some((/** @type {Bag} */ p) => p.id === id));
+    if (ids.length) downloadTicked(ids, true);
+  }
   async function renderAvail() {
     await loadLinks(avail.cat.libraries.map((/** @type {Bag} */ p) => p.id));
     const d = /** @type {any} */ (document.getElementById("libdlg")), box = d.querySelector("#lib-avail-list"), A = avail, st = new Map(A.avail.map((/** @type {Bag} */ a) => [a.id, a.stato]));
@@ -304,9 +316,10 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     const ext = A.cfg && A.cfg.external ? A.cat.external : [];
     // desktop app: the opt-in to external sources lives here, next to what it lists (it was a Settings switch); off until the user ticks it
     const xon = A.cfg && (A.cat.external || []).length ? `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.avail.ext.on.title"))}"><input type="checkbox" id="lib-ext"${A.cfg.external ? " checked" : ""}> ${I18N.t("lib.avail.ext.on")}</label>` : "";
+    const aon = `<label class="sm" style="display:block;margin-top:6px" title="${EHt(I18N.t("lib.auto.on.title"))}"><input type="checkbox" id="lib-auto"${autoOn ? " checked" : ""}> ${I18N.t("lib.auto.on")}</label>`;
     const xrows = ext.map((/** @type {Bag} */ e) => `<tr><td>${EHt(e.name)}</td><td class="num">${e.size ? mb(e.size) + " MB" : ""}</td><td title="${EHt(e.license || "")}">${EHt((e.license || "").split(":")[0])}</td><td class="sm">${EHt(e.note || "")}</td><td><button data-one="${EHt(e.id)}" aria-label="${EHt(I18N.t("lib.one", { name: e.name }))}">${I18N.t("lib.avail.go")}</button></td></tr>`);
         box.innerHTML = (rows.length + links.length ? `<table>${rows.join("")}${links.join("")}</table>` : "")
-      + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
+      + aon + xon + (xrows.length ? `<table title="${EHt(I18N.t("lib.avail.ext.hint"))}">${xrows.join("")}</table>` : "")
     box.querySelectorAll("button[data-one]").forEach((/** @type {HTMLButtonElement} */ b) => {
       const id = b.dataset.one; b.disabled = active.has(id) || pending.has(id);   // other rows stay usable: a click queues them
       if (pending.has(id)) b.textContent = I18N.t("lib.avail.queued");
@@ -315,13 +328,15 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     });
     import("./libreria-pick.js").then(m => m.mount(d.querySelector("#lib-ff"), { avail: A, call, download: downloadTicked, mb, busy: () => busy })).catch(() => {});      // «For this file»: the packages that fit the open files
     import("./libreria-zip.js").then(m => m.mount(d.querySelector("#lib-zip"), { T, errText, refresh, reload: async () => { avail = { ...(await call("catalog", { cached: true })), cfg: avail.cfg }; renderAvail(); } })).catch(() => {});      // «Install from file…» (app only)
+    const ab = d.querySelector("#lib-auto");
+    if (ab) ab.onchange = async () => { try { autoOn = (T() ? await nativeJson("lib_auto_set", { on: ab.checked }) : await call("autoset", { on: ab.checked })).on; } catch (_) { ab.checked = !ab.checked; } };
     const xb = d.querySelector("#lib-ext");
     if (xb) xb.onchange = async () => {
       try { await T().invoke("lib_set_external", { on: xb.checked }); A.cfg = await T().invoke("lib_get_config"); } catch (_) { xb.checked = !xb.checked; return; }
       renderAvail();
     };
   }
-  async function downloadTicked(/** @type {string[]} */ sel) {
+  async function downloadTicked(/** @type {string[]} */ sel, /** @type {boolean} */ auto = false) {
     const d = /** @type {any} */ (document.getElementById("libdlg")), st = d.querySelector("#lib-avail-st"), cn = d.querySelector("#lib-avail-cancel");
     const isExt = (/** @type {string} */ id) => !!avail.cat.external.find((/** @type {Bag} */ e) => e.id === id);
     const ids = sel.filter(id => !isExt(id)), xids = sel.filter(isExt);
@@ -338,7 +353,7 @@ window.LIBCORE = (/** @type {Bag} */ S) => {
     renderAvail();
     const name = (/** @type {string} */ id) => (avail.cat.libraries.find((/** @type {Bag} */ p) => p.id === id) || avail.cat.external.find((/** @type {Bag} */ e) => e.id === id) || { name: id }).name;
     const all = [...ids, ...xids]; st.innerHTML = "";
-    const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t("lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
+    const A = (await import("./avanzamento.js")).avanza(st, { title: I18N.t(auto ? "lib.auto.job" : "lib.avail.job"), n: all.length, cancel: false });      // the shared progress panel; «Cancel» stays the button of the window
     let cur = "";
     const show = (/** @type {Bag} */ m) => { const k = Math.max(1, all.indexOf(m.id) + 1); if (m.id !== cur) { cur = m.id; A.item(k, name(m.id)); } A.set(m.total ? (k - 1 + m.bytes / m.total) / all.length : null, m.phase === "index" ? I18N.t("lib.avail.index", { name: name(m.id) }) : I18N.t("lib.avail.progress", { name: name(m.id), piece: m.piece || 0, pieces: m.pieces || 0, mb: mb(m.bytes), total: mb(m.total) })); };
     let off = null; const fails = []; let done = 0;

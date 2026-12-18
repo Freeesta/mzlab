@@ -111,7 +111,7 @@ const CARTELLA = (() => {
       kind, name: root.name,
       async list(sub = "") {
         let d; try { d = await walk(sub, false); } catch (e) { return []; }
-        const out = []; for await (const [name, h] of d.entries()) if (h.kind === "file") { const f = await /** @type {FileSystemFileHandle} */ (h).getFile(); out.push({ name, size: f.size, mtime: f.lastModified }); }
+        const out = []; for await (const [name, h] of d.entries()) if (h.kind === "file") { try { const f = await /** @type {FileSystemFileHandle} */ (h).getFile(); out.push({ name, size: f.size, mtime: f.lastModified }); } catch (e) { /* written or removed just now (a switch, a sidecar): the next scan sees it */ } }
         return out;
       },
       async file(rel) { safeRel(rel); const [sub, name] = splitRel(rel); return (await (await walk(sub, false)).getFileHandle(name)).getFile(); },

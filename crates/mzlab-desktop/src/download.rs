@@ -17,6 +17,7 @@ use crate::download_sources::CatalogSource;
 use crate::libraries::{Folder, META};
 use crate::update::{sha256_hex, Source};
 
+pub mod auto;
 mod index;
 mod zip_source;
 pub use index::Full;
