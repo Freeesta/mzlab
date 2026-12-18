@@ -38,6 +38,7 @@
   },
   "LC-MS-REVIEW-3A": {
     "branch": "claude/neutral-loss",
+    "checkout": "05b946611d994199983a20cf0c585812",
     "created": 1797588523,
     "expires": 1797631723,
     "lease": 43200,
