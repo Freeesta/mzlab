@@ -39,6 +39,28 @@
     ],
     "seen": 1797592533
   },
+  "OPENING-WINTER": {
+    "branch": "claude/leaf-winter-names",
+    "created": 1797593469,
+    "expires": 1797607869,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/index/leaf-names.md",
+      "docs/agenti/leaf-names.md",
+      "mzlab/web/lang/en.js",
+      "mzlab/web/lang/en/leaf-names.js",
+      "mzlab/web/leaf-guests.js",
+      "mzlab/web/leaf-names.js",
+      "mzlab/web/leaf-snow.js",
+      "mzlab/web/leaf-wind.js",
+      "mzlab/web/tooltip.js",
+      "tests/leaf_seasons_node.mjs",
+      "tests_e2e/e2e_foglia.py",
+      "tools/tipi/moduli.json"
+    ],
+    "seen": 1797593469
+  },
   "READ-REPORT-PARTS": {
     "branch": "claude/p1-readers-parts",
     "checkout": "4518a9b509df4d64a20dc93df0aa0d90",
