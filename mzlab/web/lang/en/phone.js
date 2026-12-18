@@ -5,7 +5,7 @@ I18N.add("en", {
   "phone.line": "Data and Drawing need a large screen.",
   "phone.open": "Open anyway",
   "phone.about.title": "What is {app}",
-  "phone.about.text": "An interactive platform for LC-MS/MS triple-quadrupole data analysis: it opens spectrometer files, displays chromatograms and spectra, and assists in identifying transformation products. It runs in the browser, requires no installation, and your files stay on your computer.",
+  "phone.about.text": "Free, open-source software for LC-MS and GC-MS data. It opens mzML and vendor raw files in the browser, a desktop app or the command line, and your files stay on your computer.",
   "phone.info": "About",
   "phone.tables": "View tables",
   "phone.tables.title": "Feature tables",

@@ -1,5 +1,5 @@
 I18N.add("en", {
-  "app.title": "MS Analysis · {app}",
+  "app.title": "Mass spectrometry · {app}",
   "common.close": "Close",
   "dialog.discard": "Close and lose your unsaved changes?",
   "common.cancel": "Cancel",

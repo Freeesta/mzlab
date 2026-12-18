@@ -22,9 +22,9 @@ GONE = "() => new Promise(res => { if (window.__held) { window.__held.close(); w
 
 def title_static():
     html = (ROOT / "mzlab/web/index.html").read_text(encoding="utf-8")
-    assert "<title>MS Analysis · {APP}</title>" in html
+    assert "<title>Mass spectrometry · {APP}</title>" in html
     built = (ROOT / "site/index.html").read_text(encoding="utf-8")
-    assert re.search(r"<title>MS Analysis · mzLab</title>", built) and 'og:title" content="' in built and "MS Analysis" in re.search(r'og:title" content="([^"]*)"', built).group(1)
+    assert re.search(r"<title>Mass spectrometry · mzLab</title>", built) and 'og:title" content="' in built and "mass spectrometry" in re.search(r'og:title" content="([^"]*)"', built).group(1).lower() and "{APP}" not in built
 
 srv = subprocess.Popen([sys.executable, str(Path(__file__).resolve().with_name("servi.py")), str(PORT), str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
