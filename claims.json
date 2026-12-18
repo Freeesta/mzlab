@@ -1,6 +1,7 @@
 {
   "5836": {
     "branch": "claude/mzml-optical-types-5836",
+    "checkout": "a2b3babbae614e0f8136b9571fb58773",
     "created": 1797596320,
     "expires": 1797625120,
     "lease": 28800,
