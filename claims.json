@@ -1,6 +1,7 @@
 {
   "FIND-QUESTIONS-DOCS": {
     "branch": "claude/find-questions-docs",
+    "checkout": "c858effa90a843fc8ff9f65b162dcf7f",
     "created": 1797621080,
     "expires": 1797649880,
     "lease": 28800,
