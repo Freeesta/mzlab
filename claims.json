@@ -1,1 +1,17 @@
-{}
+{
+  "5839": {
+    "branch": "claude/git-bare-flip",
+    "created": 1797613674,
+    "expires": 1797642474,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests/conftest.py",
+      "tests/test_hook_pre_push.py",
+      "tests/test_pre_pr.py",
+      "tools/hook_pre_push.sh",
+      "tools/pre_pr.py"
+    ],
+    "seen": 1797613674
+  }
+}
