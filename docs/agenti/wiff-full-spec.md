@@ -210,7 +210,7 @@ Links a sample $N$ in `.wiff` to its companion `.wiff2` / SCIEX OS acquisition r
 
 ### 4.4 `TDCInfo` (72 bytes), `TDCStatistics`, `TOFCalibrationData`, `Itc`, `ExperimentTOF`
 
-- **`TDCInfo` (72 B)**: `+32` (`f64`) = `tdc_bin_time_ns` $= 0.026041666666666668\text{ ns} = 1 / 38.4\text{ GHz}$ (fundamental TDC tick period; 1 TOF bin $= 4\text{ ticks} = 0.10416667\text{ ns}$). `+40..+72` = 32 zero bytes.
+- **`TDCInfo` (72 B)**: `+32` (`f64`) = `tdc_bin_time_ns`, the TDC tick period: $0.025$ ns on ZenoTOF and TripleTOF 6600 files, $0.0251173$ on a TripleTOF 5600 (older SCIEX OS runs: $1/38.4$ ns); a bin is `step` ticks wide, `step` = u32 at `+56` of `ExperimentHeaderEx` of the experiment (4, 8, 6 or 80 seen; a method setting). `+40..+72` = 32 zero bytes.
 - **`TDCStatistics` ($32 + 4 + 20 \times N_{\text{stat}}$ B)**: `+32` (`u32`) = `n_stat`, followed by `n_stat` 20-byte per-scan TDC pulse/dead-time records.
 - **`TOFCalibrationData` ($32 + 24 + 20 \times N_{\text{scans}}$ B)**:
   - `+32` (`f64`): `initial_a` (global slope $a_0$), `+40` (`f64`): `initial_t0` (global offset $t_0$), `+48` (`u32`): `0`, `+52` (`u32`): `n_scans`.
@@ -226,13 +226,13 @@ For each non-empty TOF scan $i$, at `marker_pos = SampleIdxTable.offset + 24 + I
 1. **Preceding Protobuf Header** (between previous block end and `marker_pos`): varint length followed by Field 1 (`{1: f64 cal_a, 2: f64 cal_t0}`) and repeated Field 2 seek checkpoints (`{1: varint bin, 2: varint block_offset}` every ~512 bytes).
 2. **TDC Block (`Idx[i].size` bytes at `marker_pos`)**:
    - `+0` (`u32`): `0xffffffff` (`TOF_START`).
-   - `+4` (`u32`): `first_bin` (initial TDC tick index, multiple of 4).
+   - `+4` (`u32`): `first_bin` (TDC tick index, a multiple of `step`).
    - `+8` (`u8`): `0x00`.
-   - `+9..size`: Bytecode stream advancing `curr_bin` by 4 ticks per bin:
-     - `0x81..=0xfb`: skip $z = b - 0x80$ empty bins (`curr_bin += 4 * z`).
-     - `0xfc` + `u8 z`, `0xfd` + `u16 z`, `0xfe` + `u32 z`: skip $z$ empty bins (`curr_bin += 4 * z`).
-     - `0x01..=0x7b`: emit point at `curr_bin` with count $c = b$, then `curr_bin += 4`.
-     - `0x7c` + `u8 c`, `0x7d` + `u16 c`, `0x7e` + `u32 c`: emit point at `curr_bin` with count $c$, then `curr_bin += 4`.
+   - `+9..size`: Bytecode stream; `k` counts bins from 0 (empty ones too) and the point `k` sits at tick `first_bin + step * (k + 1)` (ProteoWizard's m/z, equal to 1e-9 on public TripleTOF 5600 and ZenoTOF runs):
+     - `0x81..=0xfb`: skip $z = b - 0x80$ empty bins (`k += z`).
+     - `0xfc` + `u8 z`, `0xfd` + `u16 z`, `0xfe` + `u32 z`: skip $z$ empty bins (`k += z`).
+     - `0x01..=0x7b`: emit point `k` with count $c = b$, then `k += 1`.
+     - `0x7c` + `u8 c`, `0x7d` + `u16 c`, `0x7e` + `u32 c`: emit point `k` with count $c$, then `k += 1`.
      - `0xff`: end-of-block padding up to `size`.
    - **Exact Invariants**: $\sum c_k = \text{Idx}[i].\text{tic}$ and $\max_k c_k = \text{Idx}[i].\text{aux\_26}$ across 100% of scans.
 
