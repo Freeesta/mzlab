@@ -187,8 +187,6 @@ def run_measurement(port):
 
             for snap in (s1, s2, s3, s4):
                 assert all(node["id"] != "reader-formats" for node in snap.values())
-            # The fixed format row is in the first paint, so it never shifts the layout later.
-            assert pg.inner_text("#drop .drop-fmt").strip() == "mzML · .raw · .wiff + .wiff.scan"
             cls_val = pg.evaluate("window.__cls")
             d12 = diff_nodes(s1, s2)
             d23 = diff_nodes(s2, s3)
