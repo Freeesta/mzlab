@@ -23,7 +23,7 @@ CONF = ROOT / "crates" / "mzlab-desktop" / "tauri.conf.json"
 TILES = ROOT / "crates" / "mzlab-desktop" / "icons" / "store"
 PLACEHOLDER_NAME = "mzLab.StorePackageCheck"
 PLACEHOLDER_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
-DESCRIPTION = "Free LC-MS analysis: triple-quadrupole and high-resolution screening data, feature tables and reports"
+DESCRIPTION = "Free, open-source software for LC-MS and GC-MS data: mzML and vendor raw files, MRM quantitation, high-resolution screening"
 # Windows 10 1809 is the oldest system with WebView2 support that the Store still serves; tested up to Windows 11 24H2
 MIN_OS, MAX_TESTED = "10.0.17763.0", "10.0.26100.0"
 
