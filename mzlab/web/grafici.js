@@ -308,7 +308,7 @@ function zeroMarks(g, sr, X, Y, W, H, band) {
 // Offer only a plain TIC/BPC. A change of mode cannot redact names already drawn on a stack.
 const plainChrom = (/** @type {Pannello} */ p, /** @type {Bag} */ a) => p.type === "chrom" && p.title === PT.chrom && (p.kind === "tic" || p.kind === "bpc") &&
   !p._pre && !p._exp && !p.overlay && !p.ints.length && !p.anns.length && !a.stk && !a.cas && p.mode === "ovl" &&
-  a.sr.length === 1 && !a.sr[0].tid_label && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
+  a.sr.length >= 1 && a.sr.length <= 8 && !a.sr.some((/** @type {Bag} */ s) => s.tid_label) && !a.lbls?.some((/** @type {Bag} */ l) => !l.etpk || l.ann || !Number.isFinite(l.rt));
 async function drawLines(p) {
   const ticket = p.type === "chrom" ? (p._chromDraw = {}) : null;  // invalidate the previous preview before the first await
   const DC = (/** @type {any} */ (window).DECIMA ||= await import("./decima.js"));       // loaded once; later drawings do not wait for the module system
@@ -359,7 +359,7 @@ async function drawLines(p) {
   p.cv._needR = window.GRADIENTE ? GRADIENTE.needR(p) : 0;               // room for the right axis of the gradient: the panels of a view share it (syncView)
   const { X, Y, yt: yticks } = axes(g, W, H, x0, x1v, ymax, fmt, { log: logy, lo: lo10, stack: stk, xt: XT_RT, yt, ymin });
   p._a = { x0, x1: x1v, cas, X, Y, W, H, sr, ymax, ymin, yfull, U, stk, logy, nl: rowMax, nrow, full: [flo, fhi], yinv: py => ymin + (H - M.b - py) / ph0 * (ymax - ymin) };
-  const frame = p._a, trace = sr[0], source = E.files[trace.k], eligible = plainChrom(p, frame), withFondo = sr.some(s => s.cf);
+  const frame = p._a, eligible = plainChrom(p, frame), withFondo = sr.some(s => s.cf);
   if ((ymin < 0 || withFondo) && !stk && !logy) zeroMarks(g, sr, X, Y, W, H, withFondo && !p._exp); if (!stk && !cas) FONDOPOLY.drawFit(g, sr, X, Y, U, x0, x1v);
   if (ibOf(p) && !p._exp) {                                    // grey band(s) of the internal blank, always visible
     const ib = ibOf(p), bands = [ib.a].concat(ib.mode === "line" && ib.b ? [ib.b] : []);      // the text of the blank is a chip outside the plot (ibkLegend), never drawn over the trace
@@ -400,10 +400,10 @@ async function drawLines(p) {
     if (window.SIMUI && !faded) SIMUI.fill(g, p, s, v, V, EXPORTING, lightTint); g.strokeStyle = s.color; g.globalAlpha = faded ? 0.18 : 1; g.lineWidth = (thin || DC.hairline(s.x, x0, x1, X) ? TRACE_LW_DENSE : TRACE_LW) * lwk() * (s.w || 1); g.lineJoin = g.lineCap = "round"; g.beginPath();
     const w = DC.clipY(v, M.t - 9, H + 9); for (let k = 0; k < w.length; k += 2) if (k) g.lineTo(w[k], w[k + 1]); else g.moveTo(w[0], w[1]);
     if (eligible && !s.cb && !withFondo && !s.fit && !logy && !nrm && !yzf && !ymin && !so && !clipDraw && !amp && !ibOf(p) && !p.sel && !p.band && !faded && !s.dash?.length && !(window.SIMUI && SIMUI.area(p)) && w.length <= 131072)
-      Object.assign(frame, { yticks, chromLine: { v:w, width:g.lineWidth, color:g.strokeStyle }, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } });
+      Object.assign(frame, { yticks, figurePaint: { ...M, ink:ecss("--ink").toLowerCase(), size:parseFloat(g.font) } }), (frame.chromLines ||= []).push({ v:w, width:g.lineWidth, color:g.strokeStyle });
     g.stroke(); g.globalAlpha = 1;
   }
-  g.restore(); g.setLineDash([]);
+  g.restore(); g.setLineDash([]); if (frame.chromLines?.length !== sr.length) frame.chromLines = null;      // one ineligible trace declines the whole vector scene
   p._a.tri = [];
   if (p.ms2tri && p.tab === "full") for (const s of sr) {              // MS2 events of the same physical file: a small triangle at the top at every MS2 scan
     const base = (E.files[s.k] || {}).file; if (!base) continue;
@@ -442,7 +442,7 @@ async function drawLines(p) {
   }
   if (window.GRADIENTE) { GRADIENTE.ensure(p); if (p.overlay) GRADIENTE.draw(p, g, p._a); } if (window.ETPK && !cas) ETPK.draw(p, g, sr, { X, Y, U, x0, x1, W });      if (amp) AMPLI.marks(p, g, X, x0, x1);      // the gradient over the traces (PNG included); then RT + m/z or nm of the main peaks (etichette-picchi.js)
   if (eligible && p._a === frame && plainChrom(p, frame)) frame.chromFigure = () => p._chromDraw === ticket && plainChrom(p, frame) &&
-    trace.key === `c|${trace.k}|${p.kind}` && source && !source.gone && trace.name === source.label && E.files[trace.k] === source && source;
+    sr.every((/** @type {Bag} */ t) => { const f = E.files[t.k]; return t.key === `c|${t.k}|${p.kind}` && f && !f.gone && (sr.length > 1 || t.name === f.label); }) && sr.map((/** @type {Bag} */ t) => E.files[t.k]);
   p._a.hov = (px, py) => { const bpm = (/** @type {Bag} */ s, /** @type {number} */ i) => { const m = s.bpmz && s.bpmz[i]; return m > 0 ? I18N.t("hov.bpmz", { v: m.toFixed(4) }) : ""; }, one1 = E.files.filter((/** @type {Bag} */ f) => !f.gone && f.vis).length < 2, x = xOf(p, px), rows = sr.map(s => { const i = nearIdx(s.x, x); return { s, i, v: s.ym[i], raw: s.yraw ? s.yraw[i] : null }; }).sort((a, b) => b.v - a.v), ch = sr.length > 1 ? " · " + sr[0].name.split(" · ").pop() : "", one = !one1 && ch && sr.every(s => s.name.endsWith(ch) && s.name !== ch.slice(3)), nm = s => one ? s.name.slice(0, -ch.length) : hovName(s, sr.length, one1);      // one channel over several samples: named once, in the first line
     return { px, rt: x, bar: { t: x.toFixed(2), v: sr.length === 1 ? fmt(rows[0].v) + (bpm(rows[0].s, rows[0].i) ? " \u00b7 " + bpm(rows[0].s, rows[0].i) : "") : "" }, solo: sr.length === 1 && oneFile() && !p.overlay && rows[0].raw == null, html: sr.length === 1 && one1 && !oneFile() && !p.overlay && rows[0].raw == null ? `<span class="tip1"><b>${I18N.t("hov.time", { v: x.toFixed(2) })}</b> <span>${fmt(rows[0].v)}</span>${bpm(rows[0].s, rows[0].i) ? ` <span class="sm">${bpm(rows[0].s, rows[0].i)}</span>` : ""}</span>` : `<b>${I18N.t("hov.time", { v: x.toFixed(2) })}${one ? EH(ch) : ""}</b>` + rows.slice(0, 8).map((r, k) => `<div${k ? "" : ` class="top" data-i="${sr.indexOf(r.s)}" style="--tc:${EH(r.s.color)}"`}><i style="background:${r.s.color}"></i>${EH(nm(r.s).length > 30 ? nm(r.s).slice(0, 29) + "…" : nm(r.s))} <b>${fmt(r.v)}</b>${bpm(r.s, r.i) ? ` <span class="sm">${bpm(r.s, r.i)}</span>` : ""}${r.raw != null ? ` <span class="sm">${I18N.t("tip.raw", { v: fmt(r.raw) })}</span>` : ""}</div>`).join("") + (window.GRADIENTE && p.overlay ? GRADIENTE.hover(p, x, py) : "") + (rows.length > 8 ? `<div class="sm">${I18N.t("tip.more", { n: rows.length - 8 })}</div>` : "") };
   };
