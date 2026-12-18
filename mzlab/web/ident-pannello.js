@@ -99,12 +99,13 @@ function stepsHtml(/** @type {any} */ res) {
   )}</div>`;
 }
 
-/** Known contaminant (CONT-MS2-TAG, #4996): the flag of the compound (engine, `libmatch/1` `contaminant`) and, in identity mode, one of two levels read from the scores of its best spectrum with the
- * thresholds in force (entropy and, at least, `peaks_min_few` shared peaks): «Spectrum matches» or «Spectrum differs» (scores, no verdict). «Mass only» has no spectrum to compare: it is not a library hit. Nothing is hidden or reordered. */
-function contHtml(/** @type {any} */ r, /** @type {boolean} */ an) {
+/** The cut of the contaminant level: the thresholds in force (`entropy_min`, `peaks_min_few` of the confidence settings), sent with the request. */
+const contCut = () => /** @type {any} */ (window).LIVELLI?.thresholds?.() || {};
+/** Known contaminant (CONT-MS2-TAG, #5927): the flag of the compound and, in identity mode, the engine's level of its best spectrum (`libmatch/1` `contaminant.level`; the CLI gives the same):
+ * «Spectrum matches» or «Spectrum differs», with the scores and no verdict. «Mass only» is not a level of a hit (the lists by mass, `liste.js`). Nothing is hidden or reordered. */
+function contHtml(/** @type {any} */ r) {
   if (!r.cont) return "";
-  const T = /** @type {any} */ (window).LIVELLI?.thresholds?.() || {}, cls = (r.cont.classes || []).map((/** @type {string} */ c) => c.replace(/_/g, " ")).join(", ");
-  const lv = an ? "" : r.ent >= (T.entropy_min ?? 0.75) && r.shared >= (T.peaks_min_few ?? 3) ? "confirmed" : "differs";
+  const cls = (r.cont.classes || []).map((/** @type {string} */ c) => c.replace(/_/g, " ")).join(", "), lv = r.cont.level === "spectrum_matches" ? "confirmed" : r.cont.level === "spectrum_differs" ? "differs" : "";
   return h`<span class="cont" title="${I18N.t("bn.idn.contTip")}"><b>${cls ? I18N.t("bn.idn.cont", { cls }) : I18N.t("bn.idn.contNo")}</b>${raw(lv ? h`<span class="lv">${I18N.t("bn.idn.contLv." + lv, { e: r.ent.toFixed(2), c: r.cos.toFixed(2) })}</span>` : "")}</span>`;
 }
 
@@ -123,7 +124,7 @@ function tableOf(/** @type {any} */ res, /** @type {string} */ unit, /** @type {
   const groups = res.groups.slice(0, 15);
   const tr = (/** @type {number} */ i, /** @type {boolean} */ head, /** @type {number[]} */ g) => { const r = res.results[i], open = S.openG.has(keyOf(r));
     const badge = head && g.length > 1 ? h`<button type="button" class="nsp" data-g="${keyOf(r)}" aria-expanded="${String(open)}" title="${I18N.t("bn.idn.grpTip", { n: g.length })}">×${g.length}</button>` : "";
-    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r, an) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
+    return h`<tr data-i="${i}" tabindex="0" class="${(i === S.pick ? "sel" : "") + (head ? "" : " alt")}" aria-selected="${String(i === S.pick)}" title="${I18N.t("bn.idn.resRow")}"><th scope="row">${isAssigned(res.key, r) ? "✓ " : ""}${head ? bare(r.name) : ""}${raw(badge)}<span class="sub">${[head ? sub(r, g) : subOf(r), an ? "" : `Δ ${dp(r.dprec)} ${unit}`, rtOf(r)].filter(Boolean).join(" · ")}</span>${raw(isoHtml(CHK.iso, itemOf(r), CHK.items))}${raw(head ? contHtml(r) : "")}</th>${raw(an ? h`<td class="num" title="${I18N.t("bn.idn.dmzTip")}">${dm(r)}</td>` : "")}<td class="num">${r.ent.toFixed(2)}</td><td class="num">${r.cos.toFixed(2)}</td><td class="num" title="${I18N.t("bn.idn.peaksTip")}">${r.shared}/${of}</td></tr>`; };
   const rows = groups.map(g => tr(g[0], true, g) + (S.openG.has(keyOf(res.results[g[0]])) ? g.slice(1).map(i => tr(i, false, g)).join("") : "")).join("");
   return h`${raw(note)}<div class="sec">${I18N.t("bn.idn.resN", { n: res.groups.length })}</div><div class="idn-sc"><table><caption class="sr-only">${I18N.t("bn.idn.res")}</caption><thead><tr><th scope="col">${I18N.t("lib.col.name")}</th>${raw(an ? h`<th scope="col" class="num" title="${I18N.t("bn.idn.dmzTip")}">${I18N.t("bn.idn.dmz")}</th>` : "")}<th scope="col" class="num" title="${I18N.t(an ? "bn.idn.entAnalogTip" : "bn.idn.entTip")}">${I18N.t("lib.col.entropy")}${an ? "" : "\u00a0▾"}</th><th scope="col" class="num" title="${I18N.t(an ? "bn.idn.cosAnalogTip" : "bn.idn.cosTip")}">${I18N.t("lib.col.cosine")}${an ? "\u00a0▾" : ""}</th><th scope="col" class="num" title="${I18N.t("lib.col.shared")}">${I18N.t("bn.idn.col.peaks")}</th></tr></thead><tbody>${raw(rows)}</tbody></table></div><div class="sm muted" id="idn-mirh">${mirHead(res.results[S.pick])}${raw(linksOf(res.results[S.pick]))}</div><canvas id="idn-mir"></canvas>${raw(toolsHtml(S.loss))}<div class="sm muted" id="idn-env"></div><div class="sm idn-mute" id="idn-mute"></div>${raw(assignHtml(res, S.pick, camp))}`;
 }
@@ -248,7 +249,7 @@ export async function render(/** @type {HTMLElement} */ b, /** @type {any} */ sp
     const cu = S.chrom, my = ++S.seq; S.busy = true; S.wait = null; const rb = b.querySelector("#idn-res"); if (rb) rb.setAttribute("aria-busy", "true");
     // each search has a number; only the latest one writes, so a slow older answer never covers a newer peak list
     let res = null, msg = "";
-    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v * (extra.tolx || 1), unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v, adduct: extra.adduct }), q, prof.unit);
+    try { res = adapt(await LIBS.call("match", { peaks: livePeaks(q.peaks), prec: q.prec, pol: q.pol, tol: { v: prof.v * (extra.tolx || 1), unit: prof.unit }, frag: prof.hr ? 0.01 : 0.5, ids: use, top: 15, rt: q.rt, chrom: S.chrom, mode: MODE.v, adduct: extra.adduct, contEnt: contCut().entropy_min, contPeaks: contCut().peaks_min_few }), q, prof.unit);
       if (res) { Object.assign(res, { hr: !!prof.hr, pol: q.pol, tolv: prof.v, unit: prof.unit, tolx: extra.tolx || 0, adduct: extra.adduct || "", step: extra.tolx ? I18N.t("bn.idn.step.noteTol", { v: prof.v * extra.tolx, w: prof.v, unit: prof.unit }) : extra.adduct ? I18N.t("bn.idn.step.noteAdduct", { a: extra.adduct }) : "" }); } }
     catch (e) { msg = e instanceof Error ? e.message : String(e); }
     if (my !== S.seq) return;
