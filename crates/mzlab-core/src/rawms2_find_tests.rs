@@ -31,6 +31,11 @@ fn scans() -> Vec<(f64, Vec<(f64, f32)>)> {
 }
 
 fn mzidx() -> Vec<u8> {
+    mzidx_of(scans(), |i| 1.0 + i as f64)
+}
+
+/// An index of the given scans, scan `i` at retention time `rt(i)`.
+fn mzidx_of(scans: Vec<(f64, Vec<(f64, f32)>)>, rt: impl Fn(usize) -> f64) -> Vec<u8> {
     let mut w = MzmlWriter::new(
         Vec::new(),
         &Header {
@@ -40,12 +45,12 @@ fn mzidx() -> Vec<u8> {
     )
     .unwrap();
     w.open_spectra(20).unwrap();
-    for (i, (p, peaks)) in scans().into_iter().enumerate() {
+    for (i, (p, peaks)) in scans.into_iter().enumerate() {
         w.spectrum(&Spectrum {
             index: i,
             id: format!("scan={}", i + 1),
             level: 2,
-            rt: 1.0 + i as f64,
+            rt: rt(i),
             polarity: 1,
             precursor: Some(p),
             mz: peaks.iter().map(|x| x.0).collect(),
@@ -64,7 +69,10 @@ fn mzidx() -> Vec<u8> {
 }
 
 fn route(query: &str) -> crate::Result<Value> {
-    let idx = mzidx();
+    route_on(mzidx(), query)
+}
+
+fn route_on(idx: Vec<u8>, query: &str) -> crate::Result<Value> {
     let n = idx.len() as u64;
     let mut r = Routes::new(Index::open(idx, n).unwrap());
     let t = crate::rawinfo::handle(&mut r, "/api/rawms2", &Query::parse(query))?.unwrap();
@@ -142,7 +150,7 @@ fn the_text_form_reads_numbers() {
     assert_eq!(scan_ids(&b), vec![0, 2]);
     let d = route("op=find&q=product%2091.0542%20loss%2043.98983").unwrap();
     assert_eq!(scan_ids(&d), vec![0]);
-    assert_eq!(read_text("frag 91,0542").unwrap().0, vec![91.0542]);
+    assert_eq!(read_text("frag 91,0542").unwrap().frag, vec![91.0542]);
     // a formula word is not read here: refused, never guessed
     assert!(read_text("loss CO2").is_err() && read_text("frag C7H7+").is_err());
 }
@@ -179,4 +187,92 @@ fn a_question_with_nothing_to_look_for_is_refused() {
     ] {
         assert!(route(q).is_err(), "{q} was accepted");
     }
+}
+
+#[test]
+fn the_tolerance_and_the_share_can_be_written_in_the_text() {
+    let t = read_text("frag 91.0542 tol 5ppm min 10%").unwrap();
+    assert_eq!((t.tol, t.min_rel), (Some(Tol::Ppm(5.0)), Some(10.0)));
+    assert_eq!(
+        read_text("nl 43.99 tol 0.01").unwrap().tol,
+        Some(Tol::Da(0.01))
+    );
+    // 0.0001 Da leaves out the peak that is 0.0002 off, as the `tol` key does
+    let v = route("op=find&q=frag%2091.0542%20tol%200.0001").unwrap();
+    assert_eq!(scan_ids(&v), vec![0]);
+    assert_eq!(
+        v.get("tolerance").unwrap().get("source").unwrap().str(),
+        Some("user")
+    );
+    let v = route("op=find&q=frag%2091.0542%20min%2050").unwrap();
+    assert_eq!(scan_ids(&v), vec![1]);
+    assert_eq!(v.get("min_rel").unwrap().f64(), Some(50.0));
+    for bad_q in [
+        "frag 91 tol",
+        "frag 91 tol 0ppm",
+        "frag 91 min 101",
+        "frag 91 tol 5ppm 6ppm",
+    ] {
+        assert!(read_text(bad_q).is_err(), "{bad_q}");
+    }
+}
+
+#[test]
+fn every_match_is_in_the_summary_even_past_the_row_limit() {
+    // 60 scans with the fragment, 0.5 min apart, precursors far apart: a limit of 40 keeps 40 rows but the summary lists all 60 times
+    let many: Vec<_> = (0..60)
+        .map(|i| {
+            (
+                200.0 + 10.0 * i as f64,
+                vec![(91.0542, 500.0), (150.0, 1000.0)],
+            )
+        })
+        .collect();
+    let idx = mzidx_of(many, |i| 1.0 + 0.5 * i as f64);
+    let v = route_on(idx, &format!("op=find&frag={FRAG}&limit=40")).unwrap();
+    let s = v.get("summary").unwrap();
+    assert_eq!(v.get("rows").unwrap().arr().len(), 40);
+    assert_eq!(s.get("n_matches").unwrap().f64(), Some(60.0));
+    let rts = s.get("matched_rt").unwrap().arr();
+    assert_eq!(rts.len(), 60);
+    assert_eq!(rts[0].f64(), Some(1.0));
+    assert_eq!(rts[59].f64(), Some(30.5));
+    assert_eq!(s.get("n_mixed").unwrap().f64(), Some(0.0));
+}
+
+#[test]
+fn overlapping_retention_times_and_a_precursor_in_the_window_are_flagged_mixed() {
+    // two scans at the same time: 300.0 and 300.3 (inside the assumed +-0.5 window of each); a third far away
+    let sc = vec![
+        (300.0, vec![(91.0542, 500.0), (150.0, 1000.0)]),
+        (300.3, vec![(91.0542, 400.0), (160.0, 1000.0)]),
+        (500.0, vec![(91.0542, 600.0), (170.0, 1000.0)]),
+    ];
+    let idx = mzidx_of(sc, |i| if i < 2 { 1.0 } else { 2.0 });
+    let v = route_on(idx, &format!("op=find&frag={FRAG}")).unwrap();
+    let rows = v.get("rows").unwrap().arr();
+    let mixed = |sid: i64| {
+        rows.iter()
+            .find(|r| r.get("scan").unwrap().f64() == Some(sid as f64))
+            .unwrap()
+            .get("mixed")
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(format!("{:?}", mixed(0)), format!("{:?}", mixed(1)));
+    assert_eq!(
+        v.get("summary").unwrap().get("n_mixed").unwrap().f64(),
+        Some(2.0)
+    );
+    let rts = v.get("summary").unwrap().get("matched_rt").unwrap().arr();
+    assert_eq!(rts.len(), 3);
+    assert_eq!((rts[0].f64(), rts[1].f64()), (Some(1.0), Some(1.0)));
+}
+
+#[test]
+fn no_hits_gives_an_empty_list_and_no_mixed() {
+    let v = route("op=find&frag=12.3456").unwrap();
+    let s = v.get("summary").unwrap();
+    assert_eq!(s.get("n_matches").unwrap().f64(), Some(0.0));
+    assert!(s.get("matched_rt").unwrap().arr().is_empty());
 }
