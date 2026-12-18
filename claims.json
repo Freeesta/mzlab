@@ -55,23 +55,6 @@
     ],
     "seen": 1797613357
   },
-  "ORIGIN-UI": {
-    "branch": "claude/origin-ui",
-    "checkout": "d23ec005d197427ab61161f062548600",
-    "created": 1797613516,
-    "expires": 1797642316,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/data-loading.md",
-      "mzlab/web/columns-samples.js",
-      "mzlab/web/lang/contesto/load.json",
-      "mzlab/web/lang/en/load.js",
-      "tests_e2e/e2e_columns_samples.py",
-      "tests_e2e/e2e_origine_ui.py"
-    ],
-    "seen": 1797613516
-  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
