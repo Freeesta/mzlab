@@ -33,6 +33,7 @@
   },
   "FIND-SEARCH-VERIFY": {
     "branch": "claude/google-site-verification",
+    "checkout": "5064ccce6603426a9b222478a019cbb4",
     "created": 1797622255,
     "expires": 1797636655,
     "lease": 14400,
