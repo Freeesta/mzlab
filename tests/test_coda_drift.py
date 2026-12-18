@@ -64,6 +64,12 @@ def test_only_open_tasks_are_actionable_and_their_ids_are_exact():
     assert "closure" in d.findings([pr(10, "Closes #11", False)], queue)[0]
 
 
+def test_a_closed_group_is_not_a_target_for_closure():
+    queue = q.backlog([issue(21, "[Queue] Open", "- [ ] `ROW-A`"), issue(22, "[Queue] Done", "- [ ] `ROW-B`", state="CLOSED")])
+    assert d.findings([pr(30, "Closes #22")], queue) == []        # already closed: nothing to verify
+    assert "closure" in d.findings([pr(31, "Closes #21")], queue)[0]
+
+
 def test_warn_on_duplicate_live_ids_empty_groups_and_completed_checklists():
     queue = q.backlog([
         issue(11, "[Queue] Group", "- [ ] `ACTIVE` item"),
