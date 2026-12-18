@@ -35,7 +35,7 @@ if not wasm.exists():
     else:
         print("  ", ("wasm", "FAIL site/static/wasm-lib missing and no cargo + wasm-bindgen to build it")); sys.exit(0)
 # the page of the site is a copy: make sure it is the current worker
-for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-pulizia.js"):
+for f in ("libreria-worker.js", "libreria.js", "libreria-cartella.js", "libreria-pulizia.js", "libreria-package.js"):
     lib_copy_file(ROOT / "mzlab" / "web" / f, ROOT / "site" / "static" / f)
 
 def rec(name, prec, peaks, extra="Ion_mode: Positive\nPrecursor_type: [M+H]+\nCollision_energy: 30\nInstrument_type: QTRAP\n"):
@@ -165,6 +165,23 @@ try:
             got = q.evaluate(add); assert got == "ok", got                                                  # the next action retries the engine: that is the retry
             c2.close()
         step("the engine does not start: the page gets an error with the cause (no JavaScript scores), the next action retries", no_engine)
+        def package_idb():
+            # a browser without synchronous OPFS handles (Safari before 15.2) and no folder: the worker is served without createSyncAccessHandle, so the libraries go to IndexedDB
+            pkg = list((ROOT / "crates" / "mzlab-lib" / "tests" / "data" / "v1_small.mzlib").read_bytes())
+            c3 = b.new_context(viewport={"width": 1200, "height": 800}, service_workers="block")
+            c3.route(re.compile(r"libreria-worker\.js"), lambda r: r.fulfill(response=r.fetch(), body="delete FileSystemFileHandle.prototype.createSyncAccessHandle;\n" + r.fetch().text()))
+            q = c3.new_page(); q.goto(URL); q.wait_for_function("window.LIB !== undefined && LIB.engine !== undefined", timeout=60000)
+            add = """async ([name, bytes]) => LIB.call("add", { file: new File([new Uint8Array(bytes)], name) }).then(r => "ok:" + r.info.n, e => e.key)"""
+            libs = lambda: q.evaluate("LIB.call('list').then(r => r.libs.map(x => [x.file, x.store, x.n]))")
+            got = q.evaluate(add, ["a.mzlib", pkg]); assert got == "ok:4", got
+            assert libs() == [["a.mzlib", "mzlib", 4]], libs()
+            names = q.evaluate(SEARCH, [[[60.5, 0.25], [90.25, 1.0], [120.125, 0.5], [182.1, 2.0]], 200.1, 1])["names"]; assert "V1 spectrum 0" in names, names
+            flipped = list(pkg); flipped[len(flipped) // 2] ^= 0xFF
+            for bad in (flipped, list(b"this is not a package")):
+                assert q.evaluate(add, ["a.mzlib", bad]) == "lib.err.corrupt"
+            assert libs() == [["a.mzlib", "mzlib", 4]], libs()          # a package that does not read adds nothing
+            c3.close()
+        step("no folder and no synchronous OPFS: a .mzlib is checked and stored in IndexedDB, a broken one adds nothing", package_idb)
         BIG = r"""([n]) => { const parts = []; for (let i = 0; i < n; i++) { let t = `Name: S${i}\nPrecursorMZ: ${200 + i * 0.01}\nIon_mode: Positive\nPrecursor_type: [M+H]+\nNum Peaks: 100\n`; for (let j = 0; j < 100; j++) t += `${50 + j * 2 + i * 0.0001}\t${100 + j}\n`; parts.push(t + "\n"); } window.__big = new File(parts, "big.msp", { type: "text/plain" }); return window.__big.size; }"""
         ctx = b.new_context(viewport={"width": 1400, "height": 1000}); pg = ctx.new_page()          # a fresh origin storage: only this test's files are in the root
         pg.on("pageerror", lambda e: errs.append(("pageerror", str(e))))
