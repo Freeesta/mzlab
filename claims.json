@@ -1,6 +1,7 @@
 {
   "LANDING-REMOVE": {
     "branch": "claude/remove-formats-line",
+    "checkout": "70a95b88eb1d43308d0e20ccaa0d078b",
     "created": 1797592449,
     "expires": 1797621249,
     "lease": 28800,
