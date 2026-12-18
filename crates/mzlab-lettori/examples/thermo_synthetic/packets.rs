@@ -1,5 +1,6 @@
 //! The scan packets of the synthetic Orbitrap `.raw`: an MS1 in profile with its centroids, resolutions and noise nodes, a dependent MS2 in centroid.
 use super::{Opt, B_COEF, DF, HIGH, LOW};
+use mzlab_rawsynth::{FtPacket, Profile, ProfileChunk};
 
 /// SplitMix64: the same file for the same options on every machine.
 pub(crate) struct Rng(pub(crate) u64);
@@ -39,39 +40,10 @@ pub(crate) struct Scan {
     pub(crate) cents: Vec<(f32, f32)>,
 }
 
-pub(crate) fn put_u32(b: &mut Vec<u8>, x: u32) {
-    b.extend(x.to_le_bytes());
-}
-pub(crate) fn put_f32(b: &mut Vec<u8>, x: f32) {
-    b.extend(x.to_le_bytes());
-}
-pub(crate) fn put_f64(b: &mut Vec<u8>, x: f64) {
-    b.extend(x.to_le_bytes());
-}
-pub(crate) fn put_u64(b: &mut Vec<u8>, x: u64) {
-    b.extend(x.to_le_bytes());
-}
-
-/// The centroid list (count, then f32 m/z and intensity pairs); returns the TIC, the base peak intensity and its m/z.
-fn put_cents(b: &mut Vec<u8>, cents: &[(f32, f32)]) -> (f64, f64, f64) {
-    put_u32(b, cents.len() as u32);
-    let (mut tic, mut bi, mut bm) = (0f64, 0f64, 0f64);
-    for &(m, i) in cents {
-        put_f32(b, m);
-        put_f32(b, i);
-        tic += f64::from(i);
-        if f64::from(i) > bi {
-            bi = f64::from(i);
-            bm = f64::from(m);
-        }
-    }
-    (tic, bi, bm)
-}
-
 /// One Gaussian chunk of `bins` bins per apex (overlapping ones skipped) and its centroid.
 #[allow(clippy::type_complexity)]
-fn peaks(o: &Opt, rng: &mut Rng, apex: Vec<u32>) -> (Vec<(u32, Vec<f32>)>, Vec<(f32, f32)>) {
-    let mut chunks: Vec<(u32, Vec<f32>)> = Vec::new();
+fn peaks(o: &Opt, rng: &mut Rng, apex: Vec<u32>) -> (Vec<ProfileChunk>, Vec<(f32, f32)>) {
+    let mut chunks: Vec<ProfileChunk> = Vec::new();
     let mut cents: Vec<(f32, f32)> = Vec::new();
     let mut next_free = 0u32;
     for a in apex {
@@ -88,7 +60,11 @@ fn peaks(o: &Opt, rng: &mut Rng, apex: Vec<u32>) -> (Vec<(u32, Vec<f32>)>, Vec<(
             })
             .collect();
         cents.push((bin_mz(first + o.bins / 2) as f32, height));
-        chunks.push((first, sig));
+        chunks.push(ProfileChunk {
+            first,
+            fudge: 0.0,
+            values: sig,
+        });
         next_free = first + o.bins + 1;
     }
     (chunks, cents)
@@ -102,49 +78,40 @@ pub(crate) fn ms1(o: &Opt, rng: &mut Rng) -> Scan {
         .collect();
     apex.sort_unstable();
     let (chunks, cents) = peaks(o, rng, apex);
-    let mut b = Vec::new();
-    let profile_words = 6 + chunks.iter().map(|c| 3 + c.1.len() as u32).sum::<u32>();
-    let n = cents.len() as u32;
-    put_u32(&mut b, 1); // windows
-    put_u32(&mut b, profile_words);
-    put_u32(&mut b, 1 + 2 * n); // peak list: count + pairs
-    put_u32(&mut b, 1); // layout: one fudge per chunk
-    put_u32(&mut b, 0); // descriptors
-    put_u32(&mut b, n + 1); // resolutions
-    put_u32(&mut b, 12); // four noise nodes
-    put_u32(&mut b, 0);
-    put_f32(&mut b, LOW as f32);
-    put_f32(&mut b, HIGH as f32);
-    put_f64(&mut b, f_first());
-    put_f64(&mut b, -DF);
-    put_u32(&mut b, chunks.len() as u32);
-    put_u32(&mut b, nbins_total);
-    for (first, sig) in &chunks {
-        put_u32(&mut b, *first);
-        put_u32(&mut b, sig.len() as u32);
-        put_f32(&mut b, 0.0);
-        for &s in sig {
-            put_f32(&mut b, s);
-        }
-    }
-    let (tic, bi, bm) = put_cents(&mut b, &cents);
-    put_u32(&mut b, n);
-    for &(m, _) in &cents {
-        put_f32(&mut b, (120_000.0 * (200.0 / f64::from(m)).sqrt()) as f32);
-    }
-    for k in 0..4 {
-        put_f32(&mut b, (LOW + (HIGH - LOW) * k as f64 / 3.0) as f32);
-        put_f32(&mut b, 150.0 + 10.0 * k as f32);
-        put_f32(&mut b, 20.0);
-    }
+    let p = FtPacket {
+        low: LOW as f32,
+        high: HIGH as f32,
+        profile: Some(Profile {
+            first: f_first(),
+            step: -DF,
+            bins: nbins_total,
+            layout: 1, // one m/z correction per chunk
+            chunks,
+        }),
+        resolutions: cents
+            .iter()
+            .map(|&(m, _)| (120_000.0 * (200.0 / f64::from(m)).sqrt()) as f32)
+            .collect(),
+        noise: (0..4)
+            .map(|k| {
+                [
+                    (LOW + (HIGH - LOW) * k as f64 / 3.0) as f32,
+                    150.0 + 10.0 * k as f32,
+                    20.0,
+                ]
+            })
+            .collect(),
+        centroids: cents,
+    };
+    let (tic, bi, bm) = p.stats();
     Scan {
-        bytes: b,
+        bytes: p.bytes(),
         tic,
         base_int: bi,
         base_mz: bm,
         ms2: false,
         precursor: 0.0,
-        cents,
+        cents: p.centroids,
     }
 }
 
@@ -159,25 +126,20 @@ pub(crate) fn ms2(o: &Opt, rng: &mut Rng, precursor: f64) -> Scan {
         })
         .collect();
     cents.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let n = cents.len() as u32;
-    let mut b = Vec::new();
-    for x in [1, 0, 1 + 2 * n, 0, 0, n + 1, 12, 0] {
-        put_u32(&mut b, x);
-    }
-    put_f32(&mut b, LOW as f32);
-    put_f32(&mut b, precursor as f32 + 10.0);
-    let (tic, bi, bm) = put_cents(&mut b, &cents);
-    put_u32(&mut b, n);
-    for _ in 0..n {
-        put_f32(&mut b, 30_000.0);
-    }
-    for k in 0..4 {
-        put_f32(&mut b, (LOW + (precursor - LOW) * k as f64 / 3.0) as f32);
-        put_f32(&mut b, 50.0);
-        put_f32(&mut b, 5.0);
-    }
+    let n = cents.len();
+    let p = FtPacket {
+        low: LOW as f32,
+        high: precursor as f32 + 10.0,
+        centroids: cents,
+        resolutions: vec![30_000.0; n],
+        noise: (0..4)
+            .map(|k| [(LOW + (precursor - LOW) * k as f64 / 3.0) as f32, 50.0, 5.0])
+            .collect(),
+        ..FtPacket::default()
+    };
+    let (tic, bi, bm) = p.stats();
     Scan {
-        bytes: b,
+        bytes: p.bytes(),
         tic,
         base_int: bi,
         base_mz: bm,

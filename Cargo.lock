@@ -2517,6 +2517,7 @@ dependencies = [
  "mzlab-lib",
  "mzlab-llm",
  "mzlab-ops",
+ "mzlab-rawsynth",
  "resvg",
  "rustls",
  "serde_json",
@@ -2733,6 +2734,7 @@ dependencies = [
  "libc",
  "mzlab-core",
  "mzlab-lettori-wasm",
+ "mzlab-rawsynth",
  "mzlab-wasm",
  "opentfraw",
  "ruzstd",
@@ -2976,6 +2978,10 @@ dependencies = [
  "mzlab-core",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "mzlab-rawsynth"
+version = "1.2.0"
 
 [[package]]
 name = "mzlab-rawxic-wasm"
