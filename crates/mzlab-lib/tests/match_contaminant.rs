@@ -69,7 +69,41 @@ fn a_listed_compound_is_flagged_and_nothing_else_changes() {
     assert_eq!(flagged[0]["name"], "Phthalate");
     assert_eq!(
         flagged[0]["contaminant"],
-        json!({"classes": ["plasticizer-phthalate"]})
+        json!({"classes": ["plasticizer-phthalate"], "level": "spectrum_matches"})
     );
     assert!(a.iter().all(|c| c.get("contaminant").is_none())); // no key in the request, no field
+}
+
+#[test]
+fn the_level_follows_the_scores_and_the_cut_of_the_request() {
+    let set = json!([["AAAAAAAAAAAAAA", ["plasticizer-phthalate"]]]);
+    // the query is the library spectrum itself: entropy 1
+    let hit = run(json!({"contaminants": set}));
+    assert_eq!(
+        hit["compounds"][0]["contaminant"]["level"],
+        "spectrum_matches"
+    );
+    // a cut above any score: the same hit reads «differs», and nothing else moves
+    let strict = run(json!({"contaminants": set, "contaminant_entropy_min": 1.5}));
+    assert_eq!(
+        strict["compounds"][0]["contaminant"]["level"],
+        "spectrum_differs"
+    );
+    assert_eq!(
+        hit["compounds"][0]["spectra"],
+        strict["compounds"][0]["spectra"]
+    );
+    // more shared peaks than the spectrum has
+    let few = run(json!({"contaminants": set, "contaminant_peaks_min": 9}));
+    assert_eq!(
+        few["compounds"][0]["contaminant"]["level"],
+        "spectrum_differs"
+    );
+    // an analogue search gives the flag without a level
+    let analog = run(json!({"contaminants": set, "mode": "analog"}));
+    for c in analog["compounds"].as_array().unwrap() {
+        if let Some(f) = c.get("contaminant") {
+            assert!(f.get("level").is_none());
+        }
+    }
 }
