@@ -103,6 +103,8 @@ pub struct Compound {
     pub smiles: String,
     pub badge: Badge,
     pub experimental: bool,
+    /// Set when the compound's InChIKey14 is in the contaminant set of the request (`contam.rs`): its classes. Only a flag: nothing is hidden or demoted.
+    pub contaminant: Option<Vec<String>>,
     /// The spectra, best score first; the first is the best one.
     pub spectra: Vec<SpectrumMatch>,
 }
@@ -428,6 +430,7 @@ fn group_by_compound<S: Source>(
                     smiles: meta.smiles,
                     badge,
                     experimental: exp,
+                    contaminant: None,
                     spectra: vec![sm],
                 },
                 vec![k],
@@ -476,6 +479,7 @@ fn group_by_compound<S: Source>(
 #[cfg(feature = "flow")]
 pub mod adduct;
 mod analog;
+pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;
 mod json;

@@ -65,6 +65,7 @@ impl MatchResult {
             o.push_str(if c.experimental { "true" } else { "false" });
             field(&mut o, "confidence");
             o.push_str("null");
+            o.push_str(&super::contam::json(&c.contaminant));
             field(&mut o, "spectra");
             o.push('[');
             for (j, m) in c.spectra.iter().enumerate() {
