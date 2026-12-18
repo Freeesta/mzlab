@@ -45,7 +45,7 @@ export function wireAssign(/** @type {HTMLElement} */ b, /** @type {any} */ res,
   const mol = /** @type {HTMLElement | null} */ (root.querySelector("#idn-mol")), smi = String(r.smiles || "");
   if (mol) { if (!smi) mol.textContent = I18N.t("bn.idn.asg.noStruct"); else smilesSvg(smi, 220, 150, "idn").then((/** @type {string | null} */ svg) => { if (mol.isConnected) { if (svg) mol.innerHTML = svg; else mol.textContent = I18N.t("bn.idn.asg.noStruct"); } }); }
   const log = (/** @type {string} */ op, /** @type {any} */ d) => { const w = /** @type {any} */ (window); if (w.WORKFLOW && w.WORKFLOW.logOp) w.WORKFLOW.logOp(op, d); };
-  const go = /** @type {HTMLElement | null} */ (root.querySelector("#idn-assign"));
+  const go = /** @type {HTMLButtonElement | null} */ (root.querySelector("#idn-assign"));
   if (go) go.onclick = () => {
     const sel = /** @type {HTMLSelectElement | null} */ (root.querySelector("#idn-lvl")), p = proposal(res, r);
     /** @type {Assignment} */ const a = { key: res.key, name: String(r.name || ""), ik: String(r.ik || ""), formula: String(r.formula || ""), smiles: smi, adduct: String(r.type || ""), lib: String(r.lib || ""), accession: String(r.accession || ""),
