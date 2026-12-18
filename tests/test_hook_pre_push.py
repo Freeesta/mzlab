@@ -1,4 +1,5 @@
 """P7: pre-push hook installer, refusal of a bad push, warning at 90% of the cap for hot files."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +44,23 @@ def test_hook_refuses_when_checks_fail_and_ignores_deletions(tmp_path):
     assert subprocess.run(["sh", str(hook)], cwd=r, input=refs, text=True, capture_output=True).returncode == 1
     dele = "(delete) 0000000000000000000000000000000000000000 refs/heads/x abc\n"
     assert subprocess.run(["sh", str(hook)], cwd=r, input=dele, text=True, capture_output=True).returncode == 0
+
+
+def test_hook_hides_the_worktree_git_dir_from_the_checks(tmp_path):
+    """GIT-BARE-FLIP: git gives a hook run from a worktree GIT_DIR; a `git init` below it must not re-initialise the worktree (core.bare = true)."""
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    main.mkdir()
+    repo(main)
+    git(main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a")
+    assert git(main, "worktree", "add", "-q", str(wt), "-b", "w").returncode == 0
+    (wt / "tools").mkdir()
+    (wt / "tools" / "pre_pr.py").write_text("import subprocess, tempfile; subprocess.run(['git', 'init', '-q', tempfile.mkdtemp()], check=True)\n")
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "MZLAB_CLOUD")}
+    env["GIT_DIR"] = git(wt, "rev-parse", "--absolute-git-dir").stdout.strip()
+    refs = "refs/heads/w abc123 refs/heads/w def456\n"
+    done = subprocess.run(["sh", str(ROOT / "tools" / "hook_pre_push.sh")], cwd=wt, input=refs, text=True, capture_output=True, env=env)
+    assert done.returncode == 0, done.stderr
+    assert git(main, "config", "core.bare").stdout.strip() == "false"
 
 
 def test_hot_files_warn_from_90_percent(tmp_path, monkeypatch):

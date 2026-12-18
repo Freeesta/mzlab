@@ -20,6 +20,8 @@ while read -r _ local_sha destination remote_sha; do
 done
 [ -n "$remote" ] || exit 0
 cd "$root" || exit 0
+# git hands GIT_DIR of the worktree to a hook: a `git init` in a temporary folder of a test would re-initialise it and set core.bare = true (GIT-BARE-FLIP)
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE
 # a merge of main that main did not need is refused (tools/controlla_fondi.py; MZLAB_MAIN_MERGE_OK=1 lets it through)
 [ -f tools/controlla_fondi.py ] && { python3 tools/controlla_fondi.py "$remote" "$head_sha" </dev/null || exit 1; }
 [ -n "$remote" ] && [ -f tools/ci_attesa.py ] && python3 tools/ci_attesa.py "$remote" </dev/null
