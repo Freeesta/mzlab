@@ -440,6 +440,12 @@ fn main() {
     if let Some(code) = mzlab_desktop::cli_mode::dispatch_env().map(i32::from).or_else(selfupdate_app::watch_mode) {
         std::process::exit(code);
     }
+    // portable on Windows: a `webview2` folder beside the program is the web view (for a PC without one); set before any thread starts
+    #[cfg(windows)]
+    if let Some(d) = mzlab_desktop::portable::runtime() {
+        // SAFETY: the program is still single-threaded here, nothing else reads the environment yet
+        unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", d) };
+    }
     let state = Arc::new(State::for_app());
     let for_protocol = state.clone();
     let mut ctx = tauri::generate_context!();

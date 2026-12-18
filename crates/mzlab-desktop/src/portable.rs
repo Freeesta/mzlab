@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 /// Name of the marker file that turns portable mode on.
 pub const MARKER: &str = "portable";
+/// Folder beside the program with a fixed WebView2 runtime (optional, Windows).
+pub const RUNTIME: &str = "webview2";
 /// Folder beside the program that holds everything in portable mode.
 pub const DATA: &str = "data";
 
@@ -39,6 +41,15 @@ pub fn active() -> Option<PathBuf> {
     let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
     let home = home_of(&exe, appimage.as_deref())?;
     data_root(&home, std::env::var("MZLAB_PORTABLE").ok().as_deref())
+}
+
+/// Folder of a fixed WebView2 runtime beside the program (Windows PCs without the system one), only in portable mode.
+pub fn runtime() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let home = home_of(&exe, None)?;
+    data_root(&home, std::env::var("MZLAB_PORTABLE").ok().as_deref())?;
+    let d = home.join(RUNTIME);
+    d.is_dir().then_some(d)
 }
 
 /// Where the settings go: the portable folder (made on the way) or the system's one given by `system`.
