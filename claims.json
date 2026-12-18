@@ -1,6 +1,7 @@
 {
   "CONT-ONE-MENU-TEST2": {
     "branch": "claude/cont-menu-test-fix2",
+    "checkout": "d33316654e3f452ca6d5f2e8161b15c8",
     "created": 1797636470,
     "expires": 1797650870,
     "lease": 14400,
