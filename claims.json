@@ -33,27 +33,6 @@
     ],
     "seen": 1797594033
   },
-  "RAW-SYNTH-ONE": {
-    "branch": "claude/project-thread-at6325",
-    "checkout": "b790d444d28d45c4b8acc8b511e6b453",
-    "created": 1797625590,
-    "expires": 1797654390,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "Cargo.lock",
-      "crates/mzlab-core/Cargo.toml",
-      "crates/mzlab-desktop/Cargo.toml",
-      "crates/mzlab-lettori/tests/common/thermo.rs",
-      "crates/mzlab-lettori/tests/robustness_thermo.rs",
-      "crates/mzlab-lettori/tests/thermo_truncated_events.rs",
-      "crates/mzlab-rawsynth/src/event.rs",
-      "crates/mzlab-rawsynth/src/lib.rs",
-      "crates/mzlab-rawsynth/src/tsq.rs",
-      "tools/ci_inputs.py"
-    ],
-    "seen": 1797625590
-  },
   "REACTIVITY-WORKER": {
     "branch": "claude/fukui-fixed-entry",
     "checkout": "2234e009e2e64973aaa7ef350c883533",
