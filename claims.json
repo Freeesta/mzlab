@@ -1,4 +1,18 @@
 {
+  "4763": {
+    "branch": "claude/name-replicate-words",
+    "created": 1797622236,
+    "expires": 1797651036,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/samples/names.rs",
+      "crates/mzlab-core/src/samples/positions.rs",
+      "crates/mzlab-core/tests/samples_name_preview.rs",
+      "docs/agenti/role-lexicon.md"
+    ],
+    "seen": 1797622236
+  },
   "FIND-REGISTRIES": {
     "branch": "claude/find-registries",
     "checkout": "aecf9ad56ef74f5fa20678e41ccb5b79",
