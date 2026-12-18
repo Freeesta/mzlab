@@ -1,4 +1,15 @@
 {
+  "NIGHT-RED-15DEC": {
+    "branch": "claude/primo-disegno-nav-aa",
+    "created": 1797608537,
+    "expires": 1797622937,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_primo_disegno.py"
+    ],
+    "seen": 1797608537
+  },
   "OWNER-DECISIONS-LOG": {
     "branch": "claude/owner-decisions-log",
     "created": 1797594033,
