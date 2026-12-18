@@ -13,5 +13,21 @@
       "tools/controlla.py"
     ],
     "seen": 1797594033
+  },
+  "SITE-LOCAL-SERVE": {
+    "branch": "claude/site-local-serve",
+    "created": 1797607051,
+    "expires": 1797635851,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/cmd/mod.rs",
+      "crates/mzlab-cli/src/cmd/serve.rs",
+      "crates/mzlab-cli/src/cmd/serve_tests.rs",
+      "docs/agenti/index/serve.md",
+      "docs/agenti/serve.md",
+      "docs/users/usb.md"
+    ],
+    "seen": 1797607051
   }
 }
