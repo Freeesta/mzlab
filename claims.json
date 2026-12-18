@@ -1,1 +1,18 @@
-{}
+{
+  "cont-ms2-tag": {
+    "branch": "claude/cont-ms2-tag",
+    "created": 1797626871,
+    "expires": 1797641271,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-lib/src/libmatch_req.rs",
+      "crates/mzlab-lib/src/matchres",
+      "crates/mzlab-lib/src/matchres.rs",
+      "crates/mzlab-lib/tests/match_contaminant.rs",
+      "docs/agenti/libraries.md",
+      "docs/schemi/libmatch-1.json"
+    ],
+    "seen": 1797626871
+  }
+}
