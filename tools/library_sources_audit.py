@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reads two outside sources for the libraries work of issue #5238 on a GitHub runner (the cloud container cannot reach them). Changes nothing; prints a
-Markdown report and, for the contaminants, writes a CSV of the InChIKey skeletons for the spot check against Keller 2008 (CONT-IKEYS).
+Markdown report and, for the contaminants, writes a CSV of the InChIKey skeletons (first block, 14 letters) for the spot check against Keller 2008 (CONT-IKEYS).
 
     python tools/library_sources_audit.py --msdial-kit            # LIB-CATALOG-VS19: which MS-DIAL kit version is the newest, its files, sizes, MD5
     python tools/library_sources_audit.py --contaminants OUT.csv   # CONT-IKEYS: the open LC-MS contaminant compendium (CC BY 4.0 data)
@@ -20,13 +20,31 @@ from pathlib import Path
 
 ZENODO = "https://zenodo.org/api/records"
 CONTAMINANTS_REPO = "https://github.com/aquachdb/lcms-contaminants"
-IKEY = re.compile(r"^[A-Z]{14}-[A-Z]{10}-[A-Z]$")
+SKEL = re.compile(r"^[A-Z]{14}$")                  # the compendium keeps the first block only
 
 
 def get_json(url: str) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": "mzlab-ci", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
+
+
+def zip_listing(url: str) -> list[str]:
+    """Names and sizes inside a zip (downloaded to a temporary file: the runner has room)."""
+    import shutil
+    import zipfile
+    if not url:
+        return ["    (no download link)"]
+    with tempfile.TemporaryDirectory(prefix="mzlab-kit-") as tmp:
+        z = Path(tmp) / "kit.zip"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "mzlab-ci"})
+            with urllib.request.urlopen(req, timeout=600) as r, z.open("wb") as f:
+                shutil.copyfileobj(r, f, 1 << 20)
+            with zipfile.ZipFile(z) as zf:
+                return [f"    - inside: `{i.filename}` {i.file_size} B" for i in zf.infolist()[:80]]
+        except (OSError, zipfile.BadZipFile) as e:
+            return [f"    (not listed: {e})"]
 
 
 def msdial_kit() -> str:
@@ -51,10 +69,12 @@ def msdial_kit() -> str:
             continue
         seen.add(h["id"])
         m = h["metadata"]
-        out.append(f"- record {h['id']}: `{m.get('title')}`, version `{m.get('version')}`, published {m.get('publication_date')}, licence {(m.get('license') or {}).get('id')}, "
+        out.append(f"- record {h['id']}: `{m.get('title')}`, description `{re.sub(r'<[^>]+>', ' ', m.get('description') or '')[:600]}`, version `{m.get('version')}`, published {m.get('publication_date')}, licence {(m.get('license') or {}).get('id')}, "
                    f"{len(h.get('files', []))} files, link {h['links'].get('self_html')}")
         for f in h.get("files", []):
             out.append(f"  - `{f.get('key')}` {f.get('size')} B {f.get('checksum')}")
+            if f.get("key", "").endswith(".zip") and 1e6 < f.get("size", 0) < 3e9 and h["id"] == hits[0]["id"]:
+                out.extend(zip_listing((f.get("links") or {}).get("self", "")))
     return "\n".join(out) + "\n"
 
 
@@ -67,6 +87,7 @@ def contaminants(dest: Path) -> str:
         out = ["### Contaminant compendium (aquachdb/lcms-contaminants)\n", "Files: " + ", ".join(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts))[:1500] + "\n"]
         for p in sorted(root.glob("LICEN*")):
             out.append(f"{p.name}: `{p.read_text(errors='replace')[:200]!r}`\n")
+        out.append("LICENSE-DATA.md: " + repr((root / "LICENSE-DATA.md").read_text(errors="replace")[:2500]) + "\n" if (root / "LICENSE-DATA.md").exists() else "")
         rows, skel = [], set()
         for p in sorted(root.rglob("*")):
             if p.suffix.lower() not in (".csv", ".tsv") or ".git" in p.parts:
@@ -80,17 +101,17 @@ def contaminants(dest: Path) -> str:
             out.append(f"- `{p.relative_to(root)}`: {len(rd)} rows, columns {cols}, key column `{key_col}`")
             if not key_col:
                 continue
-            name_col = next((c for c in cols if c.lower() in ("name", "compound", "compound_name")), None)
+            extra = [c for c in ("contaminant_name", "neutral_formula", "category", "pubchem_cid", "n_ms2_spectra", "ms2_license_tier", "confidence") if c in cols]
             for row in rd:
                 k = (row.get(key_col) or "").strip()
-                if IKEY.match(k):
-                    skel.add(k[:14])
-                    rows.append((k[:14], k, row.get(name_col, "") if name_col else "", str(p.relative_to(root))))
+                if SKEL.match(k):
+                    skel.add(k)
+                    rows.append((k, *(row.get(c, "") for c in extra)))
         with dest.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["skeleton", "inchikey", "name", "file"])
+            w.writerow(["skeleton", "contaminant_name", "neutral_formula", "category", "pubchem_cid", "n_ms2_spectra", "ms2_license_tier", "confidence"])
             w.writerows(sorted(set(rows)))
-        out.append(f"\n{len(rows)} rows with a full InChIKey, {len(skel)} distinct skeletons; written to `{dest}` for the spot check against Keller 2008.\n")
+        out.append(f"\n{len(rows)} rows with a key skeleton, {len(skel)} distinct skeletons; written to `{dest}` for the spot check against Keller 2008.\n")
         return "\n".join(out) + "\n"
 
 
