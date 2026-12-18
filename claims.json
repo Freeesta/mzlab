@@ -82,6 +82,7 @@
   },
   "lib-offline-zip": {
     "branch": "claude/lib-offline-zip",
+    "checkout": "740346b46eaf4a1585d209533864b5b8",
     "created": 1797613610,
     "expires": 1797628010,
     "lease": 14400,
