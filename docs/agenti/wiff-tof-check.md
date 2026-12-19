@@ -29,9 +29,9 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 10. **SWATH windows.** A SWATH run keeps its windows in `MethodSubtree/Method{m}/DeviceMethod0/SWATHMethod`: a u16 count at +38, then from +40 one 20-byte entry per window (lower f64, upper f64, an f32 of 5.0). The window k belongs to the k-th TOF MS/MS experiment, when the method lists exactly one window for each; the selected ion is the centre and the offset half the width (equal to msconvert on all 37 experiments of the 5600 run, collision energy included; the 6600 and ZenoTOF SWATH runs read the same way). The stream is empty in every DDA, IDA and MRM-HR method.
 11. **Targeted MRM-HR.** A TOF MS/MS experiment with no SWATH window takes the mass of its `ExperimentHeader` (f64 at +42) as the selected ion when every TOF MS/MS experiment has a different one. MRM-HR: 100 of 100 experiments equal msconvert, collision energy included. Equal masses are a placeholder (IDA, DDA: the same mass in every experiment): the survey's pick is used.
 12. **Isolation window without a method window.** Every such scan (MRM-HR, DDA, IDA) gets ±0.5, the value ProteoWizard writes (30 of 30 DDA experiments equal). The method states none: it is a convention, like the 0.35 of the 3200 QTRAP, not a measured width.
+13. **Device traces.** The pressure and flow traces of a TOF run are written like those of any `.wiff` (`wiff/devices.rs`). The f64 of a channel header is the sampling rate in Hz (`2.0` = one point every 0.5 s): the times of the 5600 run equal msconvert's, and a trace ends with the acquisition. Reading it as an interval in seconds made every trace four times too long.
 
 ## Not done
-- **Device traces** of the SWATH run (pressure, flow) are not written.
 - **Coverage table.** `reader-coverage.md` is regenerated only by a full sweep with the data repository (`tools/reader_coverage.py sweep`, then `table --write`).
 - **Real parity.** The site and the app run the same Rust code; a byte-for-byte parity run on a real TOF file needs the library in CI.
 

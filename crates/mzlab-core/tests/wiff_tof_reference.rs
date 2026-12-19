@@ -217,3 +217,38 @@ fn the_reader_gives_the_chromatograms_of_msconvert() {
         }
     }
 }
+
+/// The device traces (pressure, flow) of the 5600 run end with the acquisition and have the times of msconvert: the rate in the channel header is in Hz.
+#[test]
+fn the_device_traces_have_the_times_of_msconvert() {
+    use mzlab_core::wiff::Wiff;
+    let (dir, stem, label) = RUNS[0];
+    let Some((wiff_path, mzml_path)) = pair(dir, stem) else {
+        eprintln!("SKIP wiff_tof_reference {label}: no data repository (MZLAB_DATI)");
+        return;
+    };
+    let name = wiff_path.file_name().unwrap().to_string_lossy().to_string();
+    let ole = container(std::fs::read(&wiff_path).unwrap(), &name).unwrap();
+    let mut scan_bytes = std::fs::read(wiff_path.with_extension("wiff.scan")).unwrap();
+    let w = Wiff::open(&ole, &name, Some(scan_bytes.len() as u64), 1).unwrap();
+    let got = w.run(&mut scan_bytes).unwrap();
+    let want = mzlab_core::mzml::read(std::io::BufReader::new(
+        std::fs::File::open(&mzml_path).unwrap(),
+    ))
+    .unwrap();
+    let pressure = |it: &mut dyn Iterator<Item = (&str, &Vec<f64>)>| {
+        it.filter(|(id, _)| id.contains("Pressure"))
+            .map(|(_, t)| t.clone())
+            .collect::<Vec<_>>()
+    };
+    let g = pressure(&mut got.chromatograms.iter().map(|c| (c.id.as_str(), &c.time)));
+    let e = pressure(&mut want.chromatograms.iter().map(|c| (c.id.as_str(), &c.time)));
+    assert_eq!(g.len(), e.len(), "{label}: pressure traces");
+    assert!(!e.is_empty(), "{label}: the run has pressure traces");
+    for (k, (a, b)) in g.iter().zip(&e).enumerate() {
+        assert_eq!(a.len(), b.len(), "{label} trace {k}: points");
+        for (x, y) in a.iter().zip(b) {
+            assert!((x - y).abs() < 1e-9, "{label} trace {k}: {x} against {y}");
+        }
+    }
+}
