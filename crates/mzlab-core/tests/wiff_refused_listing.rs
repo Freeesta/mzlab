@@ -7,7 +7,10 @@ use std::process::Command;
 use mzlab_core::readers::{self, FileSet, Limits, Member};
 
 fn pair() -> Option<(Vec<u8>, Vec<u8>)> {
-    let out = std::env::temp_dir().join(format!("mzlab_wiff_rifiutato_{}", std::process::id()));
+    // one folder per call: the tests of this file run in parallel in one process
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_rifiutato_{}_{n}", std::process::id()));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/wiff_riferimento.py");
     let ok = Command::new("python3")
         .arg(script)
