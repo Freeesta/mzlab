@@ -283,6 +283,16 @@ fn normative_each_step_of_the_resolution_order_is_used() {
         )
     };
     assert_eq!(by("T_VOCI", "Lawol").0, "law");
+    // a built-in list that gives its structure: no resolver needed, formula and mass from the SMILES
+    assert_eq!(by("T_VOCI", "Givenol").0, "list");
+    let given = rows(&w, "T_VOCI");
+    let g = given
+        .iter()
+        .find(|r| cell(r, "name", &HEADER) == "Givenol")
+        .expect("row");
+    assert_eq!(cell(g, "formula", &HEADER), "C2H6O");
+    assert_eq!(cell(g, "mono_mass", &HEADER), "46.041865");
+    assert_eq!(cell(g, "pubchem_cid", &HEADER), "702");
     assert_eq!(by("T_EU_WATER", "Zorbamide").0, "susdat");
     // PubChem: the listed CID is a salt of the parent, whose skeleton is the match key
     assert_eq!(

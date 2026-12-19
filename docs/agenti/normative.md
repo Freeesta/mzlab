@@ -21,7 +21,7 @@ The pure part, with no network or disk, lives in `crates/mzlab-feat/src/normativ
 - `eu_water`, `eu_chem`, `us_epa_html`: header-driven table (`params.columns`: `ref`, `name`, `cas`, `ec`, `dtxsid`, `attr[{match,label}]`; `annexes`; `prefix`), with `colspan` and `rowspan` (`markup.rs`, `table_rd.rs`); Cellar XHTML with `Accept: application/xhtml+xml`.
 - `us_ecfr`: eCFR versioner XML (gzip), `section` by heading, mode `lines` ("12. Name") or table.
 - `eu_ppp`: paged Pesticides API v3.0 (`nextLink`); microorganism = `uvcb`, group = `group`.
-- `voci`: file of transcribed entries (`entry_ref;name;cas;ec;attr;kind;group_entry;act`, act cited on every row, optional `inchikey` = `law`).
+- `voci`: file of transcribed entries (`entry_ref;name;cas;ec;attr;kind;group_entry;act`, act cited on every row, optional `inchikey` = `law`; with `smiles` (and `formula`, `cid`) a built-in list gives its whole structure, resolved_by `list`, no resolver needed).
 - `svhc`, `ca_prop65`: user's CSV, separator guessed.
 - Every entry is `{entry_ref, name, cas, ec, dtxsid, attr, group_entry, kind}`; `kind` ∈ structure | group | uvcb | inorganic (`entry.rs`). A CAS is found by its form; the check digit only tells the curator that a number may be a typo.
 
@@ -35,7 +35,7 @@ Order: `law` (InChIKey given by the act), `susdat` (StdInChIKey and MS_Ready), `
 - `lists/`, `provenance.json` and `unresolved.tsv` are committed in `normative/` (decision D1 by the owner: CSVs derived from public legal texts live in the public repository); `normative/README.md` has licences, attributions and the command to rebuild them. ECHA Candidate List and Proposition 65 are never committed.
 
 ## Lists of `sources.json`
-EU_PS_2013_39, EU_PS_2026_805, EU_WL_2025_439, EU_DWD_WL, EU_GWD, EU_POPS_2019_1021, EU_FCM_10_2011, EU_TOYS, EU_PPP, US_CWA_PP, US_CWA_TOXIC, US_SDWA_MCL, US_UCMR5, US_CERCLA, US_UCMR6_PROP, EPA_CCL5, EPA_CCL6_DRAFT. In the catalog (`reglists/catalog.rs`) also `CA_PROP65` (group "US state") and `SVHC`, which are built from the user's file.
+EU_PS_2013_39, EU_PS_2026_805, EU_WL_2025_439, EU_DWD_WL, EU_GWD, EU_POPS_2019_1021, EU_FCM_10_2011, EU_TOYS, EU_PPP, US_CWA_PP, US_CWA_TOXIC, US_SDWA_MCL, US_UCMR5, US_CERCLA, US_UCMR6_PROP, EPA_CCL5, EPA_CCL6_DRAFT, MZLAB_PEST (mzLab's own pesticide list, status `reference`, `pesticides.md`). In the catalog (`reglists/catalog.rs`) also `CA_PROP65` (group "US state") and `SVHC`, which are built from the user's file.
 Phase 2 (not built): REACH XIV/XVII and CLP Annex VI from Cellar, COSM, RoHS, FCM bisphenols, 37/2010 Tab. 1, TSCA, CosIng.
 
 ## Package (`pack.rs`)

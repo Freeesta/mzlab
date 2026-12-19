@@ -101,6 +101,9 @@ impl Entry {
             attr: String::new(),
             group_entry: String::new(),
             law_key: String::new(),
+            smiles: String::new(),
+            formula: String::new(),
+            cid: String::new(),
         }
     }
 }
@@ -133,6 +136,12 @@ pub struct Entry {
     pub group_entry: String,
     /// A full InChIKey when the text itself gives the structure (rare).
     pub law_key: String,
+    /// With `law_key`: the structure the list itself gives (a built-in list, not a law); formula and mass come from it.
+    pub smiles: String,
+    /// With `smiles`: the formula the list gives (used when the structure reader cannot parse the SMILES).
+    pub formula: String,
+    /// With `smiles`: the PubChem CID the list gives, if any.
+    pub cid: String,
     pub kind: Kind,
 }
 

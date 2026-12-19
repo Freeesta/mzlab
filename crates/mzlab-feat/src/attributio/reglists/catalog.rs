@@ -33,7 +33,7 @@ pub struct ListSpec {
     pub note: &'static str,
 }
 
-pub const LISTS: [ListSpec; 38] = [
+pub const LISTS: [ListSpec; 39] = [
     ListSpec { id: "EU_PS_2013_39", group: "acque_UE", label: "EU priority substances (Dir. 2013/39/EU)", title: "Priority and priority hazardous substances, Directive 2008/105/EC Annex I as amended by Directive 2013/39/EU (in force until transposition of 2026/805)", reader: Some("eu_water"), question: "chemical status of surface waters", note: "" },
     ListSpec { id: "EU_PS_2026_805", group: "acque_UE", label: "EU priority substances (Dir. (EU) 2026/805)", title: "Priority substances after revision: Directive (EU) 2026/805 (amending 2000/60/EC, 2006/118/EC and 2008/105/EC)", reader: Some("eu_water"), question: "chemical status of surface waters", note: "" },
     ListSpec { id: "EU_WL_2022_1307", group: "acque_UE", label: "EU surface water Watch List 2022", title: "Fourth Watch List, Implementing Decision (EU) 2022/1307", reader: Some("eu_water"), question: "", note: "" },
@@ -52,6 +52,7 @@ pub const LISTS: [ListSpec; 38] = [
     ListSpec { id: "HHP_PAN", group: "pesticidi_HHP", label: "HHP (PAN International)", title: "PAN International List of Highly Hazardous Pesticides (+ documented TPs)", reader: Some("hhp_pan"), question: "HHPs: TH and EU status", note: "" },
     ListSpec { id: "EU_PPP", group: "pesticidi_HHP", label: "EU pesticides: approval status", title: "Active substances of plant protection products, EU Pesticides Database (Reg. (EC) No 1107/2009): approved, not approved, candidates for substitution", reader: Some("eu_ppp"), question: "banned in the EU but used elsewhere", note: "" },
     ListSpec { id: "WHO_PEST_HAZARD", group: "pesticidi_HHP", label: "WHO pesticide hazard classes Ia/Ib/II", title: "WHO Recommended Classification of Pesticides by Hazard (classes Ia, Ib, II)", reader: Some("international"), question: "", note: "" },
+    ListSpec { id: "MZLAB_PEST", group: "pesticidi_HHP", label: "mzLab pesticides and environmental contaminants", title: "mzLab built-in list of pesticides and environmental contaminants (not a law; structures from PubChem)", reader: Some("voci"), question: "pesticides and common environmental contaminants", note: "" },
     ListSpec { id: "STOCKHOLM_POPS", group: "internazionali", label: "Stockholm Convention POPs", title: "Stockholm Convention, Annexes A, B and C", reader: Some("voci"), question: "", note: "" },
     ListSpec { id: "ROTTERDAM_PIC", group: "internazionali", label: "Rotterdam Convention Annex III (PIC)", title: "Rotterdam Convention, Annex III (PIC procedure), in the EU text of Reg. (EU) No 649/2012, Annex I part 3", reader: Some("eu_chem"), question: "", note: "" },
     ListSpec { id: "WHO_MIA", group: "internazionali", label: "WHO MIA / AWaRe", title: "WHO Medically Important Antimicrobials List + AWaRe classification", reader: Some("who_mia"), question: "antimicrobials (aquaculture)", note: "" },

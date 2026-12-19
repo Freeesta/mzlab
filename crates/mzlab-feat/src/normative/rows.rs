@@ -93,6 +93,30 @@ fn make_row(c: &RowCtx, cas: &str, f: Option<&Found>, status: &str, group: &str)
     r
 }
 
+/// The structure an entry carries itself (`law_key` and `smiles`): formula and mass are computed from the SMILES.
+fn given(e: &Entry) -> Option<Found> {
+    if e.law_key.is_empty() || e.smiles.is_empty() {
+        return None;
+    }
+    let (formula, mono_mass) = super::resolve::formula_mass(&e.smiles).or_else(|| {
+        let f = mzlab_core::elements::parse_formula(&e.formula).ok()?;
+        Some((
+            mzlab_core::elements::fmt(&f),
+            format!("{:.6}", mzlab_core::elements::mass(&f)),
+        ))
+    })?;
+    Some(Found {
+        inchikey: e.law_key.clone(),
+        skeleton: super::resolve::skeleton_of(&e.law_key),
+        smiles: e.smiles.clone(),
+        formula,
+        mono_mass,
+        cid: e.cid.clone(),
+        form: "as_listed",
+        by: "list",
+    })
+}
+
 pub fn rows_of(
     src: &ListSrc,
     e: &Entry,
@@ -122,6 +146,10 @@ pub fn rows_of(
         e.group_entry.as_str()
     };
     let one = |cas: &str| -> (Vec<String>, Option<String>) {
+        // a structure given by the list itself needs no resolver, so it is kept even with `resolve` off
+        if let Some(f) = given(e) {
+            return (row(cas, Some(&f), "screenable", group), None);
+        }
         if !resolve {
             return (
                 row(cas, None, "unresolved", group),

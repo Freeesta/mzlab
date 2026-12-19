@@ -296,7 +296,7 @@ const LISTE = (() => {
   const idbSaveUserList = (/** @type {Bag} */ list) => idbRun("readwrite", s => s.put(list));
   const idbDeleteUserList = (/** @type {string} */ id) => idbRun("readwrite", s => s.delete(id));
 
-  // Per-list switches exist only when there are two or more lists (the built-in ones are Keller and the pesticides); a single list is always on, whatever an old stored choice says
+  // Per-list switches exist only when there are two or more lists (the built-in ones are Keller, the additives and the personal-care list); a single list is always on, whatever an old stored choice says
   const activeMap = () => (ST.lists.length + ST.userLists.length < 2 ? {} : rd(KEY_LISTS, {}));
 
   function reindex() {
@@ -311,7 +311,7 @@ const LISTE = (() => {
   const RETRY_MS = 5000, IDB_WAIT_MS = 4000;
   let errAt = 0;
   function load() {
-    const p1 = (typeof J === "function") ? J("api/contaminants").then((/** @type {Bag} */ j) => { ST.lists = j.lists || []; ST.err = null; }).catch((/** @type {unknown} */ e) => { ST.err = e; errAt = Date.now(); }) : Promise.resolve();
+    const p1 = (typeof J === "function") ? J("api/contaminants").then((/** @type {Bag} */ j) => { ST.lists = (j.lists || []).filter((/** @type {Bag} */ l) => l.background !== false);  /* target lists (the pesticides) live in the regulatory lists, not here */ ST.err = null; }).catch((/** @type {unknown} */ e) => { ST.err = e; errAt = Date.now(); }) : Promise.resolve();
     const p2 = Promise.race([idbGetUserLists(), new Promise(res => setTimeout(() => res(null), IDB_WAIT_MS))]).then(u => { if (u) ST.userLists = u; }).catch(() => {});
     ST.loading = Promise.all([p1, p2]).then(() => { reindex(); ST.loading = null; });
   }
@@ -454,9 +454,8 @@ const LISTE = (() => {
   const noRef = (/** @type {unknown} */ n) => String(n).replace(short ? /\s*\([^)]*(?:\d{4}|et al\.?)[^)]*\)\s*$/ : /\s*\([^)]*\d{4}\)\s*$/, "");
   // the dormant HRMS Target Screening tab: shown only behind FEATURES.targetScreening («?targetscreening=1» or localStorage «qqq.dev.targetscreening» = «1», features.js)
   const targetOn = () => typeof FEATURES !== "undefined" && !!FEATURES.targetScreening;
-  // the short name of the pesticides chip; any other list keeps its own name (the Keller list is named in its data: «Known contaminants (Keller et al.)»)
-  const GROUP_KEY = /** @type {Record<string, string>} */ ({ pesticides: "lst.grp.pesticides" });
-  const grpName = (/** @type {Bag} */ L) => (GROUP_KEY[L.id] ? I18N.t(GROUP_KEY[L.id]) : noRef(L.name_en || L.name || L.id));
+  // a list is named in its data, without the trailing reference: «Known contaminants (Keller et al.)»
+  const grpName = (/** @type {Bag} */ L) => noRef(L.name_en || L.name || L.id);
   const srcName = (/** @type {string} */ id, /** @type {string} */ fallback) => { const L = [...ST.lists, ...ST.userLists].find(x => x.id === id); return L ? grpName(L) : noRef(fallback); };
   function panelHtml(/** @type {Bag} */ state) {
     const compact = state.mode === "da";                      // unit resolution: the short table

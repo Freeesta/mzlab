@@ -233,7 +233,7 @@ fn kind_of(word: &str) -> Option<Kind> {
     }
 }
 
-/// A hand-transcribed entries file: `entry_ref;name;cas;ec;attr;kind;group_entry;act`, the act cited on every row; an optional `inchikey` column holds a structure the act itself gives. Lines starting with `#` are comments.
+/// A hand-transcribed entries file: `entry_ref;name;cas;ec;attr;kind;group_entry;act`, the act cited on every row; an optional `inchikey` column holds a structure the act itself gives; with `smiles` (and `formula`, `cid`) a built-in list gives the whole structure. Lines starting with `#` are comments.
 fn entries_file(ctx: &mut Ctx, src: &ListSrc) -> Result<Vec<Entry>, NormError> {
     let mut out = Vec::new();
     for u in &src.urls {
@@ -246,6 +246,7 @@ fn entries_file(ctx: &mut Ctx, src: &ListSrc) -> Result<Vec<Entry>, NormError> {
         let mut it = Records::new(body.as_bytes(), b';');
         let head = it.next().unwrap_or_default();
         let c = |n: &str| col(&head, &[n]);
+        let (smi, cid, frm) = (c("smiles"), c("cid"), c("formula"));
         let (r, n, cas, ec, attr, kind, grp, act, key) = (
             c("entry_ref"),
             c("name"),
@@ -277,6 +278,9 @@ fn entries_file(ctx: &mut Ctx, src: &ListSrc) -> Result<Vec<Entry>, NormError> {
             e.attr = at(&rec, attr).into();
             e.group_entry = at(&rec, grp).into();
             e.law_key = at(&rec, key).into();
+            e.smiles = at(&rec, smi).into();
+            e.cid = at(&rec, cid).into();
+            e.formula = at(&rec, frm).into();
             let k = at(&rec, kind);
             e.kind = kind_of(k)
                 .ok_or_else(|| NormError::parse(&src.id, &format!("row {}: kind {k}", i + 2)))?;
