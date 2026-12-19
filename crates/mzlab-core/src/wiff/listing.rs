@@ -188,9 +188,9 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         .next()
         .unwrap_or("x.wiff")
         .to_string();
-    let si = fs
-        .find(SCAN)
-        .ok_or_else(|| Error::new("err.file.wiffNoScan").with("name", &name))?;
+    let Some(si) = fs.find(SCAN) else {
+        return Err(no_scan(fs, wi, &name, limits));
+    };
     let m = member(fs, wi)?;
     let ole = super::container::open_member(m, &name, limits)?;
     // a copy cut so early that no sample is listed would read as an empty file: it is told as cut short, never opened with nothing
@@ -198,4 +198,20 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
         return Err(super::container::truncated(&name, ole.byte_len(), needed));
     }
     Ok((name, ole, si))
+}
+
+/// A `.wiff` with no `.wiff.scan`: when its samples carry the `Wiff2SampleInfo` of SCIEX OS the spectra are in the encrypted `.wiff2`, which is never read
+/// (`LEGAL.md`), and no `.wiff.scan` exists to be asked for; any other `.wiff` (or one whose container does not open) just misses its partner.
+fn no_scan(fs: &mut FileSet, wi: usize, name: &str, limits: &Limits) -> Error {
+    let in_wiff2 = member(fs, wi)
+        .and_then(|m| super::container::open_member(m, name, limits))
+        .is_ok_and(|ole| {
+            super::samples(&ole)
+                .into_iter()
+                .any(|s| super::dad::wiff2_sample_info(&ole, s).is_some())
+        });
+    match in_wiff2 {
+        true => Error::new("err.file.wiffNeeds2"),
+        false => Error::new("err.file.wiffNoScan").with("name", name),
+    }
 }

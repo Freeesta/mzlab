@@ -184,3 +184,25 @@ fn synthetic_ci_channels_dde_and_tof() {
     let later = tof.bin_to_mz(0, 6000);
     assert!(later > 0.0 && later.is_finite());
 }
+
+/// A `.wiff` with no `.wiff.scan` whose sample carries the `Wiff2SampleInfo` of SCIEX OS keeps its spectra in the encrypted `.wiff2`: it says so, not that a
+/// `.wiff.scan` is missing (none exists for it). The same `.wiff` of a sample without that stream, below, stays a missing partner.
+#[test]
+fn a_wiff_of_sciex_os_without_its_scan_says_the_spectra_are_in_the_wiff2() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_ci_w2_{}", std::process::id()));
+    std::fs::create_dir_all(&out).unwrap();
+    write_synthetic_ci_wiff(&out);
+    let wiff = std::fs::read(out.join("ci.wiff")).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    let fs = FileSet {
+        members: vec![Member {
+            name: "ci.wiff".into(),
+            dim: wiff.len() as u64,
+            data: Box::new(wiff),
+            sha1: None,
+        }],
+    };
+    let e = readers::open(fs, &Limits::sito()).err().unwrap();
+    assert_eq!(e.key, "err.file.wiffNeeds2");
+}
