@@ -20,8 +20,8 @@ impl HrGuess {
         ))
     }
 
-    /// Whether an MS1 scan with this filter string is read by a high-resolution analyzer (`FTMS`, `TOFMS`), as a row of the table names it.
+    /// Whether an MS1 scan with this filter string is read by a high-resolution analyzer (`FTMS`, `TOFMS`, `ASTMS`), as a row of the table names it.
     pub fn hr(&self, filter: &str) -> bool {
-        matches!(self.0.analyzer(filter, None), "FTMS" | "TOFMS")
+        matches!(self.0.analyzer(filter, None), "FTMS" | "TOFMS" | "ASTMS")
     }
 }

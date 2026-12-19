@@ -49,7 +49,7 @@ fn hr_profile<R: ReadAt, M: Scansioni + ?Sized>(
         return Ok(false);
     }
     let up = s.filter.to_uppercase();
-    if up.starts_with("FTMS") || up.starts_with("TOFMS") {
+    if up.starts_with("FTMS") || up.starts_with("TOFMS") || up.starts_with("ASTMS") {
         return Ok(true);
     }
     // _cv(head, "MS:1000800"): the value of the resolution of the scan header

@@ -25,6 +25,11 @@ fn unit_resolution_is_everything_but_orbitrap_and_tof() {
         ..Default::default()
     };
     assert!(!is_unit_resolution(&[], [&s]));
+    let astral = Spectrum {
+        filter: "ASTMS + c NSI Full ms2 400.0000@hcd27.00 [100.0000-900.0000]".into(),
+        ..Default::default()
+    };
+    assert!(!is_unit_resolution(&[], [&astral]));
 }
 
 #[test]
