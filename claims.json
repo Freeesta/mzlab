@@ -54,5 +54,26 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
+  },
+  "WIFF-TOF-LONE-NEEDS2": {
+    "branch": "claude/wiff-lone-needs2",
+    "created": 1797641705,
+    "expires": 1797670505,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/wiff/listing.rs",
+      "crates/mzlab-core/src/wiff/mod.rs",
+      "crates/mzlab-core/tests/wiff_synthetic_ci.rs",
+      "crates/mzlab-desktop/src/rpc_metodo.rs",
+      "crates/mzlab-lettori-wasm/src/lib.rs",
+      "crates/mzlab-lettori-wasm/src/wiff_method.rs",
+      "docs/agenti/method.md",
+      "docs/agenti/wiff-variants.md",
+      "mzlab/web/rust-metodo.js",
+      "mzlab/web/shell.js",
+      "tests_e2e/e2e_metodo.py"
+    ],
+    "seen": 1797641705
   }
 }
