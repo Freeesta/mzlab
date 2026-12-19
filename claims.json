@@ -82,5 +82,19 @@
       "tools/build_public.py"
     ],
     "seen": 1797648358
+  },
+  "RAW-SELF-CHECKS": {
+    "branch": "claude/raw-self-checks",
+    "created": 1797653819,
+    "expires": 1797682619,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "vendor/opentfraw/src/error.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/reader/coherence.rs",
+      "vendor/opentfraw/src/scan_data.rs"
+    ],
+    "seen": 1797653819
   }
 }
