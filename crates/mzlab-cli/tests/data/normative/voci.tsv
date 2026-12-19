@@ -1,4 +1,5 @@
 # invented entries
-entry_ref;name;cas;ec;attr;kind;group_entry;act;inchikey
-1;Lawol;;;;structure;;Reg. (XX) 1/2000;LAWOLXXXXXXXAA-UHFFFAOYSA-N
-2;Unknownol;9100-15-7;;;structure;;Reg. (XX) 1/2000;
+entry_ref;name;cas;ec;attr;kind;group_entry;act;inchikey;smiles;formula;cid
+1;Lawol;;;;structure;;Reg. (XX) 1/2000;LAWOLXXXXXXXAA-UHFFFAOYSA-N;;;
+2;Unknownol;9100-15-7;;;structure;;Reg. (XX) 1/2000;;;;
+3;Givenol;;;;structure;;Reg. (XX) 1/2000;GIVENOLXXXXXXX-UHFFFAOYSA-N;CCO;;702

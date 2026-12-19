@@ -695,6 +695,29 @@
         "licence": "Public domain (17 USC 105)",
         "attribution": "Source: US EPA, https://www.epa.gov/ccl"
       }
+    },
+    {
+      "id": "MZLAB_PEST",
+      "reader": "voci",
+      "urls": [
+        {
+          "url": "https://raw.githubusercontent.com/mzCommons/mzlab/main/normative/entries/MZLAB_PEST.csv",
+          "sha256": "a54b51494e0a6d304860dd85ce727d95038b1cc4371742e45b5e55dceb20731c"
+        }
+      ],
+      "params": {},
+      "tags": {
+        "jurisdiction": "mzLab",
+        "instrument": "Built-in list (not a law)",
+        "citation": "mzLab list of pesticides and environmental contaminants (structures from PubChem CIDs)",
+        "annex": "",
+        "status": "reference",
+        "in_force_from": "",
+        "applies_from": "",
+        "version_date": "2026-12",
+        "licence": "Descriptors computed by PubChem: no restriction; names and classes: facts, no restriction",
+        "attribution": "Structures: PubChem, NCBI/NLM/NIH. The choice of compounds, classes and uses was compiled for mzLab."
+      }
     }
   ]
 }

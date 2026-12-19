@@ -11,6 +11,7 @@ One CSV per list in `lists/` (schema A1 plus `entry_ref;ec;dtxsid;form;status`, 
 | `EU_PPP` | EU Pesticides Database (no legal value) | CC BY 4.0 | Source: European Commission, EU Pesticides Database, https://ec.europa.eu/food/plant/pesticides/eu-pesticides-database |
 | `US_CWA_PP`, `US_CWA_TOXIC`, `US_SDWA_MCL`, `US_UCMR5`, `US_CERCLA` | Electronic Code of Federal Regulations | Public domain (17 USC 105) | Source: eCFR, https://www.ecfr.gov |
 | `EPA_CCL5`, `EPA_CCL6_DRAFT`, `US_UCMR6_PROP` | US EPA | Public domain (17 USC 105) | Source: US EPA, https://www.epa.gov/ccl and https://www.epa.gov/dwucmr |
+| `MZLAB_PEST` | mzLab list of pesticides and environmental contaminants (not a law); structures from PubChem CIDs | Descriptors computed by PubChem: no restriction; names and classes: facts | Structures: PubChem, NCBI/NLM/NIH |
 | Chemical identity (InChIKey, MS-ready structure, formula, mass) | NORMAN SusDat NORMAN-SLE-S0.0.6.1, doi:10.5281/zenodo.15741861 | CC BY 4.0 | NORMAN Network, Suspect List Exchange |
 | Chemical identity of CAS numbers SusDat does not have | PubChem, NCBI/NLM/NIH (`CID-Identifiers`, `CID-Parent`, PUG REST) | Public domain | NCBI PubChem |
 
