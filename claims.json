@@ -57,6 +57,7 @@
   },
   "PUBLIC-SITE-DIRECT-LINKS": {
     "branch": "claude/public-site-direct-links",
+    "checkout": "b38a200871f84f30b86d3cc320bb1c55",
     "created": 1797648283,
     "expires": 1797662683,
     "lease": 14400,
