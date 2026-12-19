@@ -1,44 +1,4 @@
 {
-  "CONT-IKEYS-CHECK": {
-    "branch": "claude/cont-ikeys-check",
-    "checkout": "9d29cd79893942159c46cb29c37cad0d",
-    "created": 1797637532,
-    "expires": 1797651932,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/libraries.md"
-    ],
-    "seen": 1797637532
-  },
-  "CONT-PESTICIDES-MOVE": {
-    "branch": "claude/cont-pesticides-move",
-    "checkout": "84e7aa9e8c524d9daaa57b9bd36d2a7a",
-    "created": 1797639692,
-    "expires": 1797654092,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/normative/readers.rs",
-      "crates/mzlab-cli/src/normative/tests.rs",
-      "crates/mzlab-cli/tests/data/normative/voci.tsv",
-      "crates/mzlab-feat/src/attributio/reglists/catalog.rs",
-      "crates/mzlab-feat/src/normative/entry.rs",
-      "crates/mzlab-feat/src/normative/rows.rs",
-      "docs/agenti/normative.md",
-      "docs/agenti/pesticides.md",
-      "mzlab/web/lang/en/more-feat-lst.js",
-      "mzlab/web/liste.js",
-      "normative/README.md",
-      "normative/entries",
-      "normative/lists/MZLAB_PEST.csv",
-      "normative/provenance.json",
-      "normative/sources.json",
-      "tests_e2e/e2e28.py",
-      "tools/generate_normative_pesticides.py"
-    ],
-    "seen": 1797639692
-  },
   "INT-NOISE-PARITY": {
     "branch": "claude/int-noise-parity",
     "checkout": "ca81c530012f46638674a1761d32613c",
@@ -50,38 +10,6 @@
       "tests_e2e/e2e_integra_noise_parity.py"
     ],
     "seen": 1797653783
-  },
-  "POLYMER-SERIES": {
-    "branch": "claude/polymer-series",
-    "checkout": "bfd0cccda1834281840e1dfb2586f2ed",
-    "created": 1797636578,
-    "expires": 1797650978,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-cli/src/spectrum_match.rs",
-      "crates/mzlab-cli/src/spectrum_match_tests.rs",
-      "crates/mzlab-lib/src/libmatch_req.rs",
-      "crates/mzlab-lib/src/matchres",
-      "crates/mzlab-lib/src/matchres.rs"
-    ],
-    "seen": 1797636578
-  },
-  "PUBLIC-SITE-DIRECT-LINKS": {
-    "branch": "claude/public-site-direct-links",
-    "checkout": "b38a200871f84f30b86d3cc320bb1c55",
-    "created": 1797648358,
-    "expires": 1797662758,
-    "lease": 14400,
-    "owner": "Claude",
-    "paths": [
-      ".github/workflows/pages.yml",
-      ".github/workflows/release.yml",
-      "docs/agenti/public-site.md",
-      "tests/test_public_site.py",
-      "tools/build_public.py"
-    ],
-    "seen": 1797648358
   },
   "RAW-SELF-CHECKS": {
     "branch": "claude/raw-self-checks",
