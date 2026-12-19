@@ -28,7 +28,7 @@ def render() -> str:
     abstract = field(cff, "abstract")
     first_two = " ".join(re.split(r"(?<=\.)\s+", abstract)[:2])
     doi, url = field(cff, "doi"), field(cff, "url")
-    lines = ["# mzLab", "", f"> {first_two}", "", f"Web app: {url}", ""]
+    lines = ["# mzLab", "", f"> {first_two}", "", f"Web app: {url}", f"Website, download and community pages: {url}about/", ""]
     lines += ["## Documents", ""] + [f"- [{name}]({BLOB}{path}): {note}" for name, path, note in LINKS]
     lines += ["", "## Cite", "", f"Concept DOI (all versions): https://doi.org/{doi}", ""]
     return "\n".join(lines)
