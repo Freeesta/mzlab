@@ -34,7 +34,7 @@ pub fn xic<'a>(
 }
 
 /// True when the Python engine reads the file with the "low" mass profile (unit resolution: m/z with 3 decimals, centroids binned by
-/// 0.1 Da): no Orbitrap or time-of-flight component in the instrument and no Thermo filter string starting with FTMS or TOFMS.
+/// 0.1 Da): no Orbitrap or time-of-flight component in the instrument and no Thermo filter string starting with FTMS, TOFMS or ASTMS.
 /// (Python also calls "high resolution" an unknown analyzer whose scans declare a resolving power of 10000 or more; the reader does
 /// not keep that number, so such a file is not recognised here.)
 pub fn is_unit_resolution<'a>(
@@ -49,7 +49,7 @@ pub fn is_unit_resolution<'a>(
     });
     let hr_filter = spectra.into_iter().any(|s| {
         let t = s.filter.split(' ').next().unwrap_or("").to_uppercase();
-        t == "FTMS" || t == "TOFMS"
+        t == "FTMS" || t == "TOFMS" || t == "ASTMS"
     });
     !hr_part && !hr_filter
 }

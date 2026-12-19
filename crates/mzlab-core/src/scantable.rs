@@ -12,7 +12,7 @@ use crate::idxread::ReadAt;
 use crate::readers::Position;
 use head_read::read_head;
 
-const ANALYZERS: [&str; 5] = ["FTMS", "ITMS", "TOFMS", "TQMS", "SQMS"];
+const ANALYZERS: [&str; 6] = ["FTMS", "ITMS", "TOFMS", "ASTMS", "TQMS", "SQMS"];
 
 #[derive(Debug, Clone, Default)]
 struct Prec {
@@ -387,7 +387,7 @@ pub(crate) fn hr_of(rows: &[(&'static str, Option<f64>)]) -> bool {
         }
     }
     match best.0 {
-        "FTMS" | "TOFMS" => true,
+        "FTMS" | "TOFMS" | "ASTMS" => true,
         "?" => {
             let mut res: Vec<f64> = rows
                 .iter()

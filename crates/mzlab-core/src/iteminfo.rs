@@ -260,7 +260,7 @@ fn mass_profile(scans: &[&Scan]) -> Profile {
                 unit: "ppm",
             }
         }
-        "TOFMS" => {
+        "TOFMS" | "ASTMS" => {
             return Profile {
                 hr: true,
                 an,
