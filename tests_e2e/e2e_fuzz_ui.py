@@ -28,7 +28,10 @@ def seed_run(p, **k):
 def leak_run(p):
     a = args(cycles=6)
     rows = fz.leak(fz.Fuzz(a, fz.files_for("data", OUT / "dati")), p)
-    grow = {k: (rows[-1][k] - rows[1][k]) / (len(rows) - 2) for k in ("nodes", "listeners")}
+    def slope(k):      # least squares over the cycles after the first: one sample that the collector left high or low (seen: +-5000 nodes) must not decide, a real leak climbs every cycle
+        ys = [r[k] for r in rows[1:]]; xs = range(len(ys)); mx, my = sum(xs) / len(ys), sum(ys) / len(ys)
+        return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    grow = {k: slope(k) for k in ("nodes", "listeners")}
     assert grow["nodes"] <= 50 and grow["listeners"] <= 10, (grow, rows)
 
 with sync_playwright() as p:
