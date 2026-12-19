@@ -55,6 +55,21 @@
     ],
     "seen": 1797636578
   },
+  "PUBLIC-SITE-DIRECT-LINKS": {
+    "branch": "claude/public-site-direct-links",
+    "created": 1797648358,
+    "expires": 1797662758,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/release.yml",
+      "docs/agenti/public-site.md",
+      "tests/test_public_site.py",
+      "tools/build_public.py"
+    ],
+    "seen": 1797648358
+  },
   "RAW-ASTMS-IC": {
     "branch": "claude/project-thread-4sti53",
     "checkout": "da9fd92801504213855a5c67456928eb",
