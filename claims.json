@@ -1,1 +1,24 @@
-{}
+{
+  "RAW-HEADER-CHECKSUM": {
+    "branch": "claude/raw-header-checksum",
+    "created": 1797655787,
+    "expires": 1797684587,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/method_raw/warnings.rs",
+      "crates/mzlab-lettori/tests/robustness_thermo_openings.rs",
+      "crates/mzlab-lettori/tests/thermo_header_checksum.rs",
+      "mzlab/web/lang/contesto/errors-n-w.json",
+      "mzlab/web/lang/en/errors-n-w.js",
+      "mzlab/web/metodo-doc.js",
+      "vendor/opentfraw/MODIFICHE-MZLAB.md",
+      "vendor/opentfraw/src/audit_tag.rs",
+      "vendor/opentfraw/src/head_checksum.rs",
+      "vendor/opentfraw/src/lib.rs",
+      "vendor/opentfraw/src/reader.rs",
+      "vendor/opentfraw/src/robust.rs"
+    ],
+    "seen": 1797655787
+  }
+}
