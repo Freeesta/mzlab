@@ -16,6 +16,7 @@ use crate::scan_event::{ScanEvent, ScanEventPreamble, ScanEventTable};
 use crate::scan_index::ScanIndexEntry;
 use crate::seq_row::SeqRow;
 
+mod coherence;
 mod guess;
 mod head;
 pub use head::ScanHead;
@@ -867,6 +868,7 @@ impl RawFileReader {
                 .and_then(method_ms2_width);
         }
         reader.check_guessed_layout(&mut source)?;
+        reader.check_event_coherence();
         if reader.num_scans == 0 {
             let (traces, _) = reader.analog_traces_counted(&mut source);
             if traces.is_empty() {

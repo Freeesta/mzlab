@@ -35,6 +35,22 @@ fn con_blocco<R: Read + Seek, T>(
 }
 
 /// The centroid peaks of one window (`f32` or `f64` m/z, then the `f32` abundance, little endian) appended to `mz` and `int`; a trailing partial item is ignored.
+/// The words of the peak list must be one count per window plus 2 (f32 m/z) or 3 (f64 m/z) per peak: a second rule for the width that the layout bit gives.
+/// A mismatch means a damaged packet; the scan is then reported as damaged instead of read with wrong m/z.
+fn check_word_count(header: &PacketHeader, wide_mz: bool, peaks: u64) -> Result<()> {
+    let windows = header.windows.max(1);
+    let expected = u64::from(windows) + peaks * if wide_mz { 3 } else { 2 };
+    if expected == u64::from(header.peak_list_size) {
+        return Ok(());
+    }
+    Err(Error::PeakWordCount {
+        declared: header.peak_list_size,
+        windows,
+        peaks,
+        expected,
+    })
+}
+
 fn decode_peaks_into(b: &[u8], wide_mz: bool, mz: &mut Vec<f64>, int: &mut Vec<f32>) {
     if wide_mz {
         let (items, _) = b.as_chunks::<12>();
@@ -287,6 +303,7 @@ impl ScanDataPacket {
             let n = r.block_len(count as u64, item_size as u64)?;
             peaks.extend(Self::read_window_peaks(r, n, item_size, wide_mz)?);
         }
+        check_word_count(header, wide_mz, peaks.len() as u64)?;
         Ok(peaks)
     }
 
@@ -337,6 +354,7 @@ impl ScanDataPacket {
             let n = r.block_len(count as u64, item_size as u64)?;
             con_blocco(r, n, |b| decode_peaks_into(b, wide_mz, mz, int))?;
         }
+        check_word_count(&header, wide_mz, (mz.len() - start) as u64)?;
         // only the peaks of this packet: the vectors may already hold others
         let (m, i) = (&mut mz[start..], &mut int[start..]);
         if let Some(p) = ascending_order(|k| m[k], m.len()) {
@@ -1273,6 +1291,52 @@ mod tests {
         let mut r = BinaryReader::new(Cursor::new(bytes));
         let err = ScanDataPacket::read_peaks(&mut r, &header).unwrap_err();
         assert!(matches!(err, Error::AllocationTooLarge { .. }));
+    }
+
+    /// A centroid packet: the header words are not read by `read_peaks`; `words` is the peak_list_size, `windows` lists the peaks of each window.
+    fn peak_packet(wide: bool, windows: &[usize], words: u32) -> (PacketHeader, Vec<u8>) {
+        let mut h = header_with(0, 0, 0);
+        h.windows = windows.len() as u32;
+        h.peak_list_size = words;
+        h.layout = if wide { 0x10000 } else { 0 };
+        let mut b = Vec::new();
+        for &n in windows {
+            b.extend((n as u32).to_le_bytes());
+            for k in 0..n {
+                if wide {
+                    b.extend((100.0 + k as f64).to_le_bytes());
+                } else {
+                    b.extend((100.0 + k as f32).to_le_bytes());
+                }
+                b.extend(1.0f32.to_le_bytes());
+            }
+        }
+        (h, b)
+    }
+
+    #[test]
+    fn word_count_passes_for_narrow_wide_and_two_window_packets() {
+        for (wide, wins, words) in [
+            (false, vec![3], 1 + 2 * 3),
+            (true, vec![3], 1 + 3 * 3),
+            (false, vec![2, 2], 2 + 2 * 4),
+        ] {
+            let (h, b) = peak_packet(wide, &wins, words);
+            let mut r = BinaryReader::new(Cursor::new(b));
+            let peaks = ScanDataPacket::read_peaks(&mut r, &h).unwrap();
+            assert_eq!(peaks.len(), wins.iter().sum::<usize>());
+            let (h, _) = peak_packet(wide, &wins, words);
+            // `read_peaks_only_into` calls the same check with its own peak count
+            assert!(check_word_count(&h, wide, peaks.len() as u64).is_ok());
+        }
+    }
+
+    #[test]
+    fn word_count_off_by_one_is_an_error() {
+        let (h, b) = peak_packet(false, &[3], 1 + 2 * 3 + 1);
+        let mut r = BinaryReader::new(Cursor::new(b));
+        let err = ScanDataPacket::read_peaks(&mut r, &h).unwrap_err();
+        assert!(matches!(err, Error::PeakWordCount { expected: 7, .. }));
     }
 
     #[test]

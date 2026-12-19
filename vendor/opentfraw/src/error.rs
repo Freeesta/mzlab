@@ -37,6 +37,17 @@ pub enum Error {
     #[error("operation not supported for this scan-data format: {0}")]
     UnsupportedOperation(&'static str),
 
+    /// The peak list of a scan packet holds a number of 4-byte words that its windows and peak counts do not give: a damaged packet, whose m/z would be read wrong.
+    #[error(
+        "peak list of {declared} words, but {windows} windows and {peaks} peaks need {expected}"
+    )]
+    PeakWordCount {
+        declared: u32,
+        windows: u32,
+        peaks: u64,
+        expected: u64,
+    },
+
     /// A structure the file cannot do without could not be read: which one, the format version, the file size and the reason.
     #[error("{stage} (format v{version}, file of {file_len} bytes): {source}")]
     Stage {
