@@ -41,6 +41,7 @@
   },
   "INT-NOISE-PARITY": {
     "branch": "claude/int-noise-parity",
+    "checkout": "ca81c530012f46638674a1761d32613c",
     "created": 1797653783,
     "expires": 1797682583,
     "lease": 28800,
