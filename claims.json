@@ -57,6 +57,7 @@
   },
   "WIFF-TOF-LONE-NEEDS2": {
     "branch": "claude/wiff-lone-needs2",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797641705,
     "expires": 1797670505,
     "lease": 28800,
