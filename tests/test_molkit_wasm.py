@@ -323,3 +323,17 @@ def test_structure_task_and_proposals_through_wasm_equal_the_cli_and_the_app_fix
     assert out["actor"] == "agent" and all("level" not in p for p in out["proposals"])
     r = subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"docs": {"schema": "row/2"}}), "stask"], cwd=ROOT, capture_output=True, encoding="utf-8")
     assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "err.llm.structure.task"
+
+
+def test_fukui_gate_through_wasm_equals_the_app_fixture_and_refusals_keep_their_key(pkg, tmp_path):
+    # the 3D gate of the Fukui indices: the atoms and angstrom the page gives to `fukui_fixed` of the `chem` module (tests/dati/fukui_gate.json, read by
+    # crates/mzlab-desktop/tests/fukui_fixed.rs and crates/mzlab-feat too); `mzlab-cli mol fukui` runs the same gate and refuses with the same keys
+    fx = json.loads((ROOT / "tests" / "dati" / "fukui_gate.json").read_text(encoding="utf-8"))
+    site = run("node", "tests/molkit_wasm_node.js", str(pkg), json.dumps(fx["request"]), "fgate")
+    assert site.strip() == fx["gate"]
+    r = subprocess.run(["node", "tests/molkit_wasm_node.js", str(pkg), json.dumps({"molfile": fx["flat_molfile"]}), "fgate"], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert r.returncode == 1 and json.loads(r.stderr)["error_key"] == "error.fukui.notThreeD"
+    req = tmp_path / "flat.json"
+    req.write_text(json.dumps({"molfile": fx["flat_molfile"]}), encoding="utf-8")
+    cli_run = subprocess.run(cli_argv("mol", "fukui", str(req), "--json"), cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert cli_run.returncode == 1 and json.loads(cli_run.stdout)["error_key"] == "error.fukui.notThreeD"

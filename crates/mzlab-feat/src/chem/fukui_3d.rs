@@ -59,6 +59,30 @@ pub fn gate(molfile: &str) -> Result<(Vec<u8>, Vec<[f64; 3]>), mzlab_core::error
     ))
 }
 
+/// `fukui-gate/1` of a request `{"molfile": "..."}`: the atomic numbers `el` and the coordinates `xyz` (x, y, z in angstrom per atom, flat) of a record
+/// that passed the gate, as the page hands them to the solver (`.wasm` `chem`, `fukui_fixed`); a refusal is the `error.fukui.*` key of `gate`.
+pub fn gate_json(request: &str) -> Result<String, mzlab_core::error::Error> {
+    use mzlab_core::json::{self, Out};
+    let bad = || mzlab_core::error::Error::new("error.fukui.request");
+    let v = json::parse(request.as_bytes()).map_err(|_| bad())?;
+    let molfile = v
+        .get("molfile")
+        .and_then(json::Value::str)
+        .ok_or_else(bad)?;
+    let (el, xyz) = gate(molfile)?;
+    let mut o = Out::default();
+    o.raw("{\"schema\":\"fukui-gate/1\",\"el\":[");
+    for (i, z) in el.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).int(i64::from(*z));
+    }
+    o.raw("],\"xyz\":[");
+    for (i, v) in xyz.iter().flatten().enumerate() {
+        o.raw(if i > 0 { "," } else { "" }).num(*v);
+    }
+    o.raw("]}");
+    Ok(o.0)
+}
+
 pub(super) fn prepare(molfile: &str) -> Result<Vec<Atom>, Error> {
     let records = molfile
         .split("$$$$")

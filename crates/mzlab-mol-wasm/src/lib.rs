@@ -25,6 +25,12 @@ pub fn check(request: &str) -> std::result::Result<String, JsValue> {
     mzlab_feat::chem::check::check_json(request).map_err(js_err)
 }
 
+/// `fukui-gate/1` of a request `{"molfile"}`: the 3D gate of the Fukui indices (`mzlab_feat::chem::fukui_3d`); the atoms and Å it returns go to `fukui_fixed` of the `.wasm` `chem`.
+#[wasm_bindgen]
+pub fn fukui_gate(request: &str) -> std::result::Result<String, JsValue> {
+    mzlab_feat::chem::fukui_3d::gate_json(request).map_err(js_err)
+}
+
 /// ECOSAR by file exchange: `{"structures": TABLE}` gives the input list (`ecosar-input/1`), `{"read": CSV, "table"?, "id"?}` the `ecosar/1` predictions; the same bytes as `mzlab-cli mol ecosar --json`.
 #[wasm_bindgen]
 pub fn ecosar(request: &str) -> std::result::Result<String, JsValue> {

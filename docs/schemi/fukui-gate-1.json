@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fukui-gate/1",
+  "title": "fukui-gate/1: the 3D record that passed the Fukui gate",
+  "description": "The answer of the molkit `.wasm` `fukui_gate` and the app route `feat/grafo` kind `fukui_gate`; `xyz` holds x, y, z in angstrom per atom, flat, in molfile order. Code: crates/mzlab-feat/src/chem/fukui_3d.rs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "el",
+    "xyz"
+  ],
+  "properties": {
+    "schema": {
+      "const": "fukui-gate/1"
+    },
+    "el": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "xyz": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

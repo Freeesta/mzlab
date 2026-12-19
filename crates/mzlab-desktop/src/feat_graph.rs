@@ -11,6 +11,7 @@
 //! the outside lookups of the right-click menu (`mzlab-cli mol link`);
 //! `kind: "reactivity"` (`smiles`, `opts` as a JSON object or text) gives the `reatt/1` of `mzlab_chem::reactivity_json` (the same function as the `.wasm` `chem`).
 //! `kind: "fukui_fixed"` (`el` atomic numbers, `xyz` three numbers in angstrom per atom, `water` bool) gives the `fukui-fixed/1` of `mzlab_chem::fixed::fukui_fixed_json` (the same function as the `.wasm` `chem`, `fukui_fixed`).
+//! `kind: "fukui_gate"` (`request` `{"molfile"}`) gives the `fukui-gate/1` of `mzlab_feat::chem::fukui_3d::gate_json` (the molkit `.wasm`, `fukui_gate`).
 //! An error keeps its key (`error.grafo.ring`, `error.grafo.delta.neg`, ...) as the `.wasm` throws it.
 
 use mzlab_core::{Error, Result};
@@ -24,7 +25,7 @@ use crate::engine::State;
 use crate::rpc::{text, Answer};
 
 /// The kinds whose `request` (an object or its text) goes to one `chem` function and comes back as text.
-const TEXT_KINDS: [&str; 19] = [
+const TEXT_KINDS: [&str; 20] = [
     "labels",
     "cut",
     "sel",
@@ -44,6 +45,7 @@ const TEXT_KINDS: [&str; 19] = [
     "ecosar",
     "structure_task",
     "structure_proposals",
+    "fukui_gate",
 ];
 
 impl State {
@@ -101,6 +103,7 @@ impl State {
                     "ecosar" => mzlab_feat::hypo::ecosar_io::ecosar_text(&req)?,
                     "hilite" => hilite::hilite_json(&req)?,
                     "open" => structure_file::open_json(&req)?,
+                    "fukui_gate" => mzlab_feat::chem::fukui_3d::gate_json(&req)?,
                     _ => labels::labels_json(&req)?,
                 })
             }
