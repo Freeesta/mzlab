@@ -1,1 +1,15 @@
-{}
+{
+  "NIGHT-ROSSI-19DIC": {
+    "branch": "claude/night-rossi-19-dic",
+    "created": 1797676501,
+    "expires": 1797690901,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_disegno_avvio_fallito.py",
+      "tests_e2e/e2e_reset.py",
+      "tests_e2e/lib_sito.py"
+    ],
+    "seen": 1797676501
+  }
+}
