@@ -33,21 +33,6 @@
     ],
     "seen": 1797654132
   },
-  "RAW-SELF-CHECKS": {
-    "branch": "claude/raw-self-checks",
-    "checkout": "783dac74f9014df68d728e68c04c178e",
-    "created": 1797653819,
-    "expires": 1797682619,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "vendor/opentfraw/src/error.rs",
-      "vendor/opentfraw/src/reader.rs",
-      "vendor/opentfraw/src/reader/coherence.rs",
-      "vendor/opentfraw/src/scan_data.rs"
-    ],
-    "seen": 1797653819
-  },
   "WIFF-TOF-READ": {
     "branch": "claude/wiff-refusal-texts",
     "checkout": "7fb25f1ece604fa2a5c20154d226f5aa",
