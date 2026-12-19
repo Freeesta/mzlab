@@ -507,7 +507,20 @@ impl RawFileReader {
     /// other error names the structure, the version and the file size.
     pub fn open<R: Read + Seek>(source: R) -> Result<Self> {
         let mut r = BinaryReader::new(source);
-        let head = head::read(&mut r)?;
+        let mut head = head::read(&mut r)?;
+        // after the head, not in it: a caller that wants only the head and the index (`scan_head`) reads no more than they hold. A mismatch is a hint:
+        // the file is read whatever it says, and a head that cannot be read again gives no warning.
+        let at = r.position();
+        if let Ok(len) = r.length() {
+            if let Ok(computed) = crate::head_checksum::compute(&mut r, len) {
+                let stored = head.header.audit_start.checksum;
+                if computed != stored {
+                    head.warnings
+                        .push(Warning::HeaderChecksum { stored, computed });
+                }
+            }
+        }
+        r.seek_to(at)?;
         Self::rest(head, r)
     }
 

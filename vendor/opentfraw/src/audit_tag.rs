@@ -11,7 +11,8 @@ pub struct AuditTag {
     pub tag1: String,
     /// Secondary tag (instrument model, user name, etc.).
     pub tag2: String,
-    pub unknown_long: u32,
+    /// The last 4 bytes of the first tag (byte 148 of the file) are the Adler-32 of the head of the file ([`crate::head_checksum`]); the second tag's are not used.
+    pub checksum: u32,
 }
 
 impl AuditTag {
@@ -21,12 +22,12 @@ impl AuditTag {
         let time = r.read_windows_filetime()?;
         let tag1 = r.read_utf16_fixed(50)?;
         let tag2 = r.read_utf16_fixed(50)?;
-        let unknown_long = r.read_u32()?;
+        let checksum = r.read_u32()?;
         Ok(Self {
             time,
             tag1,
             tag2,
-            unknown_long,
+            checksum,
         })
     }
 }
@@ -48,7 +49,7 @@ mod tests {
         let tag = read(bytes).unwrap();
         assert_eq!(tag.tag1, "Xcalibur_System");
         assert_eq!(tag.tag2, "Q Exactive HF");
-        assert_eq!(tag.unknown_long, 42);
+        assert_eq!(tag.checksum, 42);
         assert!((tag.time - 1_700_000_000.0).abs() < 1e-3);
     }
 
