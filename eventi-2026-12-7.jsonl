@@ -27058,3 +27058,6 @@
 {"v":1,"ts_utc":"2026-12-19T12:57:32Z","tipo":"carico","k":"2026-12-19T12:5","job_in_coda":0,"job_in_corso":1}
 {"v":1,"ts_utc":"2026-12-19T10:40:56Z","azione":"aperta","tipo":"pr","pr":5979,"sha":"c4a9034f9c4d5758b0caca67543b6ee6f543c762"}
 {"v":1,"ts_utc":"2026-12-19T10:40:59Z","azione":"push","titolo":"Fix two night e2e setups and name the focus holder in a third (Refs #5056)","merge_main":false,"aree":{"test":3},"tipo":"pr","pr":5979,"sha":"c4a9034f9c4d5758b0caca67543b6ee6f543c762"}
+{"v":1,"ts_utc":"2026-12-19T13:20:17Z","tipo":"carico","k":"2026-12-19T13:2","job_in_coda":0,"job_in_corso":18}
+{"v":1,"ts_utc":"2026-12-19T13:20:35Z","tipo":"coda","k":"2026-12-19T13:20:35Z","aperte":0,"indietro":0,"sporche":0,"verdi_in_attesa":0,"piu_vecchia_aperta_s":null,"piu_vecchia_verde_s":null}
+{"v":1,"tipo":"pr","pr":5979,"sha":"c4a9034f9c4d5758b0caca67543b6ee6f543c762","ts_utc":"2026-12-19T13:18:57Z","azione":"unita","aperta_s":9481,"commit_n":1,"cause_commit":{},"merge_main":0,"righe_piu":5,"righe_meno":4,"file_n":3,"file":["tests_e2e/e2e_disegno_avvio_fallito.py","tests_e2e/e2e_reset.py","tests_e2e/lib_sito.py"],"aree":{"test":3},"solo_doc":false,"prima_review_s":null,"review_n":0,"verde_a_unione_s":0}
