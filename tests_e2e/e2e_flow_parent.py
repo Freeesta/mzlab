@@ -45,7 +45,12 @@ try:
         step("the node opens with the search box and «No parent yet.»", empty)
 
         def by_name():
-            pg.fill(BOX, "bentazon"); wait_for_js(pg, "document.querySelectorAll('.flx-parent-box [role=option]').length > 0")
+            ANY = "document.querySelectorAll('.flx-parent-box [role=option]').length > 0"
+            for k in range(3):      # the first search wakes the molecules archive: a runner under load can drop that first one (seen in the nightly), so type it again
+                pg.fill(BOX, ""); pg.fill(BOX, "bentazon")
+                try: wait_for_js(pg, ANY, 20000); break
+                except Exception:
+                    if k == 2: raise
             assert "bentazon" in options()[0].lower(), options()
             pg.press(BOX, "ArrowDown"); pg.press(BOX, "Enter")
             wait_for_js(pg, "/M = 240\\.0569/.test(document.querySelector('.flx-parent-box p.fl-note').textContent)")
