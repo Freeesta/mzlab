@@ -20,7 +20,13 @@ export function createMetodoOps({ engine, ARCH, readerFor, open, sync }) {
       wiffDocs.set(x.name, sciex.wiff_metodo(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n), s.sample, sha));
       found.push({ name: x.name, sample: s.sample });
     }
-    return { info: JSON.stringify({ sha1: sha, matched: found }) };
+    // no mzML matches: a SCIEX OS .wiff keeps its spectra in the .wiff2, and the page says so instead of waiting for a .scan
+    let needs2 = false;
+    if (!found.length) {
+      sciex ??= await loadModulo("sciex");
+      needs2 = sciex.wiff_needs2(f.name, f.size, (/** @type {number} */ _i, /** @type {number} */ o, /** @type {number} */ n) => rd(o, n));
+    }
+    return { info: JSON.stringify({ sha1: sha, matched: found, needs2 }) };
   }
   return async function metodoOp(m) {
     switch (m.op) {

@@ -200,16 +200,19 @@ pub(super) fn container_of(fs: &mut FileSet, limits: &Limits) -> Result<(String,
     Ok((name, ole, si))
 }
 
-/// A `.wiff` with no `.wiff.scan`: when its samples carry the `Wiff2SampleInfo` of SCIEX OS the spectra are in the encrypted `.wiff2`, which is never read
-/// (`LEGAL.md`), and no `.wiff.scan` exists to be asked for; any other `.wiff` (or one whose container does not open) just misses its partner.
+/// True when a sample of the container carries the `Wiff2SampleInfo` of SCIEX OS: its spectra are in the encrypted `.wiff2`, which is never read (`LEGAL.md`).
+pub fn spectra_in_wiff2(ole: &Ole) -> bool {
+    super::samples(ole)
+        .into_iter()
+        .any(|s| super::dad::wiff2_sample_info(ole, s).is_some())
+}
+
+/// A `.wiff` with no `.wiff.scan`: a SCIEX OS one says its spectra are in the `.wiff2` (no `.wiff.scan` exists to be asked for);
+/// any other `.wiff` (or one whose container does not open) just misses its partner.
 fn no_scan(fs: &mut FileSet, wi: usize, name: &str, limits: &Limits) -> Error {
     let in_wiff2 = member(fs, wi)
         .and_then(|m| super::container::open_member(m, name, limits))
-        .is_ok_and(|ole| {
-            super::samples(&ole)
-                .into_iter()
-                .any(|s| super::dad::wiff2_sample_info(&ole, s).is_some())
-        });
+        .is_ok_and(|ole| spectra_in_wiff2(&ole));
     match in_wiff2 {
         true => Error::new("err.file.wiffNeeds2"),
         false => Error::new("err.file.wiffNoScan").with("name", name),

@@ -337,7 +337,8 @@ function reportLoad(/** @type {CaricaRep} */ rep){
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!window.CLOSABLE?.top()&&!$("#unopen").hidden&&$("#unopen").contains(document.activeElement)){e.preventDefault();closeUnopen()}});   // one Esc, one surface: an open help box («How to convert») goes first
 // a .wiff without its .scan is the method of the mzML files made from it (same SHA-1): else it waits for its .scan
 async function loneWiffs(/** @type {{ lone?: { e: { stem: string, wiff: File }, rb: any }[] }} */ wr,/** @type {CaricaRep} */ rep){
-  for(const {e,rb} of wr.lone||[]){try{const r=await rb.metodoWiff(e.wiff);if(r.matched.length){WIFF_WAIT.delete(CartCarica.pairKey(e.wiff,e.stem));rep.notes.push(I18N.t("load.note.wiffMethod",{name:e.wiff.name,n:r.matched.length,files:namesCut(r.matched.map((/** @type {{ name: string }} */ x)=>x.name),3)}));continue}}catch(_){}
+  for(const {e,rb} of wr.lone||[]){try{const r=await rb.metodoWiff(e.wiff);if(r.matched.length){WIFF_WAIT.delete(CartCarica.pairKey(e.wiff,e.stem));rep.notes.push(I18N.t("load.note.wiffMethod",{name:e.wiff.name,n:r.matched.length,files:namesCut(r.matched.map((/** @type {{ name: string }} */ x)=>x.name),3)}));continue}
+      if(r.needs2){const m=I18N.t("err.file.wiffNeeds2");(rep.errs[m]=rep.errs[m]||[]).push(e.wiff.name);continue}}catch(_){}
     const m=I18N.t("err.file.wiffNoScan",{name:e.wiff.name});(rep.errs[m]=rep.errs[m]||[]).push(e.wiff.name)}}
 const INFLIGHT=new Set(),fkey=(/** @type {FileRiga} */ f)=>f.name+"|"+f.size;
 // the same file (name and size) already in the list, or being read now, is not loaded again: a short notice and its row lights up for a moment

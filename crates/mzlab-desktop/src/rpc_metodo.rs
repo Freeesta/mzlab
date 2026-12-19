@@ -118,7 +118,7 @@ impl State {
         Ok(method::from_dam(lab, &src))
     }
 
-    /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}]}`.
+    /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}], needs2}`; `needs2` (read only when nothing matched) is true when the spectra are in the `.wiff2`.
     fn metodo_wiff(&self, eng: &mut Eng, fid: u32) -> Result<Answer> {
         let picked = self.picked(fid)?;
         Limits {
@@ -187,6 +187,14 @@ impl State {
             found.push((name, sample));
         }
         eng.wiff_docs.extend(docs);
+        // nothing matched: say whether the page should ask for an mzML export, as the reader does (`err.file.wiffNeeds2`)
+        let needs2 = found.is_empty() && {
+            let (mut w, n) = self.mzml_of(fid)?;
+            let mut b = vec![0u8; n as usize];
+            mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
+            Ole::open(b, &picked.name, &Limits::held())
+                .is_ok_and(|ole| mzlab_core::wiff::listing::spectra_in_wiff2(&ole))
+        };
         let mut o = mzlab_core::json::Out::default();
         o.raw("{\"sha1\":").str(&sha).raw(",\"matched\":[");
         for (i, (n, s)) in found.iter().enumerate() {
@@ -197,7 +205,7 @@ impl State {
                 .int(*s as i64)
                 .raw("}");
         }
-        o.raw("]}");
+        o.raw("],\"needs2\":").raw(if needs2 { "true" } else { "false" }).raw("}");
         text(o.0)
     }
 }

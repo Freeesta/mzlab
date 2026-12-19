@@ -29,7 +29,7 @@ pub mod idx;
 pub mod inventory;
 #[cfg(feature = "wiffwrite")]
 mod inventory_verify;
-mod listing;
+pub mod listing;
 mod open_modes;
 mod losses;
 mod mass_check;
