@@ -59,3 +59,32 @@ def test_the_docs_header_links_the_public_pages():
     html = build_manual.page_html("index.md", "T", "", [], [], [("T", "index.md")])
     for url in build_public.urls():
         assert f'href="{url}"' in html
+
+
+ASSETS = ["mzLab-1.2.3-Windows.exe", "mzLab-1.2.3-Mac.dmg", "mzLab-1.2.3-Linux.AppImage", "mzLab-1.2.3-Linux.deb", "SHA256SUMS"]
+
+
+def test_the_download_page_links_straight_to_the_release_files():
+    text = build_public.download(ASSETS)
+    base = build_public.REPO + "/releases/latest/download/"
+    for name in ASSETS[:4]:
+        assert f'href="{base}{name}"' in text, name
+    # Windows ARM64 is not in this release: the card names the file and points to the release page
+    assert "mzLab-VERSION-Windows-ARM64.exe" in text and "release page" in text
+    assert "Replace VERSION" not in text
+
+
+def test_the_download_page_without_a_file_list_keeps_the_release_links():
+    text = build_public.download()
+    assert text == build_public.download(None) and "Replace VERSION" in text and "/releases/latest/download/mzLab-" not in text
+
+
+def test_the_workflows_pass_the_file_list_and_rebuild_after_a_release(tmp_path):
+    pages = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    assert "--assets" in pages and "releases/latest" in pages
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "gh workflow run pages.yml" in release
+    f = tmp_path / "a.txt"
+    f.write_text("\n".join(ASSETS) + "\n", encoding="utf-8")
+    assert build_public.asset_names(f) == ASSETS and build_public.asset_names(None) is None
+    assert build_public.build(None, ASSETS) == []
