@@ -26,24 +26,5 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
-  },
-  "REACTIVITY-WORKER": {
-    "branch": "claude/fukui-page",
-    "checkout": "2234e009e2e64973aaa7ef350c883533",
-    "created": 1797639334,
-    "expires": 1797668134,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "docs/agenti/reactivity.md",
-      "mzlab/web/lang/contesto/errors-a-m.json",
-      "mzlab/web/lang/en/errors-a-m.js",
-      "mzlab/web/reactivity-worker.js",
-      "mzlab/web/reactivity.js",
-      "tests_e2e/e2e_reactivity_worker.py",
-      "tools/tipi/moduli.json",
-      "tools/tipi/worker.json"
-    ],
-    "seen": 1797639334
   }
 }
