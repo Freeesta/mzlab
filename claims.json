@@ -71,5 +71,16 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
+  },
+  "RAW-ASTMS-ANALYZER": {
+    "branch": "claude/project-thread-4sti53",
+    "created": 1797642963,
+    "expires": 1797657363,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src"
+    ],
+    "seen": 1797642963
   }
 }
