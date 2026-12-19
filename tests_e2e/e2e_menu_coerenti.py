@@ -205,7 +205,7 @@ try:
             ctx = r.b.new_context(viewport={"width": 1500, "height": 2200}, reduced_motion="reduce", service_workers="block"); pg2 = ctx.new_page(); held = []      # no service worker: it would answer before the route sees the request
             ctx.route("**/panel-menu.js", lambda route: held.append(route))      # the lazy file is held: the right click comes before it has loaded
             pg2.add_init_script("try{sessionStorage.setItem('mzlab.coiReload','1');localStorage.setItem('mzlab.tour.lr',JSON.stringify({state:'skipped'}));localStorage.setItem('mzlab.bar.hint','1');localStorage.setItem('mzlab.panels.side_by_side.hint','1');}catch(_){}")
-            pg2.goto(f"http://127.0.0.1:{r.port}/"); stage(pg2, [mz(f) for f in FILES]); pg2.click("text=Load data"); ready(pg2)
+            pg2.goto(f"http://127.0.0.1:{r.port}/", wait_until="domcontentloaded"); wait_for_js(pg2, "document.querySelector('#pick')&&document.querySelector('#pick').onchange"); stage(pg2, [mz(f) for f in FILES]); pg2.click("text=Load data"); ready(pg2)
             open_kind(pg2, "full"); ready(pg2); wait_for_js(pg2, SP + "&&" + SP + "._a"); wait_for_js(pg2, "!window.PANELMENU")
             b = pg2.evaluate(f"(()=>{{const c={SP}.cv;c.scrollIntoView({{block:'center'}});const r=c.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}})()")
             pg2.mouse.click(b[0], b[1], button="right"); wait_for_js(pg2, "document.querySelector('#ctx').hidden && !window.PANELMENU")
