@@ -52,7 +52,8 @@ try:
             assert hits[0] > n, "«Try again» did not ask for Ketcher's page again"
             wait_for_js(pg, FAILED, timeout=10000)             # ... and that attempt fails too: the notice is back, not an endless «Loading the editor»
             frames(pg, 3); s = pg.evaluate(STATE); assert s["fail"] and s["inView"] and not s["loading"] and not s["ready"], s
-            assert pg.evaluate("document.activeElement && document.activeElement.id") == "kfail-retry", "the focus is not on the new «Try again»"
+            act = pg.evaluate("(() => { const a = document.activeElement, b = document.getElementById('kfail-retry'); return a ? a.tagName + '#' + a.id + ' retryHidden=' + !!(b && b.closest('[hidden]')) : 'none'; })()")
+            assert act.startswith("BUTTON#kfail-retry"), "the focus is not on the new «Try again»: it is on " + act      # the name of the holder tells the next red apart
             pg.unroute("**/vendor/ketcher/index.html"); pg.click("#kfail-retry")
             wait_for_js(pg, "!!(window.TPDraw && TPDraw.ready()) && !document.getElementById('kframe').classList.contains('kwait')", timeout=60000)
             frames(pg, 3); s = pg.evaluate(STATE); assert not s["fail"] and not s["loading"] and s["frame"] == "visible", s

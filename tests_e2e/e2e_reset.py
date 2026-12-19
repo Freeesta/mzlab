@@ -51,7 +51,7 @@ try:
             for _try in range(3):          # the page left by a reset may still be doing its one isolating reload: that navigation aborts ours, the next one lands
                 try: pg.goto(base); break
                 except Exception as e:
-                    if "ERR_ABORTED" not in str(e) or _try == 2: raise
+                    if not ("ERR_ABORTED" in str(e) or "interrupted by another navigation" in str(e)) or _try == 2: raise
                     wait_for_js(pg, "document.readyState === 'complete'", 10000)
             pg.wait_for_function("typeof S !== 'undefined' && window.qqReady", timeout=60000)
             if pg.evaluate("!!S.sess"): wait_for_js(pg, "E.files.length >= 2", 60000)          # a session left by the previous step resumes its files
