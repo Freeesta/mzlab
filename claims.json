@@ -54,5 +54,23 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
+  },
+  "RAW-ASTMS-IC": {
+    "branch": "claude/project-thread-4sti53",
+    "created": 1797646314,
+    "expires": 1797660714,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-core/src/mzmlwrite",
+      "crates/mzlab-core/src/mzmlwrite.rs",
+      "crates/mzlab-core/src/rawreader",
+      "crates/mzlab-core/src/rawreader.rs",
+      "crates/mzlab-core/src/transport",
+      "crates/mzlab-lettori-wasm/src/reading/json_text.rs",
+      "crates/mzlab-lettori/tests/thermo_synthetic_variants.rs",
+      "crates/mzlab-wasm/src/external.rs"
+    ],
+    "seen": 1797646314
   }
 }
