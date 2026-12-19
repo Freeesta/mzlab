@@ -1,6 +1,6 @@
 //! What the readers module (feature `estesi`) adds to the `.wiff` reader: the scan types of the other QTRAPs and the check that nothing
 //! the reader does not know is read as a full scan. Known: Q1 full scan (0), MRM (4), precursor-ion scan (5), product-ion scan (6), neutral-loss scan (7), product-ion / EPI (11) and
-//! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a method of several periods `err.file.wiffPeriods`, a sample kept in a .wiff2 `err.file.wiffNeeds2`.
+//! survey / full scan (15). The TOF codes and any other code are `err.file.wiffScanType`, a method of several periods `err.file.wiffPeriods`, a lone `.wiff` of SCIEX OS `err.file.wiffNeeds2`.
 
 use super::{bad, modes, Experiment, Wiff, HEADER_PRECURSOR};
 
@@ -92,9 +92,7 @@ pub(super) fn refine(ole: &Ole, sample: u32, mut ex: Vec<Experiment>) -> Result<
                 };
             }
             Some(c) if !super::modes::confirmed(Some(c)) => {
-                if crate::wiff::dad::wiff2_sample_info(ole, sample).is_some() {
-                    return Err(Error::new("err.file.wiffNeeds2"));
-                }
+                // a `.wiff.scan` is here, so the spectra are not in a `.wiff2`: say the scan type is not read (a lone `.wiff` is `listing::no_scan`)
                 return Err(super::scan_type_error(c, i + 1));
             }
             Some(_) => {}

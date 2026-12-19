@@ -213,3 +213,29 @@ fn the_lone_wiff_check_sees_the_wiff2_sample_info() {
     let (ole, _) = synthetic("lone");
     assert!(mzlab_core::wiff::listing::spectra_in_wiff2(&ole));
 }
+
+/// A `.wiff` that has its `.wiff.scan` never says its spectra are in the `.wiff2`, even when a sample carries the `Wiff2SampleInfo` of SCIEX OS:
+/// a scan type the reader does not know (the TOF ones) is named as such. Before, a ZenoTOF sample was sent to the encrypted `.wiff2` wrongly.
+#[test]
+fn a_wiff_with_its_scan_never_blames_the_wiff2() {
+    use mzlab_core::readers::{self, FileSet, Limits, Member};
+    let out = std::env::temp_dir().join(format!("mzlab_wiff_ci_w3_{}", std::process::id()));
+    std::fs::create_dir_all(&out).unwrap();
+    write_synthetic_ci_wiff(&out);
+    let member = |n: &str| {
+        let b = std::fs::read(out.join(n)).unwrap();
+        Member {
+            name: n.into(),
+            dim: b.len() as u64,
+            data: Box::new(b),
+            sha1: None,
+        }
+    };
+    let fs = FileSet {
+        members: vec![member("ci.wiff"), member("ci.wiff.scan")],
+    };
+    let _ = std::fs::remove_dir_all(&out);
+    if let Err(e) = readers::open(fs, &Limits::sito()) {
+        assert_ne!(e.key, "err.file.wiffNeeds2");
+    }
+}
