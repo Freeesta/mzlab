@@ -41,6 +41,7 @@
   },
   "LCMS-REVIEW-FLOW-2": {
     "branch": "claude/lcms-review-flow-2",
+    "checkout": "e1a9b19ae0b2443ca4312254d0978bc8",
     "created": 1797642925,
     "expires": 1797671725,
     "lease": 28800,
