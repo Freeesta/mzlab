@@ -179,6 +179,7 @@ I18N.add("en", {
   "meta.notDecoded": "Not decoded by this program: {place}. The rest of the file is read.",
   "meta.truncated": "The file is cut short: {place}. What comes before the cut is read.",
   "meta.versionGuessed": "Unverified format version: {place}.",
+  "meta.headerChecksum": "The head of the file does not match its checksum: {place}.",
   "err.msn.cells": "The spectrum has more than {n} cells to draw: narrow the m/z range or the time window.",
   "err.msn.node": "The node {id} does not exist in this tree.",
   "err.msn.tol": "The tolerance ({tol}) is not valid: use a positive number in Da or ppm.",

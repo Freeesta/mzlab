@@ -12,6 +12,7 @@ pub mod device;
 pub mod error_log;
 pub mod extra;
 pub mod generic_data;
+pub mod head_checksum;
 pub mod header;
 pub mod mzml;
 pub mod pacchetto;
