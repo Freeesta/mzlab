@@ -54,21 +54,5 @@
       "crates/mzlab-lib/src/matchres.rs"
     ],
     "seen": 1797636578
-  },
-  "WIFF-DEVICE-RATE": {
-    "branch": "claude/wiff-tof-traces",
-    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
-    "created": 1797645357,
-    "expires": 1797674157,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/wiff/dad.rs",
-      "crates/mzlab-core/tests/wiff_tof_reference.rs",
-      "docs/agenti/wiff-full-spec.md",
-      "docs/agenti/wiff-tof-check.md",
-      "tools/wiff_dispositivi.py"
-    ],
-    "seen": 1797645357
   }
 }
