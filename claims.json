@@ -57,6 +57,7 @@
   },
   "REACTIVITY-WORKER": {
     "branch": "claude/fukui-page",
+    "checkout": "2234e009e2e64973aaa7ef350c883533",
     "created": 1797640642,
     "expires": 1797669442,
     "lease": 28800,
