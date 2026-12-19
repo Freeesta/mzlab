@@ -56,6 +56,46 @@ fn components(
     out
 }
 
+/// One configuration per analyzer, as msconvert writes a run whose scans are read by more than one (an Orbitrap with a trap, an Astral MS2 after an
+/// Orbitrap MS1): the source, the analyzer and its detector. Fewer than two analyzers: none, the run has the one configuration of `components`.
+fn configs(
+    source: Option<&str>,
+    analyzers: &[(&'static str, &'static str)],
+) -> Vec<Vec<(String, String, String)>> {
+    if analyzers.len() < 2 {
+        return Vec::new();
+    }
+    analyzers
+        .iter()
+        .map(|a| components(source, std::slice::from_ref(a)))
+        .collect()
+}
+
+/// The analyzer term a Thermo filter string starts with.
+fn filter_analyzer_term(filter: &str) -> Option<&'static str> {
+    match filter.split(' ').next()? {
+        "ITMS" => Some("MS:1000264"),
+        "TQMS" | "SQMS" => Some("MS:1000081"),
+        "TOFMS" => Some("MS:1000084"),
+        "FTMS" => Some("MS:1000484"),
+        "ASTMS" => Some("MS:1003379"),
+        _ => None,
+    }
+}
+
+/// The instrument configuration (1-based, as `Header::configs`) that read a scan with this filter; 0 when the run has one configuration or the filter
+/// names no analyzer of the run.
+pub(super) fn config_of(l: &mut RawReader, filter: &str) -> u8 {
+    let order = l.ic_order.get_or_insert_with(|| {
+        opentfraw::mzml::run_terms(&l.raw).analyzers.iter().map(|a| a.0).collect()
+    });
+    if order.len() < 2 {
+        return 0;
+    }
+    let Some(t) = filter_analyzer_term(filter) else { return 0 };
+    order.iter().position(|a| *a == t).map_or(0, |i| u8::try_from(i + 1).unwrap_or(0))
+}
+
 fn source_of(l: &mut RawReader) -> Option<&'static str> {
     crate::method_raw::source_type(&l.raw, &mut l.src)
 }
@@ -118,6 +158,7 @@ fn file_header(l: &mut RawReader) -> Header {
         ],
         instrument: Some(t.instrument),
         components: components(source_of(l), &t.analyzers),
+        configs: configs(source_of(l), &t.analyzers),
         serial: inst_id(l, 2),
         extra_software: acquisition_software(l),
         acquired,

@@ -293,6 +293,18 @@ impl TraceReplies {
                 .iter()
                 .map(|c| (text(c.at(0)), text(c.at(1)), text(c.at(2))))
                 .collect(),
+            configs: v
+                .get("configs")
+                .map(Value::arr)
+                .unwrap_or_default()
+                .iter()
+                .map(|l| {
+                    l.arr()
+                        .iter()
+                        .map(|c| (text(c.at(0)), text(c.at(1)), text(c.at(2))))
+                        .collect()
+                })
+                .collect(),
             software: pair("software").unwrap_or_default(),
             acquired: opt("acquired"),
             serial: opt("serial"),

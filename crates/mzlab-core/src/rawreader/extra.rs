@@ -357,6 +357,7 @@ fn scan_extra(l: &mut RawReader, k: usize, s: &Spectrum, row: bool) -> Option<Sp
         observed: true,
         ..SpectrumExtra::default()
     };
+    e.ic = super::header::config_of(l, &s.filter);
     e.scan_params = scan_terms(
         params.as_ref().and_then(|p| p.orbitrap_resolution()),
         m.has_event.then_some(m.scan_event),

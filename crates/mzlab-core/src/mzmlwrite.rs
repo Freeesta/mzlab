@@ -137,6 +137,9 @@ pub struct Header {
     pub instrument: Option<(String, String)>,
     /// Components in order: ("source" | "analyzer" | "detector", accession, name).
     pub components: Vec<(String, String, String)>,
+    /// One component list per instrument configuration (`IC1`, `IC2`, ...) when the scans of the run are read by different analyzers: a spectrum
+    /// names its own in `SpectrumExtra::ic`. Fewer than two: one configuration written from `components`.
+    pub configs: Vec<Vec<(String, String, String)>>,
     /// Name and version of the program that wrote the file.
     pub software: (String, String),
     /// `startTimeStamp` of the run, ISO 8601 as the instrument wrote it (with its offset).
@@ -236,6 +239,8 @@ pub struct SpectrumExtra {
     /// `MS:1000875` declustering potential (V) of the scan, written in `<scan>` in every build (unlike `scan_params`): the site, the app and the CLI
     /// convert a `.wiff` to the same mzML.
     pub declustering: Option<f64>,
+    /// Number (1 = `IC1`) of the instrument configuration that read the scan: written as `instrumentConfigurationRef` of `<scan>`. 0: not named (the run default).
+    pub ic: u8,
     /// How the scans of a spectrum were combined, as the number of the term (`MS:1000571` sum of spectra: 571; 573 median; 575 mean). `None`: no combination.
     pub combination: Option<u16>,
     /// Start time (minutes) of the last scan of a combined spectrum: the end of its time range, written as a second `<scan>`. `Spectrum::rt` is the start.
@@ -266,10 +271,15 @@ fn head_text(h: &Header, indexed: bool, scrub: bool) -> String {
     }
     s += &format!("<softwareList count=\"{}\"><software id=\"mzlab\" version=\"{}\">{}</software>{}</softwareList>\n", 1 + h.centroided as usize + h.extra_software.len() + h.steps.len(), esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", esc(&h.software.0)),
         h.extra_software.iter().enumerate().map(|(i, (a, n, v))| format!("<software id=\"acq{}\" version=\"{}\">{}</software>", i + 1, esc(v), header_term(a, n))).collect::<String>() + &if h.centroided { format!("<software id=\"mzlab-centroids\" version=\"{}\">{}</software>", esc(&h.software.1), cv("MS:1000799", "custom unreleased software tool", "mzLab centroids")) } else { String::new() } + &step_software(&h.steps));
-    s += &format!("{}<instrumentConfigurationList count=\"1\"><instrumentConfiguration id=\"IC1\">", h.opaque.settings_text());
-    s += &instrument_terms(h);
-    s += &component_list(h);
-    s += "<softwareRef ref=\"mzlab\"/></instrumentConfiguration></instrumentConfigurationList>\n";
+    let many = h.configs.len() >= 2;
+    s += &format!("{}<instrumentConfigurationList count=\"{}\">", h.opaque.settings_text(), if many { h.configs.len() } else { 1 });
+    for (i, comps) in if many { h.configs.iter().collect() } else { vec![&h.components] }.into_iter().enumerate() {
+        s += &format!("<instrumentConfiguration id=\"IC{}\">", i + 1);
+        s += &instrument_terms(h);
+        s += &component_list(comps);
+        s += "<softwareRef ref=\"mzlab\"/></instrumentConfiguration>";
+    }
+    s += "</instrumentConfigurationList>\n";
     s += "<dataProcessingList count=\"1\"><dataProcessing id=\"conversion\"><processingMethod order=\"0\" softwareRef=\"mzlab\">";
     s += &cv("MS:1000544", "Conversion to mzML", "");
     if h.centroided {

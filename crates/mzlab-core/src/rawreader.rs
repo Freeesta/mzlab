@@ -76,6 +76,8 @@ pub struct RawReader {
     kept: Option<(usize, crate::raw::Kept)>,
     /// The points of the survey scan the last MS2 named as parent (row, m/z, intensity), for `MS:1000042`.
     parent_points: Option<(usize, Vec<f64>, Vec<f32>)>,
+    /// The analyzer terms of the run in the order of its instrument configurations (`header::analyzer_order`), built the first time a scan asks.
+    ic_order: Option<Vec<&'static str>>,
 }
 
 fn raw_error(e: impl std::fmt::Display) -> Error {
@@ -124,6 +126,7 @@ fn open(mut fs: FileSet, limits: &Limits) -> Result<Box<dyn Reader>> {
     }];
     let parents = extra::parents(&index);
     Ok(Box::new(RawReader {
+        ic_order: None,
         raw,
         src,
         name,

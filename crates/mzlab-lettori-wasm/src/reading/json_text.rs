@@ -89,6 +89,15 @@ pub fn header_json(t: &Header) -> String {
     param_opt(&mut o, &t.instrument);
     o.raw(",\"components\":");
     rows(&mut o, &t.components, |(a, b, c)| vec![a, b, c]);
+    // one component list per instrument configuration, only for a run read by more than one analyzer
+    if !t.configs.is_empty() {
+        o.raw(",\"configs\":[");
+        for (i, c) in t.configs.iter().enumerate() {
+            o.raw(if i > 0 { "," } else { "" });
+            rows(&mut o, c, |(a, b, c)| vec![a, b, c]);
+        }
+        o.raw("]");
+    }
     o.raw(",\"software\":");
     strs(&mut o, [t.software.0.as_str(), t.software.1.as_str()]);
     o.raw(",\"acquired\":");

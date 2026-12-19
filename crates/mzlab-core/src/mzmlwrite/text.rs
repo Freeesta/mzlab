@@ -146,8 +146,8 @@ pub(super) fn instrument_terms(h: &Header) -> String {
 /// The `componentList` of the instrument, left out when the reader gave none. The schema wants at least one source, one analyzer and one detector, in
 /// that order: the components are written in that order, and a kind the reader did not give is the generic parent term of its kind (the type is
 /// not known, nothing is made up). A complete list in order is written as it was.
-pub(super) fn component_list(h: &Header) -> String {
-    if h.components.is_empty() {
+pub(super) fn component_list(components: &[(String, String, String)]) -> String {
+    if components.is_empty() {
         return String::new();
     }
     const KINDS: [(&str, &str, &str); 3] = [
@@ -159,7 +159,7 @@ pub(super) fn component_list(h: &Header) -> String {
     for (kind, acc, name) in KINDS {
         let from = list.len();
         list.extend(
-            h.components
+            components
                 .iter()
                 .filter(|c| c.0 == kind)
                 .map(|c| (kind, c.1.as_str(), c.2.as_str())),
