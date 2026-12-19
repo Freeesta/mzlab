@@ -10,27 +10,5 @@
       "tests_e2e/e2e_integra_noise_parity.py"
     ],
     "seen": 1797653783
-  },
-  "RAW-HEADER-CHECKSUM": {
-    "branch": "claude/raw-header-checksum",
-    "checkout": "aed5f116bc56425393e98e1ca19a4887",
-    "created": 1797654132,
-    "expires": 1797682932,
-    "lease": 28800,
-    "owner": "Claude",
-    "paths": [
-      "crates/mzlab-core/src/method_raw/warnings.rs",
-      "crates/mzlab-lettori/tests/thermo_header_checksum.rs",
-      "mzlab/web/lang/contesto/errors-n-w.json",
-      "mzlab/web/lang/en/errors-n-w.js",
-      "mzlab/web/metodo-doc.js",
-      "vendor/opentfraw/MODIFICHE-MZLAB.md",
-      "vendor/opentfraw/src/audit_tag.rs",
-      "vendor/opentfraw/src/head_checksum.rs",
-      "vendor/opentfraw/src/lib.rs",
-      "vendor/opentfraw/src/reader/head.rs",
-      "vendor/opentfraw/src/robust.rs"
-    ],
-    "seen": 1797654132
   }
 }
