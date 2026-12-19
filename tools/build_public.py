@@ -162,11 +162,31 @@ def home() -> str:
 </section>"""
 
 
-def download() -> str:
+def asset_names(path: Path | None) -> list[str] | None:
+    """The file names of the latest release, one per line (pages.yml writes them); None when there is no list (local build, tests)."""
+    if path is None:
+        return None
+    return [n.strip() for n in path.read_text(encoding="utf-8").splitlines() if n.strip()]
+
+
+def pick(assets: list[str], tail: str) -> str | None:
+    """The release file `mzLab-<version>-<tail>`; None if the release has none."""
+    return next((n for n in assets if re.fullmatch(r"mzLab-[0-9][^/]*-" + re.escape(tail), n)), None)
+
+
+def download(assets: list[str] | None = None) -> str:
     def dl(ident: str, title: str, files: list[str], note: str) -> str:
-        items = "".join(f"<li><code>{f}</code></li>" for f in files)
-        return card(title, f"<ul>{items}</ul><p>{note}</p><p>{link(RELEASE, 'Get the files', 'button')}</p>", ident=ident,
-                    extra='<span class="you">Your system</span>')
+        if assets is None:
+            items = "".join(f"<li><code>{f}</code></li>" for f in files)
+            return card(title, f"<ul>{items}</ul><p>{note}</p><p>{link(RELEASE, 'Get the files', 'button')}</p>", ident=ident,
+                        extra='<span class="you">Your system</span>')
+        # the file names carry the version: with the real list each file is a direct link, and a file the release lacks falls back to the release page
+        items = ""
+        for f in files:
+            real = pick(assets, f.replace("mzLab-VERSION-", ""))
+            items += f"<li>{link(f'{REPO}/releases/latest/download/{real}', f'<code>{real}</code>')}</li>" if real else \
+                f"<li><code>{f}</code> (see the {link(RELEASE, 'release page')})</li>"
+        return card(title, f"<ul>{items}</ul><p>{note}</p>", ident=ident, extra='<span class="you">Your system</span>')
     cards = "".join([
         dl("dl-win", "Windows", ["mzLab-VERSION-Windows.exe", "mzLab-VERSION-Windows-ARM64.exe"],
            "The first file is for Intel and AMD. The second is for ARM PCs such as Snapdragon."),
@@ -185,7 +205,7 @@ def download() -> str:
 </section>
 <section>
 <h2>Desktop app</h2>
-<p>Open the {link(RELEASE, "latest release")} and pick the file for your system. Replace VERSION with the version number you see there.</p>
+{"<p>Pick the file for your system.</p>" if assets is not None else f'<p>Open the {link(RELEASE, "latest release")} and pick the file for your system. Replace VERSION with the version number you see there.</p>'}
 <div class="grid three">{cards}</div>
 <p class="small">Each release also lists <code>SHA256SUMS</code>, the checksum of every file.</p>
 </section>
@@ -270,8 +290,8 @@ def check(pages: dict[str, str]) -> list[str]:
     return problems
 
 
-def build(out: Path | None) -> list[str]:
-    pages = {name: page(name, BODY[name]()) for name in PAGES}
+def build(out: Path | None, assets: list[str] | None = None) -> list[str]:
+    pages = {name: page(name, download(assets) if name == "download" else BODY[name]()) for name in PAGES}
     problems = check(pages)
     if out is None or problems:
         return problems
@@ -291,11 +311,12 @@ def build(out: Path | None) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, help="site folder (e.g. site)")
+    ap.add_argument("--assets", type=Path, help="text file with the file names of the latest release, one per line: the download page links straight to them")
     ap.add_argument("--check", action="store_true", help="only check, write nothing")
     a = ap.parse_args()
     if not a.check and a.out is None:
         ap.error("give --out DIR or --check")
-    problems = build(None if a.check else a.out)
+    problems = build(None if a.check else a.out, asset_names(a.assets))
     for line in problems:
         print(line, file=sys.stderr)
     if problems:

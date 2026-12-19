@@ -671,8 +671,18 @@ jobs:
       - name: Build the documentation
         run: python3 tools/build_manual.py --out site/docs
       # the public pages (home, download, community) at /about/, /download/ and /community/, beside the program and the documentation
+      # the download page links straight to the files of the latest release (their names carry the version); with no release or no network the page keeps its links to the release page
       - name: Build the public pages
-        run: python3 tools/build_public.py --out site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=()
+          if gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[].name' > "$RUNNER_TEMP/assets.txt" && [ -s "$RUNNER_TEMP/assets.txt" ]; then
+            assets=(--assets "$RUNNER_TEMP/assets.txt")
+          else
+            echo "::warning::no release file list: the download page links to the release page"
+          fi
+          python3 tools/build_public.py --out site "${assets[@]}"
       # the built modules, for .github/workflows/metriche.yml (sizes per commit, measured off this critical path; small, kept 1 day)
       - name: .wasm modules for the metrics
         if: github.ref == 'refs/heads/main' && contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)
