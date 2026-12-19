@@ -116,7 +116,7 @@ I18N.add("en", {
   "pal.frag.hit": "{t} → {mz} ({ppm} ppm) · {rel} %",
   "pal.frag.loss": "loss {t} → {mz} ({ppm} ppm) · {rel} %",
   "pal.frag.prec": "precursor {mz}",
-  "pal.frag.params": "Tolerance {tol}, peaks from {rel} % of the base peak. Change them in the text: tol 5ppm or tol 0.01, min 10",
+  "pal.frag.params": "Tolerance {tol}, peaks from {rel} % of the base peak. Press Enter on this row to edit them in the text: tol 5ppm or tol 0.01, min 10",
   "pal.frag.same": "Every fragment and loss must be in the same MS2 scan. frag is a product m/z, nl is a neutral loss (precursor minus peak)",
   "pal.frag.marked": "{n, plural, one {# scan marked on the chromatogram} other {# scans marked on the chromatogram}}",
   "pal.frag.mixed": "possible interference: another precursor lies in the isolation window",
