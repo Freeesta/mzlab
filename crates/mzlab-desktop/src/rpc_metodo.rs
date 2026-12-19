@@ -198,21 +198,26 @@ impl State {
         eng.wiff_docs.extend(docs);
         // nothing matched: say whether the page should ask for an mzML export, as the reader does (`err.file.wiffNeeds2`)
         let needs2 = found.is_empty() && self.in_wiff2(fid, &picked.name)?;
-        let mut o = mzlab_core::json::Out::default();
-        o.raw("{\"sha1\":").str(&sha).raw(",\"matched\":[");
-        for (i, (n, s)) in found.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"name\":")
-                .str(n)
-                .raw(",\"sample\":")
-                .int(*s as i64)
-                .raw("}");
-        }
-        o.raw("],\"needs2\":")
-            .raw(if needs2 { "true" } else { "false" })
-            .raw("}");
-        text(o.0)
+        text(matched_json(&sha, &found, needs2))
     }
+}
+
+/// `{sha1, matched: [{name, sample}], needs2}` of `lr_metodo_wiff`.
+fn matched_json(sha: &str, found: &[(String, u32)], needs2: bool) -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("{\"sha1\":").str(sha).raw(",\"matched\":[");
+    for (i, (n, s)) in found.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(n)
+            .raw(",\"sample\":")
+            .int(i64::from(*s))
+            .raw("}");
+    }
+    o.raw("],\"needs2\":")
+        .raw(if needs2 { "true" } else { "false" })
+        .raw("}");
+    o.0
 }
 
 fn base64_decode(t: &str) -> Result<Vec<u8>> {
