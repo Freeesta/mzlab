@@ -118,6 +118,7 @@
   "error.chem.opts": "Engine error message; {field} = field.",
   "error.chem.scc": "Engine error message; {reason} = reason.",
   "error.chem.smiles": "Engine error message; {reason} = reason.",
+  "error.fukui.selfTest": "Fukui worker self-test failed; {reason} = what failed.",
   "error.fukui.request": "Fukui request is not valid JSON with a molfile.",
   "error.fukui.parse": "Fukui 3D gate refusal.",
   "error.fukui.mixture": "Fukui 3D gate refusal.",

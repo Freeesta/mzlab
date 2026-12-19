@@ -321,6 +321,7 @@ I18N.add("en", {
   "error.drift.tooFewQc": "The batch {batch} has {have} QC injections and the drift correction needs {need}.",
   "error.evid.points": "The evidence points are not valid ({what}).",
   "error.export.adduct": "Unknown adduct: {adduct}.",
+  "error.fukui.selfTest": "The Fukui calculation did not pass its own check ({reason}), so no result is shown. Reload the page.",
   "error.fukui.request": "The request for the Fukui indices is not valid JSON with a molfile.",
   "error.fukui.parse": "The 3D record could not be read as a molfile.",
   "error.fukui.mixture": "The record holds more than one molecule: send one molecule.",
