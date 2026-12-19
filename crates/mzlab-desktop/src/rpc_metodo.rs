@@ -118,7 +118,16 @@ impl State {
         Ok(method::from_dam(lab, &src))
     }
 
-    /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}]}`.
+    /// True when the samples of the `.wiff` picked as `fid` carry `Wiff2SampleInfo`: its spectra are in the encrypted `.wiff2`.
+    fn in_wiff2(&self, fid: u32, name: &str) -> Result<bool> {
+        let (mut w, n) = self.mzml_of(fid)?;
+        let mut b = vec![0u8; n as usize];
+        mzlab_core::idxread::ReadAt::read_at(&mut w, 0, &mut b)?;
+        Ok(Ole::open(b, name, &Limits::held())
+            .is_ok_and(|ole| mzlab_core::wiff::listing::spectra_in_wiff2(&ole)))
+    }
+
+    /// A `.wiff` alone: the open mzML files it was made from (same SHA-1) get the method of its sample; `{sha1, matched: [{name, sample}], needs2}`; `needs2` (read only when nothing matched) is true when the spectra are in the `.wiff2`.
     fn metodo_wiff(&self, eng: &mut Eng, fid: u32) -> Result<Answer> {
         let picked = self.picked(fid)?;
         Limits {
@@ -187,19 +196,28 @@ impl State {
             found.push((name, sample));
         }
         eng.wiff_docs.extend(docs);
-        let mut o = mzlab_core::json::Out::default();
-        o.raw("{\"sha1\":").str(&sha).raw(",\"matched\":[");
-        for (i, (n, s)) in found.iter().enumerate() {
-            o.raw(if i > 0 { "," } else { "" })
-                .raw("{\"name\":")
-                .str(n)
-                .raw(",\"sample\":")
-                .int(*s as i64)
-                .raw("}");
-        }
-        o.raw("]}");
-        text(o.0)
+        // nothing matched: say whether the page should ask for an mzML export, as the reader does (`err.file.wiffNeeds2`)
+        let needs2 = found.is_empty() && self.in_wiff2(fid, &picked.name)?;
+        text(matched_json(&sha, &found, needs2))
     }
+}
+
+/// `{sha1, matched: [{name, sample}], needs2}` of `lr_metodo_wiff`.
+fn matched_json(sha: &str, found: &[(String, u32)], needs2: bool) -> String {
+    let mut o = mzlab_core::json::Out::default();
+    o.raw("{\"sha1\":").str(sha).raw(",\"matched\":[");
+    for (i, (n, s)) in found.iter().enumerate() {
+        o.raw(if i > 0 { "," } else { "" })
+            .raw("{\"name\":")
+            .str(n)
+            .raw(",\"sample\":")
+            .int(i64::from(*s))
+            .raw("}");
+    }
+    o.raw("],\"needs2\":")
+        .raw(if needs2 { "true" } else { "false" })
+        .raw("}");
+    o.0
 }
 
 fn base64_decode(t: &str) -> Result<Vec<u8>> {

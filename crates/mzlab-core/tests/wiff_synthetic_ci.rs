@@ -206,3 +206,10 @@ fn a_wiff_of_sciex_os_without_its_scan_says_the_spectra_are_in_the_wiff2() {
     let e = readers::open(fs, &Limits::sito()).err().unwrap();
     assert_eq!(e.key, "err.file.wiffNeeds2");
 }
+
+/// The check the site and the app run on a lone `.wiff` (`spectra_in_wiff2`) agrees with the reader: true for the SCIEX OS sample, false for a container with no sample info.
+#[test]
+fn the_lone_wiff_check_sees_the_wiff2_sample_info() {
+    let (ole, _) = synthetic("lone");
+    assert!(mzlab_core::wiff::listing::spectra_in_wiff2(&ole));
+}

@@ -74,6 +74,16 @@ try:
             pg.set_input_files("#pick", [str(D / "lonely.wiff")])
             pg.wait_for_function("document.querySelector('#unopen') && document.querySelector('#unopen').innerText.includes('lonely')", timeout=60000)
         step("a lone .wiff nobody names still gets the notice", lone_unnamed)
+        def lone_in_wiff2():
+            # a sample with the Wiff2SampleInfo of SCIEX OS: its spectra are in the .wiff2, which is never read
+            import cfb_write, struct
+            w2 = bytearray(126); struct.pack_into("<I", w2, 32, 1); struct.pack_into("<H", w2, 52, 56); w2[54:110] = b"01234567-89ab-cdef-0123-456789abcdef_0000000000000001234"
+            tbl = bytearray(32) + struct.pack("<II", 1, 20) + bytes(8)
+            cfb_write.write({"SampleSubtree/SampleIdxTable": bytes(tbl), "SampleSubtree/Sample1/Wiff2SampleInfo": bytes(w2)}, D / "sciexos.wiff")
+            pg.set_input_files("#pick", [str(D / "sciexos.wiff")])
+            pg.wait_for_function("document.querySelector('#unopen') && document.querySelector('#unopen').innerText.includes('.wiff2')", timeout=60000)
+            t = pg.inner_text("#unopen"); assert "mzML" in t and "sciexos.wiff" in t, t
+        step("a lone .wiff of SCIEX OS says its spectra are in the .wiff2", lone_in_wiff2)
         def noerr():
             assert not errs, errs
         step("no page error", noerr)
