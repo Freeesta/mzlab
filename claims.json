@@ -13,6 +13,7 @@
   },
   "CONT-PESTICIDES-MOVE": {
     "branch": "claude/cont-pesticides-move",
+    "checkout": "84e7aa9e8c524d9daaa57b9bd36d2a7a",
     "created": 1797639692,
     "expires": 1797654092,
     "lease": 14400,
