@@ -12,7 +12,7 @@ Checked on the public TripleTOF, X500 and ZenoTOF files of the data repository a
 | ZenoTOF 7600 DDA (library) | 1 | read; 39,954 spectra, the same count as msconvert; first 2,000 compared: level, time, points, precursor, collision energy, charge |
 | ZenoTOF 7600 MRM-HR (library) | 1 | MS1 and the points of MS/MS equal msconvert; the precursor of MS/MS is left out (see follow-ups) |
 | ZenoTOF 7600 SWATH | 1 | read; the deposit lacks two blocks (`warn.file.truncated`) |
-| X500 QTOF, ZenoTOF DDA and EAD deposits, QStar Pulsar (no `.wiff.scan` in the deposit) | 4 | `err.file.wiffNoScan`; the spectra of X500 and ZenoTOF are in the `.wiff2`, an encrypted container (`LEGAL.md`): never read, no protection is circumvented; the user exports mzML with the instrument software |
+| X500 QTOF, ZenoTOF DDA and EAD deposits, QStar Pulsar (no `.wiff.scan` in the deposit) | 4 | `err.file.wiffNeeds2` for X500 and ZenoTOF (the spectra are in the `.wiff2`, an encrypted container, `LEGAL.md`: never read, no protection is circumvented; the user exports mzML with SCIEX OS), `err.file.wiffNoScan` for QStar |
 
 `tests/wiff_tof_reference.rs` keeps the two runs with an msconvert mzML in the data repository as a test (every spectrum: id, level, time, polarity, non-zero points, m/z within 1e-9, counts).
 

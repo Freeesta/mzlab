@@ -68,3 +68,19 @@ fn a_refused_sample_carries_its_reason_and_an_empty_one_stays_empty() {
         "{v}"
     );
 }
+
+/// A `.wiff` with no `.wiff.scan` and no SCIEX OS sample info just misses its partner: the text asks for the `.wiff.scan`.
+#[test]
+fn a_wiff_without_its_scan_and_without_wiff2_info_asks_for_the_scan() {
+    let Some((wiff, _)) = pair() else { return };
+    let fs = FileSet {
+        members: vec![Member {
+            name: "rifiutato.wiff".into(),
+            dim: wiff.len() as u64,
+            data: Box::new(wiff),
+            sha1: None,
+        }],
+    };
+    let e = readers::open(fs, &Limits::sito()).err().unwrap();
+    assert_eq!(e.key, "err.file.wiffNoScan");
+}
