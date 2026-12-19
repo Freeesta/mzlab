@@ -68,18 +68,6 @@ fn read_layout<R: Read + Seek>(r: &mut BinaryReader<R>) -> Result<ScanHead> {
     let header =
         FileHeader::read(r).map_err(|e| robust::stage_error("FileHeader", 0, file_len, e))?;
     let version = header.version;
-    // a mismatch is a hint: the file is read whatever it says, and an unreadable head gives no warning
-    let after_header = r.position();
-    if let Ok(computed) = crate::head_checksum::compute(r, file_len) {
-        if computed != header.audit_start.checksum {
-            warnings.push(Warning::HeaderChecksum {
-                stored: header.audit_start.checksum,
-                computed,
-            });
-        }
-    }
-    r.seek_to(after_header)
-        .map_err(|e| robust::stage_error("FileHeader", 0, file_len, e))?;
     let stage = |name: &'static str, e: Error| robust::stage_error(name, version, file_len, e);
 
     // 2. SeqRow

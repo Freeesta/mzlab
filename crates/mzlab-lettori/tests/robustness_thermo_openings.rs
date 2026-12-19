@@ -252,13 +252,23 @@ fn a_scan_count_the_file_cannot_hold_keeps_only_the_scans_in_order() {
     b[rh + 12..rh + 16].copy_from_slice(&u32::MAX.to_le_bytes());
     let r = open(&b).unwrap();
     assert_eq!(r.num_scans, 400, "{:?}", r.warnings);
+    // the changed count is also a changed head: the checksum says so, and that is its own warning
+    let warned: Vec<_> = r
+        .warnings
+        .iter()
+        .filter(|w| !matches!(w, Warning::HeaderChecksum { .. }))
+        .collect();
     assert!(matches!(
-        &r.warnings[..],
+        &warned[..],
         [Warning::Truncated {
             scans_readable: 400,
             ..
         }]
     ));
+    assert!(r
+        .warnings
+        .iter()
+        .any(|w| matches!(w, Warning::HeaderChecksum { .. })));
 }
 
 #[test]
