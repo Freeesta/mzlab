@@ -13,6 +13,7 @@
   },
   "RAW-HEADER-CHECKSUM": {
     "branch": "claude/raw-header-checksum",
+    "checkout": "aed5f116bc56425393e98e1ca19a4887",
     "created": 1797654097,
     "expires": 1797682897,
     "lease": 28800,
