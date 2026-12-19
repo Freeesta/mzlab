@@ -20,15 +20,18 @@ def note_in(want, not_want):
         with sync_playwright() as p:
             pg = r.page(p)
             pg.context.route("**/wasm-lettori/**", lambda rt: rt.fulfill(status=404, body="not here"))      # what a page offline or a server without the modules gives
-            pg.goto(f"http://127.0.0.1:{r.port}/")
-            pg.wait_for_selector("#start:not([hidden])", timeout=60000)
-            wait_for_js(pg, "window.MZLAB_LR !== undefined", 60000)
-            pg.set_input_files("#pickdir", str(top))
-            wait_for_js(pg, f"{NOTE}.includes('perfil')", 60000)
-            t = pg.evaluate(NOTE)
-            assert want in t and not_want not in t, t
-            assert pg.evaluate("ST.files.length") == 0, pg.evaluate("ST.files.map(f => f.name)")
-            assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+            try:
+                pg.goto(f"http://127.0.0.1:{r.port}/")
+                pg.wait_for_selector("#start:not([hidden])", timeout=60000)
+                wait_for_js(pg, "window.MZLAB_LR !== undefined", 60000)
+                pg.set_input_files("#pickdir", str(top))
+                wait_for_js(pg, f"{NOTE}.includes('perfil')", 60000)
+                t = pg.evaluate(NOTE)
+                assert want in t and not_want not in t, t
+                assert pg.evaluate("ST.files.length") == 0, pg.evaluate("ST.files.map(f => f.name)")
+                assert not [e for e in r.errs if e[0] == "pageerror"], r.errs
+            finally:
+                pg.unroute_all(behavior="ignoreErrors")   # a handler still running when the page closes would print a Traceback (verifica counts it as FAIL)
     finally:
         r.close()
 step("module unreachable: the note names the reader that did not download, not the engine",

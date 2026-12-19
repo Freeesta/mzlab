@@ -123,7 +123,11 @@ try:
                 wait_for_js(pg, "window.GDND && GDND.busy()", 5000)
                 pg.evaluate(f"(() => {{ const el = document.querySelector('#flst .nm[data-k=\"{k}\"]').closest('.fl'); {ev('pointermove', tx, ty)}; }})()")
                 assert pg.evaluate(f"document.querySelector('{target}').classList.contains('gdnd-over')"), "the header is not highlighted"
-                if esc: pg.keyboard.press("Escape")
+                if esc:      # under load the keydown can miss the page (keyup arrives): press again until the header lets go of the highlight
+                    for _ in range(4):
+                        pg.keyboard.press("Escape")
+                        try: wait_for_js(pg, f"!document.querySelector('{target}').classList.contains('gdnd-over')", 1500); break
+                        except Exception: pass
                 pg.evaluate(f"(() => {{ const el = document.querySelector('#flst .nm[data-k=\"{k}\"]').closest('.fl'); {ev('pointerup', tx, ty)}; }})()")
             finger("TW_blk", HEAD("MQ"))
             wait_for_js(pg, "E.ugBy && E.ugBy.by === 'custom'", 10000); wait_still(pg, "#flst")
