@@ -89,7 +89,11 @@ mod tests {
         let base = streamed(&b);
         let mut stored_changed = b.clone();
         stored_changed[AT as usize] ^= 0xff;
-        assert_eq!(streamed(&stored_changed), base, "the stored bytes count as zeros");
+        assert_eq!(
+            streamed(&stored_changed),
+            base,
+            "the stored bytes count as zeros"
+        );
         let mut inside = b.clone();
         inside[SPAN as usize - 1] ^= 1;
         assert_ne!(streamed(&inside), base);

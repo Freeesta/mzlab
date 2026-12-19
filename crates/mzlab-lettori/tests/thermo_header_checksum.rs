@@ -58,12 +58,19 @@ fn a_changed_head_warns_the_same_everywhere_and_a_sound_file_does_not() {
 
     let a = checksum_notes(&native.method(0).unwrap());
     assert_eq!(a.len(), 1, "{a:?}");
-    assert!(a[0].starts_with("Header checksum: the file stores 0x"), "{}", a[0]);
+    assert!(
+        a[0].starts_with("Header checksum: the file stores 0x"),
+        "{}",
+        a[0]
+    );
     assert_eq!(a, checksum_notes(&bare.method(0).unwrap()));
     assert_eq!(a, checksum_notes(&sess.method(h, 0).unwrap()));
 
     // no value read changes
-    let (i_ok, i_bad) = (ok.index(0).unwrap().to_vec(), native.index(0).unwrap().to_vec());
+    let (i_ok, i_bad) = (
+        ok.index(0).unwrap().to_vec(),
+        native.index(0).unwrap().to_vec(),
+    );
     assert_eq!(i_ok.len(), i_bad.len());
     for k in 0..i_ok.len() {
         assert_eq!(i_ok[k].rt, i_bad[k].rt);
