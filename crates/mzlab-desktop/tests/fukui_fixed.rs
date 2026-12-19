@@ -28,3 +28,22 @@ fn fukui_fixed_route_equals_the_function() {
         Some("error.chem.opts")
     );
 }
+
+/// The route with `kind: "fukui_gate"` gives the `fukui-gate/1` of the shared fixture (`tests/dati/fukui_gate.json`, also read by the molkit `.wasm` test)
+/// and the key of a refusal.
+#[test]
+fn fukui_gate_route_equals_the_fixture() {
+    let st = State::new();
+    let fx: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/dati/fukui_gate.json")).unwrap();
+    let req = json!({"kind": "fukui_gate", "request": fx["request"]});
+    match st.rpc("feat/grafo", &req, &[]).unwrap() {
+        Answer::Text(t) => assert_eq!(t, fx["gate"].as_str().unwrap()),
+        Answer::Bytes(_) => panic!("bytes"),
+    }
+    let flat = json!({"kind": "fukui_gate", "request": {"molfile": fx["flat_molfile"]}});
+    assert_eq!(
+        st.rpc("feat/grafo", &flat, &[]).err().map(|e| e.key),
+        Some("error.fukui.notThreeD")
+    );
+}

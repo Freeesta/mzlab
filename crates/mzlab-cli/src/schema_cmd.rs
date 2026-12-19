@@ -30,6 +30,7 @@ embed!(
     "pfas-1.json",
     "cip-1.json",
     "fukui-fixed-1.json",
+    "fukui-gate-1.json",
     "commands-2.json",
     "commands-find-1.json",
     "convert-1.json",

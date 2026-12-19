@@ -61,6 +61,7 @@ pub fn match_ei<S: Source>(set: &LibSet<S>, q: &Query, p: &EiParams) -> Result<M
         compounds,
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
+        polymer: None,
     })
 }
 

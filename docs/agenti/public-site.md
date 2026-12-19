@@ -1,0 +1,15 @@
+# Public pages (home, download, community)
+
+The pages for people who do not know mzLab yet, published beside the app (which stays at the site root) and the documentation (`/docs/`).
+
+## Files
+- `tools/build_public.py`: writes `site/about/`, `site/download/`, `site/community/` and `site/public/` (CSS, script, one screenshot copied from `docs/manual/img/`). `--check` only checks. The text of the three pages lives in this file as Python strings; pages.yml runs it after `build_manual.py`.
+- `docs/public/public.css`: the Slate theme (light and dark) of the pages. No web font. Buttons and nav links are 44 px tall.
+- `docs/public/public.js`: sets `html[data-os]` from the browser's platform text. CSS puts the matching card of the download page first and shows its «Your system» badge; with no script all cards stay in the same order.
+- `tools/build_site.py` `write_sitemap`: lists the three pages (from `build_public.urls()`); `tools/build_manual.py` puts Home, Download and Community in the docs header.
+
+## Rules
+- Titles end with "mass spectrometry software" (the name mzLab is shared with other projects). No university name, no other software named, no third-party reader crate; `build_manual.WORDS` is checked on every page.
+- CSP is a meta tag: `script-src 'self'`, no inline script, no request outside the site. Test: `tests_e2e/e2e_public_site.py` (builds the pages itself; sizes from 360 to 1440 px, tablets in both orientations, four user agents, no script, axe) and `tests/test_public_site.py`.
+- File names of the app carry the version (`mzLab-<version>-Windows.exe`), so the download cards link to the latest release page. The CLI files have fixed names and link straight to `releases/latest/download/`.
+- Never change the address of the app or of an indexed page: the pages are new, nothing moves.

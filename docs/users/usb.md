@@ -27,4 +27,11 @@ Not available yet. The installer cannot run from a stick. A zip without installe
 ## Older PCs
 Windows 7, Windows 8.1 and old Linux systems cannot run the app. Use the [site](https://mzcommons.github.io/mzlab/) in a browser, or the command line program, which has no dependencies.
 
+To run the site from the stick with no internet:
+1. Unzip the `*-sito.zip` of the release and copy the command line program to the stick.
+2. Run `mzlab-cli serve SITE_FOLDER --open`. It prints an address that starts with `http://127.0.0.1:`.
+3. Use mzLab in the browser at that address. Press Ctrl+C in the window to stop.
+
+The server answers only to this PC and writes nothing. The browser must be recent (Chrome or Edge 111, Firefox 111, Safari 16.4).
+
 Not tested on a real stick yet. If something is written outside the stick, please [report it](https://github.com/mzCommons/mzlab/issues/new/choose).

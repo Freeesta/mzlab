@@ -56,7 +56,8 @@ def test_the_sitemap_lists_the_page_and_every_docs_page_and_the_json_ld_parses(t
     build_site.write_sitemap(tmp_path)
     xml = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
     pages = [p for _, ps in build_manual.summary() for _, p in ps]
-    assert f"<loc>{build_site.SITE_URL}</loc>" in xml and xml.count("<url>") == len(pages) + 1
+    import build_public
+    assert f"<loc>{build_site.SITE_URL}</loc>" in xml and xml.count("<url>") == len(pages) + len(build_public.urls()) + 1
     tag = build_site.json_ld()
     data = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*)</script>", tag, re.S).group(1))
     assert data["@type"] == "SoftwareApplication" and data["description"] == build_manual.SUMMARY and len(data["author"]) == 1

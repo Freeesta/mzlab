@@ -670,6 +670,9 @@ jobs:
       # the user documentation (docs/manual/) beside the program, at /docs/; outside the manifest, so the offline copy and the app updater never carry it
       - name: Build the documentation
         run: python3 tools/build_manual.py --out site/docs
+      # the public pages (home, download, community) at /about/, /download/ and /community/, beside the program and the documentation
+      - name: Build the public pages
+        run: python3 tools/build_public.py --out site
       # the built modules, for .github/workflows/metriche.yml (sizes per commit, measured off this critical path; small, kept 1 day)
       - name: .wasm modules for the metrics
         if: github.ref == 'refs/heads/main' && contains(fromJSON('["Freeesta/mzlab","mzCommons/mzlab"]'), github.repository)

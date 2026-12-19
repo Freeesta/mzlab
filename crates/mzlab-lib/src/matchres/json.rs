@@ -79,6 +79,7 @@ impl MatchResult {
             o.push('}');
         }
         o.push(']');
+        o.push_str(&super::polymer::json(&self.polymer));
         field(&mut o, "query");
         o.push('{');
         floats(&mut o, "mz", &self.query_mz);

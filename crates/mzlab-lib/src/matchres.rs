@@ -186,6 +186,8 @@ pub struct MatchResult {
     /// The query as the engine cleaned it (peaks with maximum 1): the other half of the mirror plot.
     pub query_mz: Vec<f64>,
     pub query_it: Vec<f64>,
+    /// The polymer series of the query when the request asked for it (`polymer.rs`).
+    pub polymer: Option<polymer::Series>,
 }
 
 impl MatchResult {
@@ -200,6 +202,7 @@ impl MatchResult {
             compounds: Vec::new(),
             query_mz: Vec::new(),
             query_it: Vec::new(),
+            polymer: None,
         }
     }
 }
@@ -384,6 +387,7 @@ pub fn match_query<S: Source>(set: &LibSet<S>, q: &Query, p: &MatchParams) -> Re
         compounds,
         query_mz: q.spec.mz.clone(),
         query_it: q.spec.it.clone(),
+        polymer: None,
     })
 }
 
@@ -483,5 +487,6 @@ pub(crate) mod contam;
 pub(crate) mod delta;
 mod ei;
 mod json;
+pub(crate) mod polymer;
 mod rthint;
 pub use ei::{match_ei, EiParams};
