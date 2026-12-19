@@ -48,6 +48,7 @@
   },
   "WIFF-TOF-WIFF2": {
     "branch": "claude/wiff2-text",
+    "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
     "created": 1797639587,
     "expires": 1797668387,
     "lease": 28800,
