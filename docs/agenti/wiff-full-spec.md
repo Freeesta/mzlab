@@ -156,13 +156,13 @@ Fallback binary LC gradient table when `VendorAppMethod` is absent:
     - `+4` (`u16`): `name_byte_len`, followed by UTF-16LE channel name (e.g. `"Column Pressure"`, `"Pump A Flowrate"`, `"System Pressure"`, `"Oven: Temperature"`).
     - `+6 + name_byte_len` (`u16`): `unit_byte_len`, followed by UTF-16LE unit (e.g. `"(psi)"`, `"bar"`, `"kPa"`, `"°C"`).
     - Followed by a 22-byte trailer:
-      - `+0` (`f64`): `dt_s` — sampling interval in seconds (e.g. `1.0`, `2.0`, `6.0`).
+      - `+0` (`f64`): `rate_hz` — sampling rate in Hz (`2.0` = one point every 0.5 s, `1.0` = every second; the times ProteoWizard writes agree on every deposit with device traces, and a trace then ends with the acquisition).
       - `+8` (`u16`): `channel_idx` ($0 \dots N_c - 1$).
       - `+10` (`f32`): `scale_min`, `+14` (`f32`): `scale_max`, `+18` (`u32`): `0xffffffff`.
 - **`Device_K/DevRealTimeHeader` (36 bytes)**:
   - `+32` (`u32`): `total_values` ($N_{\text{tot}} = N_{\text{pts}} \times N_c$).
 - **`Device_K/DevData` ($32 + 8 \times N_{\text{tot}}$ bytes)**:
-  - `+32..`: interleaved `f64` array `[[f64; N_c]; N_pts]` where `val[k][c]` is the reading of channel $c$ at time $t_k = (k \times \text{dt\_s}) / 60.0\text{ min}$.
+  - `+32..`: interleaved `f64` array `[[f64; N_c]; N_pts]` where `val[k][c]` is the reading of channel $c$ at time $t_k = k / (\text{rate\_hz} \times 60)\text{ min}$.
 
 ---
 

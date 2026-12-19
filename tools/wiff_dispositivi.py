@@ -9,7 +9,7 @@ PSI, BAR = 6_894.757_293_168, 1e5  # pascal per unit, written out here so the ex
 
 def channel(name, unit, step_s, idx):
     n, u = name.encode("utf-16le"), f"({unit})".encode("utf-16le")
-    return bytes(4) + struct.pack("<H", len(n)) + n + struct.pack("<H", len(u)) + u + struct.pack("<dHff", step_s, idx, 0.0, 1000.0) + bytes(4)
+    return bytes(4) + struct.pack("<H", len(n)) + n + struct.pack("<H", len(u)) + u + struct.pack("<dHff", 1.0 / step_s, idx, 0.0, 1000.0) + bytes(4)
 
 
 def device(streams, n, dev, chans, points):

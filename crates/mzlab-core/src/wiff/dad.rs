@@ -204,6 +204,7 @@ pub struct DeviceChannel {
     pub channel_index: u16,
     pub name: String,
     pub unit: String,
+    /// Seconds between two points (the reciprocal of the rate the channel header gives).
     pub step_s: f64,
     pub scale_min: f32,
     pub scale_max: f32,
@@ -244,7 +245,13 @@ pub fn device_channels(ole: &Ole, sample: u32) -> Vec<DeviceChannel> {
             if p + 22 > ch.len() {
                 break;
             }
-            let Some(dt_s) = f64_at(&ch, p) else { break };
+            // the f64 of the channel header is the sampling rate in Hz (2.0 = one point every 0.5 s, 1.0 = every second): ProteoWizard's times agree on every deposit with device traces
+            let Some(dt_s) = f64_at(&ch, p)
+                .filter(|r| r.is_finite() && *r > 0.0)
+                .map(|r| 1.0 / r)
+            else {
+                break;
+            };
             let idx = u16_at(&ch, p + 8).unwrap_or(0);
             let smin = f32_at(&ch, p + 10).unwrap_or(0.0);
             let smax = f32_at(&ch, p + 14).unwrap_or(0.0);
