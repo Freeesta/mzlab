@@ -27,6 +27,24 @@
     ],
     "seen": 1797636578
   },
+  "REACTIVITY-WORKER": {
+    "branch": "claude/fukui-page",
+    "created": 1797639334,
+    "expires": 1797668134,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/reactivity.md",
+      "mzlab/web/lang/contesto/errors-a-m.json",
+      "mzlab/web/lang/en/errors-a-m.js",
+      "mzlab/web/reactivity-worker.js",
+      "mzlab/web/reactivity.js",
+      "tests_e2e/e2e_reactivity_worker.py",
+      "tools/tipi/moduli.json",
+      "tools/tipi/worker.json"
+    ],
+    "seen": 1797639334
+  },
   "WIFF-TOF-WIFF2": {
     "branch": "claude/wiff2-text",
     "checkout": "65b78f7fd4274df7bd20e8af8bc728e1",
