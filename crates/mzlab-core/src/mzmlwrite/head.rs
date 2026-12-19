@@ -199,7 +199,11 @@ fn scan_list_into(s: &mut String, sp: &Spectrum, extra: &SpectrumExtra) {
     let end = extra.rt_end.filter(|_| extra.combination.is_some());
     let _ = write!(s, "<scanList count=\"{}\">", 1 + usize::from(end.is_some()));
     cv_into(s, &acc, name, "");
-    let _ = write!(s, "<scan><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/>", sp.rt);
+    s.push_str("<scan");
+    if extra.ic > 0 {
+        let _ = write!(s, " instrumentConfigurationRef=\"IC{}\"", extra.ic);
+    }
+    let _ = write!(s, "><cvParam cvRef=\"MS\" accession=\"MS:1000016\" name=\"scan start time\" value=\"{}\" unitCvRef=\"UO\" unitAccession=\"UO:0000031\" unitName=\"minute\"/>", sp.rt);
     // The filter string is a scan-level term: the CV only allows it under <scan>.
     if !sp.filter.is_empty() {
         s.push_str(

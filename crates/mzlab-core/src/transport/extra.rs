@@ -4,6 +4,7 @@
 //! `u8 flags (1 sim, 2 observed, 4 no window)`, then every optional number as `u8 present, f64`, a pair as two of them, a text as `u32 bytes` and
 //! its UTF-8, a list as `u32 count` and its items: window, ce, iso_half, tic, declustering, combination, end time, params (name, value), base peak, precursors (each with its MS level last), scan
 //! cvParams, spectrum cvParams. A build without `precursori` writes the last four empty and does not read them. The extra arrays follow (`u32 count`, each: index as a count, accession, name, values as a count and `f64`s).
+//! One byte follows the extra arrays: the instrument configuration of the scan (0 when absent).
 use super::guasto;
 use crate::error::Result;
 use crate::mzmlwrite::{combination_name, SpectrumExtra};
@@ -122,6 +123,8 @@ pub fn encode_extra(e: &SpectrumExtra) -> Vec<u8> {
         }
     }
     o.arrays(&e.arrays);
+    // the instrument configuration of the scan, after everything else
+    o.0.push(e.ic);
     o.0
 }
 
@@ -288,6 +291,7 @@ pub fn decode_extra(b: &[u8]) -> Result<SpectrumExtra> {
     #[cfg(not(feature = "precursori"))]
     i.skip_precursor_block()?;
     e.arrays = i.arrays()?;
+    e.ic = i.take(1)?.first().copied().unwrap_or(0);
     Ok(e)
 }
 
