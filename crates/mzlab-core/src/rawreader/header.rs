@@ -87,13 +87,22 @@ fn filter_analyzer_term(filter: &str) -> Option<&'static str> {
 /// names no analyzer of the run.
 pub(super) fn config_of(l: &mut RawReader, filter: &str) -> u8 {
     let order = l.ic_order.get_or_insert_with(|| {
-        opentfraw::mzml::run_terms(&l.raw).analyzers.iter().map(|a| a.0).collect()
+        opentfraw::mzml::run_terms(&l.raw)
+            .analyzers
+            .iter()
+            .map(|a| a.0)
+            .collect()
     });
     if order.len() < 2 {
         return 0;
     }
-    let Some(t) = filter_analyzer_term(filter) else { return 0 };
-    order.iter().position(|a| *a == t).map_or(0, |i| u8::try_from(i + 1).unwrap_or(0))
+    let Some(t) = filter_analyzer_term(filter) else {
+        return 0;
+    };
+    order
+        .iter()
+        .position(|a| *a == t)
+        .map_or(0, |i| u8::try_from(i + 1).unwrap_or(0))
 }
 
 fn source_of(l: &mut RawReader) -> Option<&'static str> {

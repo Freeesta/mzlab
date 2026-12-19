@@ -171,10 +171,17 @@ fn every_packet_variant_reads_back_as_written() {
     // two analyzers read the run: one instrument configuration each, and a scan names the one that read it (as msconvert writes it)
     let h = l.mzml_header(0).unwrap().unwrap();
     assert_eq!(h.configs.len(), 2);
-    let kinds = |c: &Vec<(String, String, String)>| c.iter().map(|t| t.1.clone()).collect::<Vec<_>>();
-    assert!(kinds(&h.configs[0]).contains(&"MS:1000484".to_string()), "orbitrap first");
+    let kinds =
+        |c: &Vec<(String, String, String)>| c.iter().map(|t| t.1.clone()).collect::<Vec<_>>();
+    assert!(
+        kinds(&h.configs[0]).contains(&"MS:1000484".to_string()),
+        "orbitrap first"
+    );
     assert!(kinds(&h.configs[1]).contains(&"MS:1003379".to_string()));
-    assert!(kinds(&h.configs[1]).contains(&"MS:1000253".to_string()), "electron multiplier");
+    assert!(
+        kinds(&h.configs[1]).contains(&"MS:1000253".to_string()),
+        "electron multiplier"
+    );
     let first = l.scan(0, 0).unwrap();
     assert_eq!(l.scan_extra(0, 0, &first).ic, 1);
     assert_eq!(l.scan_extra(0, 4, &astral).ic, 2);
