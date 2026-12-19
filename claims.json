@@ -39,6 +39,17 @@
     ],
     "seen": 1797639692
   },
+  "INT-NOISE-PARITY": {
+    "branch": "claude/int-noise-parity",
+    "created": 1797653783,
+    "expires": 1797682583,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "tests_e2e/e2e_integra_noise_parity.py"
+    ],
+    "seen": 1797653783
+  },
   "POLYMER-SERIES": {
     "branch": "claude/polymer-series",
     "checkout": "bfd0cccda1834281840e1dfb2586f2ed",
