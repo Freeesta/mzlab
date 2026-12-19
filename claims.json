@@ -39,6 +39,22 @@
     ],
     "seen": 1797639692
   },
+  "LCMS-REVIEW-FLOW-2": {
+    "branch": "claude/lcms-review-flow-2",
+    "created": 1797642925,
+    "expires": 1797671725,
+    "lease": 28800,
+    "owner": "Claude",
+    "paths": [
+      "docs/agenti/raw-ms2.md",
+      "mzlab/web/lang/en/palette.js",
+      "mzlab/web/paletta.js",
+      "mzlab/web/ricerca-frammento.js",
+      "tests/ricerca_frammento_node.js",
+      "tests/test_ricerca_frammento.py"
+    ],
+    "seen": 1797642925
+  },
   "POLYMER-SERIES": {
     "branch": "claude/polymer-series",
     "checkout": "bfd0cccda1834281840e1dfb2586f2ed",
