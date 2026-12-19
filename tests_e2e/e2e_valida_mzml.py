@@ -22,10 +22,11 @@ try:
         def menu_entry():
             if not pg.is_visible("#flst"): pg.click("#stbar [data-cmd=file]")
             pg.wait_for_selector("#flst .fl", state="visible"); pg.click("#flst .fl .nm", button="right")
-            pg.wait_for_selector("#ctx div:text-matches('Validate mzML')", state="visible")
+            try: pg.wait_for_selector("#ctx div:has-text('Validate mzML')", state="visible", timeout=10000)
+            except Exception: raise AssertionError("no «Validate mzML» entry; menu: " + pg.evaluate("JSON.stringify({hidden: document.querySelector('#ctx').hidden, items: [...document.querySelectorAll('#ctx [role^=menuitem]')].map(d => d.textContent), files: E.files.map(f => f.file)})"))
         step("the menu of the mzML file has «Validate mzML»", menu_entry)
         def report():
-            pg.click("#ctx div:text-matches('Validate mzML')")
+            pg.click("#ctx div:has-text('Validate mzML')")
             pg.wait_for_selector("#bigdlg[open] #bigbody table, #bigdlg[open] #bigbody p:text-matches('No problem')", timeout=60000)
             t = pg.inner_text("#bigbody")
             assert re.search(r"Spectra 1110", t), t[:300]
