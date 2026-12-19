@@ -131,6 +131,7 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
         if let Some(c) = crate::matchres::contam::parse(&v) {
             crate::matchres::contam::tag(&mut r, &c, false);
         }
+        polymer_tag(&mut r, &v);
         return Ok(r.to_json());
     }
     let mut p = MatchParams::new(exact, frag, mask);
@@ -161,7 +162,15 @@ pub fn match_text<S: Source>(set: &LibSet<S>, request: &str) -> Result<String> {
     if let Some(c) = crate::matchres::contam::parse(&v) {
         crate::matchres::contam::tag(&mut r, &c, p.identity);
     }
+    polymer_tag(&mut r, &v);
     Ok(r.to_json())
+}
+
+/// Flags the polymer series of the query when the request has `polymers`.
+fn polymer_tag(r: &mut crate::matchres::MatchResult, v: &Value) {
+    if let Some(n) = crate::matchres::polymer::parse(v) {
+        crate::matchres::polymer::tag(r, n);
+    }
 }
 
 /// The `.mzlib` files of a list of paths: a file is itself, a folder gives the `.mzlib` files in it by name. At most 16 (`libset::MAX_LIBS`) are kept by the set itself.

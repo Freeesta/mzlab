@@ -342,3 +342,32 @@ fn a_contaminants_file_flags_the_compound_with_its_level_and_a_wrong_file_is_ref
     let other = d.join("other.json").to_string_lossy().into_owned();
     assert_ne!(go(&["--contaminants", &other]).code, 0);
 }
+
+#[test]
+fn a_peg_ladder_in_the_query_is_flagged_only_when_asked() {
+    let ladder = [150.0, 194.026215, 238.05243, 282.078645, 326.10486];
+    let peaks: Vec<(f64, f32)> = ladder.iter().map(|m| (*m, 1000.0)).collect();
+    let (d, file) = mzml("matchpoly", "q.mzML", &[(1.0, 400.0, 25.0, peaks)]);
+    library(&d, "alpha.mzlib", "Alpha", "AAAAAAAAAAAAAA-AAAAAAAAAA-N");
+    let libs = d.to_string_lossy().into_owned();
+    let go = |extra: &[&str]| {
+        let mut a = vec![
+            "spectrum", "match", &file, "--rt", "1", "--lib", &libs, "--set", SET,
+        ];
+        a.extend_from_slice(extra);
+        run(&a)
+    };
+    let plain = go(&[]);
+    assert_eq!(plain.code, 0, "{}", plain.stderr);
+    assert!(!String::from_utf8_lossy(&plain.stdout).contains("\"polymer\""));
+    let o = go(&["--set", "polymers=true"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v = parse(&o.stdout).unwrap();
+    let s = v.get("polymer").expect("polymer");
+    assert_eq!(s.get("name").and_then(Value::str), Some("PEG"));
+    assert_eq!(s.get("steps").and_then(Value::f64), Some(4.0));
+    // a chain longer than the ladder is not reported
+    let o = go(&["--set", "polymers=true,polymer_steps=5"]);
+    assert!(!String::from_utf8_lossy(&o.stdout).contains("\"polymer\""));
+    assert_ne!(go(&["--set", "polymers=maybe"]).code, 0);
+}
