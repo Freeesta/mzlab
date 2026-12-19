@@ -11,6 +11,33 @@
     ],
     "seen": 1797637532
   },
+  "CONT-PESTICIDES-MOVE": {
+    "branch": "claude/cont-pesticides-move",
+    "created": 1797639692,
+    "expires": 1797654092,
+    "lease": 14400,
+    "owner": "Claude",
+    "paths": [
+      "crates/mzlab-cli/src/normative/readers.rs",
+      "crates/mzlab-cli/src/normative/tests.rs",
+      "crates/mzlab-cli/tests/data/normative/voci.tsv",
+      "crates/mzlab-feat/src/attributio/reglists/catalog.rs",
+      "crates/mzlab-feat/src/normative/entry.rs",
+      "crates/mzlab-feat/src/normative/rows.rs",
+      "docs/agenti/normative.md",
+      "docs/agenti/pesticides.md",
+      "mzlab/web/lang/en/more-feat-lst.js",
+      "mzlab/web/liste.js",
+      "normative/README.md",
+      "normative/entries",
+      "normative/lists/MZLAB_PEST.csv",
+      "normative/provenance.json",
+      "normative/sources.json",
+      "tests_e2e/e2e28.py",
+      "tools/generate_normative_pesticides.py"
+    ],
+    "seen": 1797639692
+  },
   "POLYMER-SERIES": {
     "branch": "claude/polymer-series",
     "checkout": "bfd0cccda1834281840e1dfb2586f2ed",
